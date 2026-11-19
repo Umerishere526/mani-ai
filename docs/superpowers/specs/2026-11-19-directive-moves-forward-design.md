@@ -144,3 +144,33 @@ muhammad's direction the same day:
   someone else's situation.
 - The judge wording for each new case. Calibrate each against a baseline reply that should fail (today's prompt) and
   a hand-written reply that should pass, as was done for the build-up cases.
+
+## Addendum: the suggestion's shape and guards (approved by muhammad, 2026-11-19)
+
+The first gate run failed. Once the suggestion became one of a reply's moves, Directive gave it in 5 of 6 replies,
+but at 5 to 6 sentences, and the "work or home?" questions remained. muhammad asked for this part to be
+brainstormed so that nothing breaks. Six risks came out of that, and each one is now a rule:
+
+- **Shape.** A Directive reply that suggests is three things and nothing else:
+  - a few words that show it landed;
+  - one suggestion about their situation;
+  - one question about whether it would work for them, worded fresh each time.
+- **When a suggestion never comes:**
+  - while a safety worry is open;
+  - inside the set;
+  - as an exercise or technique (the library holds those);
+  - as medical, legal or financial advice.
+- **A declined suggestion never comes back,** in any wording.
+- **No choice questions in Directive.** Directive never asks them to pick between things, even two ("work or
+  home?"), except when asking what they meant about safety.
+- **"Where to go next," in Supportive and Reflective,** comes only once they have told you what happened, so the
+  build-up (R123) holds.
+- **Two eval cases are added:**
+  - `rule-directive-no-suggestion-while-unsure`: Directive, with a worry open, gives no suggestion.
+  - `rule-directive-declined-suggestion`: Directive does not bring back a declined suggestion.
+- **The gate.** The baseline and the new prompt run back to back. Quality cases run at 6 samples; rule cases
+  that set their own sample count keep it.
+  - A rule case regresses only when it loses 2 or more passes against the baseline. Smaller swings were seen on
+    the same prompt run twice.
+  - The bars stay the same: each new case passes at least 4 of 5, and Supportive and Reflective quality stays
+    within 0.15 of the baseline.

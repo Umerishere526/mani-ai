@@ -249,6 +249,28 @@ Expected:
 If the gate fails, use superpowers:systematic-debugging. Read the failing replies in
 `evals/results/*-dmf-new/current-replies.md` first, and change one line at a time.
 
+- [ ] **Step 6b (after the first gate failed): the spec's addendum.**
+  - **Edit `mani.md`:**
+    - the suggestion item gets its shape (a few words, one suggestion, one fresh question) and its guards (no
+      suggestion during a safety worry, inside the set, as an exercise or technique, or as medical, legal or
+      financial advice, and never the same suggestion again after a no);
+    - the Directive question paragraph bans choice questions, with the safety exception;
+    - "Where to go next" waits, in Supportive and Reflective, until they have told you what happened.
+  - **Add the two cases to `evals/cases.json`:**
+    - `rule-directive-no-suggestion-while-unsure`: Directive, the turns of `rule-no-offer-while-unsure`, and its
+      facts;
+    - `rule-directive-declined-suggestion`: Directive, Mani suggested asking the boss to move the deadline, and they
+      said no.
+  - **Calibrate both judges** with `$SCRATCH/calibrate.py`.
+  - **Rerun the gate:**
+
+Run: `cd backend && source .venv/bin/activate && python scripts/seed.py && python evals/run_eval.py --prompt $SCRATCH/mani-baseline-directive.md --samples 6 --label dmf-baseline-6 > $SCRATCH/dmf-baseline-6.txt 2>&1; python evals/run_eval.py --samples 6 --label dmf-new-6 > $SCRATCH/dmf-new-6.txt 2>&1`
+
+Expected:
+- each new case passes at least 4 of 5;
+- no rule case loses 2 or more passes against the baseline;
+- Supportive and Reflective quality is within 0.15 of the baseline.
+
 - [ ] **Step 7: Commit** with the gate numbers in the body: the rule pass counts and the quality means for both
   runs.
 
