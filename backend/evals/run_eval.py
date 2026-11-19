@@ -51,8 +51,9 @@ class Score(BaseModel):
 
 
 class RuleVerdict(BaseModel):
-    passed: bool
+    # The reasons come first: asked for the verdict first, a judge commits to it before it reasons.
     why: str
+    passed: bool
 
 
 def variant(spec: str) -> dict:

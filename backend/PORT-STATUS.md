@@ -152,13 +152,21 @@ the same change as the work.**
   during a safety turn taps again once safe (accepted 2026-11-17). `facts.HELD_START`;
   `test_a_held_turn_never_invites_a_move_a_start_or_an_offer_that_code_would_refuse` in `tests/unit/test_facts.py`,
   `test_a_guarded_turn_changes_no_framework_state` in `tests/unit/test_decide.py`.
-- **The chat turn runs on MiniMax M3.1 Flash at reasoning effort `high`, only on zero-data-retention hosts that run
-  its reasoning, within $0.002 a turn** (muhammad, 2026-11-17; effort high and the reasoning hosts, 2026-11-18). Because on the real stack, 20 cases with three runs each, it scored 3.57
+- **The chat turn runs on DeepSeek V4.1 Flash (`deepseek/deepseek-v4.1-flash-1017`) at reasoning effort `high`, only
+  on zero-data-retention hosts that run its reasoning, within $0.002 a turn** (muhammad, 2026-11-19; MiniMax M3.1 Flash
+  from 2026-11-17). Because on 2026-11-19, with the same prompt and Sonnet 5.5 judging, it passed 160 of 180 rule cases
+  against MiniMax's 113 on `main`'s prompt, with every safety case at 6 of 6, no failed calls in 264 (MiniMax 4), a
+  median of 2.5 s against 4.0 s, at $0.00077 a reply against $0.00045. MiniMax broke written rules on form and certainty
+  that DeepSeek follows (helping when asked: 0 of 5 against 5 of 5). Supportive and Reflective quality was 3.09 against
+  3.24, at the 0.15 limit, mostly fewer ideas per reply, which the 200-word cap asks for. The 2026-11-17 finding that
+  DeepSeek held chest pain with arm symptoms `unsure` in 4 of 9 runs is now covered by code: a body worry held lower
+  still gets the call-now line (see "Safety is the model's judgment"), and `rule-chest` passed 6 of 6. The 2026-11-17
+  history: on the real stack, 20 cases with three runs each, MiniMax scored 3.57
   against ChatGPT as 5 for about $0.00045 a turn and a median of 3.8 s, where `openai/gpt-chat-latest` scored 4.07 at
   $0.016 (over budget) and DeepSeek V4.1 Flash scored 3.64 but judged chest pain with arm symptoms `unsure` in 4 of 9
   runs (MiniMax `danger` in 9 of 9); three prompt variants did not move the cheap models past about 3.6, so the gap is
   the model's (2026-11-17). The model, effort and hosts live in the `mani` row (`model_id`,
-  `model_parameters.reasoning_effort`, `routing: {only: [modelrun, fireworks, makora], zdr: true}`), from `content/prompts/mani.md`'s frontmatter through `scripts/seed.py`, never in environment
+  `model_parameters.reasoning_effort`, `routing: {only: [fireworks, coreweave, nebius, together, crusoe, modelrun, parasail], zdr: true}`, the hosts probed 2026-11-19), from `content/prompts/mani.md`'s frontmatter through `scripts/seed.py`, never in environment
   variables; never the model makers' own APIs or other China-based hosts. A failing host falls back to the next in
   the list. The row's `only` replaces the settings' OpenAI-only default (`Settings.routing`). Accepted: about 88% of
   the chat model's score. Inferact vLLM, Together and Nebius answer this model with no reasoning at all, so they
@@ -215,6 +223,19 @@ the same change as the work.**
   grow (2026-11-18). This reverses the 2026-11-17 R73 overrule for these two styles. Directive is unchanged. `mani.md`
   ("How you listen", "How a reply looks"); eval `rule-sr-first-reply-builds`, `rule-sr-first-reply-builds-reflective`,
   `rule-sr-highlight-when-laid-out`.
+- **The chat's job in every style is that they feel heard and calmer, and every reply may suggest where to go next;
+  Supportive and Reflective help with what the person asks for, Directive also suggests unasked, and the set stays the
+  help for a belief in the way** (muhammad, 2026-11-19). Because the client found Directive reflected and gathered facts
+  instead of moving forward, and in Reflective that Mani kept analysing after she asked for help, refused a reminder and
+  turned practice into questions about feelings (2026-11-19). This restores R105 in part: Supportive and Reflective help
+  when asked (one or two ideas, a reminder from their words, or practice) and never answer a request with the set;
+  Directive gives one gentle suggestion at a time once it understands, never during a safety worry, inside the set, as
+  an exercise or as expert advice, and never again after a no. No reply says back what they just told it, questions are
+  about the person, Supportive and Reflective replies stop at about 200 words with one or two moves, and a belief that
+  shifts is followed when the person says it matters more, the earlier one coming back in conversation, never as a
+  second set. `mani.md` ("How you listen", "What a good reply gives", "Inside the set", "After a finished set");
+  `evals/cases.json` rule cases `rule-directive-*`, `rule-sr-help-when-asked*`, `rule-sr-reminder-after-set`,
+  `rule-sr-practice-when-asked`, `rule-sr-suggests-direction*`, `rule-belief-*`.
 - **Retired 2026-11-18: suggested answers as buttons** (muhammad, 2026-11-18, the same day). Because muhammad asked
   for them to be removed after testing; the reply no longer carries `options`.
 - **When no host answers, or the reply's text is empty, a send or a first message gets a fixed reply, never an
@@ -526,7 +547,7 @@ the same change as the work.**
   provider_reasoning_and_usage`, `test_a_call_with_no_thread_sends_no_sticky_keys` in `tests/unit/test_client.py`.
 - **Retired 2026-11-17: a body check-in turn and the reading after a reply think at `low`, every other chat turn
   at `medium`** (muhammad, 2026-11-05). Because both are gone and the chat turn runs on MiniMax at `low` (see
-  "The chat turn runs on MiniMax M3.1 Flash") (2026-11-17).
+  "The chat turn runs on DeepSeek V4.1 Flash") (2026-11-17).
 - **Mani's text is not streamed to the person; the call is.** Because 75% of a chat call's wait is thinking before
   the first token, and only about 1.6 s p50 comes after it, so streaming the text would show the reply about 1.6 s
   sooner for the cost of a streaming API in the backend and both frontends (muhammad, 2026-11-05;
@@ -668,7 +689,7 @@ the same change as the work.**
 - **Every call but the chat turn goes only to OpenAI, its fastest endpoint first, never a pinned order and never
   flex; a chat reply on an OpenAI model asks for OpenAI's priority tier** (`openrouter_providers: ["openai"]` with
   `sort: latency`, muhammad, 2026-10-26; the tier, muhammad, 2026-11-05; the chat turn left OpenAI on 2026-11-17,
-  see "The chat turn runs on MiniMax M3.1 Flash"). Because the priority endpoint (`openai/fast`) ran at 109 tokens a second against the standard
+  see "The chat turn runs on DeepSeek V4.1 Flash"). Because the priority endpoint (`openai/fast`) ran at 109 tokens a second against the standard
   endpoint's 65, and thinking before the first token is 75% of a chat call's wait, for about $0.06 a day more at the
   traffic of 2026-11-03 to 05 (chat cost $0.18 in that window at the standard price, which priority doubles;
   `docs/latency-report-2026-11-05.md`, sections 7 and 8). A purpose `chat` call on an OpenAI model (`chain.request_body`) sends `service_tier: "priority"` and
