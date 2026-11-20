@@ -116,6 +116,20 @@ def test_the_guide_lists_every_stage_line_of_every_active_framework():
         assert line in guide
 
 
+def test_the_guide_shows_each_stage_s_client_questions_as_examples():
+    """The client's questions reached the model only as a purpose before (2026-11-19): it now sees them as the kind of
+    question to write from this person's chat."""
+    guide = framework_guide(REGISTRY)
+    assert "If a friend told you this about themselves, what would you say to them?" in guide
+    assert "to rewrite from what this person told you" in guide
+
+
+def test_a_stage_without_example_questions_still_renders():
+    guide = framework_guide(REGISTRY)
+    painful = next(line for line in guide.splitlines() if line.startswith("- `painful`."))
+    assert "Purpose:" in painful and "Example questions" not in painful
+
+
 def test_the_guide_says_when_never_to_offer_each_framework():
     """The lines that protect the person (abuse, a fact that is never reframed, an OCD loop) are the one part of a
     framework the model must know before it offers, not after."""

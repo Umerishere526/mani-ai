@@ -19,8 +19,8 @@ HELD_START = ("They tapped to start the set, but this reply is about their safet
 
 
 def framework_guide(registry: Registry) -> str:
-    """Each active framework: when it fits, when never to offer it, and each stage's line, purpose and when it is
-    answered."""
+    """Each active framework: when it fits, when never to offer it, and each stage's line, purpose, when it is answered,
+    and the client's questions as examples of the kind to write from this person's chat."""
     parts = ["# The sets of questions"]
     for framework in (registry.get(fid) for fid in registry.ids):
         fits = " ".join(((framework.activation or {}).get("central_indication") or "").split())
@@ -30,8 +30,12 @@ def framework_guide(registry: Registry) -> str:
         lines.append("Stages, in order:")
         for stage_id in stages_of(framework):
             stage = framework.stages.get(stage_id) or {}
-            lines.append(f"- `{stage_id}`. Line: \"{line_of(framework, stage_id)}\" Purpose: {stage.get('purpose', '')} "
-                         f"Answered when: {stage.get('ready_when', '')}")
+            line = (f"- `{stage_id}`. Line: \"{line_of(framework, stage_id)}\" Purpose: {stage.get('purpose', '')} "
+                    f"Answered when: {stage.get('ready_when', '')}")
+            if examples := stage.get("question_bank"):
+                line += (" Example questions of this kind, to rewrite from what this person told you: "
+                         + " ".join(f'"{q}"' for q in examples))
+            lines.append(line)
         parts.append("\n".join(lines))
     return "\n\n".join(parts)
 
