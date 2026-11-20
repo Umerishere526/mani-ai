@@ -46,7 +46,7 @@ or much better. Stage B now goes one layer further; stages A and C still ask for
   score. Then turn what the reading finds into eval cases, as was done here.
 - **The client's documents settle more than we ask them to.** Her sequence document already showed how a stage should
   be asked and that MANI relates. Read her examples for behaviour, not only for wording
-  ([[client-docs-guide-not-script]] in memory: the intent, not the letter).
+  (muhammad, 2026-11-19: take the intent of her documents, not the letter).
 - **Examples in the prompt are copied closely.** The relief offer came out as the prompt's example almost word for word,
   and an example that broke its own rule would have taught the break.
 - **Check a gate run's failed calls before reading its scores.** A network outage looks like a collapse of the
