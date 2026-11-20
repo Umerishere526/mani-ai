@@ -32,9 +32,11 @@ class Tried(BaseModel):
 
 
 class Route(BaseModel):
-    """Where this reply is going, decided before it is written. Code stores it and hands it back; it acts on none of it."""
+    """Where this reply is going, decided before it is written. Code stores it and hands it back; it acts on none of
+    it."""
 
-    goal: str | None = Field(description="Their goal for this conversation, in their words; null while it is not clear.")
+    goal: str | None = Field(description=(
+        "Their goal for this conversation, in their words; null while it is not clear."))
     happened: str = Field(description="What happened, briefly, in their words.")
     feeling: str = Field(description="Your current guess at the feeling underneath what they said.")
     underneath: str | None = Field(description=(
@@ -53,7 +55,8 @@ class Route(BaseModel):
 
 
 class TurnReply(BaseModel):
-    route: Route = Field(description="Your working picture, decided before you write: see Your working picture in your instructions.")
+    route: Route = Field(description=(
+        "Your working picture, decided before you write: see Your working picture in your instructions."))
     text: str = Field(description="What you say to them, exactly as they will read it.")
     action: Literal["none", "offer", "finish", "stop", "library"] = Field(
         default="none", description="What happens after this reply."
