@@ -35,9 +35,7 @@ class Route(BaseModel):
     """Where this reply is going, decided before it is written. Code stores it and hands it back; it acts on none of
     it."""
 
-    goal: str | None = Field(description=(
-        "Their goal for this conversation, in their words; null while it is not clear."))
-    happened: str = Field(description="What happened, briefly, in their words.")
+    goal: str | None = Field(description="What they want from this conversation, briefly; null while it is not clear.")
     feeling: str = Field(description="Your current guess at the feeling underneath what they said.")
     underneath: str | None = Field(description=(
         "The deeper thing it touches (a fear, a belief, something from their past), as your current guess; null while "
@@ -48,15 +46,15 @@ class Route(BaseModel):
         "What they need from this conversation now: to be heard, clarity, another way to see it, or a practical step; "
         "null while you can't tell."))
     doesnt_fit: list[str] = Field(description=(
-        "What they've said that doesn't fit their account or belief, in their words; empty if nothing yet."))
+        "What they've said that doesn't fit their account or belief, briefly; empty if nothing yet."))
     where: Literal["moving", "stuck"] = Field(description="Whether they are moving toward it or stuck.")
     why: str = Field(description="One line on why you judged moving or stuck.")
     tried: list[Tried] = Field(description="Every angle taken so far in this conversation.")
     related: bool = Field(description=(
         "Whether you have related yet in this conversation: said a feeling like theirs is common, or given an example "
         "about other people."))
-    next: Literal["listen", "support", "angle", "suggestion", "offer", "set"] = Field(
-        description="The step this reply takes.")
+    next: Literal["listen", "support", "stay", "angle", "suggestion", "offer", "set"] = Field(description=(
+        "The step this reply takes; `stay` when something painful, or the deeper thing, has just come out."))
 
 
 class TurnReply(BaseModel):

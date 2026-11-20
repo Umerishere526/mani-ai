@@ -74,14 +74,14 @@ def test_a_walk_through_turn_is_not_told_the_five_steps_follow_its_reply():
 
 
 def test_the_route_from_the_last_turn_is_handed_back():
-    route = {"goal": "stop replaying the call", "happened": "snapped at her son", "feeling": "shame",
+    route = {"goal": "stop replaying the call", "feeling": "shame",
              "underneath": "afraid of becoming her dad", "keeps_going": None, "helps": "she apologises",
              "needs": "a way to see it differently", "doesnt_fit": ["does the bare minimum", "handed it in half done"],
              "where": "stuck", "why": "same guilt twice", "next": "angle",
              "tried": [{"angle": "where it started", "landed": "nowhere"}, {"angle": "her side", "landed": "opened"}],
              "related": True}
     told = facts_for(ctx(), record={"route": route})
-    assert ("Your route from your last turn: goal: stop replaying the call; happened: snapped at her son; "
+    assert ("Your route from your last turn: goal: stop replaying the call; "
             "feeling: shame; underneath: afraid of becoming her dad; keeps it going: not yet; helps: she apologises; "
             "needs: a way to see it differently; doesn't fit: does the bare minimum; handed it in half done; "
             "where: stuck (same guilt twice); tried: where it started (nowhere), her side (opened); related: yes; "
@@ -89,7 +89,7 @@ def test_the_route_from_the_last_turn_is_handed_back():
 
 
 def test_a_route_without_needs_or_what_doesnt_fit_still_reads():
-    route = {"goal": None, "happened": "h", "feeling": "f", "where": "moving", "why": "w", "tried": [], "next": "listen"}
+    route = {"goal": None, "feeling": "f", "where": "moving", "why": "w", "tried": [], "next": "listen"}
     told = facts_for(ctx(), record={"route": route})
     assert "needs: not yet" in told and "doesn't fit: nothing yet" in told
 
@@ -98,7 +98,15 @@ def test_a_route_without_the_working_picture_still_reads():
     """A thread stored before the working picture existed reads on with the picture not yet filled in."""
     route = {"goal": None, "where": "moving", "why": "w", "tried": [], "next": "listen"}
     told = facts_for(ctx(), record={"route": route})
-    assert "happened: not yet" in told and "underneath: not yet" in told
+    assert "feeling: not yet" in told and "underneath: not yet" in told
+
+
+def test_a_stored_route_with_happened_still_reads():
+    """A thread stored while the picture kept the story reads on without it (2026-11-20)."""
+    route = {"goal": None, "happened": "the whole story", "feeling": "f", "where": "moving", "why": "w", "tried": [],
+             "next": "listen"}
+    told = facts_for(ctx(), record={"route": route})
+    assert "Your route" in told and "the whole story" not in told and "happened:" not in told
 
 
 def test_a_route_with_no_related_reads_as_not_yet():

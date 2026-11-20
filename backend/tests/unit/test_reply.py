@@ -31,7 +31,23 @@ def test_the_route_records_whether_mani_has_related():
 def test_the_route_holds_a_working_picture():
     """Before each reply MANI updates what it understands is going on underneath (2026-11-19)."""
     fields = list(to_strict_json_schema(TurnReply)["$defs"]["Route"]["properties"])
-    assert fields[:6] == ["goal", "happened", "feeling", "underneath", "keeps_going", "helps"]
+    assert fields[:5] == ["goal", "feeling", "underneath", "keeps_going", "helps"]
+
+
+def test_the_route_has_no_story_summary():
+    """A story rewritten before every reply came back in the reply as the person's words (2026-11-20)."""
+    assert "happened" not in to_strict_json_schema(TurnReply)["$defs"]["Route"]["properties"]
+
+
+def test_the_route_can_stay():
+    """Right after something painful the reply stays with it, as a step of its own (the client, 2026-11-20)."""
+    assert "stay" in to_strict_json_schema(TurnReply)["$defs"]["Route"]["properties"]["next"]["enum"]
+
+
+def test_the_route_keeps_nothing_in_their_words():
+    """What the picture held in their words, the reply handed back to them (2026-11-20)."""
+    properties = to_strict_json_schema(TurnReply)["$defs"]["Route"]["properties"]
+    assert not [name for name, field in properties.items() if "in their words" in field.get("description", "")]
 
 
 def test_the_route_holds_what_they_need_and_what_doesnt_fit():

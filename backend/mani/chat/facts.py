@@ -92,8 +92,8 @@ def facts(
 
 
 # The working picture's fields, as the route line names them.
-PICTURE = (("happened", "happened"), ("feeling", "feeling"), ("underneath", "underneath"),
-           ("keeps_going", "keeps it going"), ("helps", "helps"), ("needs", "needs"))
+PICTURE = (("feeling", "feeling"), ("underneath", "underneath"), ("keeps_going", "keeps it going"),
+           ("helps", "helps"), ("needs", "needs"))
 
 
 def route_line(route: dict) -> str:
