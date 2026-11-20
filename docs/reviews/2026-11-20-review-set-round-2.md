@@ -5,9 +5,8 @@ backend (prompt at `4002262`, DeepSeek V4.1 Flash), each in its own visible Chro
 reply by reply by a Claude (Opus) reviewer in Claude Code. No eval. Full reviews: [round-2/](2026-11-20-round-2/).
 Round 1: [2026-11-20-review-set-round-1.md](2026-11-20-review-set-round-1.md).
 
-Cost: about $0.25 to $0.30 of OpenRouter credit for MANI's replies. The key showed $0.51 for the day after round 2,
-which also covers round 1 ($0.21) and the side-by-side check of `main` and this branch; no reading was taken just
-before round 2.
+Cost: about $0.30 of OpenRouter credit for MANI's replies: about 160 turns at a measured $0.0019 each (OpenRouter's
+record of 12 sampled turns). The key's usage, read right after the round, lagged behind the calls and is not a measure.
 
 ## Scores (out of 10, round 1 in brackets)
 
