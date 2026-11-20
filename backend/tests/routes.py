@@ -3,4 +3,5 @@
 
 from mani.chat.reply import Route
 
-ROUTE = Route(goal=None, where="moving", why="still telling it", tried=[], related=False, next="support")
+ROUTE = Route(goal=None, happened="something hard", feeling="tired", underneath=None, keeps_going=None,
+              helps=None, where="moving", why="still telling it", tried=[], related=False, next="support")

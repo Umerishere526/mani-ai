@@ -74,12 +74,23 @@ def test_a_walk_through_turn_is_not_told_the_five_steps_follow_its_reply():
 
 
 def test_the_route_from_the_last_turn_is_handed_back():
-    route = {"goal": "stop replaying the call", "where": "stuck", "why": "same guilt twice", "next": "angle",
+    route = {"goal": "stop replaying the call", "happened": "snapped at her son", "feeling": "shame",
+             "underneath": "afraid of becoming her dad", "keeps_going": None, "helps": "she apologises",
+             "where": "stuck", "why": "same guilt twice", "next": "angle",
              "tried": [{"angle": "where it started", "landed": "nowhere"}, {"angle": "her side", "landed": "opened"}],
              "related": True}
     told = facts_for(ctx(), record={"route": route})
-    assert ("Your route from your last turn: goal: stop replaying the call; where: stuck (same guilt twice); "
-            "tried: where it started (nowhere), her side (opened); related: yes; next: angle.") in told
+    assert ("Your route from your last turn: goal: stop replaying the call; happened: snapped at her son; "
+            "feeling: shame; underneath: afraid of becoming her dad; keeps it going: not yet; helps: she apologises; "
+            "where: stuck (same guilt twice); tried: where it started (nowhere), her side (opened); related: yes; "
+            "next: angle.") in told
+
+
+def test_a_route_without_the_working_picture_still_reads():
+    """A thread stored before the working picture existed reads on with the picture not yet filled in."""
+    route = {"goal": None, "where": "moving", "why": "w", "tried": [], "next": "listen"}
+    told = facts_for(ctx(), record={"route": route})
+    assert "happened: not yet" in told and "underneath: not yet" in told
 
 
 def test_a_route_with_no_related_reads_as_not_yet():

@@ -26,3 +26,9 @@ def test_the_route_records_whether_mani_has_related():
     """Relating is owed until it has happened (the therapist review, 2026-11-19): the reply keeps that in its route."""
     related = to_strict_json_schema(TurnReply)["$defs"]["Route"]["properties"]["related"]
     assert related["type"] == "boolean"
+
+
+def test_the_route_holds_a_working_picture():
+    """Before each reply MANI updates what it understands is going on underneath (2026-11-19)."""
+    fields = list(to_strict_json_schema(TurnReply)["$defs"]["Route"]["properties"])
+    assert fields[:6] == ["goal", "happened", "feeling", "underneath", "keeps_going", "helps"]

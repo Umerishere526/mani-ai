@@ -87,10 +87,16 @@ def facts(
     return facts_block(lines)
 
 
+# The working picture's fields, as the route line names them.
+PICTURE = (("happened", "happened"), ("feeling", "feeling"), ("underneath", "underneath"),
+           ("keeps_going", "keeps it going"), ("helps", "helps"))
+
+
 def route_line(route: dict) -> str:
     """The route the last reply wrote, handed back as the model wrote it."""
     tried = ", ".join(f"{t.get('angle')} ({t.get('landed')})" for t in route.get("tried") or []) or "nothing yet"
-    return (f"Your route from your last turn: goal: {route.get('goal') or 'not clear yet'}; "
+    picture = "; ".join(f"{label}: {route.get(key) or 'not yet'}" for key, label in PICTURE)
+    return (f"Your route from your last turn: goal: {route.get('goal') or 'not clear yet'}; {picture}; "
             f"where: {route.get('where')} ({route.get('why')}); tried: {tried}; "
             f"related: {'yes' if route.get('related') else 'not yet'}; next: {route.get('next')}.")
 

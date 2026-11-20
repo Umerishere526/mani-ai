@@ -35,6 +35,13 @@ class Route(BaseModel):
     """Where this reply is going, decided before it is written. Code stores it and hands it back; it acts on none of it."""
 
     goal: str | None = Field(description="Their goal for this conversation, in their words; null while it is not clear.")
+    happened: str = Field(description="What happened, briefly, in their words.")
+    feeling: str = Field(description="Your current guess at the feeling underneath what they said.")
+    underneath: str | None = Field(description=(
+        "The deeper thing it touches (a fear, a belief, something from their past), as your current guess; null while "
+        "you can't see it yet."))
+    keeps_going: str | None = Field(description="What seems to keep it going, as a guess; null if not yet.")
+    helps: str | None = Field(description="What already helps them or what they have going for them; null if not yet.")
     where: Literal["moving", "stuck"] = Field(description="Whether they are moving toward it or stuck.")
     why: str = Field(description="One line on why you judged moving or stuck.")
     tried: list[Tried] = Field(description="Every angle taken so far in this conversation.")
