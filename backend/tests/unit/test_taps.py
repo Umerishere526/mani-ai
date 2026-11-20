@@ -19,13 +19,14 @@ def test_start_starts_only_the_framework_on_the_offer_that_is_still_open():
         assert tap_event(tap, REGISTRY, offered("thought_reframe")).starting is None
 
 
-def test_start_tells_the_reply_the_first_stage_only():
+def test_the_start_fills_in_what_they_answered():
+    """The client, 2026-11-20: Give me a tool uses what they already said and asks only for what is missing."""
     fact = tap_event(SmartPrompt(label="Start ABCDE", technique="abcde"), REGISTRY, offered("abcde", "steps")).fact
-    assert '"A is for Activating Event."' in fact and "B is for" not in fact and "go on to" not in fact
-    assert "from the whole story to one moment" in fact
+    assert "already answered" in fact and "first stage they haven't answered" in fact
+    assert '"A is for Activating Event."' not in fact and "even if the chat already touched it" not in fact
 
 
-def test_not_sure_asks_for_the_five_steps():
+def test_not_sure_asks_for_an_explanation():
     assert tap_event(SmartPrompt(label="Not sure"), REGISTRY, offered("abcde")).explain.id == "abcde"
     assert tap_event(SmartPrompt(label="Not sure"), REGISTRY, None).explain is None
 

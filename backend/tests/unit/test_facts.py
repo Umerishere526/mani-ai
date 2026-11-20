@@ -139,7 +139,7 @@ def test_the_guide_shows_each_stage_s_client_questions_as_examples():
     question to write from this person's chat."""
     guide = framework_guide(REGISTRY)
     assert "If a friend told you this about themselves, what would you say to them?" in guide
-    assert "to rewrite from what this person told you" in guide
+    assert "only for what the chat doesn't already hold" in guide
 
 
 def test_a_stage_without_example_questions_still_renders():
@@ -171,14 +171,15 @@ def test_the_open_offer_line_says_how_to_answer_the_lead_in():
     assert "You cannot offer" not in lead_in
     steps = facts_for(ctx(), open_offer=offered("abcde", "steps"))
     assert "A clear yes in their words starts it" in steps and "action to stop" in steps
-    assert "from the whole story to one moment" in steps
+    assert "first stage they haven't answered" in steps
 
 
-def test_the_last_stage_asks_how_they_feel_and_the_check_in_offers_a_next_step():
+def test_the_last_stage_asks_how_they_feel_and_the_close_offers_a_next_step_only_when_it_helps():
+    """The client, 2026-11-20: after the set, a next step only when useful; otherwise it ends naturally."""
     last = facts_for(ctx(), running=running("abcde", "effective"))
     assert "ask how they feel now" in last and "set action to finish" in last
     check_in = facts_for(ctx(), running=running("abcde", "feelings_check"))
-    assert "how they feel" in check_in and "practical next step" in check_in
+    assert "how they feel" in check_in and "practical next step only if it would help" in check_in
     assert "ask nothing" not in check_in and "is for" not in check_in
 
 

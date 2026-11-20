@@ -106,11 +106,7 @@ def tap_event(tapped: SmartPrompt | None, registry: Registry, open_offer: Techni
 
 def _start(framework: Framework) -> TapEvent:
     """A tap that starts the open offer's set: Start, or Give me a tool."""
-    first = stages_of(framework)[0]
-    return TapEvent(starting=framework, fact=(
-        f"They tapped to start {framework.name}. Your reply opens its first stage, `{first}`, with "
-        f"{FIRST_STAGE_OPENING} (its line: \"{line_of(framework, first)}\"), even if the chat already touched it."
-    ))
+    return TapEvent(starting=framework, fact=f"They tapped to start {framework.name}. Your reply opens it with {FIRST_STAGE_OPENING}.")
 
 
 def explain_fact(framework: Framework, style: str) -> str:

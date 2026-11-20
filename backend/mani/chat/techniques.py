@@ -13,9 +13,12 @@ OFFERING = "offering"
 STEPS = "steps"
 # A framework whose last stage is answered, while Mani asks how they feel now; the next answer closes it.
 FEELINGS = "feelings_check"
-# How the reply that starts a set opens, so the jump from the chat into the first stage is not abrupt.
-FIRST_STAGE_OPENING = ("one short sentence that takes them from the whole story to one moment, then its line and that "
-                       "stage's question")
+# How the reply that starts a set opens: what the chat already answered is filled in, and only what is missing is
+# asked (the client, 2026-11-20).
+FIRST_STAGE_OPENING = ("each of its stages they have already answered in their own words, in order from the first, as "
+                       "its line and one short line of what they said; then the first stage they haven't answered, its "
+                       "line and your question for it. A belief you only suggested is not answered: ask whether it fits. "
+                       "Set stage to the stage you ask")
 
 
 def stages_of(framework: Framework) -> list[str]:
