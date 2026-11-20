@@ -93,6 +93,14 @@ def test_not_sure_while_held_asks_for_no_explanation():
     assert _event(TapEvent(explain=ABCDE), held=False, style="supportive") == explain_fact(ABCDE, "supportive")
 
 
+def test_show_me_how_puts_their_case_in_each_step_not_the_steps_names_alone():
+    """Round 3, conversation 6: with each step's line quoted, the walk-through listed the five names and nothing of her."""
+    for framework_id in ("abcde", "thought_reframe"):
+        fact = tap_event(SmartPrompt(label="Show me how"), REGISTRY, offered(framework_id)).fact
+        assert "what that step would be in their case" in fact and "never the step's name alone" in fact
+        assert '"Step 1 is' not in fact and '"A is for' not in fact
+
+
 def test_show_me_how_never_invents_a_detail():
     """The client, 2026-11-20: Show me how uses what they shared, without inventing details."""
     fact = tap_event(SmartPrompt(label="Show me how"), REGISTRY, offered("abcde")).fact

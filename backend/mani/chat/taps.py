@@ -83,12 +83,14 @@ def tap_event(tapped: SmartPrompt | None, registry: Registry, open_offer: Techni
     if offered is not None and label == NOT_SURE:
         return TapEvent(explain=offered)
     if offered is not None and label == SHOW_ME_HOW:
-        lines = " ".join(f'"{line_of(offered, stage)}"' for stage in stages_of(offered))
+        steps = "; ".join(line_of(offered, stage).rstrip(".") for stage in stages_of(offered))
         return TapEvent(walk_through=offered, fact=(
-            f"They tapped Show me how for {offered.name}. Walk them through its steps using their own situation: one "
-            f"short line for each step, in order ({lines}), with at most one sentence before them, then ask \"Are you "
-            "ready to dive into a real life situation?\". Never add a detail they didn't give: a step the chat hasn't "
-            "reached says what they would look at there. Don't question what they believe and don't start the set."))
+            f"They tapped Show me how for {offered.name}. Walk them through its steps with their own situation: one "
+            "short line for each step, in order, saying what that step would be in their case, from what they told "
+            f"you, never the step's name alone (its steps: {steps}). At most one sentence before them, then ask "
+            "\"Are you ready to dive into a real life situation?\". Never add a detail they didn't give: a step the "
+            "chat hasn't reached says what they would look at there. Don't question what they believe and don't start "
+            "the set."))
     if offered is not None and label == GIVE_ME_A_TOOL:
         return _start(offered)
     if offered is not None and label == EXAMPLE:
