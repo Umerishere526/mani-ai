@@ -86,10 +86,9 @@ the same change as the work.**
   person's conversations read-only (each full read logged in `admin.thread_reads`). An admin cannot send a chat
   message (`Participant` in `mani/auth/deps.py`). `scripts/grant_admin.py <email>` grants or `--revoke`s it.
 - **Account deletion**: `DELETE /v1/account` removes the user and everything they own.
-- **Evaluation** (`evals/`): `run_eval.py` scores the turn's replies against ChatGPT's on 14 quality cases and checks
-  7 rule cases (`cases.json`), three runs each, judged by `openai/gpt-6.1-sol`; `check_suite.py` runs the 8
-  conversations of `suite.json` through the real stack with a model-played person (`drive.py`) and exits 0 only when
-  every check passes. See "The evaluation is the gate" in Decisions in force.
+- **Testing a prompt or model change**: live conversations in chat-tester, reviewed reply by reply by Claude in Claude
+  Code (`docs/reviews/`). The code in `evals/` is not run; see "tested in the browser and reviewed by Claude" in
+  Decisions in force.
 
 ## The API
 
@@ -182,24 +181,14 @@ the same change as the work.**
   `reasoning.effort` and `max_tokens` plus `REASONING_ALLOWANCE_TOKENS`. One live call confirmed the request is
   accepted (4.6 s). `test_a_model_that_always_reasons_is_told_the_rows_effort_and_given_room_to_think` in
   `tests/unit/test_chain.py`.
-- **The evaluation is the gate for every change to the prompt or the model** (muhammad, 2026-11-17). Because the
-  scenario script counted words, offers and phrases rather than whether a reply was good, and the rebuild needed a
-  scored comparison with ChatGPT; 0.15 is about the noise between runs (2026-11-17). `evals/run_eval.py`: 14 quality
-  cases from muhammad's 2026-11-17 comparisons and 11 rule cases (`evals/cases.json`), three runs each, scored by
-  `openai/gpt-6.1-sol` with a strict JSON schema, four calls at a time, waiting when OpenRouter's in-flight budget
-  refuses one (402). The change and the current prompt and model run one after the other in the same session; the
-  change is kept only if its Supportive and Reflective overall is no more than 0.15 below and every rule passes.
-  Directive is judged with length set aside and reported apart, since its replies are short by design (muhammad,
-  2026-11-18). A score from an earlier day is never the comparison. It sends production's request
-  (`chain.request_body`, `chain.sampling`; since 2026-11-18, so earlier scores measured a different request), and it
-  runs only from the command line. Before a merge, `evals/check_suite.py` runs the 8 conversations of
-  `evals/suite.json` through the real stack with a model-played person (`evals/drive.py`, which calls OpenRouter
-  directly, never billed as chat) and exits 0 only when every check passes; muhammad reads the rest. Last gate,
-  2026-11-18, the client's framework sequence: Supportive and Reflective 3.30 against the baseline's 3.36, rules 32 of
-  33 (one Directive close a sentence long, accepted by muhammad); then the prompt's own examples stopped teaching the
-  stock phrases: 3.42, none of the phrases in 75 replies, rules 30 of 33 (the model suggested answers on the passive
-  wish-not-to-wake case in 2 of 3 runs, judged unsure, so code drops them; one Directive close a sentence long); the
-  suite passed 8 of 8 both times.
+- **A change to the prompt or the model is tested in the browser and reviewed by Claude in Claude Code, never
+  through the eval** (muhammad, 2026-11-19; it replaces "the evaluation is the gate", 2026-11-17). Because the eval's
+  judge ran on paid OpenRouter credit (Claude Sonnet 5.5) all day until the key ran out, and a therapist's reading of
+  live chats found what the eval had missed (2026-11-19). How: real conversations in chat-tester against the local
+  backend, driven in a visible Chrome with Playwright, the person played the way the client tests; after each reply
+  Claude (Sonnet or Opus, in Claude Code, never a model bought through OpenRouter) reviews it as a therapist would:
+  how it feels to receive, what works, what doesn't, a score and a better reply; saved under `docs/reviews/`. The code
+  in `evals/` is not run, and Claude doesn't write or run evals.
 - **Directive replies are short: three or four short sentences at most, one or two points then one open question
   (never a pick-from-several), and A asks for one specific recent event** (muhammad, 2026-11-18). Because the
   client's sequence document shows Directive's short acknowledgments, and her review of the promotion chat
