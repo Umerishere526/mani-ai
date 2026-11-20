@@ -87,7 +87,7 @@ the same change as the work.**
   message (`Participant` in `mani/auth/deps.py`). `scripts/grant_admin.py <email>` grants or `--revoke`s it.
 - **Account deletion**: `DELETE /v1/account` removes the user and everything they own.
 - **Testing a prompt or model change**: live conversations in chat-tester, reviewed reply by reply by Claude in Claude
-  Code (`docs/reviews/`). The code in `evals/` is not run; see "tested in the browser and reviewed by Claude" in
+  Code (`docs/reviews/`). The code in `evals/` is not run; see "tested in the browser and reviewed in Claude Code" in
   Decisions in force.
 
 ## The API
