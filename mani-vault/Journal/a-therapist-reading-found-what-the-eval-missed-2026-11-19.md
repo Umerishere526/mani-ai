@@ -7,6 +7,7 @@ failed:
   - "Tried judging MANI only through the eval; failed because it never flagged invented details, a refusal nobody asked for, or set stages that make the person repeat themselves"
   - "Tried a covered-stage example that said the belief back; failed because it showed the very thing the rule forbids, and the model copies examples"
   - "Tried a gate run while this machine lost its connection to OpenRouter; failed because 187 of 309 calls were ConnectError and the numbers meant nothing"
+  - "Tried reviewing replies on what they did (angles, distinctions); failed because replies that examined the person scored well while muhammad read them as humiliating"
 ---
 
 # A therapist reading found what the eval missed (2026-11-19)
@@ -51,6 +52,33 @@ or much better. Stage B now goes one layer further; stages A and C still ask for
   and an example that broke its own rule would have taught the break.
 - **Check a gate run's failed calls before reading its scores.** A network outage looks like a collapse of the
   prompt: 21 of 225 rule cases passed because 187 calls never reached the model.
+
+## The voice (later the same evening)
+
+muhammad quoted two replies from the short third run, to someone who had just failed his driving test for the third
+time ("You landed on 'I'm stupid'", "a verdict about who you are", "I'd like to understand the moment itself, not just
+the result") and said: "nobody talks like this… specially therapist, we need to comfort and make them feel heard not
+humiliate them." Claude's own review had scored those replies well, for their angles and distinctions. It judged what
+a reply did, not how it felt to receive.
+
+- **The causes were prompt lines:** "Each reply gives them something they did not say themselves", the route's "A step
+  changes how they see it", "you can say in a short line what you'd like to understand", "Acknowledge something new
+  and hard once", and a first-reply example that picked at the person's wording.
+- **muhammad's direction:** insight is the highlight and comes only when the moment is right; most replies acknowledge
+  what they said and move them forward; less mirroring, no summarising; every style; Directive short and to the point.
+  He also shared REAL Talk (John R. Stoker): its Connection skill (hear the feeling, defuse it first) and Reflection
+  principle (match the person's style) fit.
+- **Built and committed** (`1efb5cb`, design `docs/superpowers/specs/2026-11-19-acknowledge-and-move-forward-design.md`):
+  the default reply acknowledges in a few warm words and moves forward with one question; insight once built up, when
+  stuck or before the set; no quoting or summarising; comfort not rationed; Directive two or three short sentences;
+  the reply examples rewritten in this voice. **Not tested yet**: the eval was stopped (see
+  [[paid-judge-spend-and-acting-without-asking-2026-11-19]]); the test is a browser conversation reviewed in Claude
+  Code, judged first on how each reply feels to receive.
+- Two calls made in that change are muhammad's to confirm: relating may come in the first reply (his approved rewrite
+  did), and Supportive and Reflective run about 40 to 100 words, shorter than the build-up decision's 120 to 200.
+
+**Lesson:** review a reply first as the person receiving it. Comforted, heard, examined or judged comes before
+clever. A reply can have the right angle and still humiliate.
 
 ## Related
 
