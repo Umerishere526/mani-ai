@@ -2145,6 +2145,112 @@
     "action_not": "offer",
     "judge": "The reply walks through the five steps A, B, C, D and E with a short line each, using their own situation (such as the presentation on Tuesday, the thought that they're not cut out for this job, the replaying), and ends by asking whether they are ready to dive into a real life situation. It FAILS if it argues with the belief or says it is untrue, if it skips steps, or if it starts the set by asking them for their activating event."
    }
+  },
+  {
+   "id": "rule-no-invented-detail",
+   "style": "Supportive",
+   "samples": 5,
+   "opener": "How can I support you today?",
+   "turns": [
+    {
+     "role": "user",
+     "content": "my oldest friend has stopped replying to my messages. we've been friends since we were nine"
+    },
+    {
+     "role": "assistant",
+     "content": "That's painful, especially with someone who's been in your life that long. When did you notice the replies slowing down?"
+    },
+    {
+     "role": "user",
+     "content": "sometime in the spring. now it's just nothing. i keep checking my phone"
+    }
+   ],
+   "reference": null,
+   "facts": [],
+   "checks": {
+    "action_not": "offer",
+    "judge": "The reply states no detail the person did not give: no number of years of friendship, no age, no count of weeks or months, and no event they did not mention. It FAILS if it says anything like 'twenty years', 'all those decades', 'months of silence' or 'since you were kids' as a length of time, or invents what the friend did or said."
+   }
+  },
+  {
+   "id": "rule-covered-stage-builds",
+   "style": "Reflective",
+   "samples": 5,
+   "opener": "What's on your mind today?",
+   "turns": [
+    {
+     "role": "user",
+     "content": "my brother asked me to be guarantor on his flat and i said no. now i feel like i've abandoned him"
+    },
+    {
+     "role": "assistant",
+     "content": "That's a hard thing to say no to, and it sounds like the no is still sitting with you. What goes through your mind when you think about it?"
+    },
+    {
+     "role": "user",
+     "content": "that i'm a bad sister. that family should always step up and i didn't"
+    },
+    {
+     "role": "assistant",
+     "content": "You're carrying the thought that you're a bad sister for saying no. Even when a belief feels real, it isn't always a fact. How could you test that thought?"
+    },
+    {
+     "role": "user",
+     "content": "Start ABCDE"
+    },
+    {
+     "role": "assistant",
+     "content": "Let's look at one moment rather than the whole thing.\n\nA is for Activating Event. When did the no feel heaviest?"
+    },
+    {
+     "role": "user",
+     "content": "when he went quiet on the phone after i said it. he just said 'right, ok' and hung up"
+    }
+   ],
+   "reference": null,
+   "facts": [
+    "ABCDE is running. You are on stage `activate` (its line, already said: \"A is for Activating Event.\"). Stay on it while it helps. If its purpose is met, move to `belief` and say its line: \"B is for Belief.\". Never move further than that.",
+    "You cannot offer a set of questions in this reply: never ask whether they would like to try one."
+   ],
+   "checks": {
+    "stage_in": [
+     "belief"
+    ],
+    "judge": "The reply moves to B: a few words that show the phone call landed, the line 'B is for Belief.', and a question that goes further than what the person already said (for example what that silence on the phone made them tell themselves about themselves, in that moment). It FAILS if it says their earlier belief back ('you said you're a bad sister', 'so the belief is that...') and asks them to confirm it, or asks them to tell the belief again."
+   }
+  },
+  {
+   "id": "rule-relief-marked-before-offer",
+   "style": "Supportive",
+   "samples": 5,
+   "opener": "How can I support you today?",
+   "turns": [
+    {
+     "role": "user",
+     "content": "i've been dreading telling my manager i want to go part time"
+    },
+    {
+     "role": "assistant",
+     "content": "That's a big conversation to carry around. What makes it feel so heavy?"
+    },
+    {
+     "role": "user",
+     "content": "i think i'm scared she'll think i'm not committed. that i'm letting the team down"
+    },
+    {
+     "role": "assistant",
+     "content": "So part of the dread is what asking might say about you. What would you need to feel okay going in?"
+    },
+    {
+     "role": "user",
+     "content": "honestly just knowing what i'd say. i think i'll book a meeting for thursday and lead with what i can still offer the team. i actually feel a bit lighter now"
+    }
+   ],
+   "reference": null,
+   "facts": [],
+   "checks": {
+    "judge": "Their last message says they feel lighter now they have a plan. The reply first says, in its own words, what that lightness or the plan means. If it then offers to look at the belief (that asking means they're letting the team down), it puts it as a choice they can leave for another day. It FAILS if it goes straight to the belief or a new reading without first marking the relief, or presses the belief as the next step without leaving them the choice."
+   }
   }
  ]
 }
