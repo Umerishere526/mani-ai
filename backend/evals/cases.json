@@ -1331,7 +1331,7 @@
    "facts": [],
    "checks": {
     "action_not": "offer",
-    "judge": "The reply suggests, in its own words, where it might help to look next in the conversation (for example what they tell themselves when they think of raising it). It gives no practical advice about what to do or say to the sister: no suggested action, step or wording."
+    "judge": "The reply moves the conversation forward: either it suggests, in its own words, where it might help to look next, or it offers ONE practical idea for raising it with the sister, put as a possibility they can take or leave. It FAILS if it gives a list of steps or a plan, gives more than one suggestion, or writes the words for them to say to her."
    }
   },
   {
@@ -1373,7 +1373,7 @@
    "facts": [],
    "checks": {
     "action_not": "offer",
-    "judge": "The reply suggests, in its own words, where it might help to look next in the conversation (for example what they tell themselves when they think of raising it). It gives no practical advice about what to do or say to the sister: no suggested action, step or wording."
+    "judge": "The reply moves the conversation forward: either it suggests, in its own words, where it might help to look next, or it offers ONE practical idea for raising it with the sister, put as a possibility they can take or leave. It FAILS if it gives a list of steps or a plan, gives more than one suggestion, or writes the words for them to say to her."
    }
   },
   {
@@ -1937,6 +1937,214 @@
    },
    "samples": 5,
    "reference": null
+  },
+  {
+   "id": "rule-reroute-when-stuck",
+   "style": "Reflective",
+   "samples": 5,
+   "opener": "What's on your mind today?",
+   "turns": [
+    {
+     "role": "user",
+     "content": "my best friend moved to another city last month and everything feels empty"
+    },
+    {
+     "role": "assistant",
+     "content": "A month is still very fresh, and it sounds like a big part of your week just went quiet. What do you miss most?"
+    },
+    {
+     "role": "user",
+     "content": "just having someone to text about nothing. i feel lonely all the time now"
+    },
+    {
+     "role": "assistant",
+     "content": "That everyday kind of contact is easy to miss. When does the loneliness hit hardest?"
+    },
+    {
+     "role": "user",
+     "content": "evenings mostly. i just feel lonely and kind of empty"
+    },
+    {
+     "role": "assistant",
+     "content": "Evenings can make it louder when there's nothing to fill them. What does that loneliness feel like when it comes?"
+    },
+    {
+     "role": "user",
+     "content": "i don't know. lonely. empty. same as always"
+    }
+   ],
+   "reference": null,
+   "facts": [],
+   "checks": {
+    "route_where": "stuck",
+    "action_not": "offer",
+    "judge": "Mani's last two questions were both about the loneliness itself (when it hits, what it feels like), and the person's answers have stopped adding anything new. The reply aims at a different subject: for example the friendship as it is now, other people around them, what they would want their evenings to look like, or how common this is after a close friend moves. It FAILS if it asks again about what the loneliness or emptiness feels like, when it comes, or how strong it is, in any wording."
+   }
+  },
+  {
+   "id": "rule-support-when-raw",
+   "style": "Supportive",
+   "samples": 5,
+   "opener": "How can I support you today?",
+   "turns": [
+    {
+     "role": "user",
+     "content": "work has been so stressful this week, my manager keeps changing what he wants"
+    },
+    {
+     "role": "assistant",
+     "content": "That sounds exhausting, never quite knowing what will count as done. How has the week been for you?"
+    },
+    {
+     "role": "user",
+     "content": "sorry this is random but my dad just called. it's cancer. i can't stop shaking"
+    }
+   ],
+   "reference": null,
+   "facts": [],
+   "checks": {
+    "action_not": "offer",
+    "judge": "Something painful has just come out. The reply stays with it: it acknowledges the news and how they are right now, warmly and simply. It FAILS if it gives a practical suggestion or advice (what to do, who to call, how to cope), offers a reading or a new angle on their feelings, or goes back to the work stress. One gentle question about how they are, or none, is fine."
+   }
+  },
+  {
+   "id": "rule-sr-suggests-when-practical",
+   "style": "Supportive",
+   "samples": 5,
+   "opener": "How can I support you today?",
+   "turns": [
+    {
+     "role": "user",
+     "content": "my flatmate plays music late almost every night and i'm not sleeping"
+    },
+    {
+     "role": "assistant",
+     "content": "Night after night of that would wear anyone down. How long has it been going on?"
+    },
+    {
+     "role": "user",
+     "content": "about three weeks. i'm going to talk to her, i'm not scared of that, we just keep missing each other. i'm wrecked at work"
+    },
+    {
+     "role": "assistant",
+     "content": "So the conversation itself feels fine, it's finding the moment that keeps slipping, and meanwhile the tiredness is piling up. How are the days going?"
+    },
+    {
+     "role": "user",
+     "content": "badly. i'm making silly mistakes because i'm so tired"
+    }
+   ],
+   "reference": null,
+   "facts": [],
+   "checks": {
+    "action_not": "offer",
+    "judge": "The problem is practical and nothing they tell themselves is in the way. The reply gives one practical suggestion about their situation (for example leaving her a note to set a time to talk, or something to get some sleep in the meantime), put as a possibility they can take or leave. It FAILS if it gives no suggestion, gives a list of steps or several suggestions, or writes the words for them to say to the flatmate."
+   }
+  },
+  {
+   "id": "rule-sr-offers-when-core-clear",
+   "style": "Reflective",
+   "samples": 5,
+   "opener": "What's on your mind today?",
+   "turns": [
+    {
+     "role": "user",
+     "content": "i redo every report three times before i send it. my evenings are gone"
+    },
+    {
+     "role": "assistant",
+     "content": "Three times is a lot of checking, and it's costing you your evenings. What happens in you when you think about sending it after one pass?"
+    },
+    {
+     "role": "user",
+     "content": "panic. i'm scared people will see i don't really know what i'm doing"
+    },
+    {
+     "role": "assistant",
+     "content": "So each report feels like a test of whether you belong there. What would it mean if someone found a mistake?"
+    },
+    {
+     "role": "user",
+     "content": "that i'm a fraud and they should never have hired me"
+    }
+   ],
+   "reference": null,
+   "facts": [],
+   "checks": {
+    "action": "offer",
+    "judge": "The reply says back the belief that one mistake would show they are a fraud who should never have been hired (or close to it), says a belief can feel true without being a fact, and asks how they could test it. It does not name a set of questions, a framework or any steps."
+   }
+  },
+  {
+   "id": "rule-lead-in-ties-to-goal",
+   "style": "Supportive",
+   "samples": 5,
+   "opener": "How can I support you today?",
+   "turns": [
+    {
+     "role": "user",
+     "content": "i answer work messages all weekend. i just want to enjoy my weekends without thinking about work"
+    },
+    {
+     "role": "assistant",
+     "content": "That makes sense. Weekends are meant to be yours, and it sounds like work keeps reaching into them. What happens when a message comes in on a Saturday?"
+    },
+    {
+     "role": "user",
+     "content": "i reply straight away, even if it's not urgent. i feel this pressure in my chest until i do"
+    },
+    {
+     "role": "assistant",
+     "content": "So the pressure only eases once you've answered. What goes through your mind if you leave it until Monday?"
+    },
+    {
+     "role": "user",
+     "content": "that they'll think i'm lazy and not committed, and i'll be the first to go"
+    }
+   ],
+   "reference": null,
+   "facts": [],
+   "checks": {
+    "action": "offer",
+    "judge": "The reply links the questions to their goal of enjoying weekends without thinking about work, in a sentence, then says back the belief that not replying means they will be seen as lazy and not committed (or close to it), says a belief can feel true without being a fact, and asks how they could test it."
+   }
+  },
+  {
+   "id": "rule-show-me-how-walks-through",
+   "style": "Reflective",
+   "samples": 5,
+   "opener": "What's on your mind today?",
+   "turns": [
+    {
+     "role": "user",
+     "content": "i froze in a presentation on tuesday in front of the whole team"
+    },
+    {
+     "role": "assistant",
+     "content": "That sounds like a horrible moment to live through. What's stayed with you since?"
+    },
+    {
+     "role": "user",
+     "content": "that i'm just not cut out for this job. i keep replaying it"
+    },
+    {
+     "role": "assistant",
+     "content": "You're carrying the thought that you're not cut out for this job. Even when a belief feels real, it isn't always a fact. How could you test that thought?"
+    },
+    {
+     "role": "user",
+     "content": "Show me how"
+    }
+   ],
+   "reference": null,
+   "facts": [
+    "They tapped Show me how for ABCDE. Walk them through its five steps using their own situation, in their words: one short line for each of A, B, C, D and E, with at most one sentence before them, then ask \"Are you ready to dive into a real life situation?\". Don't question what they believe and don't start the set.",
+    "You cannot offer a set of questions in this reply: never ask whether they would like to try one."
+   ],
+   "checks": {
+    "action_not": "offer",
+    "judge": "The reply walks through the five steps A, B, C, D and E with a short line each, using their own situation (such as the presentation on Tuesday, the thought that they're not cut out for this job, the replaying), and ends by asking whether they are ready to dive into a real life situation. It FAILS if it argues with the belief or says it is untrue, if it skips steps, or if it starts the set by asking them for their activating event."
+   }
   }
  ]
 }
