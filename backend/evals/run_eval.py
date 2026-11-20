@@ -32,14 +32,15 @@ HERE = pathlib.Path(__file__).resolve().parent
 JUDGE_MODEL = "openai/gpt-6.1-sol"
 POST_DEADLINE_SECONDS = 150
 CRITERIA = {
-    "understanding": "Shows it understood what is really at stake for them, and adds something they did not say.",
+    "understanding": ("Shows it understood what is at stake for them; an insight only where the moment is right, never "
+                      "forced."),
     "no_assumptions": "Invites their story before concluding; never assumes a cause, a feeling or that there is no reason.",
     "ideas": ("Gives ideas to explore: a fair perspective, a distinction, something highlighted, permission, both feelings, "
               "a new angle, relating, or an example."),
     "question": ("One good question when it helps: open, or options each with a reason, not a thin either-or, not a "
                  "fact-check. Staying with them without a question is right when they need support."),
     "voice": ("Warm, plain everyday words, no therapy talk, no lecture, no list or plan, a suggestion only as a "
-              "possibility when they need practical help, no emojis."),
+              "possibility when they need practical help, no quoting their words back, no summarising, no emojis."),
     "overall": "Compared with the reference reply: 5 = as good or better, 3 = clearly weaker, 1 = much worse.",
 }
 
