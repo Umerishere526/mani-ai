@@ -53,7 +53,7 @@ class Route(BaseModel):
 
 
 class TurnReply(BaseModel):
-    route: Route = Field(description="Your route, decided before you write: see Your route in your instructions.")
+    route: Route = Field(description="Your working picture, decided before you write: see Your working picture in your instructions.")
     text: str = Field(description="What you say to them, exactly as they will read it.")
     action: Literal["none", "offer", "finish", "stop", "library"] = Field(
         default="none", description="What happens after this reply."
