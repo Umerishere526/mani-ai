@@ -245,8 +245,12 @@ the same change as the work.**
   drive and Mani asked about the same feeling again and again in new words (2026-11-19). Stuck means nothing new in
   their last two messages, or Mani's last two questions aimed at the same subject; a stuck feeling is re-routed to
   another subject (a person, the situation, what they want, what others go through), and Mani relates at least once.
-  Known gaps muhammad accepted: relating in 7 of 12 driven chats against a bar of 10, Directive saying the belief back
-  inside the set (`rule-directive-no-echo-in-set`) and stating readings as fact (`rule-directive-open-question`).
+  Measured on the final prompt against `4d10562`, back to back (Sonnet 5.5 medium): rule cases 159 to 174 of 210,
+  Supportive and Reflective quality 3.08 to 3.05; driven chats judged blind (12 against 11): circling 6/11 to 8/12,
+  re-routes 8/11 to 12/12, goal 10/11 to 12/12, relating 5/11 to 3/12, suggestions only when needed 10/11 to 9/12,
+  pace 10/11 to 12/12. Known gaps: relating, circling that is left (mostly inside the set and around the offer),
+  Directive saying the belief back inside the set (`rule-directive-no-echo-in-set`) and stating readings as fact
+  (`rule-directive-open-question`).
   `reply.Route`, `record.ROUTE`, `facts.route_line`; `mani.md` ("Your route", "Support or practical help", "Angles");
   eval `rule-reroute-when-stuck`, `rule-support-when-raw`, `rule-sr-suggests-when-practical`,
   `rule-lead-in-ties-to-goal`; the whole-conversation test `evals/chat_suite.py`.

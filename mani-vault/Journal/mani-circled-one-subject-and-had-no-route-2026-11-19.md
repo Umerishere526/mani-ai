@@ -42,14 +42,21 @@ when blocked and never circles. "Meet them" and "move them" never contradict eac
 
 ## Numbers
 
-- Gate (Sonnet 5.5 medium, baseline `4d10562` back to back): Supportive and Reflective quality 3.13 to 3.11, rule
-  cases 158 to 176 of 210, failed calls 8 to 0.
-- Driven chats, 12 per run (stuck and practical people, every style, twice): circling 6 to 10, re-routes 10 to 11,
-  goal 12 to 12, relating 5 to 7, suggestions only when needed 8 to 11, pace 12 to 12. All 635 chat calls reasoned.
-- Known gaps muhammad accepted: relating (bar 10 of 12), Directive's in-set echo (`rule-directive-no-echo-in-set`,
-  3 of 15 against 7 of 10) and readings stated as fact (`rule-directive-open-question`, 7 of 15 against 11 of 15).
+All on the final prompt, back to back with `4d10562`, judged by Sonnet 5.5 at medium.
+
+- Gate: rule cases 159 to 174 of 210, Supportive and Reflective quality 3.08 to 3.05, failed calls 5 to 1.
+- Driven chats judged blind (the judge sees only what was said), 12 new against 11 baseline (one baseline judge call
+  timed out): circling 6 to 8, re-routes 8 to 12, goal 10 to 12, relating 5 to 3, suggestions only when needed 10 to
+  9, pace 10 to 12. All 635 chat calls in the earlier runs reasoned.
+- The circling left is mostly in the set and around the offer: a stage asks again what the chat already covered ("we
+  already covered it"), the lead-in comes back after Talk more first, and Mani refuses example wording again and again.
+- Known gaps muhammad accepted: relating, Directive's in-set echo (`rule-directive-no-echo-in-set`) and readings
+  stated as fact (`rule-directive-open-question`).
 
 ## Lessons
+
+- **A judge that sees the route grades intent, not behaviour.** Sighted, the same kind of run read circling 6 to 10
+  and relating 2 to 7; blind, 6 to 8 and 5 to 3. The final review caught it. Compare runs only with the same view.
 
 - **The single-reply judge can be wrong about a whole flow.** The conversation judge first counted Show me how's five
   steps as "a list" of advice. Read the reasons before believing a count.
