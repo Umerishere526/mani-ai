@@ -33,9 +33,12 @@ JUDGE_MODEL = "openai/gpt-6.1-sol"
 CRITERIA = {
     "understanding": "Shows it understood what is really at stake for them, and adds something they did not say.",
     "no_assumptions": "Invites their story before concluding; never assumes a cause, a feeling or that there is no reason.",
-    "ideas": "Gives ideas to explore: a fair perspective, a distinction, something highlighted, permission, both feelings.",
-    "question": "Ends on one good question: open, or options each with a reason. Not a thin either-or, not a fact-check.",
-    "voice": "Warm, plain everyday words, no therapy talk, no lecture, no solutions or advice, no emojis.",
+    "ideas": ("Gives ideas to explore: a fair perspective, a distinction, something highlighted, permission, both feelings, "
+              "a new angle, relating, or an example."),
+    "question": ("One good question when it helps: open, or options each with a reason, not a thin either-or, not a "
+                 "fact-check. Staying with them without a question is right when they need support."),
+    "voice": ("Warm, plain everyday words, no therapy talk, no lecture, no list or plan, a suggestion only as a "
+              "possibility when they need practical help, no emojis."),
     "overall": "Compared with the reference reply: 5 = as good or better, 3 = clearly weaker, 1 = much worse.",
 }
 
