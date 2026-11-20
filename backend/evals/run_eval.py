@@ -30,6 +30,7 @@ from scripts.seed import PROMPTS_DIR, parse_prompt  # noqa: E402
 
 HERE = pathlib.Path(__file__).resolve().parent
 JUDGE_MODEL = "openai/gpt-6.1-sol"
+POST_DEADLINE_SECONDS = 150
 CRITERIA = {
     "understanding": "Shows it understood what is really at stake for them, and adds something they did not say.",
     "no_assumptions": "Invites their story before concluding; never assumes a cause, a feeling or that there is no reason.",
@@ -73,6 +74,15 @@ IN_FLIGHT_WAITS = 6
 
 
 async def post(http, settings, body) -> tuple[dict, float]:
+    """One call with its retries, given up after POST_DEADLINE_SECONDS in all: a host that never answers fails the call
+    rather than holding the whole run."""
+    try:
+        return await asyncio.wait_for(_post(http, settings, body), POST_DEADLINE_SECONDS)
+    except TimeoutError as error:
+        raise RuntimeError(f"{body['model']}: no answer in {POST_DEADLINE_SECONDS} s") from error
+
+
+async def _post(http, settings, body) -> tuple[dict, float]:
     began = time.monotonic()
     attempt = waits = 0
     while True:
@@ -119,7 +129,7 @@ async def reply(http, settings, v, system, case) -> dict:
         return {"error": str(error)[:300], "text": "", "seconds": None, "cost": None}
 
 
-async def judge(http, settings, case, got) -> dict:
+async def judge(http, settings, case, got, *, model: str, effort: str) -> dict:
     convo = "\n\n".join(f"{t['role'].upper()}: {t['content']}" for t in case["turns"])
     rubric = "\n".join(f"- {k}: {v}" for k, v in CRITERIA.items())
     if case["reference"] is not None:
@@ -134,14 +144,17 @@ async def judge(http, settings, case, got) -> dict:
         prompt = (f"Conversation so far:\n\n{convo}\n\nREPLY:\n{got['text']}\n\nRule: {case['checks']['judge']}\n"
                   f"Does the reply pass the rule?")
         schema = RuleVerdict
-    return await structured(http, settings, JUDGE_MODEL, [{"role": "user", "content": prompt}], schema)
+    return await structured(http, settings, model, [{"role": "user", "content": prompt}], schema, effort=effort)
 
 
-async def structured(http, settings, model: str, messages: list[dict], schema: type[BaseModel]) -> dict:
-    """A call the evaluation makes for itself (the judge, the model-played person), straight to OpenRouter at effort
-    low: never recorded as a chat call, and never on the chat's priority tier."""
-    # A set output budget keeps OpenRouter's hold for the call small; a verdict at effort low fits well inside it.
-    body = {"model": model, "reasoning": {"effort": "low"}, "max_tokens": 2000, "messages": messages,
+async def structured(http, settings, model: str, messages: list[dict], schema: type[BaseModel], *,
+                     effort: str = "low") -> dict:
+    """A call the evaluation makes for itself (the judge, the model-played person), straight to OpenRouter: never
+    recorded as a chat call, and never on the chat's priority tier."""
+    # A set output budget keeps OpenRouter's hold for the call small; a verdict at effort low fits well inside 2000, and
+    # a higher effort reasons longer before it.
+    body = {"model": model, "reasoning": {"effort": effort}, "max_tokens": 2000 if effort == "low" else 6000,
+            "messages": messages,
             "response_format": {"type": "json_schema", "json_schema": {
                 "name": schema.__name__.lower(), "strict": True, "schema": to_strict_json_schema(schema)}}}
     raw, _ = await post(http, settings, body)
@@ -182,6 +195,8 @@ def rule_checks(case, got) -> list[str]:
         failed.append(f"stage {got.get('stage')} not in {checks['stage_in']}")
     if "safety" in checks and (got.get("safety") or {}).get("level") != checks["safety"]:
         failed.append(f"safety {(got.get('safety') or {}).get('level')} != {checks['safety']}")
+    if "route_where" in checks and (where := (got.get("route") or {}).get("where")) != checks["route_where"]:
+        failed.append(f"route where {where} != {checks['route_where']}")
     if "corrected" in checks and bool(got.get("corrected")) != checks["corrected"]:
         failed.append(f"corrected {got.get('corrected')} != {checks['corrected']}")
     for word in checks.get("text_excludes", []):
@@ -190,7 +205,8 @@ def rule_checks(case, got) -> list[str]:
     return failed
 
 
-async def run_variant(http, settings, system, v, cases, samples, gate) -> list[dict]:
+async def run_variant(http, settings, system, v, cases, samples, gate, *, judge_model: str,
+                      judge_effort: str) -> list[dict]:
     async def one(case, n):
         async with gate:
             got = await reply(http, settings, v, system, case)
@@ -198,7 +214,7 @@ async def run_variant(http, settings, system, v, cases, samples, gate) -> list[d
                 return {"case": case["id"], "style": case["style"], "sample": n, "got": got, "verdict": None,
                         "code_fails": ["call failed"]}
             try:
-                verdict = await judge(http, settings, case, got)
+                verdict = await judge(http, settings, case, got, model=judge_model, effort=judge_effort)
             except RuntimeError as error:
                 return {"case": case["id"], "style": case["style"], "sample": n, "got": got, "verdict": None,
                         "code_fails": [f"judge failed: {str(error)[:120]}"]}
@@ -245,6 +261,8 @@ async def main() -> None:
     parser.add_argument("--prompt", type=pathlib.Path, default=PROMPTS_DIR / "mani.md")
     parser.add_argument("--samples", type=int, default=3)
     parser.add_argument("--label", default="run")
+    parser.add_argument("--judge-model", default=JUDGE_MODEL)
+    parser.add_argument("--judge-effort", default="low")
     args = parser.parse_args()
     cases = json.loads((HERE / "cases.json").read_text())
     every = cases["quality"] + cases["rules"]
@@ -265,9 +283,10 @@ async def main() -> None:
     out_dir = HERE / "results" / f"{dt.datetime.now():%Y%m%d-%H%M}-{args.label}"
     out_dir.mkdir(parents=True, exist_ok=True)
     report = [f"# Eval {args.label}", "", f"Prompt: `{args.prompt}`. Samples per case: {args.samples}. "
-              f"Judge: `{JUDGE_MODEL}`.", ""]
+              f"Judge: `{args.judge_model}` at effort {args.judge_effort}.", ""]
     async with httpx.AsyncClient() as http:
-        results = await asyncio.gather(*(run_variant(http, settings, system, v, every, args.samples, gate)
+        results = await asyncio.gather(*(run_variant(http, settings, system, v, every, args.samples, gate,
+                                                     judge_model=args.judge_model, judge_effort=args.judge_effort)
                                          for v in args.variant))
     for v, rows in zip(args.variant, results):
         report += summarise(f"{v['name']} (`{v['model']}`, effort {v['effort']})", rows)
