@@ -32,3 +32,9 @@ def test_the_route_holds_a_working_picture():
     """Before each reply MANI updates what it understands is going on underneath (2026-11-19)."""
     fields = list(to_strict_json_schema(TurnReply)["$defs"]["Route"]["properties"])
     assert fields[:6] == ["goal", "happened", "feeling", "underneath", "keeps_going", "helps"]
+
+
+def test_the_route_holds_what_they_need_and_what_doesnt_fit():
+    """Understanding before helping, and noticing what contradicts their account (Lolly's test, 2026-11-20)."""
+    fields = list(to_strict_json_schema(TurnReply)["$defs"]["Route"]["properties"])
+    assert fields[fields.index("helps") + 1:fields.index("helps") + 3] == ["needs", "doesnt_fit"]

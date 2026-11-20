@@ -44,6 +44,11 @@ class Route(BaseModel):
         "you can't see it yet."))
     keeps_going: str | None = Field(description="What seems to keep it going, as a guess; null if not yet.")
     helps: str | None = Field(description="What already helps them or what they have going for them; null if not yet.")
+    needs: str | None = Field(description=(
+        "What they need from this conversation now: to be heard, clarity, another way to see it, or a practical step; "
+        "null while you can't tell."))
+    doesnt_fit: list[str] = Field(description=(
+        "What they've said that doesn't fit their account or belief, in their words; empty if nothing yet."))
     where: Literal["moving", "stuck"] = Field(description="Whether they are moving toward it or stuck.")
     why: str = Field(description="One line on why you judged moving or stuck.")
     tried: list[Tried] = Field(description="Every angle taken so far in this conversation.")
