@@ -5,13 +5,14 @@ from mani.chat.decide import decide, stage_of
 from mani.chat.reply import Safety, TurnReply
 from mani.chat.taps import TapEvent
 from mani.models.rows import TechniqueOutcome
+from tests.routes import ROUTE
 from tests.unit.frameworks import REGISTRY, THREAD, offered, running
 
 ABCDE = REGISTRY.get("abcde")
 
 
 def reply(**fields) -> TurnReply:
-    return TurnReply(**{"text": "Mani's words.", "safety": Safety(level="none"), "notes": "n", **fields})
+    return TurnReply(**{"route": ROUTE, "text": "Mani's words.", "safety": Safety(level="none"), "notes": "n", **fields})
 
 
 def decided(answer: TurnReply, **given):

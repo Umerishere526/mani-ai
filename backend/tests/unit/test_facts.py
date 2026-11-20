@@ -65,6 +65,19 @@ def test_the_notes_from_the_last_turn_are_handed_back():
     assert "Your notes from your last turn: boss, pushover" in facts_for(ctx(), record={"notes": "boss, pushover"})
 
 
+def test_the_route_from_the_last_turn_is_handed_back():
+    route = {"goal": "stop replaying the call", "where": "stuck", "why": "same guilt twice", "next": "angle",
+             "tried": [{"angle": "where it started", "landed": "nowhere"}, {"angle": "her side", "landed": "opened"}]}
+    told = facts_for(ctx(), record={"route": route})
+    assert ("Your route from your last turn: goal: stop replaying the call; where: stuck (same guilt twice); "
+            "tried: where it started (nowhere), her side (opened); next: angle.") in told
+
+
+def test_a_record_with_no_route_hands_back_no_route_line():
+    """A conversation stored before the route existed reads on: its next turn simply has no route line."""
+    assert "Your route" not in facts_for(ctx(), record={"notes": "boss"})
+
+
 def test_a_settled_answer_to_the_check_after_a_framework_leads_to_how_they_feel():
     """The final review, 2026-11-18: the line said to close the set, while code opens the feelings check."""
     told = facts_for(ctx(), end_check_asked=True)

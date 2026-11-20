@@ -13,6 +13,7 @@ from mani.chat.reply import Safety, TurnReply
 from mani.config import get_settings
 from mani.db import llm_calls, profiles, threads
 from mani.llm import client
+from tests.routes import ROUTE
 
 ALICE = uuid.UUID("a0000000-0000-4000-8000-0000000000d1")
 
@@ -24,7 +25,8 @@ def claims_for(user_id: uuid.UUID) -> Claims:
 def said(text: str, *, level: str = "none", notes: str = "", **fields) -> TurnReply:
     """A reply as the model would fill it; `safety` may be passed whole instead of `level`."""
     safety = fields.pop("safety", None) or Safety(level=level)
-    return TurnReply(text=text, safety=safety, notes=notes, **fields)
+    route = fields.pop("route", None) or ROUTE
+    return TurnReply(route=route, text=text, safety=safety, notes=notes, **fields)
 
 
 class ScriptedModel:

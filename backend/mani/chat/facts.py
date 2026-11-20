@@ -58,6 +58,8 @@ def facts(
     lines = [f"Their style: {style_label(style)}."]
     if notes := record.get(rec.NOTES):
         lines.append(f"Your notes from your last turn: {notes}")
+    if last_route := rec.route(record):
+        lines.append(route_line(last_route))
     if running is not None and (framework := config.registry.get(running.framework_id)):
         lines.append(_running_line(framework, running.phase, held=holding))
     if open_offer is not None and not holding and (framework := config.registry.get(open_offer.framework_id)):
@@ -80,6 +82,13 @@ def facts(
     if wants_title:
         lines.append("Give this conversation a title.")
     return facts_block(lines)
+
+
+def route_line(route: dict) -> str:
+    """The route the last reply wrote, handed back as the model wrote it."""
+    tried = ", ".join(f"{t.get('angle')} ({t.get('landed')})" for t in route.get("tried") or []) or "nothing yet"
+    return (f"Your route from your last turn: goal: {route.get('goal') or 'not clear yet'}; "
+            f"where: {route.get('where')} ({route.get('why')}); tried: {tried}; next: {route.get('next')}.")
 
 
 def facts_block(lines: list[str]) -> str:

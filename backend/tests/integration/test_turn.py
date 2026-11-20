@@ -6,7 +6,8 @@ import uuid
 import pytest
 
 from mani.chat import crisis, runner
-from mani.chat.reply import Safety
+from mani.chat.reply import Route, Safety
+from mani.config import get_settings
 from mani.db import threads
 from mani.errors import ErrorCategory, ServiceError
 from mani.llm import client
@@ -67,6 +68,38 @@ async def test_notes_written_by_one_turn_reach_the_next_turns_facts(alice, model
     await send(alice, thread.id, "my boss keeps piling work on me")
     await send(alice, thread.id, "yeah")
     assert "Your notes from your last turn: boss piles work; feels like a pushover" in facts_of(scripted)
+
+
+def route_to(goal: str) -> Route:
+    return Route(goal=goal, where="moving", why="new things each message", tried=[], next="angle")
+
+
+async def test_the_route_written_by_one_turn_reaches_the_next_turns_facts(alice, model):
+    scripted = model(said("Go on.", route=route_to("sleep without replaying work")), said("I hear you."))
+    thread = await start(alice)
+    await send(alice, thread.id, "i keep replaying work at night")
+    await send(alice, thread.id, "yeah")
+    assert "goal: sleep without replaying work" in facts_of(scripted)
+
+
+async def test_an_edit_restores_the_route_from_before_the_turn(alice, model):
+    scripted = model(said("Go on.", route=route_to("first goal")), said("Tell me more.", route=route_to("second goal")),
+                     said("Okay."))
+    thread = await start(alice)
+    await send(alice, thread.id, "work is a lot")
+    await send(alice, thread.id, "my boss")
+    await runner.edit(alice, thread.id, await last_user_message_id(thread.id), "my team")
+    assert "goal: first goal" in facts_of(scripted) and "second goal" not in facts_of(scripted)
+
+
+async def test_the_route_reaches_the_trace_only_in_debug_mode(alice, model, monkeypatch):
+    """The route holds their words, so like the notes it is traced only while AI debug mode is on."""
+    model(said("Go on.", route=route_to("rest")), said("Go on.", route=route_to("rest")))
+    thread = await start(alice)
+    monkeypatch.setattr(get_settings(), "ai_debug_mode", False)
+    assert "route" not in (await send(alice, thread.id, "tired")).trace
+    monkeypatch.setattr(get_settings(), "ai_debug_mode", True)
+    assert (await send(alice, thread.id, "so tired")).trace["route"]["goal"] == "rest"
 
 
 # Two ordinary exchanges first: an offer may come with the person's 3rd message at the earliest.

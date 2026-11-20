@@ -264,6 +264,7 @@ async def _apply(
         "body_emergency": (judgment.body_emergency and not judgment.pausing) or None,
         "buttons": [p.label for p in prompts], "latency_ms": call.latency_ms, "refused": decision.refused,
         "notes": reply.notes if settings.ai_debug_mode else None,
+        "route": reply.route.model_dump(mode="json") if settings.ai_debug_mode else None,
     }.items() if value not in (None, "", [], {})}
     return Turn(
         message_id=pair.mani_message_id, content=text, created_at=pair.created_at, prompts=prompts,
@@ -278,7 +279,8 @@ async def _apply(
 def _updates(ctx, reply: TurnReply, decision, judgment, *, record, check, answering, end_check_asked,
              wants_title) -> tuple[threads.ThreadUpdates, dict]:
     """The thread's changes and its record after this turn."""
-    after = rec.with_outcomes(record, notes=reply.notes, declined=decision.declined, finished=decision.finished)
+    after = rec.with_outcomes(record, notes=reply.notes, route=reply.route.model_dump(mode="json"),
+                              declined=decision.declined, finished=decision.finished)
     after = judged_mod.safety_record(after, return_check=check, answering_return=answering, judged=judgment,
                                      read_about=reply.safety.about)
     updates = threads.ThreadUpdates()

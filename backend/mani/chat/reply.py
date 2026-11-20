@@ -1,4 +1,4 @@
-# ABOUTME: The turn's one reply as the model fills it: what Mani says, what happens next, its safety judgment
+# ABOUTME: The turn's one reply as the model fills it: its route, what Mani says, what happens next, its safety judgment
 # ABOUTME: and its own notes. Field descriptions are what the model reads, so they match mani.md's last section.
 
 from __future__ import annotations
@@ -24,7 +24,26 @@ class Safety(BaseModel):
     why: str | None = Field(default=None, description="One short line on what you judged.")
 
 
+class Tried(BaseModel):
+    """One angle already taken in this conversation, and whether it opened anything."""
+
+    angle: str = Field(description="The angle, in a few words.")
+    landed: Literal["opened", "nowhere"] = Field(description="Whether it opened something new for them.")
+
+
+class Route(BaseModel):
+    """Where this reply is going, decided before it is written. Code stores it and hands it back; it acts on none of it."""
+
+    goal: str | None = Field(description="Their goal for this conversation, in their words; null while it is not clear.")
+    where: Literal["moving", "stuck"] = Field(description="Whether they are moving toward it or stuck.")
+    why: str = Field(description="One line on why you judged moving or stuck.")
+    tried: list[Tried] = Field(description="Every angle taken so far in this conversation.")
+    next: Literal["support", "angle", "suggestion", "offer", "set"] = Field(
+        description="The step this reply takes.")
+
+
 class TurnReply(BaseModel):
+    route: Route = Field(description="Your route, decided before you write: see Your route in your instructions.")
     text: str = Field(description="What you say to them, exactly as they will read it.")
     action: Literal["none", "offer", "finish", "stop", "library"] = Field(
         default="none", description="What happens after this reply."

@@ -1,9 +1,10 @@
-# ABOUTME: The thread record a turn keeps in threads.understanding: Mani's notes, the frameworks declined or finished,
-# ABOUTME: and the safety keys the pause rules read. Pure helpers; the turn writes the result.
+# ABOUTME: The thread record a turn keeps in threads.understanding: Mani's notes and route, the frameworks declined or
+# ABOUTME: finished, and the safety keys the pause rules read. Pure helpers; the turn writes the result.
 
 from __future__ import annotations
 
 NOTES = "notes"
+ROUTE = "route"
 DECLINED = "declined"
 FINISHED = "finished"
 # The keys the kept pause rules and the check after a framework read, unchanged from the turn they came from.
@@ -44,9 +45,17 @@ def end_check(record: dict) -> str | None:
     return record.get(SAFETY_END_CHECK)
 
 
-def with_outcomes(record: dict, *, notes: str | None, declined: list[str], finished: list[str]) -> dict:
-    """The record with this turn's outcomes; `notes=None` keeps the notes already stored."""
+def route(record: dict) -> dict | None:
+    """The route the last reply wrote, or None in a conversation that has none yet."""
+    return record.get(ROUTE)
+
+
+def with_outcomes(record: dict, *, notes: str | None, route: dict | None, declined: list[str],
+                  finished: list[str]) -> dict:
+    """The record with this turn's outcomes; `notes=None` and `route=None` keep what is already stored."""
     after = {**record, DECLINED: declined, FINISHED: finished}
     if notes is not None:
         after[NOTES] = notes
+    if route is not None:
+        after[ROUTE] = route
     return after
