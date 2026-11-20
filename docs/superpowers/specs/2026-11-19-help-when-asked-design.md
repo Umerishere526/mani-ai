@@ -1,5 +1,7 @@
 # Supportive and Reflective help when asked; Directive helps
 
+> Superseded 2026-11-19 (the part where Supportive and Reflective give no practical suggestion they didn't ask for, and Show me how kept as the fixed steps) — see [Mani drives toward their goal](2026-11-19-mani-drives-toward-their-goal-design.md)
+
 Date: 2026-11-19. Approach A chosen by muhammad, 2026-11-19. Size: a small change to the prompt
 (`backend/content/prompts/mani.md`), plus eval cases and records. It is built on `feat/directive-moves-forward`,
 beside `2026-11-19-directive-moves-forward-design.md` and its addendum. muhammad asked for no new branch.

@@ -223,19 +223,33 @@ the same change as the work.**
   grow (2026-11-18). This reverses the 2026-11-17 R73 overrule for these two styles. Directive is unchanged. `mani.md`
   ("How you listen", "How a reply looks"); eval `rule-sr-first-reply-builds`, `rule-sr-first-reply-builds-reflective`,
   `rule-sr-highlight-when-laid-out`.
-- **The chat's job in every style is that they feel heard and calmer, and every reply may suggest where to go next;
-  Supportive and Reflective help with what the person asks for, Directive also suggests unasked, and the set stays the
-  help for a belief in the way** (muhammad, 2026-11-19). Because the client found Directive reflected and gathered facts
-  instead of moving forward, and in Reflective that Mani kept analysing after she asked for help, refused a reminder and
-  turned practice into questions about feelings (2026-11-19). This restores R105 in part: Supportive and Reflective help
-  when asked (one or two ideas, a reminder from their words, or practice) and never answer a request with the set;
-  Directive gives one gentle suggestion at a time once it understands, never during a safety worry, inside the set, as
-  an exercise or as expert advice, and never again after a no. No reply says back what they just told it, questions are
+- **The chat's job in every style is that they feel heard and calmer and are helped through what they feel, toward
+  their goal; every style may suggest where to go next, and every style suggests something practical, as a possibility,
+  when Mani judges they need practical help; support comes first when something painful has just come out; the set
+  stays the help for a belief in the way** (muhammad, 2026-11-19). Because the client found Directive reflected and
+  gathered facts instead of moving forward, and in Reflective that Mani kept analysing after she asked for help, refused
+  a reminder and turned practice into questions about feelings; and muhammad ruled that Mani drives the conversation
+  forward, meaningfully, in every style (2026-11-19). This restores R105: when asked, Supportive and Reflective give one
+  or two ideas, a reminder from their words, or practice, and never answer a request with the set; unasked, every style
+  gives one suggestion at a time when practical help is needed (Directive in its three-part shape), never during a
+  safety worry, inside the set, as an exercise, as words to send, as a list or plan, or as expert advice, and never again
+  after a no. No reply says back what they just told it, questions are
   about the person, Supportive and Reflective replies stop at about 200 words with one or two moves, and a belief that
   shifts is followed when the person says it matters more, the earlier one coming back in conversation, never as a
   second set. `mani.md` ("How you listen", "What a good reply gives", "Inside the set", "After a finished set");
   `evals/cases.json` rule cases `rule-directive-*`, `rule-sr-help-when-asked*`, `rule-sr-reminder-after-set`,
   `rule-sr-practice-when-asked`, `rule-sr-suggests-direction*`, `rule-belief-*`.
+- **Every reply is planned from the route it writes before its text: their goal in their words, whether they are
+  moving or stuck, the angles tried and whether each opened anything, and the next step; code stores the route and
+  hands it back and never acts on it** (muhammad, 2026-11-19). Because the prompt's waiting rules left the person to
+  drive and Mani asked about the same feeling again and again in new words (2026-11-19). Stuck means nothing new in
+  their last two messages, or Mani's last two questions aimed at the same subject; a stuck feeling is re-routed to
+  another subject (a person, the situation, what they want, what others go through), and Mani relates at least once.
+  Known gaps muhammad accepted: relating in 7 of 12 driven chats against a bar of 10, Directive saying the belief back
+  inside the set (`rule-directive-no-echo-in-set`) and stating readings as fact (`rule-directive-open-question`).
+  `reply.Route`, `record.ROUTE`, `facts.route_line`; `mani.md` ("Your route", "Support or practical help", "Angles");
+  eval `rule-reroute-when-stuck`, `rule-support-when-raw`, `rule-sr-suggests-when-practical`,
+  `rule-lead-in-ties-to-goal`; the whole-conversation test `evals/chat_suite.py`.
 - **Retired 2026-11-18: suggested answers as buttons** (muhammad, 2026-11-18, the same day). Because muhammad asked
   for them to be removed after testing; the reply no longer carries `options`.
 - **When no host answers, or the reply's text is empty, a send or a first message gets a fixed reply, never an
@@ -772,8 +786,10 @@ the same change as the work.**
   document wins (2026-11-18). The reply sets `action: offer` and `framework`; its text is the lead-in: the belief said
   back, that a belief can feel true without being a fact, and a question about how they could test it, never naming the
   set (`mani.md`, an example per style). Code adds Not sure / Show me how / Give me a tool (`repairs.lead_in_buttons`).
-  Any of them sends the client's five steps for their style word for word, with the ready question, and Start ABCDE /
-  I need an example / Talk more first, with no model call (`turn._explained`); I need an example sends the worked
+  Not sure sends the client's five steps for their style word for word, with the ready question, and Start ABCDE /
+  I need an example / Talk more first, with no model call (`turn._explained`). Show me how is a model turn that walks
+  through the five steps with their own situation, then the same buttons; Give me a tool starts the set like Start
+  (muhammad, 2026-11-19, until the client answers; `taps.tap_event`, `rule-show-me-how-walks-through`); I need an example sends the worked
   example (`stages.offering.example`; ABCDE's from her document, Thought Reframe's ours). A typed answer to the lead-in
   gets Mani's reply, then the five steps and their buttons (`Decision.show_steps`). Talk more first sets the offer
   aside for now, so it may come back; only a clear no (`action: stop` on an open offer) declines it. The earlier

@@ -1,5 +1,7 @@
 # Every style moves forward; Directive suggests
 
+> Superseded 2026-11-19 (the part where practical help happens only in Directive) — see [Mani drives toward their goal](2026-11-19-mani-drives-toward-their-goal-design.md)
+
 Date: 2026-11-19. Approach chosen by muhammad, 2026-11-19 (A, refined). Size: a small change, mostly to the prompt
 (`backend/content/prompts/mani.md`), plus eval cases and records.
 
