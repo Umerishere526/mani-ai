@@ -181,14 +181,12 @@ the same change as the work.**
   `reasoning.effort` and `max_tokens` plus `REASONING_ALLOWANCE_TOKENS`. One live call confirmed the request is
   accepted (4.6 s). `test_a_model_that_always_reasons_is_told_the_rows_effort_and_given_room_to_think` in
   `tests/unit/test_chain.py`.
-- **A change to the prompt or the model is tested in the browser and reviewed by Claude in Claude Code, never
-  through the eval** (muhammad, 2026-11-19; it replaces "the evaluation is the gate", 2026-11-17). Because the eval's
-  judge ran on paid OpenRouter credit (Claude Sonnet 5.5) all day until the key ran out, and a therapist's reading of
-  live chats found what the eval had missed (2026-11-19). How: real conversations in chat-tester against the local
-  backend, driven in a visible Chrome with Playwright, the person played the way the client tests; after each reply
-  Claude (Sonnet or Opus, in Claude Code, never a model bought through OpenRouter) reviews it as a therapist would:
-  how it feels to receive, what works, what doesn't, a score and a better reply; saved under `docs/reviews/`. The code
-  in `evals/` is not run, and Claude doesn't write or run evals.
+- **Every change to the prompt or the model is tested in the browser and reviewed in Claude Code, never through the
+  eval** (muhammad, 2026-11-19, replacing "the evaluation is the gate" of 2026-11-17). Because reading live
+  conversations reply by reply showed what the eval missed, and the eval's judge spent paid OpenRouter credit
+  (2026-11-19). How: a real conversation in chat-tester on the local backend, in a visible browser, the person played
+  the way the client tests. Claude (Sonnet or Opus) in Claude Code reviews each reply: how it feels to receive, what
+  works, what doesn't, and a better reply. The review is saved in `docs/reviews/`. The `evals/` code is not run.
 - **Directive replies are short: three or four short sentences at most, one or two points then one open question
   (never a pick-from-several), and A asks for one specific recent event** (muhammad, 2026-11-18). Because the
   client's sequence document shows Directive's short acknowledgments, and her review of the promotion chat
