@@ -190,6 +190,39 @@ async def test_a_reply_cut_off_by_the_token_limit_is_retried(monkeypatch, record
     assert failed["usage"].cached_input_tokens == 60
 
 
+def empty_answer() -> ValueError:
+    """What LangChain raises when a reasoning model spends its whole reply thinking and sends no answer: a plain
+    ValueError, not one of the SDK's finish-reason errors (seen live 2026-11-20, DeepSeek V4.1 Flash, 356 tokens all
+    reasoning, on a turn held for safety)."""
+    return ValueError("Structured Output response does not have a 'parsed' field nor a 'refusal' field. "
+                      "Received message:\n\ncontent='' additional_kwargs={'parsed': None, 'refusal': None}")
+
+
+async def test_a_reply_with_no_answer_is_retried(monkeypatch, recorded):
+    runnable = FakeRunnable(empty_answer(), valid("second try"))
+    install(monkeypatch, runnable)
+
+    call = await client.complete(
+        [{"role": "user", "content": "hi"}], Said, model="m",
+        purpose=llm_calls.Purpose.CHAT, settings=settings(),
+    )
+
+    assert call.value.text == "second try" and runnable.calls == 2
+    assert recorded[0]["outcome"] is llm_calls.Outcome.SCHEMA_INVALID
+
+
+async def test_another_value_error_is_not_retried(monkeypatch, recorded):
+    runnable = FakeRunnable(ValueError("something else entirely"), valid("never reached"))
+    install(monkeypatch, runnable)
+
+    with pytest.raises(ServiceError):
+        await client.complete(
+            [{"role": "user", "content": "hi"}], Said, model="m",
+            purpose=llm_calls.Purpose.CHAT, settings=settings(),
+        )
+    assert runnable.calls == 1
+
+
 async def test_a_failed_second_attempt_does_not_repeat_the_first_attempts_tokens(
     monkeypatch, recorded
 ):

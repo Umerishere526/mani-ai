@@ -55,6 +55,14 @@ _SCHEMA_FAILURES = (
     openai.ContentFilterFinishReasonError,
     ValidationError,
 )
+# What LangChain raises, as a plain ValueError, when a reasoning model spends its whole reply thinking and sends no
+# answer (seen live 2026-11-20 on a turn held for safety, which then sent the fixed crisis reply). The same failure as a
+# reply that doesn't parse, so it gets the same one retry.
+NO_ANSWER = "does not have a 'parsed' field nor a 'refusal' field"
+
+
+def _no_answer(exc: BaseException) -> bool:
+    return isinstance(exc, ValueError) and NO_ANSWER in str(exc)
 
 
 # Failures whose message quotes the reply itself: pydantic's carries `input_value=` excerpts, LangChain's
@@ -336,7 +344,9 @@ async def complete[T: BaseModel](
                     )
                     await asyncio.sleep(TRANSIENT_RETRY_DELAY_SECONDS)
                     continue
-                except _SCHEMA_FAILURES as exc:
+                except (*_SCHEMA_FAILURES, ValueError) as exc:
+                    if not isinstance(exc, _SCHEMA_FAILURES) and not _no_answer(exc):
+                        raise
                     # With a response_format, LangChain calls the SDK's parse(), which validates
                     # inside the model step: a reply cut off at max_tokens, stopped by a content
                     # filter or not matching the schema raises here and never reaches
