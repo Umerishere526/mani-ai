@@ -251,3 +251,32 @@ already.
 5. **The name used twice.**
 6. **Not tested here:** the set's stages. A third review that runs through the set would show whether stages now build
    instead of confirming.
+
+---
+
+## A third short run, through the set (Reflective)
+
+Sam declined the set, so a short third conversation was run to see the covered-stage fix live. "He" failed his driving
+test for the third time, froze at a roundabout, the examiner sighed, and he believes he's "useless with anything
+practical"; his younger sister passed first time. Only the replies that bear on the five findings are reviewed.
+
+- **The chat before the set (4 replies): good.** Strong distinctions ("Freezing at roundabouts is something that
+  happens to you. 'I'm not someone who can do this' is a verdict about who you are."), a fair perspective on the sigh,
+  a question that separated his two goals, and it related unprompted ("Plenty of people fail a few times and pass in
+  the end"). The lead-in tied the set to his goal in his words.
+- **Give me a tool** started the set at once, with the bridge sentence.
+- **A: 5/10.** "What happened, from getting in the car to the point where you knew it had gone wrong?" asks him to tell
+  again what he had already told, and as a span, not one moment. He answered "I already told you, the roundabout."
+  Better: "A is for Activating Event. You've told me about the roundabout and the sigh. Is that the moment to work
+  with?"
+- **B: 9/10.** "Fair enough. You've given me the moment… B is for Belief. When the examiner sighed, what did that say to
+  you about yourself?" It takes his impatience in stride, doesn't say his belief back, and goes one layer further, into
+  the moment. This is the fix working.
+- **C: 6.5/10.** "When that thought lands, that you're useless, what does it do to you? What do you feel, and what do
+  you find yourself doing or not doing?" It says the belief back inside the question and asks broadly for what he has
+  partly told (tight hands, the car park). Better: "C is for Consequences. After the car park, what did that thought
+  do to the rest of your day, or to booking the next test?"
+
+**What this shows:** the covered-stage rule works when the stage's answer is a belief (B). It holds less well at A and
+C, where the model still asks broadly for what was already said. The A rule ("one moment, not a list") isn't enough on
+its own: A should name what the chat already gave as the likely moment and ask whether it's the one.
