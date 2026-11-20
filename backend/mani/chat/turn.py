@@ -205,13 +205,13 @@ async def _turn(
                         open_offer=open_offer, check=check, answering=answering, before=before, holding=holding,
                         wants_title=wants_title, end_check_asked=end_check_asked, window=window, config=config,
                         client_message_id=client_message_id, settings=settings, answer_failure=answer_failure,
-                        style=style_name, person_messages=person_messages)
+                        person_messages=person_messages)
 
 
 async def _apply(
     conn, ctx: threads.TurnContext, call: client.Call, *, content, tapped, tap, record, running, open_offer, check,
     answering, before, holding, wants_title, end_check_asked, window, config, client_message_id, settings,
-    answer_failure, style, person_messages,
+    answer_failure, person_messages,
 ) -> Turn:
     """What the reply decides, written in this transaction."""
     reply: TurnReply = call.value
@@ -244,8 +244,6 @@ async def _apply(
     # Code's own pieces follow the reply only once it says something: the call-now line, and the five steps.
     if judgment.body_emergency and not judgment.pausing:
         text = f"{text}\n\n{crisis.BODY_EMERGENCY}"
-    if decision.show_steps is not None:
-        text = f"{text}\n\n{steps_text(decision.show_steps, style)}"
     prompts = decision.prompts
     updates, after = _updates(ctx, reply, decision, judgment, record=record, check=check, answering=answering,
                               end_check_asked=end_check_asked, wants_title=wants_title)

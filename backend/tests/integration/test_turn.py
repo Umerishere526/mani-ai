@@ -182,15 +182,17 @@ async def test_give_me_a_tool_starts_the_set(alice, model):
     assert technique.outcome is TechniqueOutcome.ACCEPTED and technique.phase == "activate"
 
 
-async def test_a_typed_reply_to_the_lead_in_gets_the_reply_then_the_steps(alice, model):
-    model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde"), said("That's a fair way to start."))
+async def test_a_question_about_the_lead_in_is_answered_with_its_buttons_again(alice, model):
+    """The client, 2026-11-20: a typed answer no longer gets the five steps; one still deciding keeps the buttons."""
+    model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde"),
+          said("Fair. It's there whenever you want it.", action="offer", framework="abcde"))
     thread = await start(alice)
     await warm_up(alice, thread.id)
     await send(alice, thread.id, "i feel like a pushover")
-    turn = await send(alice, thread.id, "maybe look at what i've actually managed?")
-    assert turn.content == "That's a fair way to start.\n\n" + await abcde_text("steps")
-    assert [p.label for p in turn.prompts] == START
-    assert (await technique_of(alice, thread.id)).phase == "steps"
+    turn = await send(alice, thread.id, "maybe not yet?")
+    assert turn.content == "Fair. It's there whenever you want it."
+    assert [p.label for p in turn.prompts] == ["Not sure", "Show me how", "Give me a tool"]
+    assert (await technique_of(alice, thread.id)).phase == "offering"
 
 
 async def test_talk_more_first_lets_the_offer_lapse_and_it_may_come_back(alice, model):

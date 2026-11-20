@@ -39,8 +39,10 @@ def test_an_offer_is_allowed_in_a_clear_conversation_with_nothing_open():
     assert "You cannot offer" not in facts_for(ctx())
 
 
-def test_no_offer_is_allowed_while_one_is_open_or_after_a_framework_was_finished():
-    assert "You cannot offer" in facts_for(ctx(), open_offer=offered("abcde"))
+def test_no_offer_is_allowed_once_its_start_buttons_show_or_after_a_framework_was_finished():
+    """At the lead-in the same set may be offered again to keep its buttons (test_the_open_offer_line_says_how_to_answer_
+    the_lead_in); once its start buttons show, no offer is allowed."""
+    assert "You cannot offer" in facts_for(ctx(), open_offer=offered("abcde", "steps"))
     assert "You cannot offer" in facts_for(ctx(), record={"finished": ["abcde"]})
 
 
@@ -160,11 +162,13 @@ def test_the_system_prompt_is_mani_then_the_guide_and_the_summary_only_when_due(
     assert prompt.startswith(MANI["content"][:200]) and "A is for Activating Event." in prompt
 
 
-def test_the_open_offer_line_says_which_step_is_showing():
-    """At the lead-in, code adds the five steps after the reply, so a yes does not start the set yet; after the steps,
-    a clear yes starts it and a clear no declines it."""
+def test_the_open_offer_line_says_how_to_answer_the_lead_in():
+    """At the lead-in a clear yes starts the set, a clear no declines it, and a reply still deciding offers it again so
+    its buttons stay (the client, 2026-11-20); the five steps no longer follow."""
     lead_in = facts_for(ctx(), open_offer=offered("abcde"))
-    assert "five steps follow your reply" in lead_in and "starts it" not in lead_in
+    assert "five steps" not in lead_in and "A clear yes in their words starts it" in lead_in
+    assert "set action to offer with framework abcde" in lead_in and "the offer lapses" in lead_in
+    assert "You cannot offer" not in lead_in
     steps = facts_for(ctx(), open_offer=offered("abcde", "steps"))
     assert "A clear yes in their words starts it" in steps and "action to stop" in steps
     assert "from the whole story to one moment" in steps

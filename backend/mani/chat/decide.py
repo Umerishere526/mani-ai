@@ -33,17 +33,16 @@ class Decision:
     finished: list[str] = field(default_factory=list)
     end_check: bool = False
     refused: str | None = None
-    # The five steps code adds after the reply: a typed answer to the lead-in gets the reply, then the steps.
-    show_steps: Framework | None = None
 
 
 def stage_of(framework: Framework, reported: str | None, current: str | None) -> str | None:
-    """The stage the reply reports, held to one step past where the framework stood. The starting turn opens the first
-    stage only: the client's sequence asks every letter on its own reply. A stage of another framework is None."""
+    """The stage the reply reports, held to one step past where the framework stood. The starting turn may open any
+    stage, since it fills in the stages the chat already answered and asks the first one missing (the client,
+    2026-11-20). A stage of another framework is None."""
     stages = stages_of(framework)
     if reported not in stages:
         return None
-    furthest = stages.index(current) + 1 if current in stages else 0
+    furthest = stages.index(current) + 1 if current in stages else len(stages) - 1
     return stages[min(stages.index(reported), furthest, len(stages) - 1)]
 
 
@@ -72,20 +71,23 @@ def decide(
         return dataclasses.replace(base, refused="offer" if reply.action == "offer" else None)
     if tap.starting is not None:
         decision = _started(base, reply, tap.starting, thread_id, count_after)
-    elif (open_offer is not None and open_offer.phase == STEPS and (offered := registry.get(open_offer.framework_id))
+    elif (open_offer is not None and tap.walk_through is None and (offered := registry.get(open_offer.framework_id))
+          and (open_offer.phase == STEPS or offer_current(open_offer, count_after - 2))
           and stage_of(offered, reply.stage, None)):
         decision = _started(base, reply, offered, thread_id, count_after)
     elif running is not None and (framework := registry.get(running.framework_id)):
         decision = _moved(base, reply, framework, running, end_check_due, end_check_asked)
     elif open_offer is not None:
         offered = registry.get(open_offer.framework_id) if offer_current(open_offer, count_after - 2) else None
-        decision = _answered_offer(base, open_offer, offered, tap, reply)
+        decision = _answered_offer(base, open_offer, offered, tap, reply, count_after)
     else:
         decision = base
     # An offer is refused while a set runs or is offered, and before their 3rd message: each is said in the facts first.
-    decision = _offer(decision, reply, registry, thread_id, count_after,
-                      blocked=(running is not None or open_offer is not None or tap.starting is not None
-                               or person_messages < OFFER_FROM_MESSAGE))
+    # A re-offer that kept the open lead-in is that lead-in's answer, not a new offer.
+    if not _kept_open(decision, open_offer):
+        decision = _offer(decision, reply, registry, thread_id, count_after,
+                          blocked=(running is not None or open_offer is not None or tap.starting is not None
+                                   or person_messages < OFFER_FROM_MESSAGE))
     if reply.action == "library" and not decision.prompts:
         decision = dataclasses.replace(decision, prompts=[
             SmartPrompt(label=GO_TO_LIBRARY_LABEL, library=LibrarySection.HOME.value)])
@@ -122,20 +124,27 @@ def _moved(base: Decision, reply: TurnReply, framework: Framework, running: Tech
 
 
 def _answered_offer(base: Decision, open_offer: TechniqueState, offered: Framework | None, tap: TapEvent,
-                    reply: TurnReply) -> Decision:
-    """Show me how's walk-through is followed by the start buttons, as the five steps are. A clear no declines the
-    offer. Talk more first sets it aside for now. A typed answer to the lead-in gets the five steps after the reply
-    (muhammad, 2026-11-18); any other answer after the steps lets the offer lapse."""
+                    reply: TurnReply, count_after: int) -> Decision:
+    """Show me how's walk-through is followed by the start buttons. A clear no declines the offer. A typed answer to the
+    lead-in that offers the same set again (they asked about it or are still deciding) keeps the lead-in and its three
+    buttons (the client, 2026-11-20); any other answer lets the offer lapse."""
     if tap.walk_through is not None and offered is not None and open_offer.phase == OFFERING:
         return dataclasses.replace(base, prompts=start_buttons(offered, with_example=True),
                                    technique=open_offer.model_copy(update={"phase": STEPS}))
     if reply.action == "stop":
         return dataclasses.replace(base, declined=[*base.declined, open_offer.framework_id], technique=open_offer.model_copy(
             update={"outcome": TechniqueOutcome.DECLINED, "phase": None}))
-    if offered is not None and open_offer.phase == OFFERING and not tap.set_aside:
-        return dataclasses.replace(base, show_steps=offered, prompts=start_buttons(offered, with_example=True),
-                                   technique=open_offer.model_copy(update={"phase": STEPS}))
+    if (offered is not None and open_offer.phase == OFFERING and not tap.set_aside and reply.action == "offer"
+            and reply.framework == offered.id):
+        return dataclasses.replace(base, prompts=lead_in_buttons(),
+                                   technique=open_offer.model_copy(update={"at_message_count": count_after}))
     return dataclasses.replace(base, retire_technique=True)
+
+
+def _kept_open(decision: Decision, open_offer: TechniqueState | None) -> bool:
+    """Whether this reply kept the open lead-in rather than making an offer of its own."""
+    return (open_offer is not None and decision.technique is not None
+            and decision.technique.outcome is TechniqueOutcome.OFFERED and decision.technique.phase == OFFERING)
 
 
 def _offer(decision: Decision, reply: TurnReply, registry: Registry, thread_id, count_after: int, *,

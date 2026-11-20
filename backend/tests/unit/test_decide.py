@@ -61,11 +61,17 @@ def test_a_stage_from_another_framework_leaves_the_phase_unchanged():
     assert d.technique is None and d.prompts == []
 
 
-def test_the_starting_turn_opens_the_first_stage_only():
-    """The client's sequence asks every letter on its own reply, even one the chat already touched."""
+def test_the_starting_turn_opens_the_stage_it_asks():
+    """The client, 2026-11-20: Give me a tool fills in what the chat already holds and asks only for what is missing."""
     tap = TapEvent(starting=ABCDE)
-    assert decided(reply(stage="belief"), open_offer=offered("abcde", "steps"), tap=tap).technique.phase == "activate"
-    assert decided(reply(stage="dispute"), open_offer=offered("abcde", "steps"), tap=tap).technique.phase == "activate"
+    assert decided(reply(stage="belief"), open_offer=offered("abcde", "steps"), tap=tap).technique.phase == "belief"
+    assert decided(reply(stage="dispute"), open_offer=offered("abcde", "steps"), tap=tap).technique.phase == "dispute"
+
+
+def test_the_starting_turn_may_open_the_last_stage_but_never_finishes():
+    d = decided(reply(stage="effective", action="finish"), open_offer=offered("abcde", "steps"),
+                tap=TapEvent(starting=ABCDE))
+    assert d.technique.outcome is TechniqueOutcome.ACCEPTED and d.technique.phase == "effective" and d.finished == []
 
 
 def test_a_typed_yes_that_opens_the_first_stage_starts_the_framework():
@@ -144,31 +150,52 @@ def test_stage_of_reads_only_the_frameworks_own_stages():
     assert stage_of(ABCDE, "belief", "activate") == "belief"
 
 
-def test_a_typed_reply_to_the_lead_in_gets_the_five_steps_and_the_start_buttons():
-    """muhammad, 2026-11-18: most people type an answer to the lead-in's question; it gets the reply, then the steps."""
+def test_a_typed_yes_at_the_lead_in_starts_the_set():
+    d = decided(reply(stage="consequence"), open_offer=offered("abcde"), count_after=6)
+    assert d.technique.outcome is TechniqueOutcome.ACCEPTED and d.technique.phase == "consequence"
+
+
+def test_a_question_about_the_lead_in_shows_its_buttons_again():
+    """The client, 2026-11-20: the three buttons give three different experiences, so a typed answer that is still
+    deciding keeps them, and the five steps no longer follow it."""
+    d = decided(reply(action="offer", framework="abcde"), open_offer=offered("abcde"), count_after=6)
+    assert labels(d) == ["Not sure", "Show me how", "Give me a tool"] and d.refused is None
+    assert d.technique.phase == "offering" and d.technique.at_message_count == 6 and not d.retire_technique
+
+
+def test_another_answer_to_the_lead_in_lets_the_offer_lapse():
     d = decided(reply(), open_offer=offered("abcde"), count_after=6)
-    assert d.show_steps.id == "abcde" and labels(d) == ["Start ABCDE", "I need an example", "Talk more first"]
-    assert d.technique.outcome is TechniqueOutcome.OFFERED and d.technique.phase == "steps" and d.declined == []
+    assert d.retire_technique and d.prompts == [] and d.declined == []
+
+
+def test_a_re_offer_of_another_set_at_the_lead_in_lets_the_offer_lapse():
+    d = decided(reply(action="offer", framework="thought_reframe"), open_offer=offered("abcde"), count_after=6)
+    assert d.refused == "offer" and d.retire_technique and d.prompts == []
+
+
+def test_a_re_offer_on_a_stale_lead_in_lapses():
+    d = decided(reply(action="offer", framework="abcde"), open_offer=offered("abcde"), count_after=10)
+    assert d.retire_technique and d.prompts == []
 
 
 def test_a_clear_no_to_the_lead_in_declines_the_set():
     d = decided(reply(action="stop"), open_offer=offered("abcde"))
-    assert d.declined == ["abcde"] and d.show_steps is None and d.technique.outcome is TechniqueOutcome.DECLINED
+    assert d.declined == ["abcde"] and d.prompts == [] and d.technique.outcome is TechniqueOutcome.DECLINED
 
 
 def test_a_guarded_turn_at_either_step_of_the_offer_moves_nothing():
     for phase in ("offering", "steps"):
         d = decided(reply(), open_offer=offered("abcde", phase), guarded=True)
-        assert (d.show_steps, d.technique, d.retire_technique, d.prompts) == (None, None, False, []), phase
+        assert (d.technique, d.retire_technique, d.prompts) == (None, False, []), phase
 
 
-def test_a_lead_in_that_is_no_longer_the_last_reply_lapses_instead_of_showing_the_steps():
+def test_a_lead_in_that_is_no_longer_the_last_reply_lapses():
     """The final review, 2026-11-18: after a safety exchange, the first ordinary message got the five steps pushed."""
     stale = offered("abcde").model_copy(update={"at_message_count": 4})
-    d = decided(reply(), open_offer=stale, count_after=10)
-    assert d.show_steps is None and d.retire_technique and d.prompts == []
+    d = decided(reply(action="offer", framework="abcde"), open_offer=stale, count_after=10)
+    assert d.retire_technique and d.prompts == []
     fresh = offered("abcde").model_copy(update={"at_message_count": 8})
-    assert decided(reply(), open_offer=fresh, count_after=10).show_steps.id == "abcde"
+    assert decided(reply(action="offer", framework="abcde"), open_offer=fresh, count_after=10).prompts
 
 
 def test_no_offer_before_their_third_message():
@@ -192,15 +219,15 @@ def test_a_correction_inside_a_set_still_moves_the_stage():
 
 
 def test_the_floor_never_closes_an_offer_already_made():
-    d = decided(reply(), open_offer=offered("abcde"), count_after=6, person_messages=1)
-    assert d.show_steps.id == "abcde"
+    d = decided(reply(action="offer", framework="abcde"), open_offer=offered("abcde"), count_after=6, person_messages=1)
+    assert labels(d) == ["Not sure", "Show me how", "Give me a tool"] and d.refused is None
 
 
 def test_a_walk_through_shows_the_start_buttons_and_moves_the_offer_to_its_steps():
     """Show me how: the reply is the walk-through, so code adds no fixed steps after it."""
     d = decided(reply(), open_offer=offered("abcde"), tap=TapEvent(walk_through=ABCDE, fact="walk"), count_after=6)
     assert labels(d) == ["Start ABCDE", "I need an example", "Talk more first"]
-    assert d.technique.phase == "steps" and d.technique.outcome is TechniqueOutcome.OFFERED and d.show_steps is None
+    assert d.technique.phase == "steps" and d.technique.outcome is TechniqueOutcome.OFFERED
 
 
 def test_a_walk_through_reply_that_offers_or_names_a_stage_starts_nothing():
