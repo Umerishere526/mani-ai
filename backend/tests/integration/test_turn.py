@@ -133,19 +133,20 @@ async def test_a_clear_offer_is_the_lead_in_with_its_three_buttons(alice, model)
     assert (await technique_of(alice, thread.id)).outcome is TechniqueOutcome.OFFERED
 
 
-async def test_the_offer_runs_lead_in_steps_example_then_start(alice, model):
-    """The client's sequence document, 2026-11-18: the steps and the example are hers, sent with no model call."""
+async def test_not_sure_is_a_written_reply_then_the_example_then_start(alice, model):
+    """The client, 2026-11-20: Not sure explains the set for this person; the example stays her fixed text."""
     scripted = model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde"),
+                     said("It's five short steps that look at the thought that keeps telling you you're a pushover."),
                      said("A is for Activating Event. What happened?", stage="activate"),
                      said("B is for Belief. What did you tell yourself?", stage="belief"))
     thread = await start(alice)
     await warm_up(alice, thread.id)
     await send(alice, thread.id, "i feel like a pushover")
-    steps = await send(alice, thread.id, "Not sure")
-    assert scripted.calls == 3 and steps.content == await abcde_text("steps")
-    assert [p.label for p in steps.prompts] == START
+    explained = await send(alice, thread.id, "Not sure")
+    assert scripted.calls == 4 and "They tapped Not sure" in facts_of(scripted)
+    assert explained.content.startswith("It's five short steps") and [p.label for p in explained.prompts] == START
     example = await send(alice, thread.id, "I need an example")
-    assert scripted.calls == 3 and example.content == await abcde_text("example")
+    assert scripted.calls == 4 and example.content == await abcde_text("example")
     assert [p.label for p in example.prompts] == ["Start ABCDE", "Talk more first"]
     await send(alice, thread.id, "Start ABCDE")
     assert (await technique_of(alice, thread.id)).phase == "activate"

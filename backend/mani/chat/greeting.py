@@ -52,8 +52,8 @@ def greeting(nickname: str | None, returning: bool) -> str:
 COPIED_BACK = "It looks like you've sent my last message back to me. What did you want to say?"
 
 # The client's buttons at each step of an offer (her sequence document, 2026-11-18), always set by code. Not sure
-# shows the five steps; Show me how walks through them with their own situation; Give me a tool starts the set
-# (muhammad, 2026-11-19, until the client says otherwise). Talk more first sets the offer aside for now.
+# explains the set for this person; Show me how walks through it with their own situation; Give me a tool starts it
+# with what the chat already answered filled in (the client, 2026-11-20). Talk more first sets the offer aside for now.
 NOT_SURE_LABEL = "Not sure"
 SHOW_ME_HOW_LABEL = "Show me how"
 GIVE_ME_A_TOOL_LABEL = "Give me a tool"

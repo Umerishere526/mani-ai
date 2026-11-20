@@ -8,7 +8,8 @@ from mani.models.rows import Framework
 # Every framework opens by offering itself. The schema enforces it; the machine relies
 # on it to tell "nothing started" apart from "started at the beginning".
 OFFERING = "offering"
-# An offer whose five steps have been shown: the next answer starts the set, sets it aside, or lets it lapse.
+# An offer whose start buttons are showing, after Not sure or Show me how: the next answer starts the set, sets it
+# aside, or lets it lapse.
 STEPS = "steps"
 # A framework whose last stage is answered, while Mani asks how they feel now; the next answer closes it.
 FEELINGS = "feelings_check"

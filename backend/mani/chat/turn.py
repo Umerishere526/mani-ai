@@ -19,7 +19,7 @@ from mani.chat.greeting import (
 )
 from mani.chat.repairs import clean_title, start_buttons, without_dashes
 from mani.chat.reply import TurnReply
-from mani.chat.techniques import FEELINGS, OFFERING, STEPS, example_text, steps_text
+from mani.chat.techniques import FEELINGS, OFFERING, STEPS, example_text
 from mani.config import get_settings
 from mani.text import copies_last_reply
 from mani.db import llm_calls, messages as messages_db, pauses, profiles, threads
@@ -149,7 +149,7 @@ async def _turn(
     technique = ctx.technique
     running = technique if (technique is not None and technique.outcome is TechniqueOutcome.ACCEPTED
                             and technique.phase not in (None, OFFERING)) else None
-    # An offer is open while its row stands at the lead-in or the five steps: one they moved past is retired (phase null).
+    # An offer is open while its row stands at the lead-in or its start buttons: one they moved past is retired (phase null).
     open_offer = technique if (technique is not None and technique.outcome is TechniqueOutcome.OFFERED
                                and technique.phase in (OFFERING, STEPS)) else None
     tapped = taps.find_tapped_prompt(history, content)
@@ -163,8 +163,6 @@ async def _turn(
     before = safety.State(ctx.thread.safety)
     holding = before is not safety.State.CLEAR or check is not None
     # A held turn (an open worry, or the question owed after a pause) goes to the model, never to a fixed step.
-    if tap.explain is not None and not holding:
-        return await _explained(conn, ctx, content, tap.explain, style_name, tapped, client_message_id)
     if tap.example is not None and not holding:
         return await _fixed_step(conn, ctx, content, example_text(tap.example),
                                  start_buttons(tap.example, with_example=False), tapped, client_message_id)
@@ -182,7 +180,7 @@ async def _turn(
     told = facts.facts(
         ctx, config, record=record, style=style_name, running=running if held or not tap.starting else None,
         open_offer=open_offer if open_offer is None or decide_mod.offer_current(open_offer, ctx.thread.message_count)
-        else None, event=_event(tap, held=held), wants_title=wants_title,
+        else None, event=_event(tap, held=held, style=style_name), wants_title=wants_title,
         return_check=check, answering_return=answering, end_check_asked=end_check_asked, holding=held,
         person_messages=person_messages, walking_through=tap.walk_through is not None and not held,
     )
@@ -241,7 +239,7 @@ async def _apply(
         text = (crisis.CRISIS_REPLY if holding or judgment.state_after is not safety.State.CLEAR
                 else crisis.TROUBLE_REPLY)
         decision = decide_mod.Decision(declined=rec.declined(record), finished=rec.finished(record))
-    # Code's own pieces follow the reply only once it says something: the call-now line, and the five steps.
+    # Code's own piece follows the reply only once it says something: the call-now line.
     if judgment.body_emergency and not judgment.pausing:
         text = f"{text}\n\n{crisis.BODY_EMERGENCY}"
     prompts = decision.prompts
@@ -349,29 +347,22 @@ async def _arrival(conn, claims: Claims, thread_id, client_message_id) -> Turn |
     )
 
 
-def _event(tap: taps.TapEvent, *, held: bool) -> str | None:
-    """What the tap tells the reply. A held turn answers the safety question first: a start is said to wait, and the
-    walk-through is not asked for."""
+def _event(tap: taps.TapEvent, *, held: bool, style: str) -> str | None:
+    """What the tap tells the reply. A held turn answers the safety question first: a start is said to wait, and
+    neither the walk-through nor Not sure's explanation is asked for."""
     if held and tap.starting:
         return facts.HELD_START
-    if held and tap.walk_through:
+    if held and (tap.walk_through or tap.explain):
         return None
+    if tap.explain:
+        return taps.explain_fact(tap.explain, style)
     return tap.fact
 
 
-async def _explained(conn, ctx, content, framework: Framework, style: str, tapped, client_message_id) -> Turn:
-    """Not sure: the client's five steps for their style, word for word, with no model call. The offer moves
-    to its steps, where the next answer starts it, sets it aside or lets it lapse."""
-    turn = await _fixed_step(conn, ctx, content, steps_text(framework, style),
-                             start_buttons(framework, with_example=True), tapped, client_message_id)
-    if not turn.was_duplicate and ctx.technique is not None:
-        await threads.apply(conn, ctx.thread.id, ctx.thread.user_id,
-                            threads.ThreadUpdates(technique=ctx.technique.model_copy(update={"phase": STEPS})))
-    return turn
 
 
 async def _fixed_step(conn, ctx, content, text: str, prompts: list[SmartPrompt], tapped, client_message_id) -> Turn:
-    """One of the client's fixed offer steps (the five steps, the example), sent with its buttons and no model call."""
+    """The client's fixed example, sent with its buttons and no model call."""
     pair = await messages_db.create_pair(
         conn, ctx.thread.id, content, text, selected_prompt=tapped.label,
         prompt_options=[p.model_dump(mode="json", exclude_none=True) for p in prompts],

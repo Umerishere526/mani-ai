@@ -9,7 +9,7 @@ from mani.chat.greeting import (
     CLOSING_KEEP_CHATTING_LABEL, EXAMPLE_LABEL, FINISH_LABEL, GIVE_ME_A_TOOL_LABEL, NOT_SURE_LABEL,
     SHOW_ME_HOW_LABEL, TALK_MORE_FIRST_LABEL,
 )
-from mani.chat.techniques import FIRST_STAGE_OPENING, Registry, line_of, stages_of
+from mani.chat.techniques import FIRST_STAGE_OPENING, Registry, line_of, stages_of, steps_text
 from mani.llm.schema import SmartPrompt
 from mani.models.rows import Framework, Message, MessageRole, SupportStyle, TechniqueState
 
@@ -83,11 +83,12 @@ def tap_event(tapped: SmartPrompt | None, registry: Registry, open_offer: Techni
     if offered is not None and label == NOT_SURE:
         return TapEvent(explain=offered)
     if offered is not None and label == SHOW_ME_HOW:
+        lines = " ".join(f'"{line_of(offered, stage)}"' for stage in stages_of(offered))
         return TapEvent(walk_through=offered, fact=(
-            f"They tapped Show me how for {offered.name}. Walk them through its five steps using their own situation, "
-            "in their words: one short line for each of A, B, C, D and E, with at most one sentence before them, then "
-            "ask \"Are you ready to dive into a real life situation?\". Don't question what they believe and don't "
-            "start the set."))
+            f"They tapped Show me how for {offered.name}. Walk them through its steps using their own situation: one "
+            f"short line for each step, in order ({lines}), with at most one sentence before them, then ask \"Are you "
+            "ready to dive into a real life situation?\". Never add a detail they didn't give: a step the chat hasn't "
+            "reached says what they would look at there. Don't question what they believe and don't start the set."))
     if offered is not None and label == GIVE_ME_A_TOOL:
         return _start(offered)
     if offered is not None and label == EXAMPLE:
@@ -110,3 +111,12 @@ def _start(framework: Framework) -> TapEvent:
         f"They tapped to start {framework.name}. Your reply opens its first stage, `{first}`, with "
         f"{FIRST_STAGE_OPENING} (its line: \"{line_of(framework, first)}\"), even if the chat already touched it."
     ))
+
+
+def explain_fact(framework: Framework, style: str) -> str:
+    """Not sure: what the reply is told, with the client's five steps for their style as its material (the client,
+    2026-11-20: explained for this person, not the same text for everyone)."""
+    return (f"They tapped Not sure about {framework.name}. In a few sentences, in your style, say what it is, how its "
+            "steps work and how it might help with what they want, written for them, from this material (never word "
+            f"for word): {steps_text(framework, style)} Don't start it, and ask nothing: its start buttons follow your "
+            "reply.")

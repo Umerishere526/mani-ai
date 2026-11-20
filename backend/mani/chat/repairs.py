@@ -62,7 +62,7 @@ def clean_title(title: str | None) -> str | None:
 
 
 def lead_in_buttons() -> list[SmartPrompt]:
-    """The client's three buttons under the lead-in; any of them shows the five steps."""
+    """The client's three buttons under the lead-in, each a different way in (the client, 2026-11-20)."""
     return [SmartPrompt(label=label) for label in LEAD_IN_LABELS]
 
 
@@ -72,7 +72,7 @@ def feelings_buttons() -> list[SmartPrompt]:
 
 
 def start_buttons(framework: Framework, *, with_example: bool) -> list[SmartPrompt]:
-    """The buttons under the five steps, and under the example without its own button. Start carries the framework's
+    """The buttons under Not sure's explanation and Show me how's walk-through, and under the example without its own button. Start carries the framework's
     id, so it starts only the offer still open."""
     buttons = [SmartPrompt(label=start_label(framework.name), technique=framework.id)]
     if with_example:

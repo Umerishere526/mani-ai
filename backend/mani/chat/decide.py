@@ -48,8 +48,8 @@ def stage_of(framework: Framework, reported: str | None, current: str | None) ->
 
 def offer_current(open_offer: TechniqueState, message_count: int) -> bool:
     """Whether the open offer is still what they are answering: at its lead-in, only while the lead-in is Mani's last
-    reply. After a turn about something else (a safety exchange), the lead-in has passed and the offer lapses rather
-    than pushing the five steps onto their next message (the final review, 2026-11-18)."""
+    reply. After a turn about something else (a safety exchange), the lead-in has passed and the offer lapses (the final
+    review, 2026-11-18)."""
     return open_offer.phase != OFFERING or open_offer.at_message_count == message_count
 
 
@@ -71,7 +71,8 @@ def decide(
         return dataclasses.replace(base, refused="offer" if reply.action == "offer" else None)
     if tap.starting is not None:
         decision = _started(base, reply, tap.starting, thread_id, count_after)
-    elif (open_offer is not None and tap.walk_through is None and (offered := registry.get(open_offer.framework_id))
+    elif (open_offer is not None and tap.walk_through is None and tap.explain is None
+          and (offered := registry.get(open_offer.framework_id))
           and (open_offer.phase == STEPS or offer_current(open_offer, count_after - 2))
           and stage_of(offered, reply.stage, None)):
         decision = _started(base, reply, offered, thread_id, count_after)
@@ -125,10 +126,10 @@ def _moved(base: Decision, reply: TurnReply, framework: Framework, running: Tech
 
 def _answered_offer(base: Decision, open_offer: TechniqueState, offered: Framework | None, tap: TapEvent,
                     reply: TurnReply, count_after: int) -> Decision:
-    """Show me how's walk-through is followed by the start buttons. A clear no declines the offer. A typed answer to the
+    """Show me how's walk-through and Not sure's explanation are followed by the start buttons. A clear no declines the offer. A typed answer to the
     lead-in that offers the same set again (they asked about it or are still deciding) keeps the lead-in and its three
     buttons (the client, 2026-11-20); any other answer lets the offer lapse."""
-    if tap.walk_through is not None and offered is not None and open_offer.phase == OFFERING:
+    if (tap.walk_through is not None or tap.explain is not None) and offered is not None and open_offer.phase == OFFERING:
         return dataclasses.replace(base, prompts=start_buttons(offered, with_example=True),
                                    technique=open_offer.model_copy(update={"phase": STEPS}))
     if reply.action == "stop":

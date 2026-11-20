@@ -1,10 +1,13 @@
-# ABOUTME: What a tapped button means for the turn: which framework starts, when the five steps, the walk-through or
+# ABOUTME: What a tapped button means for the turn: which framework starts, when the explanation, the walk-through or
 # ABOUTME: the example are due, when an offer is set aside, and what the reply is told; a stale button means nothing.
 
-from mani.chat.taps import tap_event
-from mani.chat.techniques import stages_of
+from mani.chat.taps import TapEvent, explain_fact, tap_event
+from mani.chat.techniques import stages_of, steps_text
+from mani.chat.turn import _event
 from mani.llm.schema import SmartPrompt
 from tests.unit.frameworks import REGISTRY, offered
+
+ABCDE = REGISTRY.get("abcde")
 
 
 def test_start_starts_only_the_framework_on_the_offer_that_is_still_open():
@@ -75,3 +78,23 @@ def test_an_old_keep_chatting_button_sets_the_offer_aside():
     Chatting, and the person who said no got the five steps."""
     event = tap_event(SmartPrompt(label="Keep chatting", decline=True), REGISTRY, offered("abcde"))
     assert event.set_aside is True and event.explain is None
+
+
+def test_not_sure_is_explained_for_them_from_the_clients_material():
+    """The client, 2026-11-20: Not sure explains what it is, how its steps work and how it might help with their concern,
+    rather than the same fixed text for everyone."""
+    fact = explain_fact(ABCDE, "supportive")
+    assert steps_text(ABCDE, "supportive") in fact and "never word for word" in fact and "Don't start it" in fact
+
+
+def test_not_sure_while_held_asks_for_no_explanation():
+    assert _event(TapEvent(explain=ABCDE), held=True, style="supportive") is None
+    assert _event(TapEvent(explain=ABCDE), held=False, style="supportive") == explain_fact(ABCDE, "supportive")
+
+
+def test_show_me_how_never_invents_a_detail():
+    """The client, 2026-11-20: Show me how uses what they shared, without inventing details."""
+    fact = tap_event(SmartPrompt(label="Show me how"), REGISTRY, offered("abcde")).fact
+    assert "Never add a detail they didn't give" in fact
+    reframe = tap_event(SmartPrompt(label="Show me how"), REGISTRY, offered("thought_reframe")).fact
+    assert "A, B, C, D and E" not in reframe and "Never add a detail they didn't give" in reframe

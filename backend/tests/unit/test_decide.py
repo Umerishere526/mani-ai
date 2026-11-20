@@ -241,3 +241,9 @@ def test_a_held_turn_gets_no_walk_through():
     d = decided(reply(), open_offer=offered("abcde"), tap=TapEvent(walk_through=ABCDE, fact="walk"), guarded=True,
                 count_after=6)
     assert d.prompts == [] and d.technique is None
+
+
+def test_not_sure_shows_the_start_buttons_after_its_reply():
+    """Not sure is a written reply now (the client, 2026-11-20); its start buttons follow it, as the walk-through's do."""
+    d = decided(reply(), open_offer=offered("abcde"), tap=TapEvent(explain=ABCDE), count_after=6)
+    assert labels(d) == ["Start ABCDE", "I need an example", "Talk more first"] and d.technique.phase == "steps"
