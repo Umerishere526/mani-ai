@@ -30,7 +30,8 @@ def said(text: str, *, level: str = "none", notes: str = "", **fields) -> TurnRe
 
 
 class ScriptedModel:
-    """A model that answers from a script, in order, and keeps what each call was sent."""
+    """A model that answers from a script, in order, and keeps what each call was sent. A scripted exception is
+    raised, as a failed call would."""
 
     def __init__(self, *replies: TurnReply) -> None:
         self._replies = list(replies)
@@ -47,6 +48,8 @@ class ScriptedModel:
         self.sent.append(messages)
         self.kwargs = kwargs
         reply = self._replies[min(self.calls - 1, len(self._replies) - 1)]
+        if isinstance(reply, Exception):
+            raise reply
         return client.Call(
             value=schema.model_validate(reply.model_dump()), model="test/model",
             usage=llm_calls.Usage(input_tokens=100, output_tokens=20), latency_ms=1, call_id=uuid.uuid4(),

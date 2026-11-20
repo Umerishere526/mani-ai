@@ -235,3 +235,20 @@ removed, `_event`), `backend/mani/chat/decide.py` (`_answered_offer`), `backend/
 
 - [ ] A fresh reviewer in Claude Code reads the code diff of this plan and the earlier two (from `a003b86`) with this
   plan's Review Focus; then the rulings and deferred minors to muhammad.
+
+### Task 9: The check for words handed back (approved by muhammad after round 3)
+
+**Spec:** `docs/superpowers/specs/2026-11-20-words-handed-back-check-design.md`.
+
+**Files:** create `backend/mani/chat/echo.py` (`handed_back(text: str, theirs: list[str]) -> str | None`,
+`rewrite_note(copied: str) -> str`); modify `backend/mani/chat/runner.py` (`run`: pop `echo_against` from the request,
+rewrite once), `backend/mani/chat/turn.py` (pass `echo_against`: their last three messages, only when not held, no set
+running or starting and no button tapped), `backend/mani/llm/client.py` (`complete(..., budget_seconds: float | None =
+None)`); tests `tests/unit/test_echo.py`, `tests/integration/test_turn.py`, `tests/integration/fixtures.py` (a scripted
+reply may be an exception).
+
+- [ ] Failing tests: a copied run of six words is found and five is not; "So…" and "it's not … it's" built on three of
+  their words are found; a reply in its own words passes; curly apostrophes match. A flagged reply is rewritten once and
+  the second text sent; a failed rewrite sends the first draft; a lead-in, a set reply and a tapped button make one call.
+- [ ] Implement; suites pass; commit; the decision in force "One model call per turn" gains the rewrite (approved text,
+  `records-draft.md` 4e), in the same commit.

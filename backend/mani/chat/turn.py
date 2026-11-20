@@ -194,6 +194,9 @@ async def _turn(
         max_tokens=parameters.get("maxTokens", client.DEFAULT_MAX_TOKENS),
         reasoning_effort=parameters.get("reasoning_effort"), routing=routing, user_id=claims.user_id,
         thread_id=ctx.thread.id, prompt_version_id=None,
+        # Their last three messages, for the check on words handed back: never on a held turn, inside a set, or on a
+        # tapped button, where a reply may use their words on purpose.
+        echo_against=None if holding or running is not None or tapped is not None else _theirs(history, content),
     )
     if call is None:
         return await _unanswered(conn, ctx, content, crisis.CRISIS_REPLY if holding else crisis.TROUBLE_REPLY,
@@ -384,6 +387,12 @@ async def _open_in_style(conn, ctx, content: str, style: SupportStyle, client_me
         updates.understanding = rec.return_check(ctx.thread.understanding or {}, str(check.pause_id), "asked")
     await threads.apply(conn, ctx.thread.id, ctx.thread.user_id, updates)
     return Turn(message_id=pair.mani_message_id, content=reply, created_at=pair.created_at, title=ctx.thread.title)
+
+
+def _theirs(history: list[Message], content: str) -> list[str]:
+    """Their last three messages, this one included."""
+    earlier = [m.content for m in history if m.role is MessageRole.USER][-2:]
+    return [*earlier, content]
 
 
 def _person_messages(history: list[Message]) -> int:

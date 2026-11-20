@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import logging
+import time
 import uuid
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field, replace
@@ -12,7 +13,8 @@ from typing import Any
 import asyncpg
 
 from mani.auth.jwt import Claims
-from mani.chat import rewind, turn as chat_turn
+from mani.chat import echo, rewind, turn as chat_turn
+from mani.config import get_settings
 from mani.chat.greeting import style_label
 from mani.db import pool, threads
 from mani.db import messages as messages_db
@@ -109,15 +111,42 @@ async def run(
             return await steps(conn, Model(conn, thread_id))
     except _ModelNeeded as needed:
         request = needed.request
+    kwargs = dict(request.kwargs)
+    theirs = kwargs.pop("echo_against", None)
+    began = time.perf_counter()
     try:
-        call = await client.complete(request.messages, request.schema, **request.kwargs)
+        call = await client.complete(request.messages, request.schema, **kwargs)
     except ServiceError:
         if not answer_failure:
             raise
         logger.exception("model failed for thread %s; the turn sends its fixed words", thread_id)
         call = None
+    if call is not None and theirs:
+        call = await _in_its_own_words(request, kwargs, call, theirs, time.perf_counter() - began)
     async with pool.as_user(claims) as conn:
         return await steps(conn, Model(conn, thread_id, request=request, call=call))
+
+
+async def _in_its_own_words(request: _Request, kwargs: dict, call: client.Call, theirs: list[str],
+                            spent: float) -> client.Call:
+    """The reply, asked for once more when it hands their words back (2026-11-20: three rounds of prompt work did not
+    stop it). A lead-in and a set's stages may use their words. The rewrite runs only while a full attempt is left of
+    the turn's budget; a rewrite that fails or comes back empty leaves the first draft."""
+    reply = call.value
+    if reply.action == "offer" or reply.stage is not None or not (copied := echo.handed_back(reply.text, theirs)):
+        return call
+    settings = get_settings()
+    left = settings.chat_budget_seconds - spent
+    if left < settings.chat_deadline_seconds:
+        return call
+    try:
+        rewritten = await client.complete(
+            [*request.messages, {"role": "system", "content": echo.rewrite_note(copied)}], request.schema,
+            **kwargs, budget_seconds=left)
+    except ServiceError:
+        logger.warning("the rewrite of a reply that handed their words back failed; the first draft is sent")
+        return call
+    return rewritten if rewritten.value.text.strip() else call
 
 
 async def send(

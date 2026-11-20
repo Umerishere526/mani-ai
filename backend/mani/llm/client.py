@@ -254,13 +254,15 @@ async def complete[T: BaseModel](
     thread_id: uuid.UUID | str | None = None,
     prompt_version_id: uuid.UUID | str | None = None,
     settings: Settings | None = None,
+    budget_seconds: float | None = None,
 ) -> Call[T]:
     """Ask the model for one structured reply.
 
     OpenRouter is the only provider. LangChain composes the call and parses the reply into
     the schema; the base_url points at OpenRouter, so it is one protocol and one bill, not a
     second provider. One provider call, plus at most one retry when the reply does not
-    parse - each attempt billed and recorded on its own row.
+    parse - each attempt billed and recorded on its own row. `budget_seconds`: a chat call's whole budget, when less
+    than the setting's is left of the turn (a rewrite after a first reply).
     """
     from mani.db import pool
 
@@ -311,7 +313,8 @@ async def complete[T: BaseModel](
                     # run for 102 s. The background calls (summaries) keep only that.
                     # A retry gets the deadline or what is left of the budget, whichever is shorter.
                     if chat:
-                        left = settings.chat_budget_seconds - (time.perf_counter() - began)
+                        budget = budget_seconds if budget_seconds is not None else settings.chat_budget_seconds
+                        left = budget - (time.perf_counter() - began)
                         result = await asyncio.wait_for(
                             _folded(runnable.astream(messages)), min(settings.chat_deadline_seconds, left)
                         )

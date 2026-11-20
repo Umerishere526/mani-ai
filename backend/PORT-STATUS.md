@@ -120,12 +120,12 @@ the same change as the work.**
 
 ## Decisions in force
 
-- **One model call per turn: the model writes every word Mani says and decides what happens next, and code keeps only
+- **One model call per turn, plus one rewrite when code finds the person's words handed back: the model writes every word Mani says and decides what happens next, and code keeps only
   the guarantees below, stated to the model in the facts before the call** (muhammad, 2026-11-17). Because the state
   machine around one structured call (a 22-field form with the reply last, code stitching a closing question,
   templates and letter lines into the reply, a second call reading the person after it, about 75,000 characters of
   rules) gave replies that missed the core, forgot between turns, ignored corrections and broke grammar where code
-  joined text, and the turn's module took 81 commits in 2.5 months (2026-11-17). Design:
+  joined text, and the turn's module took 81 commits in 2.5 months (2026-11-17). The rewrite because three rounds of prompt work and seven models did not stop replies saying the person's words back (2026-11-20; `docs/superpowers/specs/2026-11-20-words-handed-back-check-design.md`; `echo.handed_back`, `runner._in_its_own_words`). Design:
   `../docs/superpowers/specs/2026-11-17-one-call-conversation-design.md`; journal:
   `mani-vault/Journal/flat-replies-were-the-model-2026-11-17.md`. Code guarantees only:
   - the client's fixed pieces, sent whole: the greeting, the style question and openers, the return opener, the five

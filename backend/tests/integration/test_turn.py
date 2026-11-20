@@ -473,3 +473,47 @@ async def test_an_offer_on_the_persons_second_message_is_refused_and_the_next_ma
     assert await technique_of(alice, thread.id) is None
     third = await send(alice, thread.id, "i don't think they'd help")
     assert [p.label for p in third.prompts] == ["Not sure", "Show me how", "Give me a tool"]
+
+
+async def test_a_reply_handing_their_words_back_is_rewritten_once(alice, model):
+    """Three rounds of prompt work did not stop replies saying the person's words back (2026-11-20)."""
+    scripted = model(*WARM_UP, said("You just want ten minutes to sit down before anyone needs anything."),
+                     said("Those first minutes home sound like the hardest part of the day."))
+    thread = await start(alice)
+    await warm_up(alice, thread.id)
+    turn = await send(alice, thread.id, "i just want ten minutes to sit down before anyone needs anything")
+    assert turn.content == "Those first minutes home sound like the hardest part of the day."
+    assert scripted.calls == len(WARM_UP) + 2
+    assert "said their own words back" in scripted.last_messages[-1]["content"]
+
+
+async def test_a_failed_rewrite_sends_the_first_draft(alice, model):
+    from mani.errors import ErrorCategory, ServiceError
+
+    model(*WARM_UP, said("You just want ten minutes to sit down before anyone needs anything."),
+          ServiceError("no host", ErrorCategory.LLM_UNAVAILABLE, retryable=True))
+    thread = await start(alice)
+    await warm_up(alice, thread.id)
+    turn = await send(alice, thread.id, "i just want ten minutes to sit down before anyone needs anything")
+    assert turn.content == "You just want ten minutes to sit down before anyone needs anything."
+
+
+async def test_a_lead_in_is_never_rewritten(alice, model):
+    """The lead-in names the belief, in their words when they said it."""
+    scripted = model(*WARM_UP, said("You told yourself you just want ten minutes to sit down before anyone needs "
+                                    "anything. Want to look at that?", action="offer", framework="abcde"))
+    thread = await start(alice)
+    await warm_up(alice, thread.id)
+    await send(alice, thread.id, "i just want ten minutes to sit down before anyone needs anything")
+    assert scripted.calls == len(WARM_UP) + 1
+
+
+async def test_a_reply_inside_a_set_is_never_rewritten(alice, model):
+    """A stage may use their words on purpose: its filled-in lines and the belief it works on."""
+    scripted = model(*WARM_UP, said("B is for Belief: you just want ten minutes to sit down before anyone needs "
+                                    "anything.", stage="belief"))
+    thread = await start(alice)
+    await warm_up(alice, thread.id)
+    await put_technique(thread.id, "abcde", TechniqueOutcome.ACCEPTED, "activate")
+    await send(alice, thread.id, "i just want ten minutes to sit down before anyone needs anything")
+    assert scripted.calls == len(WARM_UP) + 1
