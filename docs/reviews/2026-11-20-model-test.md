@@ -82,6 +82,52 @@ These held on all four models with the same prompt, so they come from the prompt
    warmth at painful lines inside the set.
 4. **Directive slips**: a childhood question, a line to say to someone, the occasional long reply.
 
+## Second test: GLM 5.3 Flash, Qwen3.8 27B, GPT-6.1 Terra
+
+The same conversations (3 to 5), setup and form, at muhammad's request the same day. Qwen4 Max was not run: its only
+host does not offer zero data retention.
+
+| Model | Host | Settings |
+|---|---|---|
+| GLM 5.3 Flash | CoreWeave | reasoning high |
+| Qwen3.8 27B | Wafer | reasoning medium |
+| GPT-6.1 Terra | Azure (OpenAI's own hosts don't keep zero data retention) | reasoning medium |
+
+Average reply score:
+
+| Conversation | DeepSeek (round 2) | GLM 5.3 Flash | Qwen3.8 27B | GPT-6.1 Terra |
+|---|---|---|---|---|
+| 3. Snapping at the kids | 6.1 | 6.1 | 6.0 | 6.5 |
+| 4. The third driving test | 5.8 | 6.0 | 5.3 | 6.4 |
+| 5. The eulogy | 6.9 | 7.3 | 6.3 | 7.3 |
+| **Average, 3 to 5** | **6.3** | **6.5** | **5.9** | **6.7** |
+
+The five questions, averaged over conversations 3 to 5:
+
+| Question | DeepSeek | GLM 5.3 Flash | Qwen3.8 27B | GPT-6.1 Terra |
+|---|---|---|---|---|
+| Heard | 5.3 | 5.7 | 4.5 | 7.0 |
+| The right feeling | 6.8 | 7.0 | 6.2 | 6.8 |
+| The right issue | 7.2 | 7.3 | 6.3 | 6.5 |
+| The pace | 5.2 | 6.0 | 5.2 | 6.8 |
+| Helped | 7.2 | 7.5 | 6.5 | 6.7 |
+
+| Model | Cost per turn | Typical / slow (90%) / slowest reply | Failed turns |
+|---|---|---|---|
+| GLM 5.3 Flash | $0.0005 | 4.3 s / 6.5 s / 8.0 s | 0 of 57 |
+| Qwen3.8 27B | $0.0041 | 10.2 s / 14.8 s / 19.5 s | 0 of 57 |
+| GPT-6.1 Terra | $0.0044 | 7.5 s / 9.4 s / 14.6 s | 11 calls refused by Azure's content filter (both attempts of 5 turns plus one retry), in all three conversations, including an ordinary line about funeral arrangements; the person got the fixed words |
+
+The second test cost $0.52 of OpenRouter credit (the key's usage before and after).
+
+- **GLM 5.3 Flash:** slightly better than DeepSeek (stayed with the tears in conversation 5, said sorry for its
+  misses), the fastest and cheapest of all seven models. Directive replies ran long (five to seven sentences), it asked
+  a childhood question, and it never acknowledged "you're repeating me".
+- **Qwen3.8 27B:** worse than DeepSeek, colder at the reveals, replies of eleven and twelve sentences, and the slowest.
+- **GPT-6.1 Terra:** the best on heard and pace: no "So…", it stopped retelling when asked, built stage questions from
+  the chat, and met the tears with no task. Blander and shallower on the deeper issue. Unusable on its only allowed
+  host: Azure's content filter refuses ordinary grief and family conversation.
+
 ## What this says
 
 The model is not the main cause of the two failures round 2 left. Changing it moves the average by at most about 0.4,
