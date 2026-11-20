@@ -123,8 +123,12 @@ def _moved(base: Decision, reply: TurnReply, framework: Framework, running: Tech
 
 def _answered_offer(base: Decision, open_offer: TechniqueState, offered: Framework | None, tap: TapEvent,
                     reply: TurnReply) -> Decision:
-    """A clear no declines the offer. Talk more first sets it aside for now. A typed answer to the lead-in gets the five
-    steps after the reply (muhammad, 2026-11-18); any other answer after the steps lets the offer lapse."""
+    """Show me how's walk-through is followed by the start buttons, as the five steps are. A clear no declines the
+    offer. Talk more first sets it aside for now. A typed answer to the lead-in gets the five steps after the reply
+    (muhammad, 2026-11-18); any other answer after the steps lets the offer lapse."""
+    if tap.walk_through is not None and offered is not None and open_offer.phase == OFFERING:
+        return dataclasses.replace(base, prompts=start_buttons(offered, with_example=True),
+                                   technique=open_offer.model_copy(update={"phase": STEPS}))
     if reply.action == "stop":
         return dataclasses.replace(base, declined=[*base.declined, open_offer.framework_id], technique=open_offer.model_copy(
             update={"outcome": TechniqueOutcome.DECLINED, "phase": None}))

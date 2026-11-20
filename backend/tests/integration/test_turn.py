@@ -153,6 +153,33 @@ async def test_the_offer_runs_lead_in_steps_example_then_start(alice, model):
     assert technique.outcome is TechniqueOutcome.ACCEPTED and technique.phase == "belief"
 
 
+async def test_show_me_how_walks_through_their_situation_then_offers_the_start(alice, model):
+    """The client expected Show me how to show her how to work through her own issue (2026-11-19)."""
+    scripted = model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde"),
+                     said("A would be Friday's report. B, that you're a pushover. Are you ready?"),
+                     said("A is for Activating Event. What happened?", stage="activate"))
+    thread = await start(alice)
+    await warm_up(alice, thread.id)
+    await send(alice, thread.id, "i feel like a pushover")
+    walked = await send(alice, thread.id, "Show me how")
+    assert scripted.calls == 4 and "their own situation" in facts_of(scripted)
+    assert walked.content == "A would be Friday's report. B, that you're a pushover. Are you ready?"
+    assert [p.label for p in walked.prompts] == START and (await technique_of(alice, thread.id)).phase == "steps"
+    await send(alice, thread.id, "Start ABCDE")
+    assert (await technique_of(alice, thread.id)).phase == "activate"
+
+
+async def test_give_me_a_tool_starts_the_set(alice, model):
+    model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde"),
+          said("A is for Activating Event. What happened?", stage="activate"))
+    thread = await start(alice)
+    await warm_up(alice, thread.id)
+    await send(alice, thread.id, "i feel like a pushover")
+    await send(alice, thread.id, "Give me a tool")
+    technique = await technique_of(alice, thread.id)
+    assert technique.outcome is TechniqueOutcome.ACCEPTED and technique.phase == "activate"
+
+
 async def test_a_typed_reply_to_the_lead_in_gets_the_reply_then_the_steps(alice, model):
     model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde"), said("That's a fair way to start."))
     thread = await start(alice)
@@ -170,7 +197,7 @@ async def test_talk_more_first_lets_the_offer_lapse_and_it_may_come_back(alice, 
     thread = await start(alice)
     await warm_up(alice, thread.id)
     await send(alice, thread.id, "i feel like a pushover")
-    await send(alice, thread.id, "Show me how")
+    await send(alice, thread.id, "Not sure")
     await send(alice, thread.id, "Talk more first")
     technique = await technique_of(alice, thread.id)
     assert technique.outcome is TechniqueOutcome.OFFERED and technique.phase is None, "set aside, not declined"
@@ -411,6 +438,23 @@ async def test_an_owed_return_check_comes_before_the_five_steps(alice, model):
             "values ($1, $2, now() - interval '20 minutes', now() - interval '5 minutes', 'took pills')", ALICE, other.id)
     turn = await send(alice, thread.id, "Not sure")
     assert scripted.calls == 4 and turn.content == "Before that, how are things now?"
+
+
+async def test_show_me_how_while_a_pause_check_is_owed_asks_for_no_walk_through(alice, model):
+    """A held turn answers the safety question first: no walk-through, no start buttons."""
+    from mani.db import pool
+
+    scripted = model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde"), said("Before that, how are things now?"))
+    thread = await start(alice)
+    await warm_up(alice, thread.id)
+    await send(alice, thread.id, "i feel like a pushover")
+    other = await start(alice)
+    async with pool.as_admin() as conn:
+        await conn.execute(
+            "insert into public.chat_pauses (user_id, thread_id, started_at, ends_at, reason) "
+            "values ($1, $2, now() - interval '20 minutes', now() - interval '5 minutes', 'took pills')", ALICE, other.id)
+    turn = await send(alice, thread.id, "Show me how")
+    assert "Walk them through" not in facts_of(scripted) and turn.prompts == []
 
 
 async def test_an_offer_on_the_persons_second_message_is_refused_and_the_next_may_offer(alice, model):

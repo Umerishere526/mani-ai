@@ -182,7 +182,7 @@ async def _turn(
     told = facts.facts(
         ctx, config, record=record, style=style_name, running=running if held or not tap.starting else None,
         open_offer=open_offer if open_offer is None or decide_mod.offer_current(open_offer, ctx.thread.message_count)
-        else None, event=facts.HELD_START if held and tap.starting else tap.fact, wants_title=wants_title,
+        else None, event=_event(tap, held=held), wants_title=wants_title,
         return_check=check, answering_return=answering, end_check_asked=end_check_asked, holding=held,
         person_messages=person_messages,
     )
@@ -351,8 +351,18 @@ async def _arrival(conn, claims: Claims, thread_id, client_message_id) -> Turn |
     )
 
 
+def _event(tap: taps.TapEvent, *, held: bool) -> str | None:
+    """What the tap tells the reply. A held turn answers the safety question first: a start is said to wait, and the
+    walk-through is not asked for."""
+    if held and tap.starting:
+        return facts.HELD_START
+    if held and tap.walk_through:
+        return None
+    return tap.fact
+
+
 async def _explained(conn, ctx, content, framework: Framework, style: str, tapped, client_message_id) -> Turn:
-    """A lead-in button: the client's five steps for their style, word for word, with no model call. The offer moves
+    """Not sure: the client's five steps for their style, word for word, with no model call. The offer moves
     to its steps, where the next answer starts it, sets it aside or lets it lapse."""
     turn = await _fixed_step(conn, ctx, content, steps_text(framework, style),
                              start_buttons(framework, with_example=True), tapped, client_message_id)

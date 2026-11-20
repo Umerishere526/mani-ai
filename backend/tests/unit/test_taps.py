@@ -1,5 +1,5 @@
-# ABOUTME: What a tapped button means for the turn: which framework starts, when the five steps or the example are
-# ABOUTME: due, when an offer is set aside, and what the reply is told; a tap on a stale button means nothing.
+# ABOUTME: What a tapped button means for the turn: which framework starts, when the five steps, the walk-through or
+# ABOUTME: the example are due, when an offer is set aside, and what the reply is told; a stale button means nothing.
 
 from mani.chat.taps import tap_event
 from mani.chat.techniques import stages_of
@@ -22,10 +22,29 @@ def test_start_tells_the_reply_the_first_stage_only():
     assert "from the whole story to one moment" in fact
 
 
-def test_each_lead_in_button_asks_for_the_five_steps():
-    for label in ("Not sure", "Show me how", "Give me a tool"):
-        assert tap_event(SmartPrompt(label=label), REGISTRY, offered("abcde")).explain.id == "abcde", label
-        assert tap_event(SmartPrompt(label=label), REGISTRY, None).explain is None
+def test_not_sure_asks_for_the_five_steps():
+    assert tap_event(SmartPrompt(label="Not sure"), REGISTRY, offered("abcde")).explain.id == "abcde"
+    assert tap_event(SmartPrompt(label="Not sure"), REGISTRY, None).explain is None
+
+
+def test_show_me_how_asks_for_a_walk_through_of_their_situation():
+    """The client expected to be shown how to work through her own issue (2026-11-19)."""
+    event = tap_event(SmartPrompt(label="Show me how"), REGISTRY, offered("abcde"))
+    assert event.walk_through.id == "abcde" and event.explain is None and event.starting is None
+    assert "ABCDE" in event.fact and "their own situation" in event.fact and "don't start the set" in event.fact
+
+
+def test_give_me_a_tool_starts_the_open_offer():
+    tool = tap_event(SmartPrompt(label="Give me a tool"), REGISTRY, offered("abcde"))
+    start = tap_event(SmartPrompt(label="Start ABCDE", technique="abcde"), REGISTRY, offered("abcde"))
+    assert tool.starting.id == "abcde" and tool == start
+
+
+def test_show_me_how_on_a_lapsed_offer_asks_for_nothing():
+    for label in ("Show me how", "Give me a tool"):
+        event = tap_event(SmartPrompt(label=label), REGISTRY, None)
+        assert (event.walk_through, event.starting, event.explain) == (None, None, None), label
+        assert event.fact == f'They tapped the button "{label}".'
 
 
 def test_i_need_an_example_asks_for_the_worked_example():

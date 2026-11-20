@@ -194,3 +194,23 @@ def test_a_correction_inside_a_set_still_moves_the_stage():
 def test_the_floor_never_closes_an_offer_already_made():
     d = decided(reply(), open_offer=offered("abcde"), count_after=6, person_messages=1)
     assert d.show_steps.id == "abcde"
+
+
+def test_a_walk_through_shows_the_start_buttons_and_moves_the_offer_to_its_steps():
+    """Show me how: the reply is the walk-through, so code adds no fixed steps after it."""
+    d = decided(reply(), open_offer=offered("abcde"), tap=TapEvent(walk_through=ABCDE, fact="walk"), count_after=6)
+    assert labels(d) == ["Start ABCDE", "I need an example", "Talk more first"]
+    assert d.technique.phase == "steps" and d.technique.outcome is TechniqueOutcome.OFFERED and d.show_steps is None
+
+
+def test_a_walk_through_reply_that_offers_or_names_a_stage_starts_nothing():
+    d = decided(reply(action="offer", framework="thought_reframe", stage="activate"), open_offer=offered("abcde"),
+                tap=TapEvent(walk_through=ABCDE, fact="walk"), count_after=6)
+    assert d.technique.outcome is TechniqueOutcome.OFFERED and d.technique.framework_id == "abcde"
+    assert d.technique.phase == "steps" and d.refused == "offer"
+
+
+def test_a_held_turn_gets_no_walk_through():
+    d = decided(reply(), open_offer=offered("abcde"), tap=TapEvent(walk_through=ABCDE, fact="walk"), guarded=True,
+                count_after=6)
+    assert d.prompts == [] and d.technique is None
