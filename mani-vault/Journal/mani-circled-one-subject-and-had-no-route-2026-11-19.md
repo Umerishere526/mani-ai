@@ -64,6 +64,11 @@ All on the final prompt, back to back with `4d10562`, judged by Sonnet 5.5 at me
 - **Rate limits in driven chats are an artifact:** the model-played person answers faster than anyone types, so one
   or two Directive chats per run end at 10 replies a minute.
 
+## Later the same day
+
+A therapist's reading of two live chats found five problems the eval had not: see
+[[a-therapist-reading-found-what-the-eval-missed-2026-11-19]].
+
 ## Open
 
 - Relating: the next lever is a route field that records whether Mani has related yet, not more wording.
