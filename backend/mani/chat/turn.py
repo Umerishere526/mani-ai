@@ -184,7 +184,7 @@ async def _turn(
         open_offer=open_offer if open_offer is None or decide_mod.offer_current(open_offer, ctx.thread.message_count)
         else None, event=_event(tap, held=held), wants_title=wants_title,
         return_check=check, answering_return=answering, end_check_asked=end_check_asked, holding=held,
-        person_messages=person_messages,
+        person_messages=person_messages, walking_through=tap.walk_through is not None and not held,
     )
     model, parameters, routing = composer.model_settings(config, "mani")
     call = await ask(

@@ -51,9 +51,11 @@ def facts(
     ctx: TurnContext, config: cache.Config, *, record: dict, style: str, running: TechniqueState | None,
     open_offer: TechniqueState | None, event: str | None, wants_title: bool, return_check: ReturnCheck | None,
     answering_return: str | None, end_check_asked: bool, holding: bool, person_messages: int,
+    walking_through: bool = False,
 ) -> str:
     """What this reply needs to know that the conversation does not show. `holding`: the turn is held for safety, so
-    code moves, starts and offers nothing, and nothing here invites it."""
+    code moves, starts and offers nothing, and nothing here invites it. `walking_through`: the reply is Show me how's
+    walk-through, which the event says, so the lead-in's own line is left out."""
     safety = ctx.thread.safety
     lines = [f"Their style: {style_label(style)}."]
     if notes := record.get(rec.NOTES):
@@ -62,7 +64,8 @@ def facts(
         lines.append(route_line(last_route))
     if running is not None and (framework := config.registry.get(running.framework_id)):
         lines.append(_running_line(framework, running.phase, held=holding))
-    if open_offer is not None and not holding and (framework := config.registry.get(open_offer.framework_id)):
+    if (open_offer is not None and not holding and not walking_through
+            and (framework := config.registry.get(open_offer.framework_id))):
         lines.append(_offer_line(framework, open_offer.phase))
     if declined := rec.declined(record):
         lines.append(f"They declined in this conversation: {', '.join(declined)}. Never offer these again.")

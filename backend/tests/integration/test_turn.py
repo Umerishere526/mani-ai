@@ -163,6 +163,7 @@ async def test_show_me_how_walks_through_their_situation_then_offers_the_start(a
     await send(alice, thread.id, "i feel like a pushover")
     walked = await send(alice, thread.id, "Show me how")
     assert scripted.calls == 4 and "their own situation" in facts_of(scripted)
+    assert "five steps follow your reply" not in facts_of(scripted)
     assert walked.content == "A would be Friday's report. B, that you're a pushover. Are you ready?"
     assert [p.label for p in walked.prompts] == START and (await technique_of(alice, thread.id)).phase == "steps"
     await send(alice, thread.id, "Start ABCDE")

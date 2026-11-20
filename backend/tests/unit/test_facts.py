@@ -65,6 +65,14 @@ def test_the_notes_from_the_last_turn_are_handed_back():
     assert "Your notes from your last turn: boss, pushover" in facts_for(ctx(), record={"notes": "boss, pushover"})
 
 
+def test_a_walk_through_turn_is_not_told_the_five_steps_follow_its_reply():
+    """Show me how: the reply is the walk-through, so the lead-in's line (answer briefly, the steps follow) would
+    contradict it. No offer is allowed while it stands open."""
+    told = facts_for(ctx(), open_offer=offered("abcde"), event="Walk them through it.", walking_through=True)
+    assert "five steps follow your reply" not in told and "Walk them through it." in told
+    assert "You cannot offer" in told
+
+
 def test_the_route_from_the_last_turn_is_handed_back():
     route = {"goal": "stop replaying the call", "where": "stuck", "why": "same guilt twice", "next": "angle",
              "tried": [{"angle": "where it started", "landed": "nowhere"}, {"angle": "her side", "landed": "opened"}]}
