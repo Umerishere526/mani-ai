@@ -200,10 +200,10 @@ the same change as the work.**
   2026-11-18). Because the client's promotion-chat review found readings stated as fact ("That is the core of it"),
   the same reassurance four times, and "That silence probably reinforced the feeling", which blamed the person. All
   styles. `mani.md` ("What a good reply gives").
-- **Inside a set the belief is never argued with before D, and the set opens with one bridge sentence before "A is for
-  Activating Event."** (muhammad, 2026-11-18). Because the client's review found Mani disputing at B, leaving D
-  nothing new, and the jump into A abrupt. The chat before a set may still offer a fair perspective. `mani.md`
-  ("Inside the set of questions"); eval `rule-no-dispute-at-b`, `rule-start-bridge`.
+- **Inside a set the belief is never argued with before D, and the set opens with the stages the chat already answered
+  filled in** (muhammad, 2026-11-20). Because the client's review found Mani disputing at B, leaving D nothing new
+  (2026-11-18), and the client asked that the start use what they already said (2026-11-20). The chat before a set may
+  still offer a fair perspective. `mani.md` ("The set of questions").
 - **In Supportive and Reflective a reply builds with what they have told: early replies reflect and notice one thing,
   the highlight waits until they have said what happened, what it does to them and what it means, and replies grow
   longer** (muhammad, 2026-11-18). Because the client found the highlight came too early and asked for replies that
@@ -226,10 +226,13 @@ the same change as the work.**
   second set. `mani.md` ("How you listen", "What a good reply gives", "Inside the set", "After a finished set");
   `evals/cases.json` rule cases `rule-directive-*`, `rule-sr-help-when-asked*`, `rule-sr-reminder-after-set`,
   `rule-sr-practice-when-asked`, `rule-sr-suggests-direction*`, `rule-belief-*`.
-- **Every reply is planned from the route it writes before its text: their goal in their words, whether they are
-  moving or stuck, the angles tried and whether each opened anything, and the next step; code stores the route and
-  hands it back and never acts on it** (muhammad, 2026-11-19). Because the prompt's waiting rules left the person to
-  drive and Mani asked about the same feeling again and again in new words (2026-11-19). Stuck means nothing new in
+- **Every reply is planned from the route it writes before its text: what they want, the feeling and what's underneath,
+  what keeps it going and what helps, what they need now and what doesn't fit, whether they are moving or stuck, the
+  angles tried, and the next step, with `stay` right after something painful; none of it in their words; code stores the
+  route and hands it back and never acts on it** (muhammad, 2026-11-20). Because a route that rewrote their story in
+  their words before every reply came back in the reply as their words (2026-11-20, round 2), and nothing marked a
+  painful moment, so the next step was a challenge or the offer. `reply.Route`, `facts.route_line`;
+  `test_the_route_has_no_story_summary`, `test_the_route_can_stay`, `test_a_stored_route_with_happened_still_reads`. Stuck means nothing new in
   their last two messages, or Mani's last two questions aimed at the same subject; a stuck feeling is re-routed to
   another subject (a person, the situation, what they want, what others go through), and Mani relates at least once.
   Measured on the final prompt against `4d10562`, back to back (Sonnet 5.5 medium): rule cases 159 to 174 of 210,
@@ -771,23 +774,19 @@ the same change as the work.**
   OpenRouter's response cache, and its prompt-cache key is that chat's own. Migration `041`;
   `test_a_new_chat_carries_nothing_from_an_earlier_one_but_the_safety_check` in `tests/integration/test_queries.py`,
   `test_a_chat_call_never_opts_into_openrouters_response_cache` in `tests/unit/test_client.py`.
-- **The offer is the client's three steps: a lead-in the model writes, then her five steps, then the choice to
-  start** (muhammad, 2026-11-18). Because the client's sequence document (2026-11-18,
-  `docs/client/messages/2026-11-18-framework-sequences.md`) shows how a framework is meant to run, and the newest client
-  document wins (2026-11-18). The reply sets `action: offer` and `framework`; its text is the lead-in: the belief said
-  back, that a belief can feel true without being a fact, and a question about how they could test it, never naming the
-  set (`mani.md`, an example per style). Code adds Not sure / Show me how / Give me a tool (`repairs.lead_in_buttons`).
-  Not sure sends the client's five steps for their style word for word, with the ready question, and Start ABCDE /
-  I need an example / Talk more first, with no model call (`turn._explained`). Show me how is a model turn that walks
-  through the five steps with their own situation, then the same buttons; Give me a tool starts the set like Start
-  (muhammad, 2026-11-19, until the client answers; `taps.tap_event`, `rule-show-me-how-walks-through`); I need an example sends the worked
-  example (`stages.offering.example`; ABCDE's from her document, Thought Reframe's ours). A typed answer to the lead-in
-  gets Mani's reply, then the five steps and their buttons (`Decision.show_steps`). Talk more first sets the offer
-  aside for now, so it may come back; only a clear no (`action: stop` on an open offer) declines it. The earlier
-  offer (Mani's own sentence with Try it / Tell me more / Keep chatting) is overruled, recorded in
-  `docs/client/requirements.md`. `test_the_offer_runs_lead_in_steps_example_then_start`,
-  `test_a_typed_reply_to_the_lead_in_gets_the_reply_then_the_steps`,
-  `test_talk_more_first_lets_the_offer_lapse_and_it_may_come_back` in `test_turn.py`.
+- **The offer is a lead-in the model writes, then the client's three buttons, each a different experience: Not sure
+  explains the set for this person, Show me how walks through it with their situation, Give me a tool starts it**
+  (muhammad, 2026-11-20). Because the client said the three buttons must give three different experiences and the
+  offer comes in one reply, brief and tied to what they want (2026-11-20,
+  `docs/client/messages/2026-11-20-hearing-meeting-moving-forward.md`). The reply sets `action: offer` and `framework`;
+  code adds Not sure / Show me how / Give me a tool (`repairs.lead_in_buttons`). Not sure is a model turn written from
+  her five-steps text for their style (`taps.explain_fact`), Show me how a model turn that says what each step would be
+  in their case, inventing nothing; both are followed by Start <name> / I need an example / Talk more first. Give me a
+  tool and Start begin the set (`taps._start`). A typed answer to the lead-in: a clear yes starts the set, a clear no
+  declines it, one still deciding is answered and the reply offers the same set again so its buttons stay
+  (`decide._answered_offer`, `decide._kept_open`); anything else lets the offer lapse. I need an example sends the
+  worked example. Talk more first sets the offer aside for now. `test_not_sure_is_a_written_reply_then_the_example_then_start`,
+  `test_a_question_about_the_lead_in_is_answered_with_its_buttons_again` in `test_turn.py`.
 - **Retired 2026-10-27 (superseded) and 2026-11-17: one style file per thread in the system prompt** (muhammad,
   2026-10-12). Because one prompt, `mani.md`, carries all three styles, and the facts name the conversation's
   style (2026-11-17).
@@ -799,27 +798,28 @@ the same change as the work.**
   starts only the offer still open. `test_the_offer_carries_the_clients_buttons_at_each_step` in `test_repairs.py`.
 - **Retired 2026-11-17: an offer the window allows is never dropped for a question beside it** (muhammad,
   2026-10-12). Because code no longer reads the offer's text; the buttons follow `action: offer` (2026-11-17).
-- **The model writes each stage, and code only holds the order: one stage step per turn, finish only on the last
-  stage** (muhammad, 2026-11-17). Because the stage walk owned by code (a store of each stage's status, fallbacks to
-  the client's lines, a reply split into its answer, the letter line and the stage's opening) felt like a
-  questionnaire, held about 2,000 lines of code, and still asked again what they had said (2026-11-17). The reply's
-  `stage` is the stage whose question it asks; code stores it but never more than one past the stored stage, and the
-  starting turn opens the first stage only, even when the chat touched it, as the client's sequence asks every letter
-  on its own reply (`decide.stage_of`; 2026-11-18). A stage of another framework changes nothing. `action: finish` on
-  the last stage opens the feelings check: Mani acknowledges the new belief and asks how they feel now, with Stronger /
-  More focused / Still a bit tired, and the next answer closes the set with Keep Chatting, Go to Library and Finish for
-  Now and records it finished (phase `feelings_check`, `decide._moved`; 2026-11-18). The closing reply answers warmly
-  and asks whether they want to think about a practical next step, since feeling better is not the situation solved
-  (the client's promotion-chat review; muhammad, 2026-11-18; `facts._running_line`). E ends on the new belief, with no
+- **The model writes each stage, and code only holds the order: the start may open at any stage, then one stage step
+  per turn, finish only on the last stage** (muhammad, 2026-11-20). Because the client asked that Give me a tool use what
+  they already said and ask only for what is missing (2026-11-20), and the stage walk owned by code (2026-10-13 to
+  2026-11-17) felt like a questionnaire and still re-asked. The starting reply fills in, in order from the first, each
+  stage they already answered in their own words (its line and one short line of what they said), then asks the first
+  one missing; a belief Mani only suggested is asked about (`techniques.FIRST_STAGE_OPENING`). The reply's `stage` is
+  the stage it asks; code stores it, after the start never more than one past the stored stage (`decide.stage_of`). A
+  stage of another framework changes nothing. `action: finish` on the last stage opens the feelings check: Mani
+  acknowledges the new belief and asks how they feel now, with Stronger / More focused / Still a bit tired, and the next
+  answer closes the set with Keep Chatting, Go to Library and Finish for Now and records it finished. The closing reply
+  answers warmly and offers a practical next step only when it would help (the client, 2026-11-20).
+  `test_the_starting_turn_opens_the_stage_it_asks`, `test_the_starting_turn_may_open_the_last_stage_but_never_finishes`
+  in `test_decide.py`. E ends on the new belief, with no
   "one thing they'll do" (muhammad, 2026-11-18). `action: stop` records the set declined. A set starts on a tap on
-  Start for the offer still open (`taps.tap_event`), or on a typed yes after its five steps when the reply moves to
-  its first stage. The facts name the stage in force, the next stage's line and the one-step
+  Start for the offer still open (`taps.tap_event`), or on a typed yes at the lead-in or after its start buttons, when the reply names a
+  stage. The facts name the stage in force, the next stage's line and the one-step
   rule (`facts._running_line`). Each stage opens with its letter line ("A is for Activating Event."), written by the
   model (muhammad, 2026-11-17); code does not check it at runtime, because that would be code editing text, and the
   evaluation's rule case `rule-stage-line` checks it. How a stage goes (answer what they said first, never ask again
   what they told, never narrate, the new belief in their own words) is `mani.md`'s "Inside the set of questions".
   Their own last reply sent back still gets `greeting.COPIED_BACK` with no model call (R67).
-  `test_a_stage_two_ahead_is_held_to_the_next_one`, `test_the_starting_turn_opens_the_first_stage_only`,
+  `test_a_stage_two_ahead_is_held_to_the_next_one`, `test_the_starting_turn_opens_the_stage_it_asks`,
   `test_finish_before_the_last_stage_is_ignored`, `test_stop_records_the_framework_declined` in `test_decide.py`;
   `test_after_e_the_feelings_check_then_the_closing_buttons` in `test_turn.py`.
 - **Retired 2026-11-17: a framework walk never skips and helps when they don't know** (muhammad, 2026-10-21).
