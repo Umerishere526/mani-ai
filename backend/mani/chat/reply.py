@@ -38,7 +38,7 @@ class Route(BaseModel):
     where: Literal["moving", "stuck"] = Field(description="Whether they are moving toward it or stuck.")
     why: str = Field(description="One line on why you judged moving or stuck.")
     tried: list[Tried] = Field(description="Every angle taken so far in this conversation.")
-    next: Literal["support", "angle", "suggestion", "offer", "set"] = Field(
+    next: Literal["listen", "support", "angle", "suggestion", "offer", "set"] = Field(
         description="The step this reply takes.")
 
 

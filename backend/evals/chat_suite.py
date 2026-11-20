@@ -52,12 +52,13 @@ class ChatVerdict(BaseModel):
     no_rushing_past_pain: bool
 
 
-def shown(chat: dict) -> str:
-    """The chat as the judge reads it, with Mani's route under each reply when the trace kept one."""
+def shown(chat: dict, *, with_route: bool = False) -> str:
+    """The chat as the judge reads it: only what was said, so chats from a prompt with no route are judged alike.
+    `with_route` adds Mani's route under each reply that kept one, for reading a chat by hand."""
     lines = []
     for e in chat["exchanges"]:
         lines += [f"PERSON{' (tapped)' if e['tapped'] else ''}: {e['said']}", f"MANI: {e['reply']}"]
-        if route := e["trace"].get("route"):
+        if with_route and (route := e["trace"].get("route")):
             lines.append(f"  [Mani's route: goal {route.get('goal')}; {route.get('where')} ({route.get('why')}); "
                          f"next {route.get('next')}]")
     return "\n".join(lines)
