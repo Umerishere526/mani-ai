@@ -20,3 +20,9 @@ def test_listening_early_is_its_own_next_step():
     after something painful gives no reading. Two different steps, so two values (the final review, 2026-11-19)."""
     route = to_strict_json_schema(TurnReply)["$defs"]["Route"]["properties"]["next"]
     assert "listen" in route["enum"] and "support" in route["enum"]
+
+
+def test_the_route_records_whether_mani_has_related():
+    """Relating is owed until it has happened (the therapist review, 2026-11-19): the reply keeps that in its route."""
+    related = to_strict_json_schema(TurnReply)["$defs"]["Route"]["properties"]["related"]
+    assert related["type"] == "boolean"

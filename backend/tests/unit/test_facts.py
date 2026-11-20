@@ -75,10 +75,17 @@ def test_a_walk_through_turn_is_not_told_the_five_steps_follow_its_reply():
 
 def test_the_route_from_the_last_turn_is_handed_back():
     route = {"goal": "stop replaying the call", "where": "stuck", "why": "same guilt twice", "next": "angle",
-             "tried": [{"angle": "where it started", "landed": "nowhere"}, {"angle": "her side", "landed": "opened"}]}
+             "tried": [{"angle": "where it started", "landed": "nowhere"}, {"angle": "her side", "landed": "opened"}],
+             "related": True}
     told = facts_for(ctx(), record={"route": route})
     assert ("Your route from your last turn: goal: stop replaying the call; where: stuck (same guilt twice); "
-            "tried: where it started (nowhere), her side (opened); next: angle.") in told
+            "tried: where it started (nowhere), her side (opened); related: yes; next: angle.") in told
+
+
+def test_a_route_with_no_related_reads_as_not_yet():
+    """A route stored before `related` existed reads on as not yet related."""
+    route = {"goal": None, "where": "moving", "why": "w", "tried": [], "next": "listen"}
+    assert "related: not yet; next: listen." in facts_for(ctx(), record={"route": route})
 
 
 def test_a_record_with_no_route_hands_back_no_route_line():

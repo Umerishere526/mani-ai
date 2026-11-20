@@ -71,7 +71,7 @@ async def test_notes_written_by_one_turn_reach_the_next_turns_facts(alice, model
 
 
 def route_to(goal: str) -> Route:
-    return Route(goal=goal, where="moving", why="new things each message", tried=[], next="angle")
+    return Route(goal=goal, where="moving", why="new things each message", tried=[], related=False, next="angle")
 
 
 async def test_the_route_written_by_one_turn_reaches_the_next_turns_facts(alice, model):
