@@ -6,7 +6,7 @@ import uuid
 import pytest
 
 from mani.chat import crisis, runner
-from mani.chat.reply import Link, Route, Safety
+from mani.chat.reply import Link, Rejected, Route, Safety
 from mani.config import get_settings
 from mani.db import threads
 from mani.errors import ErrorCategory, ServiceError
@@ -529,3 +529,36 @@ async def test_a_link_is_traced_as_theirs_or_not(alice, model):
     await send(alice, thread.id, "I've been staying late almost every day")
     assert (await send(alice, thread.id, "my boss barely looks at it")).trace["link"] is True
     assert (await send(alice, thread.id, "yeah")).trace["link"] is False
+
+
+REJECTED = [Rejected(reading="angry at your sister", instead="hurt")]
+
+
+async def test_a_rejected_reading_reaches_every_later_turns_facts(alice, model):
+    scripted = model(said("Go on."), said("I hear you.", rejected=REJECTED), said("Okay."), said("Right."))
+    thread = await start(alice)
+    for message in ("my sister forgot my birthday", "i'm not angry, i'm hurt", "she always forgets", "yeah"):
+        await send(alice, thread.id, message)
+    assert "angry at your sister" in scripted.sent[2][-1]["content"]
+    assert "angry at your sister" in scripted.sent[3][-1]["content"]
+
+
+async def test_an_edit_takes_its_rejected_reading_with_it(alice, model):
+    scripted = model(said("Go on."), said("I hear you.", rejected=REJECTED), said("Okay."))
+    thread = await start(alice)
+    await send(alice, thread.id, "my sister forgot my birthday")
+    await send(alice, thread.id, "i'm not angry, i'm hurt")
+    assert (await thread_row(alice, thread.id)).understanding["rejected"][0]["reading"] == "angry at your sister"
+    await runner.edit(alice, thread.id, await last_user_message_id(thread.id), "i'm hurt")
+    assert "angry at your sister" not in facts_of(scripted)
+    assert "rejected" not in (await thread_row(alice, thread.id)).understanding
+
+
+async def test_a_rewritten_reply_keeps_only_its_own_rejected_readings(alice, model):
+    copying = said("My sister never once asked how I was doing, that hurts.", rejected=REJECTED)
+    rewritten = said("That hurts.", rejected=[Rejected(reading="about the party", instead=None)])
+    scripted = model(copying, rewritten, said("Go on."))
+    thread = await start(alice)
+    await send(alice, thread.id, "my sister never once asked how I was doing")
+    await send(alice, thread.id, "yeah")
+    assert "about the party" in facts_of(scripted) and "angry at your sister" not in facts_of(scripted)
