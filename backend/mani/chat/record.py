@@ -10,6 +10,8 @@ ROUTE = "route"
 DECLINED = "declined"
 FINISHED = "finished"
 REJECTED = "rejected"
+# The kind of rejection code keeps: a misreading of them. A point they disagreed with is never kept, so it stays open.
+MISREAD = "misread"
 # The keys the kept pause rules and the check after a framework read, unchanged from the turn they came from.
 RETURN_CHECK = "return_check"
 SAFETY_SETTLED = "safety_settled"
@@ -61,12 +63,12 @@ def route(record: dict) -> dict | None:
 def with_outcomes(record: dict, *, notes: str | None, route: dict | None, declined: list[str],
                   finished: list[str], newly_rejected: Sequence[dict] = ()) -> dict:
     """The record with this turn's outcomes; `notes=None` and `route=None` keep what is already stored. A newly rejected
-    reading is added unless the same reading is already kept; none is ever removed."""
+    reading is added when it is a misread and not already kept; none is ever removed."""
     after = {**record, DECLINED: declined, FINISHED: finished}
     kept = rejected(record)
     for entry in newly_rejected:
-        if all(entry["reading"] != old["reading"] for old in kept):
-            kept.append(entry)
+        if entry.get("kind") == MISREAD and all(entry["reading"] != old["reading"] for old in kept):
+            kept.append({"reading": entry["reading"], "instead": entry.get("instead")})
     if kept:
         after[REJECTED] = kept
     if notes is not None:

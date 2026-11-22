@@ -40,9 +40,13 @@ class Link(BaseModel):
 
 
 class Rejected(BaseModel):
-    """A reading of Mani's that they said is wrong."""
+    """Something of Mani's they pushed back on: a reading of them they say is wrong, or a point they disagree with."""
 
     reading: str = Field(description="What you said or assumed, briefly.")
+    kind: Literal["misread", "disagreed_with_point"] = Field(description=(
+        "`misread`: your reading of what they feel, mean or want, or of what happened, which they say is wrong. "
+        "`disagreed_with_point`: a fair point you made that they disagree with; it stays open, as an angle in `tried` "
+        "marked `nowhere`."))
     instead: str | None = Field(description="What they said is true instead, briefly; null if they didn't say.")
 
 
@@ -77,9 +81,8 @@ class Route(BaseModel):
 
 class TurnReply(BaseModel):
     rejected: list[Rejected] = Field(default_factory=list, description=(
-        "Readings of yours they rejected in their latest message: what you understood about what they feel, mean or "
-        "want, or about what happened, that they say is wrong. A fair point they disagree with is not one. Usually "
-        "empty."))
+        "What they pushed back on in their latest message: a reading of yours they say is wrong, or a point you made "
+        "that they disagree with, each with its kind. Usually empty."))
     route: Route = Field(description=(
         "Your working picture, decided before you write: see Your working picture in your instructions."))
     text: str = Field(description="What you say to them, exactly as they will read it.")

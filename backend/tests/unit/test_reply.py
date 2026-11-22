@@ -62,3 +62,10 @@ def test_the_route_holds_what_they_need_and_what_doesnt_fit():
     """Understanding before helping, and noticing what contradicts their account (Lolly's test, 2026-11-20)."""
     fields = list(to_strict_json_schema(TurnReply)["$defs"]["Route"]["properties"])
     assert fields[fields.index("helps") + 1:fields.index("helps") + 3] == ["needs", "doesnt_fit"]
+
+
+def test_a_rejected_reading_must_say_whether_it_was_misread_or_a_point_they_disagreed_with():
+    """A fair challenge was kept as a rejected reading and never raised again (the boss conversation, 2026-11-22)."""
+    rejected = to_strict_json_schema(TurnReply)["$defs"]["Rejected"]
+    assert "kind" in rejected["required"]
+    assert set(rejected["properties"]["kind"]["enum"]) == {"misread", "disagreed_with_point"}

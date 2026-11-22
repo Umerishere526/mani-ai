@@ -531,7 +531,7 @@ async def test_a_link_is_traced_as_theirs_or_not(alice, model):
     assert (await send(alice, thread.id, "yeah")).trace["link"] is False
 
 
-REJECTED = [Rejected(reading="angry at your sister", instead="hurt")]
+REJECTED = [Rejected(reading="angry at your sister", instead="hurt", kind="misread")]
 
 
 async def test_a_rejected_reading_reaches_every_later_turns_facts(alice, model):
@@ -556,9 +556,23 @@ async def test_an_edit_takes_its_rejected_reading_with_it(alice, model):
 
 async def test_a_rewritten_reply_keeps_only_its_own_rejected_readings(alice, model):
     copying = said("My sister never once asked how I was doing, that hurts.", rejected=REJECTED)
-    rewritten = said("That hurts.", rejected=[Rejected(reading="about the party", instead=None)])
+    rewritten = said("That hurts.", rejected=[Rejected(reading="about the party", instead=None, kind="misread")])
     scripted = model(copying, rewritten, said("Go on."))
     thread = await start(alice)
     await send(alice, thread.id, "my sister never once asked how I was doing")
     await send(alice, thread.id, "yeah")
     assert "about the party" in facts_of(scripted) and "angry at your sister" not in facts_of(scripted)
+
+
+async def test_a_point_they_disagreed_with_is_not_kept_but_a_misread_is(alice, model):
+    disagreed = Rejected(reading="it's about the work, not about you", instead="it feels personal",
+                         kind="disagreed_with_point")
+    misread = Rejected(reading="giving 80% effort", instead="the bare minimum 80% of the time", kind="misread")
+    scripted = model(said("Go on."), said("Fair enough.", rejected=[disagreed, misread]), said("Okay."))
+    thread = await start(alice)
+    await send(alice, thread.id, "my boss criticises everything")
+    await send(alice, thread.id, "no, it feels personal. and it's the bare minimum 80% of the time, not 80% effort")
+    await send(alice, thread.id, "yeah")
+    assert "giving 80% effort" in facts_of(scripted)
+    assert "about the work, not about you" not in facts_of(scripted)
+    assert [r["reading"] for r in (await thread_row(alice, thread.id)).understanding["rejected"]] == ["giving 80% effort"]

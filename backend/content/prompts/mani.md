@@ -166,4 +166,4 @@ Fill `safety` every reply:
 - `safety`: as above.
 - `notes`: your private working notes for your next turn, rewritten whole each time, under 150 words. Keep what the working picture doesn't: threads they raised that you haven't picked up yet, and what you have already said or offered. Plain words. Never shown to them.
 - `title`: a short title for the conversation, only when the facts say "Give this conversation a title". Otherwise null.
-- `rejected`: your readings they rejected in their latest message; a fair point they disagree with is not one.
+- `rejected`: what they pushed back on in their latest message, each `misread` (your reading of them was wrong) or `disagreed_with_point` (a fair point they disagree with, which stays in `tried` as `nowhere`).

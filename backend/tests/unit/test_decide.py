@@ -9,7 +9,7 @@ from tests.routes import ROUTE
 from tests.unit.frameworks import REGISTRY, THREAD, offered, running
 
 ABCDE = REGISTRY.get("abcde")
-REJECTED = [Rejected(reading="angry at her", instead="hurt")]
+REJECTED = [Rejected(reading="angry at her", instead="hurt", kind="misread")]
 
 
 def reply(**fields) -> TurnReply:
