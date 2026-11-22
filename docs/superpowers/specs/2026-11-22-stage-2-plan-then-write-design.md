@@ -170,8 +170,9 @@ the record above, the step history, the set's state, the offer state, and safety
     message answers, each citing its `said` entries; on the turn that starts a set, every stage the whole conversation
     answers),
     `stage` (the stage this reply asks).
-11. `offer_check`, only with `action: offer`: `heard` (what shows they feel heard), `goal` and `belief`, each a short
-    summary with the `said` entries it stands on, from any of their messages.
+11. `offer_check`, only with `action: offer`: `heard` (what shows they feel heard) and `belief`, a short summary with
+    the `said` entries it stands on, from any of their messages. The goal is the one `goal` above, as the record holds it
+    after this turn, so the record and the check cannot disagree.
 12. `title`, when asked.
 
 **How it handles uncertainty, corrections and rejected challenges:**
@@ -188,8 +189,8 @@ the record above, the step history, the set's state, the offer state, and safety
 
 ## Code between the calls
 
-- **Offer:** refused when the plan has no `offer_check`, or its `goal` or `belief` does not cite at least one kept
-  `said` entry each, or the offer rules of today refuse it (declined, finished, safety open, a set running). The goal and
+- **Offer:** refused when the plan has no `offer_check`, or the record's goal after this turn or the check's `belief`
+  does not cite at least one kept `said` entry each, or the offer rules of today refuse it (declined, finished, safety open, a set running). The goal and
   the belief may be built from several of their messages and need no particular phrase (muhammad, 2026-11-22): each is
   the planner's summary, grounded by the `said` entries it cites, and code checks the citations, not the wording. The refusal changes the step to `explore`
   before the writer runs.
@@ -256,7 +257,8 @@ writer is not given material to retell.
   failure never sends a less safe reply than the plan called for (muhammad, 2026-11-22).
 - **Budgets:** one turn budget as today (65 s for both calls, every wait under 90 s), divided so the writer's retry is
   always possible:
-  - the planner gets up to 40 s, its own retry included (today's silence cut and schema retry apply inside it);
+  - 5 s are reserved for the write pass, its checks and the response; the models share the other 60 s;
+  - the planner gets up to 36 s, its own retry included (today's silence cut and schema retry apply inside it);
   - the writer then has what is left, at least 24 s: two attempts of up to 12 s each, the second reserved for the retry;
   - if the planner leaves 12 to 24 s, the writer gets one attempt and no retry; under 12 s, no writer runs and the
     fixed reply that fits the plan's safety judgment is sent;
@@ -266,6 +268,10 @@ writer is not given material to retell.
   today's 5.9 s is reasoning); writer with thinking off, 1.5 to 3 s; typical turn 7 to 9 s against 5.9 s; cost about
   $0.0025 to $0.0035 a turn against $0.0019.
 - **Edits** restore the record from before the turn, as today; both calls run again.
+- **Concurrency:** the write pass takes the thread's lock and stores the reply only when the thread is still at the
+  version the read pass saw (its messages, record, safety and the set's state) and its own `settle()` gives the same
+  result the writer's brief was built from. Otherwise the turn is refused with today's conflict error and nothing is
+  stored, so writer text never goes out beside a record, step or safety decision it wasn't written for.
 
 ## How it is judged
 
