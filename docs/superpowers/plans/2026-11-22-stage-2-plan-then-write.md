@@ -396,10 +396,10 @@ def test_the_framework_guide_sends_listen_for(): ...
 
 **Interfaces:**
 - Produces in `runner.py`: `@dataclass(frozen=True) class Thought: plan: client.Call | None; text: str | None;
-  fingerprint: str | None; turnstate: str | None; danger: bool; writer_calls: int`. `Model.__call__(messages, schema, *, then: Callable[[Plan],
-  WriterAsk | None], **kwargs)`, where `WriterAsk(messages: list[dict], kwargs: dict, fingerprint: str)` is what the
-  turn's pure `then` returns for the writer: its messages, and the fingerprint of the `Settled` its brief was built from
-  (None when `settle` gave `fixed_text`; the fingerprint is still carried for the write pass).
+  fingerprint: str | None; turnstate: str | None; danger: bool; writer_calls: int`. `Model.__call__(messages, schema, *, then: Callable[[Plan], Next], **kwargs)`.
+  The turn's pure `then` always returns `Next(fingerprint: str, danger: bool, writer: WriterAsk | None)`: the
+  fingerprint of the `Settled` it computed, whether the plan or that `settle()` judged danger, and the writer's call,
+  `WriterAsk(messages: list[dict], kwargs: dict)`, or None when `settle` gave `fixed_text`.
 - `thread_version` stays `(message_count, newest message id)`. The write pass's other checks are in Task 7: the
   `Turnstate` fingerprint, then the `Settled` fingerprint.
 - `Thought` also carries `turnstate: str | None` (the read pass's `Turnstate` fingerprint) and `danger: bool` (the plan or
@@ -410,15 +410,16 @@ def test_the_framework_guide_sends_listen_for(): ...
   named:
   - planner failed: `Thought(plan=None, text=None, fingerprint=None, turnstate=request.turnstate, danger=False,
     writer_calls=0)`; the write pass sends today's fixed reply (`turn._unanswered`);
-  - fixed text, no writer (`request.then(plan)` is None: a pause or the end check): `Thought(plan=call, text=None,
-    fingerprint=<settled fingerprint>, turnstate=request.turnstate, danger=<judged danger>, writer_calls=0)`;
-  - writer answered: `Thought(plan=call, text=<text>, fingerprint=ask.fingerprint, turnstate=request.turnstate,
-    danger=<judged danger>, writer_calls=1 or 2)`;
-  - writer failed or no time for it: `Thought(plan=call, text=None, fingerprint=ask.fingerprint,
-    turnstate=request.turnstate, danger=<judged danger>, writer_calls=0, 1 or 2)`; the write pass sends the fixed reply
+  With `next = request.then(plan)` once the planner answered:
+  - fixed text, no writer (`next.writer` is None: a pause or the end check): `Thought(plan=call, text=None,
+    fingerprint=next.fingerprint, turnstate=request.turnstate, danger=next.danger, writer_calls=0)`;
+  - writer answered: `Thought(plan=call, text=<text>, fingerprint=next.fingerprint, turnstate=request.turnstate,
+    danger=next.danger, writer_calls=1 or 2)`;
+  - writer failed or no time for it: `Thought(plan=call, text=None, fingerprint=next.fingerprint,
+    turnstate=request.turnstate, danger=next.danger, writer_calls=0, 1 or 2)`; the write pass sends the fixed reply
     that fits the plan's safety.
-  `<judged danger>` is true when the plan's `safety.level` is `danger` or the think phase's `settle()` judgment is
-  danger. For the writer, `ask = request.then(plan)`;
+  `next.danger` is true when the plan's `safety.level` is `danger` or the think phase's `settle()` judgment is danger.
+  For the writer:
   `left = model time − planner time`: `left >= 24` → up to two writer attempts; `12 <= left < 24` → one; `< 12` → none. Each attempt has `deadline_seconds=12`,
   `silence_seconds=6`. Empty text counts as a failed attempt. The second attempt sends the same messages (same plan).
 - `run()` on the write pass hands the `Thought` to the steps.
