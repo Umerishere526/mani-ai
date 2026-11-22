@@ -255,7 +255,10 @@ the same change as the work.**
   message, so people corrected MANI four to six times a conversation (round 4); kept by code, a corrected reading came
   back once in eight conversations (`../docs/reviews/2026-11-22-stage-1-review.md`). `record.with_outcomes`,
   `facts.rejected_line`; `test_a_rejected_reading_reaches_every_later_turns_facts`,
-  `test_an_edit_takes_its_rejected_reading_with_it`.
+  `test_an_edit_takes_its_rejected_reading_with_it`. Each pushback carries its kind, and code keeps only a `misread`;
+  a `disagreed_with_point` stays open as an angle tried that went nowhere (2026-11-22;
+  `test_only_a_misread_is_kept_never_a_point_they_disagreed_with`,
+  `test_a_point_they_disagreed_with_is_not_kept_but_a_misread_is`).
 - **Retired 2026-11-18: suggested answers as buttons** (muhammad, 2026-11-18, the same day). Because muhammad asked
   for them to be removed after testing; the reply no longer carries `options`.
 - **When no host answers, or the reply's text is empty, a send or a first message gets a fixed reply, never an
@@ -265,7 +268,8 @@ the same change as the work.**
   reply, and a first message about danger during an outage must still reach the numbers (2026-11-17); and a failed
   model call on an edit stored the outage reply in place of the original exchange (2026-11-18). The reply is
   `crisis.CRISIS_REPLY` while a worry is open or a return check is owed, otherwise `crisis.TROUBLE_REPLY` (a short
-  line with 911 and 988, our wording until the client's). Their message is kept and the reply stored; the safety
+  line naming the local emergency number and findahelpline.com, because the app does not know where the person is,
+  2026-11-22; our wording until the client's). Their message is kept and the reply stored; the safety
   state, the notes and the framework do not move (`turn._unanswered`). A first message no host answers returns 201
   with that reply and keeps its conversation. `runner.run(answer_failure=...)`: true for send and start, false for
   edit. A reply that does not parse is tried once more (`client.MAX_SCHEMA_ATTEMPTS`).
@@ -962,6 +966,9 @@ Ordered by what breaks first.
 
 ## Open decisions for muhammad
 
+- **The client's pause pop-up (R99) still shows 988 and 911** while every line Mani sends names local help
+  (2026-11-22). To raise with the client: her numbers by country, or wording for any country.
+
 From the one-call rebuild (the design's "Calls made" and the build's flags, 2026-11-17 and 18), each with the answer
 I recommend:
 
@@ -978,7 +985,8 @@ I recommend:
 - Conversations in progress keep their declined and finished lists, rebuilt by migration 039; a set declined before a
   later offer replaced the row can be offered once more. Recommended: accept.
 - A message past the day's or the minute's limit is refused with "If you're in danger or thinking about hurting
-  yourself, call 911 now, or call or text 988." (`crisis.IN_DANGER`), since nothing reads it for danger first.
+  yourself, call your local emergency number now, or find a helpline in your country at findahelpline.com."
+  (`crisis.IN_DANGER`), since nothing reads it for danger first.
   Recommended: confirm.
 - The framework files' stage fields no turn reads (`explore`, `reach`, `listen_for`, `question_bank`, `if_unclear`,
   `picture`, `new_view`, `first_gap`, `title`, `carries_case`, `confirm`, `missing`). Recommended: delete them from the
@@ -1025,6 +1033,10 @@ Earlier:
 - Revisit the grief veto (Behavioral Activation after loss words) with real transcripts.
 
 ## Open engineering
+
+- **Host timeouts under concurrent conversations:** 5 of 163 chat calls timed out while eight review conversations ran
+  at once (2026-11-22, `../docs/reviews/2026-11-22-stage-1-review.md`); each person saw the fixed reply. Unknown:
+  whether one host or the 15 s silence cut caused them, and the rate under real traffic.
 
 - **Re-gate the evaluation after the 2026-11-18 changes:** the guide's contraindications (a longer prompt), MiniMax's
   effort now sent, and `run_eval` building production's request. The last gate (3.62, all 21 rules, 2026-11-17)
