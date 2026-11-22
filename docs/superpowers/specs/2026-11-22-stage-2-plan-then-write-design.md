@@ -113,16 +113,21 @@ Kept by code, never rewritten whole by a model. "Append" means code adds; nothin
 | Key | What | Who writes it | How long |
 |---|---|---|---|
 | `said` | What they said that matters, each `{id, message, text, restates}`: the message it comes from, the evidence in it close to their words, and the earlier `said` entry it restates, if any | Planner proposes; code keeps an entry only when its text is found in the message it names, not anywhere in the thread | Append; whole conversation |
-| `confirmed` | MANI readings they agreed with, `{reading, turn}` | Planner proposes when their message agrees | Append |
+| `confirmed` | MANI readings they agreed with, `{reading, said}`: the reading, and the `said` entry holding their words of agreement, which names their message | Planner proposes when their message agrees; code keeps it only when the cited `said` entry is kept | Append |
 | `rejected` | Misreadings `{reading, instead}` (stage 1) | Planner, `kind: misread` | Append |
 | `guesses` | MANI's current readings: `feeling`, `underneath`, `keeps_going`, `needs`, each marked a guess | Planner, replaced each turn | Last turn only; handed back labelled "your guess last turn, not confirmed" |
 | `challenges` | Points MANI raised, `{point, grounded_in: [said ids], used: [said ids], nowhere: count, status: raised/held/reworded/dropped}` | Planner proposes; code requires `grounded_in` to name kept `said` entries and keeps `used` and `nowhere` itself | Append; status updated |
-| `stages` | Per set stage: `{answered: true, their_words, turn}` | Planner proposes; code keeps when `their_words` is in their messages | While the set runs and after |
+| `stages` | Per set stage: `{said: [ids]}`, the `said` entries that answer it | Planner proposes; code keeps a stage answered only when every cited entry is kept | While the set runs and after |
 | `steps` | Each reply's `{step, question, adds, angle, landed}`, in MANI's words, so the planner sees its own repeats | Code, from the plan; `landed` set by the next turn's planner | Append |
 | `open_threads` | Things they raised that MANI hasn't picked up, in MANI's words | Planner, replaced each turn | Last turn only |
 | `related` | Whether MANI has related yet | Code, from the plan | Set once |
-| `goal` | What they want, in their words, once said | Planner proposes; code keeps when in their messages | Replace |
+| `goal` | What they want: `{summary, said: [ids]}`, the planner's summary and the entries it stands on | Planner proposes; code keeps it only when it cites at least one kept entry | Replace |
 | `declined`, `finished`, safety keys | As today | As today | As today |
+
+**Every record that comes from the person points to `said` entries, and every `said` entry names its message** (muhammad,
+2026-11-22). Code validates the text once, against that exact message, when the entry is kept; `confirmed`, `stages`,
+`goal`, a challenge's ground and the offer check then cite entries, never loose text, so nothing is marked answered,
+wanted or confirmed from a matching phrase elsewhere in the conversation.
 
 This is muhammad's distinction between evidence and interpretation: `said`, `confirmed` and `stages` hold only what the
 person said or agreed to, checked by code against their messages; `guesses` are MANI's and are handed back as guesses;
@@ -148,7 +153,7 @@ the record above, the step history, the set's state, the offer state, and safety
    `disagreed_with_point`, `already_said`. `already_said` marks a question MANI asked that they had answered.
 3. `said`: new things from their latest message worth keeping, close to their words, each naming its message and, when
    it says again something already kept in other words, the entry it `restates`. With `confirmed` (a MANI reading
-   their message agrees with) and `goal` (what they want, once said, in their words).
+   their message agrees with, citing the entry that holds their agreement) and `goal` (a summary citing its entries).
 4. `guesses`: feeling, underneath, keeps_going, needs, each a guess; `open_threads`; and `landed` for last turn's angle
    (`opened` or `nowhere`), judged from their reply.
 5. `latest_reasoning`: does the reasoning in their latest message hold: `none` (no reasoning offered), `holds`,
@@ -162,7 +167,8 @@ the record above, the step history, the set's state, the offer state, and safety
    painful).
 9. `question`: the one question this reply asks, or `null`; never one their `said`, `stages` or `already_said` answer.
 10. `set`: `action` (`none`, `offer`, `finish`, `stop`, `library`), `framework`, `stages_answered` (stages their latest
-    message answers, each with their words; on the turn that starts a set, every stage the whole conversation answers),
+    message answers, each citing its `said` entries; on the turn that starts a set, every stage the whole conversation
+    answers),
     `stage` (the stage this reply asks).
 11. `offer_check`, only with `action: offer`: `heard` (what shows they feel heard), `goal` and `belief`, each a short
     summary with the `said` entries it stands on, from any of their messages.
@@ -248,8 +254,14 @@ writer is not given material to retell.
   `CRISIS_REPLY` when danger or unsure, else `TROUBLE_REPLY`). A pause the plan calls for happens whether or not the
   writer answered. The plan's safety judgment is recorded; the rest of the record and the set do not move. A technical
   failure never sends a less safe reply than the plan called for (muhammad, 2026-11-22).
-- **Budgets:** one turn budget as today (65 s for both calls, every wait under 90 s). The planner gets up to 40 s; the
-  writer what is left, at least 15 s, or the writer is skipped and the fixed reply sent.
+- **Budgets:** one turn budget as today (65 s for both calls, every wait under 90 s), divided so the writer's retry is
+  always possible:
+  - the planner gets up to 40 s, its own retry included (today's silence cut and schema retry apply inside it);
+  - the writer then has what is left, at least 24 s: two attempts of up to 12 s each, the second reserved for the retry;
+  - if the planner leaves 12 to 24 s, the writer gets one attempt and no retry; under 12 s, no writer runs and the
+    fixed reply that fits the plan's safety judgment is sent;
+  - a writer attempt that falls silent for 6 s is cut and counts as failed.
+  The builder sets these as settings next to `chat_budget_seconds` and measures them in the round.
 - **Expected (estimates, to be measured):** planner at DeepSeek V4.1 Flash, effort high, about 5 to 6 s (most of
   today's 5.9 s is reasoning); writer with thinking off, 1.5 to 3 s; typical turn 7 to 9 s against 5.9 s; cost about
   $0.0025 to $0.0035 a turn against $0.0019.
