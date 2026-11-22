@@ -279,7 +279,8 @@ def _updates(ctx, reply: TurnReply, decision, judgment, *, record, check, answer
              wants_title) -> tuple[threads.ThreadUpdates, dict]:
     """The thread's changes and its record after this turn."""
     after = rec.with_outcomes(record, notes=reply.notes, route=reply.route.model_dump(mode="json"),
-                              declined=decision.declined, finished=decision.finished)
+                              declined=decision.declined, finished=decision.finished,
+                              newly_rejected=[r.model_dump(mode="json") for r in reply.rejected])
     after = judged_mod.safety_record(after, return_check=check, answering_return=answering, judged=judgment,
                                      read_about=reply.safety.about)
     updates = threads.ThreadUpdates()

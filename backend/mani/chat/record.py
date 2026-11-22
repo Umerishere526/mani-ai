@@ -1,12 +1,15 @@
-# ABOUTME: The thread record a turn keeps in threads.understanding: Mani's notes and route, the frameworks declined or
-# ABOUTME: finished, and the safety keys the pause rules read. Pure helpers; the turn writes the result.
+# ABOUTME: The thread record a turn keeps in threads.understanding: Mani's notes and route, the readings they rejected,
+# ABOUTME: the frameworks declined or finished, and the safety keys the pause rules read. Pure helpers; the turn writes it.
 
 from __future__ import annotations
+
+from collections.abc import Sequence
 
 NOTES = "notes"
 ROUTE = "route"
 DECLINED = "declined"
 FINISHED = "finished"
+REJECTED = "rejected"
 # The keys the kept pause rules and the check after a framework read, unchanged from the turn they came from.
 RETURN_CHECK = "return_check"
 SAFETY_SETTLED = "safety_settled"
@@ -27,6 +30,11 @@ def declined(record: dict) -> list[str]:
 def finished(record: dict) -> list[str]:
     """The frameworks finished in this conversation, after which no framework is offered."""
     return list(record.get(FINISHED) or [])
+
+
+def rejected(record: dict) -> list[dict]:
+    """The readings they rejected in this conversation, each with what they said instead; kept for good."""
+    return list(record.get(REJECTED) or [])
 
 
 def return_check(record: dict, pause_id: str, state: str) -> dict:
@@ -51,9 +59,16 @@ def route(record: dict) -> dict | None:
 
 
 def with_outcomes(record: dict, *, notes: str | None, route: dict | None, declined: list[str],
-                  finished: list[str]) -> dict:
-    """The record with this turn's outcomes; `notes=None` and `route=None` keep what is already stored."""
+                  finished: list[str], newly_rejected: Sequence[dict] = ()) -> dict:
+    """The record with this turn's outcomes; `notes=None` and `route=None` keep what is already stored. A newly rejected
+    reading is added unless the same reading is already kept; none is ever removed."""
     after = {**record, DECLINED: declined, FINISHED: finished}
+    kept = rejected(record)
+    for entry in newly_rejected:
+        if all(entry["reading"] != old["reading"] for old in kept):
+            kept.append(entry)
+    if kept:
+        after[REJECTED] = kept
     if notes is not None:
         after[NOTES] = notes
     if route is not None:
