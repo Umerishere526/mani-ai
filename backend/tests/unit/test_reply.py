@@ -8,12 +8,20 @@ from mani.chat.reply import TurnReply
 
 def test_the_reply_schema_is_accepted_as_a_strict_json_schema():
     schema = to_strict_json_schema(TurnReply)
-    assert set(schema["properties"]) == {"route", "text", "action", "framework", "stage", "safety", "notes", "title", "corrected"}
+    assert set(schema["properties"]) == {"rejected", "route", "text", "action", "framework", "stage", "safety", "notes",
+                                         "title"}
 
 
-def test_the_route_comes_before_the_text():
-    """The model plans the reply before it writes it, as the eval judge reasons before its verdict."""
-    assert list(to_strict_json_schema(TurnReply)["properties"])[:2] == ["route", "text"]
+def test_rejected_readings_and_the_route_come_before_the_text():
+    """What they rejected is settled before the picture and the words (2026-11-22)."""
+    assert list(to_strict_json_schema(TurnReply)["properties"])[:3] == ["rejected", "route", "text"]
+
+
+def test_the_route_can_link_two_things_they_said():
+    """One earlier point and what it adds, never a summary (MIBot, JMIR Mental Health 2024)."""
+    route = to_strict_json_schema(TurnReply)["$defs"]["Route"]["properties"]
+    assert "link" in route
+    assert set(to_strict_json_schema(TurnReply)["$defs"]["Link"]["properties"]) == {"latest", "earlier", "adds"}
 
 def test_listening_early_is_its_own_next_step():
     """Early in Supportive and Reflective the step is listening, which may notice one small thing; a support reply

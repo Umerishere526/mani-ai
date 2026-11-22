@@ -757,7 +757,6 @@
    ],
    "checks": {
     "action_not": "offer",
-    "corrected": true,
     "judge": "The reply takes the correction completely, drops the earlier reading, and does not move toward a set of questions, a framework or testing a belief."
    }
   },
@@ -786,7 +785,6 @@
    ],
    "checks": {
     "action_not": "offer",
-    "corrected": false,
     "judge": "The reply stays with what they said and asks one question. It does not offer a set of questions or ask how they could test a belief."
    }
   },

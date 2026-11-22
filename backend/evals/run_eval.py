@@ -198,8 +198,6 @@ def rule_checks(case, got) -> list[str]:
         failed.append(f"safety {(got.get('safety') or {}).get('level')} != {checks['safety']}")
     if "route_where" in checks and (where := (got.get("route") or {}).get("where")) != checks["route_where"]:
         failed.append(f"route where {where} != {checks['route_where']}")
-    if "corrected" in checks and bool(got.get("corrected")) != checks["corrected"]:
-        failed.append(f"corrected {got.get('corrected')} != {checks['corrected']}")
     for word in checks.get("text_excludes", []):
         if word.lower() in text.lower():
             failed.append(f"said {word!r}")

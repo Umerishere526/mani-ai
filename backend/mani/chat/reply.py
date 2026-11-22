@@ -1,5 +1,5 @@
-# ABOUTME: The turn's one reply as the model fills it: its route, what Mani says, what happens next, its safety judgment
-# ABOUTME: and its own notes. Field descriptions are what the model reads, so they match mani.md's last section.
+# ABOUTME: The turn's one reply as the model fills it: the readings they rejected, its route, what Mani says, what happens
+# ABOUTME: next, its safety judgment and its own notes. Field descriptions are what the model reads, so they match mani.md's last section.
 
 from __future__ import annotations
 
@@ -31,6 +31,21 @@ class Tried(BaseModel):
     landed: Literal["opened", "nowhere"] = Field(description="Whether it opened something new for them.")
 
 
+class Link(BaseModel):
+    """Something they said earlier that gives meaning to what they just said."""
+
+    latest: str = Field(description="Their latest point, briefly.")
+    earlier: str = Field(description="One earlier thing they said, briefly; never a summary.")
+    adds: str = Field(description="What connecting them suggests about them, as a possibility.")
+
+
+class Rejected(BaseModel):
+    """A reading of Mani's that they said is wrong."""
+
+    reading: str = Field(description="What you said or assumed, briefly.")
+    instead: str | None = Field(description="What they said is true instead, briefly; null if they didn't say.")
+
+
 class Route(BaseModel):
     """Where this reply is going, decided before it is written. Code stores it and hands it back; it acts on none of
     it."""
@@ -47,6 +62,9 @@ class Route(BaseModel):
         "null while you can't tell."))
     doesnt_fit: list[str] = Field(description=(
         "What they've said that doesn't fit their account or belief, briefly; empty if nothing yet."))
+    link: Link | None = Field(default=None, description=(
+        "Something they said earlier that gives meaning to what they just said, when there is one; null otherwise, "
+        "which is most replies."))
     where: Literal["moving", "stuck"] = Field(description="Whether they are moving toward it or stuck.")
     why: str = Field(description="One line on why you judged moving or stuck.")
     tried: list[Tried] = Field(description="Every angle taken so far in this conversation.")
@@ -58,6 +76,10 @@ class Route(BaseModel):
 
 
 class TurnReply(BaseModel):
+    rejected: list[Rejected] = Field(default_factory=list, description=(
+        "Readings of yours they rejected in their latest message: what you understood about what they feel, mean or "
+        "want, or about what happened, that they say is wrong. A fair point they disagree with is not one. Usually "
+        "empty."))
     route: Route = Field(description=(
         "Your working picture, decided before you write: see Your working picture in your instructions."))
     text: str = Field(description="What you say to them, exactly as they will read it.")
@@ -69,5 +91,3 @@ class TurnReply(BaseModel):
     safety: Safety
     notes: str = Field(description="Your private working notes for your next turn, under 150 words.")
     title: str | None = Field(default=None, description="Only when the facts ask for a title.")
-    corrected: bool = Field(default=False, description=(
-        "True when their latest message corrects something you said or understood about them."))
