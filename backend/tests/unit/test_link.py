@@ -14,3 +14,9 @@ def test_a_point_they_never_made_is_not_found():
 
 def test_nothing_to_compare_is_not_found():
     assert not said_before("", ["anything at all"]) and not said_before("staying late", [])
+
+
+def test_common_words_alone_do_not_make_a_match():
+    """Words like "have", "been" and "really" are in every message; sharing them is not having said the point."""
+    assert not said_before("they have been really angry", ["i have been really tired"])
+    assert not said_before("they said that it would never change", ["she said that nothing would help"])
