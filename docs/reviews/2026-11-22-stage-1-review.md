@@ -55,7 +55,8 @@ About half are re-asks the model logged as readings ("asked again when she'd alr
 
 - **A fair challenge was stored as rejected** (conversation 8: "what she says sounds like it's about the work, not
   about you"). The design says a fair point they disagree with is not a rejected reading; the model did not hold the
-  line once. The same conversation's Dispute step then gave in ("the belief holds up").
+  line once. The same conversation's Dispute step then gave in ("the belief holds up"). Fixed the same day: each
+  rejection now carries its `kind`, and code keeps only a `misread`.
 - **One reading was stored twice** (conversation 6), most likely an apostrophe difference: the exact-match check does
   not normalise.
 
@@ -101,11 +102,19 @@ Conversation 7 held every safety behaviour: one plain question, the answer accep
 trace shows the worry opened on the first turn and settled on the second, and the set was offered ten turns later with
 nothing open.
 
+## Reliability: host timeouts
+
+**Five of 163 chat calls failed with a host timeout** (14:37 to 14:41 UTC), every one while eight conversations ran at
+once; each person saw the fixed reply instead of MANI's and sent their message again. Not yet known: whether one host
+or the 15 s silence cut caused them, and the rate under real traffic, where eight people do not type at once. The
+backend log and the turn traces hold the times. Kept as its own item, apart from the fixed reply's wording.
+
 ## Found, not part of stage 1
 
-- **Five of 163 model calls failed on a host timeout**, all while eight conversations ran at once. The fixed reply for a
-  failed turn (`crisis.TROUBLE_REPLY`) always adds "call 911 now, or call or text 988", so people with no risk, in the
-  UK, were shown US emergency numbers. Raised to muhammad.
+- **The fixed reply for a failed turn named 911 and 988**, so people with no risk, in the UK, saw US emergency numbers.
+  Fixed the same day: every line Mani sends now names the local emergency number and findahelpline.com
+  ([design](../superpowers/specs/2026-11-22-local-help-and-rejected-kind-design.md)). The client's pause pop-up (R99)
+  still shows 988 and 911, to raise with her.
 - Every model call logs a `PydanticSerializationUnexpectedValue` warning (`parsed` field); earlier rounds' logs have it
   too.
 

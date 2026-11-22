@@ -53,10 +53,22 @@ An independent architecture review then found the turn's design behind the failu
   transcripts; unmarked, a reviewer would have scored them as MANI.
 - **Running eight conversations at once causes host timeouts** (5 of 163 calls). Earlier rounds saw fewer.
 
-## Found, not fixed (unrelated to stage 1)
+## Reliability: host timeouts (open)
 
-- `crisis.TROUBLE_REPLY`, the fixed reply when no host answers, always adds "call 911 now, or call or text 988". People
-  with no risk, in the UK, saw US emergency numbers after a timeout. Raised with muhammad.
+Five of 163 chat calls failed with a host timeout, all while eight review conversations ran at once. Unknown yet:
+whether one host or the silence cut caused them, and the rate under real traffic. A separate item from the fixed
+reply's wording; recorded in PORT-STATUS, "Open engineering".
+
+## Fixed the same day
+
+- `crisis.TROUBLE_REPLY` and every other line of ours named 911 and 988, so UK people with no risk saw US numbers
+  after a timeout. They now name the local emergency number and findahelpline.com; the client's pop-up (R99) is
+  unchanged and goes to her.
+- A rejected entry now carries `kind` (`misread` or `disagreed_with_point`) and code keeps only misreads, after the
+  boss conversation's fair challenge was kept as a rejected reading.
+
+## Found, not fixed
+
 - Every model call logs a Pydantic `PydanticSerializationUnexpectedValue` warning on the `parsed` field; it predates
   this branch.
 

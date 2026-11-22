@@ -135,7 +135,8 @@ the same change as the work.**
     `decide._answered_offer`);
   - one stage step per turn, and finish only on the last stage (`decide.stage_of`, `decide._moved`);
   - the safety question after a framework when the conversation reached danger (`crisis.END_CHECK`);
-  - the declined and finished lists on the thread record (`chat/record.py`);
+  - the declined and finished lists and the readings they rejected on the thread record (`chat/record.py`), the
+    rejected readings handed back last in every turn's facts (`facts.rejected_line`);
   - the pause rules, fed by the reply's `safety` fields (`judged.judge`);
   - dashes replaced (`repairs.without_dashes`).
   A refused offer is traced (`refused`), never repaired. Tests: `test_a_turn_costs_exactly_one_provider_call_and_
@@ -229,7 +230,11 @@ the same change as the work.**
 - **Every reply is planned from the route it writes before its text: what they want, the feeling and what's underneath,
   what keeps it going and what helps, what they need now and what doesn't fit, whether they are moving or stuck, the
   angles tried, and the next step, with `stay` right after something painful; none of it in their words; code stores the
-  route and hands it back and never acts on it** (muhammad, 2026-11-20). Because a route that rewrote their story in
+  route and hands back only what is not a guess about them: their goal, what helps, what doesn't fit, whether they are
+  moving or stuck, the angles tried, whether Mani has related, and the next step. Its guesses about the feeling, what's
+  underneath, what keeps it going and what they need are not handed back; the model makes them fresh from the
+  conversation each turn. Code acts on none of it, and only checks whether a `link`'s earlier point is something they
+  said, for the trace** (muhammad, 2026-11-20; what is handed back, 2026-11-22). Because a route that rewrote their story in
   their words before every reply came back in the reply as their words (2026-11-20, round 2), and nothing marked a
   painful moment, so the next step was a challenge or the offer. `reply.Route`, `facts.route_line`;
   `test_the_route_has_no_story_summary`, `test_the_route_can_stay`, `test_a_stored_route_with_happened_still_reads`. Stuck means nothing new in
@@ -244,6 +249,13 @@ the same change as the work.**
   `reply.Route`, `record.ROUTE`, `facts.route_line`; `mani.md` ("Your route", "Support or practical help", "Angles");
   eval `rule-reroute-when-stuck`, `rule-support-when-raw`, `rule-sr-suggests-when-practical`,
   `rule-lead-in-ties-to-goal`; the whole-conversation test `evals/chat_suite.py`.
+- **A reading the person rejects is kept by code for the rest of the conversation and read last before every reply; a
+  fair point they disagree with is not one, and the list is never said to them** (muhammad, 2026-11-22). Because
+  corrections lived in notes the model rewrote each turn and its old guess was handed back as fact after their newest
+  message, so people corrected MANI four to six times a conversation (round 4); kept by code, a corrected reading came
+  back once in eight conversations (`../docs/reviews/2026-11-22-stage-1-review.md`). `record.with_outcomes`,
+  `facts.rejected_line`; `test_a_rejected_reading_reaches_every_later_turns_facts`,
+  `test_an_edit_takes_its_rejected_reading_with_it`.
 - **Retired 2026-11-18: suggested answers as buttons** (muhammad, 2026-11-18, the same day). Because muhammad asked
   for them to be removed after testing; the reply no longer carries `options`.
 - **When no host answers, or the reply's text is empty, a send or a first message gets a fixed reply, never an
@@ -404,8 +416,9 @@ the same change as the work.**
     needs `declined` too. Accepted: a `help_in_place` misread can pause someone who has help (2026-11-14).
     On the pausing turn a `chat_pauses` row (migration 037: thread, `started_at`, `ends_at`, `reason`, `checked_at`) is
     written in the turn's transaction, the reply is `crisis.pause_reply(about)` in place of the model's text (whom
-    Mani worries for and the help that fits: 911 and 988 for themselves or an unknown kind, 911 for someone else, from
-    someone and the body; Crisis Text Line stays in `RESOURCES` for the API), the response carries `paused_from` and
+    Mani worries for and the help that fits: the local emergency number and findahelpline.com for themselves or an
+    unknown kind, the local emergency number for someone else, from someone and the body, never one country's numbers
+    (2026-11-22); the US numbers stay in `RESOURCES` for the API), the response carries `paused_from` and
     `paused_until`, and no summary is left for after it. One gate, `auth/deps.require_chat_open` (`ChatOpen`), answers
     423 `chat_paused` with `error.details.paused_from` and `paused_until` on `POST /v1/threads`, send, edit and
     follow-up, and the turn checks again under the message lock before its duplicate lookup (`turn._arrival`), so a
@@ -921,12 +934,12 @@ Ordered by what breaks first.
    cost ceiling; `llm_calls.spend_since()` is what one would read. A retried send with the same `client_message_id`
    returns the first reply for free.
 4. **Crisis resources are reference numbers, US only.** `crisis.RESOURCES` holds 911, the 988 Suicide & Crisis
-   Lifeline and Crisis Text Line (muhammad, 2026-11-13); `crisis.pause_reply` names 911, and 988 for themselves or an
-   unknown kind; `crisis.TROUBLE_REPLY` and the limit refusals name 911 and 988; the pop-up shows 988 (call and text)
-   and 911; none names Crisis Text Line;
-   the pop-up also links Find A Helpline (findahelpline.com), listed for every country. The specifications refer to an
-   approved protocol and helpline list and contain neither. Needs the client's list, by country; until then the pause
-   text gives US numbers to everyone, wherever they are.
+   Lifeline and Crisis Text Line (muhammad, 2026-11-13). Every line Mani sends names the local emergency number, and
+   findahelpline.com where a helpline fits, never one country's numbers, because the app does not know where the person
+   is (`crisis.pause_reply`, `crisis.TROUBLE_REPLY`, the limit refusals, `crisis.BODY_EMERGENCY`; 2026-11-22). The
+   client's pop-up (R99) still shows 988 (call and text) and 911, and links Find A Helpline. The specifications refer
+   to an approved protocol and helpline list and contain neither. Needs the client's list, by country, and a way for
+   the app to say where the person is; until then the pop-up gives US numbers to everyone, wherever they are.
 5. **The OpenRouter balance and the chat's hosts.** The chat runs only on six zero-data-retention hosts; when none
    answers, every turn gets the fixed reply. A low balance limits parallel calls and returns 402: keep the account
    topped up and watch for 402 errors (the design's risks, 2026-11-17).
