@@ -405,8 +405,20 @@ def test_the_framework_guide_sends_listen_for(): ...
 - `Thought` also carries `turnstate: str | None` (the read pass's `Turnstate` fingerprint) and `danger: bool` (the plan or
   the think phase's `settle()` judged danger).
 - Produces `async think(request, *, settings) -> Thought`: model time is `chat_budget_seconds - turn_reserve_seconds`;
-  calls the planner with `budget_seconds=min(planner_budget_seconds, model time)`; on failure returns
-  `Thought(None, None, None, 0)`. Then `ask = request.then(plan)`; if None, returns with no text. Otherwise
+  calls the planner with `budget_seconds=min(planner_budget_seconds, model time)`. `request.turnstate` is the read pass's
+  `Turnstate` fingerprint, carried on every `Thought`. The think phase ends in one of four ways, always with every field
+  named:
+  - planner failed: `Thought(plan=None, text=None, fingerprint=None, turnstate=request.turnstate, danger=False,
+    writer_calls=0)`; the write pass sends today's fixed reply (`turn._unanswered`);
+  - fixed text, no writer (`request.then(plan)` is None: a pause or the end check): `Thought(plan=call, text=None,
+    fingerprint=<settled fingerprint>, turnstate=request.turnstate, danger=<judged danger>, writer_calls=0)`;
+  - writer answered: `Thought(plan=call, text=<text>, fingerprint=ask.fingerprint, turnstate=request.turnstate,
+    danger=<judged danger>, writer_calls=1 or 2)`;
+  - writer failed or no time for it: `Thought(plan=call, text=None, fingerprint=ask.fingerprint,
+    turnstate=request.turnstate, danger=<judged danger>, writer_calls=0, 1 or 2)`; the write pass sends the fixed reply
+    that fits the plan's safety.
+  `<judged danger>` is true when the plan's `safety.level` is `danger` or the think phase's `settle()` judgment is
+  danger. For the writer, `ask = request.then(plan)`;
   `left = model time − planner time`: `left >= 24` → up to two writer attempts; `12 <= left < 24` → one; `< 12` → none. Each attempt has `deadline_seconds=12`,
   `silence_seconds=6`. Empty text counts as a failed attempt. The second attempt sends the same messages (same plan).
 - `run()` on the write pass hands the `Thought` to the steps.
@@ -421,7 +433,8 @@ async def test_an_empty_writer_text_is_a_failed_attempt(): ...
 async def test_with_under_24_seconds_left_the_writer_gets_one_attempt(): ...
 async def test_with_under_12_seconds_left_no_writer_runs(): ...
 async def test_a_fixed_text_turn_calls_no_writer(): ...
-async def test_a_planner_failure_calls_no_writer(): ...
+async def test_a_planner_failure_calls_no_writer():
+    # returns Thought(plan=None, text=None, fingerprint=None, turnstate=<the request's>, danger=False, writer_calls=0)
 async def test_the_worst_case_fits_the_turn_budget_with_its_reserve():
     # planner takes 36 s: two writer attempts of 12 s, total model time 60 s, leaving the 5 s reserve
 ```
