@@ -83,24 +83,31 @@ def test_the_route_from_the_last_turn_is_handed_back():
              "tried": [{"angle": "where it started", "landed": "nowhere"}, {"angle": "her side", "landed": "opened"}],
              "related": True}
     told = facts_for(ctx(), record={"route": route})
-    assert ("Your route from your last turn: goal: stop replaying the call; "
-            "feeling: shame; underneath: afraid of becoming her dad; keeps it going: not yet; helps: she apologises; "
-            "needs: a way to see it differently; doesn't fit: does the bare minimum; handed it in half done; "
+    assert ("Your route from your last turn: goal: stop replaying the call; helps: she apologises; "
+            "doesn't fit: does the bare minimum; handed it in half done; "
             "where: stuck (same guilt twice); tried: where it started (nowhere), her side (opened); related: yes; "
             "next: angle.") in told
+    assert "afraid of becoming her dad" not in told and "shame" not in told
 
 
-def test_a_route_without_needs_or_what_doesnt_fit_still_reads():
-    route = {"goal": None, "feeling": "f", "where": "moving", "why": "w", "tried": [], "next": "listen"}
-    told = facts_for(ctx(), record={"route": route})
-    assert "needs: not yet" in told and "doesn't fit: nothing yet" in told
-
-
-def test_a_route_without_the_working_picture_still_reads():
-    """A thread stored before the working picture existed reads on with the picture not yet filled in."""
+def test_a_route_without_helps_or_what_doesnt_fit_still_reads():
     route = {"goal": None, "where": "moving", "why": "w", "tried": [], "next": "listen"}
     told = facts_for(ctx(), record={"route": route})
-    assert "feeling: not yet" in told and "underneath: not yet" in told
+    assert "helps: not yet" in told and "doesn't fit: nothing yet" in told
+
+
+def test_rejected_readings_are_the_last_fact():
+    record = {"rejected": [{"reading": "angry at her", "instead": "hurt"}, {"reading": "about money", "instead": None}],
+              "route": {"goal": None, "where": "moving", "why": "w", "tried": [], "next": "listen"}}
+    told = facts_for(ctx(), record=record, event="They tapped Not sure.")
+    assert told.rstrip().endswith(
+        'Readings they rejected earlier in this conversation: "angry at her" (they said instead: hurt); '
+        '"about money". Don\'t bring these back yourself, and build on what they said instead. If they come back to '
+        "one in their own words, follow them. Never mention these corrections to them.")
+
+
+def test_no_rejected_readings_no_line():
+    assert "Readings they rejected" not in facts_for(ctx(), record={})
 
 
 def test_a_stored_route_with_happened_still_reads():

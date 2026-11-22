@@ -89,12 +89,14 @@ def facts(
         lines.append(event)
     if wants_title:
         lines.append("Give this conversation a title.")
+    if rejected := rec.rejected(record):
+        lines.append(rejected_line(rejected))
     return facts_block(lines)
 
 
-# The working picture's fields, as the route line names them.
-PICTURE = (("feeling", "feeling"), ("underneath", "underneath"), ("keeps_going", "keeps it going"),
-           ("helps", "helps"), ("needs", "needs"))
+# The working picture's fields the route line hands back: what they have going for them. The guesses about what they
+# feel and what sits underneath are read fresh from the conversation each turn, never handed back as fact.
+PICTURE = (("helps", "helps"),)
 
 
 def route_line(route: dict) -> str:
@@ -106,6 +108,15 @@ def route_line(route: dict) -> str:
             f"doesn't fit: {doesnt_fit}; "
             f"where: {route.get('where')} ({route.get('why')}); tried: {tried}; "
             f"related: {'yes' if route.get('related') else 'not yet'}; next: {route.get('next')}.")
+
+
+def rejected_line(rejected: list[dict]) -> str:
+    """The readings they rejected, last of the facts: they steer the reply and are never said to them."""
+    readings = "; ".join(f'"{r["reading"]}" (they said instead: {r["instead"]})' if r.get("instead")
+                         else f'"{r["reading"]}"' for r in rejected)
+    return (f"Readings they rejected earlier in this conversation: {readings}. Don't bring these back yourself, and "
+            "build on what they said instead. If they come back to one in their own words, follow them. Never mention "
+            "these corrections to them.")
 
 
 def facts_block(lines: list[str]) -> str:
