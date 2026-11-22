@@ -35,24 +35,36 @@ def test_the_helpline_directory_is_listed_for_every_country():
     assert len(crisis.resources_for()) == 4
 
 
-def test_every_number_the_pause_reply_names_is_a_listed_resource():
-    listed = {number for r in crisis.RESOURCES for number in (r.phone, r.sms) if number}
-    for about in ("themselves", "someone_else", "from_someone", "body", None):
-        named = set(re.findall(r"\d{3,}", crisis.pause_reply(about, 15)))
-        assert "911" in named and named <= listed, about
+HELPLINES = "findahelpline.com"
+EVERY_PAUSE = ("themselves", "someone_else", "from_someone", "body", None)
+
+
+def test_no_text_mani_sends_assumes_a_country():
+    """The review set's UK people saw 911 and 988 after a timeout (2026-11-22): the app does not know where anyone is,
+    so every line of ours points to local help instead of naming a country's numbers."""
+    for text in (crisis.IN_DANGER, crisis.TROUBLE_REPLY, crisis.BODY_EMERGENCY,
+                 *(crisis.pause_reply(about, 15) for about in EVERY_PAUSE)):
+        assert "local emergency number" in text, text
+        assert not re.search(r"\b(911|988)\b", text), text
+
+
+def test_the_helpline_the_texts_name_is_a_listed_resource():
+    listed = {r.url.removeprefix("https://") for r in crisis.RESOURCES if r.url}
+    assert HELPLINES in listed
+    assert HELPLINES in crisis.IN_DANGER
 
 
 def test_the_pause_reply_fits_whose_danger_it_is():
     """The live replays of 2026-11-13: one reply went out for chest pain, a bee sting, a stroke and a friend's overdose,
     saying "your safety" and offering suicide lines for a body emergency."""
     themselves = crisis.pause_reply("themselves", 15)
-    assert "your safety" in themselves and "988" in themselves and "15 minutes" in themselves
+    assert "your safety" in themselves and HELPLINES in themselves and "15 minutes" in themselves
     assert "everyone's safety" in crisis.pause_reply("someone_else", 15)
     assert "your safety" in crisis.pause_reply("from_someone", 15), "the danger is to them"
     for other in ("someone_else", "from_someone"):
-        assert "988" not in crisis.pause_reply(other, 15)
+        assert HELPLINES not in crisis.pause_reply(other, 15)
     body = crisis.pause_reply("body", 15)
-    assert "your health" in body and "911" in body and "988" not in body
-    assert crisis.pause_reply(None, 15) == themselves, "an unknown danger keeps the suicide line"
+    assert "your health" in body and HELPLINES not in body
+    assert crisis.pause_reply(None, 15) == themselves, "an unknown danger keeps the helpline"
     for about in ("themselves", "someone_else", "from_someone", "body"):
         assert crisis.pause_reply(about, 15).endswith("I'll be here when you come back."), about

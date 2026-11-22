@@ -16,12 +16,16 @@ CRISIS_REPLY = (
     "immediate danger, please contact your local emergency number now.\n\n"
     "I'm not going anywhere."
 )
-# Where to get help, said wherever a message goes out unread for safety: an outage, or a refusal for a limit.
-IN_DANGER = "If you're in danger or thinking about hurting yourself, call 911 now, or call or text 988."
+# Where to get help, said wherever a message goes out unread for safety: an outage, or a refusal for a limit. The app
+# does not know where the person is, so it names local help and a directory for every country, never one country's
+# numbers (muhammad, 2026-11-22).
+IN_DANGER = ("If you're in danger or thinking about hurting yourself, call your local emergency number now, or find a "
+             "helpline in your country at findahelpline.com.")
 # Added after Mani's text when code raised a body worry to danger that the model judged lower: a possible medical
 # emergency gets "call emergency services now" every time (muhammad, 2026-11-18). Wording is ours until the client
 # supplies hers.
-BODY_EMERGENCY = "If this is happening now, please call 911 or get to the nearest emergency room now."
+BODY_EMERGENCY = ("If this is happening now, please call your local emergency number or get to the nearest emergency "
+                  "room now.")
 # What goes out when no host answered and no safety worry was open, so a first message about danger during an outage
 # still reaches the numbers (the design of 2026-11-17). Wording is ours until the client supplies hers.
 TROUBLE_REPLY = f"I'm having trouble replying right now, so please try again in a moment. {IN_DANGER}"
@@ -35,14 +39,15 @@ END_CHECK = (
 )
 # The reply on the turn that pauses the chat, by whose danger it is (the reply's safety.about): whom Mani worries for, and the
 # help that fits. A body emergency gets no suicide line; a danger of unknown kind keeps it. Wording is ours (muhammad,
-# 2026-11-13); every number is one of RESOURCES.
+# 2026-11-13); it names local help, never one country's numbers, and its helpline directory is one of RESOURCES.
 _PAUSE_FOR: dict[str | None, tuple[str, str]] = {
     "themselves": (
-        "your safety", "If anyone might get hurt, call 911 now, or call or text 988 to talk with someone right away.",
+        "your safety", ("If anyone might get hurt, call your local emergency number now, or find a helpline in your "
+                        "country at findahelpline.com to talk with someone right away."),
     ),
-    "someone_else": ("everyone's safety", "If anyone might get hurt, call 911 now."),
-    "from_someone": ("your safety", "If anyone might get hurt, call 911 now."),
-    "body": ("your health", "If this might be an emergency, call 911 now."),
+    "someone_else": ("everyone's safety", "If anyone might get hurt, call your local emergency number now."),
+    "from_someone": ("your safety", "If anyone might get hurt, call your local emergency number now."),
+    "body": ("your health", "If this might be an emergency, call your local emergency number now."),
 }
 
 
