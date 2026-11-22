@@ -1,5 +1,5 @@
-# ABOUTME: The thread record a turn keeps: Mani's notes and route and the frameworks declined or finished, merged onto what is
-# ABOUTME: there so the safety keys the pause rules read are never lost.
+# ABOUTME: The thread record a turn keeps: Mani's notes and route, the readings they rejected, and the frameworks declined
+# ABOUTME: or finished, merged onto what is there so the safety keys the pause rules read are never lost.
 
 from mani.chat.record import declined, finished, rejected, route, with_outcomes
 

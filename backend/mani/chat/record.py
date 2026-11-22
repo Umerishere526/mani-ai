@@ -1,5 +1,5 @@
 # ABOUTME: The thread record a turn keeps in threads.understanding: Mani's notes and route, the readings they rejected,
-# ABOUTME: the frameworks declined or finished, and the safety keys the pause rules read. Pure helpers; the turn writes it.
+# ABOUTME: the frameworks declined or finished, and the safety keys the pause rules read. Pure helpers.
 
 from __future__ import annotations
 

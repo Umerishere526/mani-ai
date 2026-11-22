@@ -1,5 +1,5 @@
 # ABOUTME: The turn's one reply as the model fills it: the readings they rejected, its route, what Mani says, what happens
-# ABOUTME: next, its safety judgment and its own notes. Field descriptions are what the model reads, so they match mani.md's last section.
+# ABOUTME: next, its safety judgment and its notes. Field descriptions are what the model reads; they match mani.md.
 
 from __future__ import annotations
 
@@ -47,8 +47,8 @@ class Rejected(BaseModel):
 
 
 class Route(BaseModel):
-    """Where this reply is going, decided before it is written. Code stores it and hands it back; it acts on none of
-    it."""
+    """Where this reply is going, decided before it is written. Code stores it and hands back all but its guesses about
+    what they feel and need; it acts on none of it."""
 
     goal: str | None = Field(description="What they want from this conversation, briefly; null while it is not clear.")
     feeling: str = Field(description="Your current guess at the feeling underneath what they said.")
