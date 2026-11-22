@@ -203,7 +203,7 @@ the record above, the step history, the set's state, the offer state, and safety
   the step code set: the plan's `adds` and `question` are dropped, because they were written for the step that was
   refused (Claude's call). For a moved stage, the writer is told the stage and its purpose and builds the question from
   the conversation.
-- **Stages:** a stage in `stages_answered` whose words are in their messages is recorded answered. `stage_of` moves to
+- **Stages:** a stage in `stages_answered` whose cited `said` entries are all kept is recorded answered. `stage_of` moves to
   the first unanswered stage, skipping answered ones; a reply may answer the last stage and finish in one turn. A stage
   marked answered is never the one asked. Stages answered before the set began are recorded on the
   turn that starts it, from the planner's `stages_answered` over the whole conversation, each checked against their
