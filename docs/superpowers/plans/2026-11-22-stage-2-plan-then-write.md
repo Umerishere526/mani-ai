@@ -8,8 +8,10 @@ and a writer that turns that decision into MANI's words; code's guarantees run b
 **Architecture:** The turn stays read, think, write (`runner.run`). The read pass gathers everything the think phase
 needs and stops at the planner call. The think phase calls the planner, runs a pure `settle()` (safety judgment, the
 set's decision, the evidence and offer and challenge guarantees, the record after the turn), builds the writer's brief,
-and calls the writer with a reserved retry. The write pass re-runs the same pure `settle()` under the thread's lock and
-stores the message and the record. `route`, `notes`, the reply schema and the words-handed-back rewrite are removed.
+and calls the writer with a reserved retry. The write pass takes the thread's lock, checks the thread is still at the
+version the read pass saw (messages, record, safety, the set's state), re-runs the same pure `settle()`, and stores the
+reply only when that result equals the one the writer's brief was built from; otherwise the turn is refused as a
+conflict and nothing is stored. `route`, `notes`, the reply schema and the words-handed-back rewrite are removed.
 
 **Tech Stack:** Python 3.14, FastAPI, Pydantic 2, asyncpg, LangChain via OpenRouter, pytest.
 
@@ -27,9 +29,13 @@ stores the message and the record. `route`, `notes`, the reply schema and the wo
 - Models: planner `deepseek/deepseek-v4.1-flash-1017`, `reasoning_effort: high`, `temperature: 0.3`; writer the same
   model, `reasoning_effort: none`. Both route only to zero-data-retention hosts; the planner keeps today's list of hosts
   that run its reasoning.
-- Budgets (settings, next to `chat_budget_seconds = 65`): `planner_budget_seconds = 40`,
-  `writer_attempt_seconds = 12`, `writer_silence_seconds = 6`. The writer runs twice only when at least 24 s remain,
-  once when 12 to 24 s remain, not at all under 12 s.
+- Budgets (settings, next to `chat_budget_seconds = 65`): `turn_reserve_seconds = 5` (the write pass, its checks and
+  the response), `planner_budget_seconds = 36`, `writer_attempt_seconds = 12`, `writer_silence_seconds = 6`. The models
+  share what the reserve leaves (60 s). After the planner, with `left = 65 - 5 - planner time`: the writer runs twice
+  only when `left >= 24`, once when `12 <= left < 24`, not at all under 12 s. Worst case: 36 + 12 + 12 + 5 = 65 s.
+- Concurrency: a reply is stored only when the thread is still at the version the read pass saw and the write pass's
+  `settle()` equals the think phase's. Otherwise the turn is refused with today's conflict error ("Mani is still
+  answering your last message. Please try again."), nothing is stored, and the person's message is not kept, as today.
 - Every record entry from the person cites `said` entries; a `said` entry names its message (their message number, from
   1, over the whole thread) and is kept only when its text is found in that one message.
 - New wording is not new evidence: a `said` entry that `restates` another counts as the same evidence.
@@ -58,8 +64,8 @@ stores the message and the record. `route`, `notes`, the reply schema and the wo
 
 **Files:**
 - Create: `backend/mani/chat/plan.py`
-- Delete: `backend/mani/chat/reply.py`, `backend/tests/routes.py`
-- Test: `backend/tests/unit/test_plan.py` (replaces `backend/tests/unit/test_reply.py`, deleted)
+- Test: `backend/tests/unit/test_plan.py` (`reply.py`, `test_reply.py` and `tests/routes.py` stay until Task 8 removes
+  their last importers)
 
 **Interfaces:**
 - Produces, in `mani/chat/plan.py` (every field the model fills has a `description`):
@@ -73,7 +79,8 @@ stores the message and the record. `route`, `notes`, the reply schema and the wo
   - `StageAnswer(stage: str, said: list[int])`.
   - `SetMove(action: Literal["none", "offer", "finish", "stop", "library"], framework: str | None,
     stages_answered: list[StageAnswer], stage: str | None)`.
-  - `OfferCheck(heard: str, goal: Summary, belief: Summary)`.
+  - `OfferCheck(heard: str, belief: Summary)`. There is one goal, `Plan.goal`: the offer check reads the goal from the
+    record after this turn, so the record and the check cannot disagree.
   - `Step = Literal["listen", "support", "stay", "explore", "angle", "challenge", "insight", "suggestion", "relate",
     "safety", "offer", "stage", "close"]`.
   - `Plan`, fields in this order: `safety: Safety`, `pushback: list[Pushback]`, `said: list[Said]`,
@@ -108,7 +115,7 @@ def test_the_writer_returns_only_text():
 
 - [ ] **Step 2: Run** `pytest tests/unit/test_plan.py -q`. Expected: FAIL (no module `mani.chat.plan`).
 - [ ] **Step 3: Implement `plan.py`.** Field descriptions say what the spec's "The planner" section says for each field,
-  in a line each. Do not delete `reply.py` yet if anything still imports it; Task 8 removes the last importers.
+  in a line each.
 - [ ] **Step 4: Run** `pytest tests/unit/test_plan.py -q`. Expected: PASS.
 - [ ] **Step 5: Commit** `backend/mani/chat/plan.py backend/tests/unit/test_plan.py`.
 
@@ -238,7 +245,9 @@ def test_an_old_thread_keeps_its_rejected_readings_and_safety_keys():
 - Produces `@dataclass(frozen=True) class Settled`: `judgment`, `guarded: bool`, `decision: decide.Decision`,
   `step: str`, `adds: str | None`, `question: str | None`, `challenge: dict | None` (the point and the one `said` entry
   it stands on, or None), `fixed_text: str | None` (pause reply or end check; no writer runs), `record_after: dict`.
-- Produces `settle(plan: Plan, state: Turnstate, registry: Registry) -> Settled`, pure and deterministic.
+- Produces `settle(plan: Plan, state: Turnstate, registry: Registry) -> Settled`, pure and deterministic, and
+  `Settled.fingerprint() -> str`: a stable hash of every field the writer's brief or the stored turn depends on
+  (judgment's state, about and pausing; the decision; step, adds, question, challenge, fixed_text; record_after).
 - `decide.decide(move: SetMove, registry, *, …, offer_ok: bool, answered: set[str])`; `stage_of(framework, reported,
   current, answered: set[str] = frozenset())` moves to the reported stage when every stage between is answered, and
   never to a stage in `answered`; on the last stage, or when every stage is answered, `finish` closes.
@@ -246,8 +255,8 @@ def test_an_old_thread_keeps_its_rejected_readings_and_safety_keys():
 Rules `settle` applies, in order:
 1. Judgment and `guarded` exactly as `_apply` does today.
 2. Evidence: `evidence.kept` over `plan.said`; citations to dropped ids are removed everywhere in the plan.
-3. Offer: `offer_ok` only when `offer_check` cites at least one kept entry for `goal` and for `belief` (from any
-   messages). A re-offer that keeps the open lead-in (`decide._kept_open`) needs no check.
+3. Offer: `offer_ok` only when the goal (the record's after this turn, from `Plan.goal`) and `offer_check.belief` each
+   cite at least one kept entry (from any messages). A re-offer that keeps the open lead-in (`decide._kept_open`) needs no check.
 4. Challenge: `raise`/`reword`/`hold` with no kept citation becomes `none`. A held point raised again must stand on a
    root id (`same_evidence`) its `used` list does not hold; otherwise `none`. A `dropped` point is never raised again.
 5. Stages: `answered` = recorded stages plus this turn's `stages_answered` whose citations are all kept.
@@ -355,13 +364,17 @@ def test_the_framework_guide_sends_listen_for(): ...
 
 **Interfaces:**
 - Produces in `runner.py`: `@dataclass(frozen=True) class Thought: plan: client.Call | None; text: str | None;
-  writer_calls: int`. `Model.__call__(messages, schema, *, then: Callable[[Plan], WriterAsk | None], **kwargs)`, where
-  `WriterAsk(messages: list[dict], kwargs: dict)` is what the turn's pure `then` returns for the writer (None when
-  `settle` gave `fixed_text`).
-- Produces `async think(request, *, budget: float, settings) -> Thought`: calls the planner with
-  `budget_seconds=min(settings.planner_budget_seconds, budget)`; on failure returns `Thought(None, None, 0)`. Then
-  `ask = request.then(plan)`; if None, returns with no text. Otherwise left = budget − spent: `left >= 24` → up to two
-  writer attempts; `12 <= left < 24` → one; `< 12` → none. Each attempt has `deadline_seconds=12`,
+  fingerprint: str | None; writer_calls: int`. `Model.__call__(messages, schema, *, then: Callable[[Plan],
+  WriterAsk | None], **kwargs)`, where `WriterAsk(messages: list[dict], kwargs: dict, fingerprint: str)` is what the
+  turn's pure `then` returns for the writer: its messages, and the fingerprint of the `Settled` its brief was built from
+  (None when `settle` gave `fixed_text`; the fingerprint is still carried for the write pass).
+- Modifies `thread_version` to return `(message_count, newest message id, a hash of understanding, safety, the
+  technique row's framework, outcome, phase and at_message_count)`, so a change to any state `settle` reads refuses the
+  write.
+- Produces `async think(request, *, settings) -> Thought`: model time is `chat_budget_seconds - turn_reserve_seconds`;
+  calls the planner with `budget_seconds=min(planner_budget_seconds, model time)`; on failure returns
+  `Thought(None, None, None, 0)`. Then `ask = request.then(plan)`; if None, returns with no text. Otherwise
+  `left = model time − planner time`: `left >= 24` → up to two writer attempts; `12 <= left < 24` → one; `< 12` → none. Each attempt has `deadline_seconds=12`,
   `silence_seconds=6`. Empty text counts as a failed attempt. The second attempt sends the same messages (same plan).
 - `run()` on the write pass hands the `Thought` to the steps.
 
@@ -376,6 +389,8 @@ async def test_with_under_24_seconds_left_the_writer_gets_one_attempt(): ...
 async def test_with_under_12_seconds_left_no_writer_runs(): ...
 async def test_a_fixed_text_turn_calls_no_writer(): ...
 async def test_a_planner_failure_calls_no_writer(): ...
+async def test_the_worst_case_fits_the_turn_budget_with_its_reserve():
+    # planner takes 36 s: two writer attempts of 12 s, total model time 60 s, leaving the 5 s reserve
 ```
 
 - [ ] **Step 2: Run** `pytest tests/unit/test_runner_think.py -q`. Expected: FAIL.
@@ -389,7 +404,7 @@ async def test_a_planner_failure_calls_no_writer(): ...
 
 **Files:**
 - Modify: `backend/mani/chat/turn.py` (`_turn` builds `Turnstate`, asks with `then`; `_apply` takes a `Thought`, runs
-  `settle`, stores `record_after`; writer failure gives the fixed reply that fits `settled.judgment`; the trace keeps
+  `settle`, refuses the turn as a conflict when `settled.fingerprint() != thought.fingerprint`, stores `record_after`; writer failure gives the fixed reply that fits `settled.judgment`; the trace keeps
   `step`, `refused`, and in debug mode the plan)
 - Modify: `backend/mani/db/messages.py`: `async their_messages(conn, thread_id, user_id) -> list[str]`, every message of
   theirs in order.
@@ -416,6 +431,14 @@ async def test_an_offer_without_its_check_is_refused_before_the_writer_runs(alic
 async def test_a_stage_answered_earlier_is_never_asked(alice, model): ...
 async def test_an_old_thread_keeps_its_rejected_readings_and_safety_state(alice, model): ...
 async def test_an_edit_after_a_two_call_turn_restores_the_record(alice, model): ...
+async def test_two_turns_at_once_on_one_thread_store_one_and_refuse_the_other(alice, model):
+    # two different messages sent concurrently: one turn is stored with its record; the other is refused as a
+    # conflict, stores nothing, and its writer text appears nowhere
+async def test_a_record_change_during_the_model_calls_refuses_the_write(alice, model):
+    # the thread's understanding is changed while the planner runs: the turn is refused, nothing stored
+async def test_a_write_pass_settle_that_differs_refuses_the_turn(alice, model, monkeypatch):
+    # settle is made to judge danger in the write pass where the think phase judged none: the turn is refused,
+    # nothing stored, no pause written
 ```
 
   Remove the stage 1 tests that read `route`, `notes`, `link` or the echo rewrite; keep the rejected-reading tests,
