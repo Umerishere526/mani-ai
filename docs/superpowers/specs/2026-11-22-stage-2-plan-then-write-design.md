@@ -112,11 +112,11 @@ Kept by code, never rewritten whole by a model. "Append" means code adds; nothin
 
 | Key | What | Who writes it | How long |
 |---|---|---|---|
-| `said` | What they said that matters, each `{text, turn}`, close to their words | Planner proposes; code keeps an entry only when its words are in one of their messages (`link.said_before`) | Append; whole conversation |
+| `said` | What they said that matters, each `{id, message, text, restates}`: the message it comes from, the evidence in it close to their words, and the earlier `said` entry it restates, if any | Planner proposes; code keeps an entry only when its text is found in the message it names, not anywhere in the thread | Append; whole conversation |
 | `confirmed` | MANI readings they agreed with, `{reading, turn}` | Planner proposes when their message agrees | Append |
 | `rejected` | Misreadings `{reading, instead}` (stage 1) | Planner, `kind: misread` | Append |
 | `guesses` | MANI's current readings: `feeling`, `underneath`, `keeps_going`, `needs`, each marked a guess | Planner, replaced each turn | Last turn only; handed back labelled "your guess last turn, not confirmed" |
-| `challenges` | Points MANI raised, `{point, grounded_in: [said index], status: raised/held/reworded/dropped, turn}` | Planner proposes; code requires `grounded_in` to name kept `said` entries | Append; status updated |
+| `challenges` | Points MANI raised, `{point, grounded_in: [said ids], used: [said ids], nowhere: count, status: raised/held/reworded/dropped}` | Planner proposes; code requires `grounded_in` to name kept `said` entries and keeps `used` and `nowhere` itself | Append; status updated |
 | `stages` | Per set stage: `{answered: true, their_words, turn}` | Planner proposes; code keeps when `their_words` is in their messages | While the set runs and after |
 | `steps` | Each reply's `{step, question, adds, angle, landed}`, in MANI's words, so the planner sees its own repeats | Code, from the plan; `landed` set by the next turn's planner | Append |
 | `open_threads` | Things they raised that MANI hasn't picked up, in MANI's words | Planner, replaced each turn | Last turn only |
@@ -131,7 +131,9 @@ person said or agreed to, checked by code against their messages; `guesses` are 
 `route` and `notes` as stored today are replaced by the record and no longer read; `route_line` and the notes line are
 deleted. A thread stored before this change starts the new keys empty; its `rejected`, `declined`, `finished` and safety
 keys carry on (Claude's call: no backward compatibility is kept for `route` or `notes`). The word check runs against
-every message of theirs in the thread, not only the context window (Claude's call).
+every message of theirs in the thread, not only the context window, and validates each entry against the one message it
+names, not by a loose match anywhere (muhammad, 2026-11-22). A test proves an old thread keeps its rejected readings and
+safety state.
 
 ## The planner
 
@@ -144,7 +146,8 @@ the record above, the step history, the set's state, the offer state, and safety
 1. `safety`: as today's reply.
 2. `pushback`: what they pushed back on in their latest message, each `{about, kind, instead}`; kinds `misread`,
    `disagreed_with_point`, `already_said`. `already_said` marks a question MANI asked that they had answered.
-3. `said`: new things from their latest message worth keeping, close to their words. With `confirmed` (a MANI reading
+3. `said`: new things from their latest message worth keeping, close to their words, each naming its message and, when
+   it says again something already kept in other words, the entry it `restates`. With `confirmed` (a MANI reading
    their message agrees with) and `goal` (what they want, once said, in their words).
 4. `guesses`: feeling, underneath, keeps_going, needs, each a guess; `open_threads`; and `landed` for last turn's angle
    (`opened` or `nowhere`), judged from their reply.
@@ -161,8 +164,8 @@ the record above, the step history, the set's state, the offer state, and safety
 10. `set`: `action` (`none`, `offer`, `finish`, `stop`, `library`), `framework`, `stages_answered` (stages their latest
     message answers, each with their words; on the turn that starts a set, every stage the whole conversation answers),
     `stage` (the stage this reply asks).
-11. `offer_check`, only with `action: offer`: `heard` (what shows they feel heard), `goal` (their words), `belief` (theirs,
-    from `said`).
+11. `offer_check`, only with `action: offer`: `heard` (what shows they feel heard), `goal` and `belief`, each a short
+    summary with the `said` entries it stands on, from any of their messages.
 12. `title`, when asked.
 
 **How it handles uncertainty, corrections and rejected challenges:**
@@ -179,12 +182,17 @@ the record above, the step history, the set's state, the offer state, and safety
 
 ## Code between the calls
 
-- **Offer:** refused when the plan has no `offer_check`, or its `goal` or `belief` is not in their messages, or the offer
-  rules of today refuse it (declined, finished, safety open, a set running). The refusal changes the step to `explore`
+- **Offer:** refused when the plan has no `offer_check`, or its `goal` or `belief` does not cite at least one kept
+  `said` entry each, or the offer rules of today refuse it (declined, finished, safety open, a set running). The goal and
+  the belief may be built from several of their messages and need no particular phrase (muhammad, 2026-11-22): each is
+  the planner's summary, grounded by the `said` entries it cites, and code checks the citations, not the wording. The refusal changes the step to `explore`
   before the writer runs.
-- **Challenge:** a `raise`, `reword` or `hold` whose `grounded_in` names no kept `said` entry becomes `none`. A held
-  point raised again must name a `said` entry its earlier raises did not; otherwise it becomes `none`. A point twice
-  `nowhere` is `dropped` and cannot be raised again.
+- **Challenge:** a `raise`, `reword` or `hold` whose `grounded_in` names no kept `said` entry becomes `none`. **New
+  wording is not new evidence** (muhammad, 2026-11-22): an entry that `restates` another counts as the same evidence, so
+  "maybe she doesn't believe I can do the job" after "I don't think my boss trusts me" is one piece of ground, not two.
+  A held point raised again must stand on evidence its earlier raises did not use, counted by the entries they restate;
+  otherwise it becomes `none`. Code keeps `used` and the `nowhere` count; at two `nowhere` the point is `dropped` and
+  cannot be raised again.
 - **When code changes the plan** (a refused offer, a challenge made `none`, a stage moved), the writer gets a brief for
   the step code set: the plan's `adds` and `question` are dropped, because they were written for the step that was
   refused (Claude's call). For a moved stage, the writer is told the stage and its purpose and builds the question from
@@ -243,7 +251,7 @@ writer is not given material to retell.
 - **Budgets:** one turn budget as today (65 s for both calls, every wait under 90 s). The planner gets up to 40 s; the
   writer what is left, at least 15 s, or the writer is skipped and the fixed reply sent.
 - **Expected (estimates, to be measured):** planner at DeepSeek V4.1 Flash, effort high, about 5 to 6 s (most of
-  today's 5.9 s is reasoning); writer at effort none or low, 1.5 to 3 s; typical turn 7 to 9 s against 5.9 s; cost about
+  today's 5.9 s is reasoning); writer with thinking off, 1.5 to 3 s; typical turn 7 to 9 s against 5.9 s; cost about
   $0.0025 to $0.0035 a turn against $0.0019.
 - **Edits** restore the record from before the turn, as today; both calls run again.
 
@@ -262,19 +270,23 @@ Then, with muhammad's yes on the cost (about $0.40 a round plus the comparison's
    grounded in their words, a held point pushed again without new ground, a rejected reading recreated by the writer,
    stays overridden, invented details.
 2. **Blind comparisons, both orders:** stage 2 against round 4, and stage 2 against stage 1, by the anchored rubric.
-3. **Primary measure:** Helped and Moving them forward. Plan-following is a diagnostic only: from the traces, how often
+3. **Conversation failures reviewed as failures** (muhammad, 2026-11-22), not as fields filled in: the writer
+   bringing back a rejected reading in any wording; treating a MANI interpretation as something the person confirmed;
+   repeating a challenge after its evidence was used; the planner missing that a challenge went nowhere.
+4. **Primary measure:** Helped and Moving them forward. Plan-following is a diagnostic only: from the traces, how often
    the text did what the brief said, to tell a planning failure from a writing one.
-4. **Latency and cost** from the round's traces and the key's usage.
+5. **Latency and cost** from the round's traces and the key's usage.
 
-## Open decisions for muhammad
+## Decisions
 
-1. **Models.** Recommended: both calls on DeepSeek V4.1 Flash (planner effort high, writer none or low), so the
-   comparison measures the design, not a new model; a stronger planner (GLM 5.2 scored best on the right issue and
-   helped in the model test) as a separate test afterwards. Alternative: a stronger planner from the start.
-2. **Grounding enforced by code.** Recommended: code turns a challenge with no kept `said` entry into `none`.
-   Alternative: the planner's judgement alone, with the count reported.
-3. **Offer checked by code.** Recommended: code refuses an offer whose goal or belief is not in their words, before the
-   writer runs. Alternative: the planner's `offer_check` is advisory and logged.
+Decided by muhammad, 2026-11-22, each as recommended:
+
+1. **Models:** both calls on DeepSeek V4.1 Flash; the planner thinks at effort high, the writer with thinking off. A
+   stronger planner (GLM 5.2) is a separate experiment afterwards, with nothing else changed, if stage 2 still misses the
+   right issue or the help.
+2. **Grounding enforced by code**, by evidence reference, with restatements counted as the same evidence and a point
+   dropped after twice `nowhere`.
+3. **Offer checked by code**, before the writer runs, by cited evidence that may span several messages.
 
 ## Out of scope, raised separately
 
