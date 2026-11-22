@@ -6,13 +6,14 @@ import uuid
 import pytest
 
 from mani.chat import crisis, runner
-from mani.chat.reply import Route, Safety
+from mani.chat.reply import Link, Route, Safety
 from mani.config import get_settings
 from mani.db import threads
 from mani.errors import ErrorCategory, ServiceError
 from mani.llm import client
 from mani.models.rows import TechniqueOutcome, TechniqueState
 from tests.integration.fixtures import ALICE, last_user_message_id, said, send, start, thread_row
+from tests.routes import ROUTE
 
 DANGER = Safety(level="danger", about="themselves", why="took pills")
 
@@ -517,3 +518,14 @@ async def test_a_reply_inside_a_set_is_never_rewritten(alice, model):
     await put_technique(thread.id, "abcde", TechniqueOutcome.ACCEPTED, "activate")
     await send(alice, thread.id, "i just want ten minutes to sit down before anyone needs anything")
     assert scripted.calls == len(WARM_UP) + 1
+
+
+async def test_a_link_is_traced_as_theirs_or_not(alice, model):
+    def linked(earlier: str) -> Route:
+        return ROUTE.model_copy(update={"link": Link(latest="boss ignores it", earlier=earlier, adds="unseen effort")})
+    model(said("Go on."), said("That's a lot.", route=linked("staying late most days")),
+          said("Hm.", route=linked("her father left")))
+    thread = await start(alice)
+    await send(alice, thread.id, "I've been staying late almost every day")
+    assert (await send(alice, thread.id, "my boss barely looks at it")).trace["link"] is True
+    assert (await send(alice, thread.id, "yeah")).trace["link"] is False
