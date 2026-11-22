@@ -33,9 +33,11 @@ conflict and nothing is stored. `route`, `notes`, the reply schema and the words
   the response), `planner_budget_seconds = 36`, `writer_attempt_seconds = 12`, `writer_silence_seconds = 6`. The models
   share what the reserve leaves (60 s). After the planner, with `left = 65 - 5 - planner time`: the writer runs twice
   only when `left >= 24`, once when `12 <= left < 24`, not at all under 12 s. Worst case: 36 + 12 + 12 + 5 = 65 s.
-- Concurrency: a reply is stored only when the thread is still at the version the read pass saw and the write pass's
-  `settle()` equals the think phase's. Otherwise the turn is refused with today's conflict error ("Mani is still
-  answering your last message. Please try again."), nothing is stored, and the person's message is not kept, as today.
+- Concurrency: a reply is stored only when the thread's messages are at the version the read pass saw, the write
+  pass's `Turnstate` (every input `settle()` and the brief read) has the same fingerprint as the read pass's, and the
+  write pass's `settle()` equals the think phase's. Otherwise the turn is refused and nothing is stored, and the
+  person's message is not kept: with today's conflict error, or with `crisis.CRISIS_REPLY` as the error's message when
+  the plan or either `settle()` judged danger.
 - Every record entry from the person cites `said` entries; a `said` entry names its message (their message number, from
   1, over the whole thread) and is kept only when its text is found in that one message.
 - New wording is not new evidence: a `said` entry that `restates` another counts as the same evidence.
@@ -71,7 +73,8 @@ conflict and nothing is stored. `route`, `notes`, the reply schema and the words
 - Produces, in `mani/chat/plan.py` (every field the model fills has a `description`):
   - `Safety`: moved unchanged from `reply.py`.
   - `Said(message: int, text: str, restates: int | None)`.
-  - `Pushback(about: str, kind: Literal["misread", "disagreed_with_point", "already_said"], instead: str | None)`.
+  - `Pushback(about: str, kind: Literal["misread", "disagreed_with_point", "already_said"], instead: str | None,
+    said: list[int])`: `said` cites the entries holding their words of pushback (usually one this turn adds).
   - `Confirmed(reading: str, said: int)`; `Summary(summary: str, said: list[int])`.
   - `Guesses(feeling: str | None, underneath: str | None, keeps_going: str | None, needs: str | None)`.
   - `Reasoning(verdict: Literal["none", "holds", "partly", "doesnt_hold"], both_truths: str | None)`.
@@ -102,9 +105,10 @@ def test_stay_and_safety_are_steps():
     steps = set(to_strict_json_schema(Plan)["properties"]["step"]["enum"])
     assert {"stay", "safety", "stage", "relate"} <= steps
 
-def test_pushback_has_three_kinds():
-    assert set(to_strict_json_schema(Plan)["$defs"]["Pushback"]["properties"]["kind"]["enum"]) == {
-        "misread", "disagreed_with_point", "already_said"}
+def test_pushback_has_three_kinds_and_cites_their_words():
+    pushback = to_strict_json_schema(Plan)["$defs"]["Pushback"]
+    assert set(pushback["properties"]["kind"]["enum"]) == {"misread", "disagreed_with_point", "already_said"}
+    assert "said" in pushback["required"]
 
 def test_a_said_entry_names_its_message():
     assert set(to_strict_json_schema(Plan)["$defs"]["Said"]["required"]) >= {"message", "text", "restates"}
@@ -177,7 +181,9 @@ def test_kept_entries_get_ids_in_order_and_dropped_ones_leave_no_id():
   step: str, adds: str | None, question: str | None, challenge: dict | None) -> dict` where `step`, `adds`, `question`
   and `challenge` are what `settle` let through (Task 4). It:
   - keeps new `said` entries via `evidence.kept` (ids continue from `len(said)`), remapping every citation in the plan;
-  - appends `confirmed` whose cited entry is kept; `rejected` for `pushback` of kind `misread` (existing dedupe);
+  - appends `confirmed` whose cited entry is kept;
+  - acts on a `pushback` only when it cites at least one kept entry: `misread` appends to `rejected` (existing
+    dedupe); `disagreed_with_point` and `already_said` as below. A pushback with no kept citation changes nothing;
   - replaces `guesses` and `open_threads`; replaces `goal` when it cites a kept entry;
   - records `stages` from `set.stages_answered` whose cited entries are all kept;
   - marks the last step's `question` answered (`"answered": true`) for each `already_said` pushback;
@@ -210,6 +216,15 @@ def test_two_nowheres_drop_a_challenge():
 def test_already_said_marks_the_last_question_answered():
     ...
 
+def test_a_misread_is_kept_only_when_it_cites_their_words():
+    kept_one = turn_with(said=[Said(message=1, text="not angry, I'm hurt", restates=None)],
+                         pushback=[Pushback(about="angry at her", kind="misread", instead="hurt", said=[0])],
+                         theirs=["no, I'm not angry, I'm hurt"])
+    uncited = turn_with(pushback=[Pushback(about="angry at her", kind="misread", instead="hurt", said=[])],
+                        theirs=["no, I'm not angry, I'm hurt"])
+    assert record.rejected(kept_one) == [{"reading": "angry at her", "instead": "hurt"}]
+    assert record.rejected(uncited) == []
+
 def test_an_old_thread_keeps_its_rejected_readings_and_safety_keys():
     old = {"route": {"goal": "x"}, "notes": "n", "rejected": [{"reading": "angry", "instead": "hurt"}],
            "danger_reached": True}
@@ -239,9 +254,26 @@ def test_an_old_thread_keeps_its_rejected_readings_and_safety_keys():
 
 **Interfaces:**
 - Consumes: `plan.Plan`, `record.with_turn`, `judged.judge`, `decide.decide`, `evidence.kept`.
-- Produces `@dataclass(frozen=True) class Turnstate` (the inputs `_turn` gathers today for `facts` and `_apply`):
-  `record, theirs: list[str], running, open_offer, tap, check, answering, before, holding, end_check_asked,
-  count_after, person_messages, thread_id, pause_minutes`.
+- Produces `@dataclass(frozen=True) class Turnstate`: every input `settle()` and the brief read, and nothing else,
+  built by one function `turnstate(ctx, history, content, theirs, config, settings) -> Turnstate` that both the read
+  and the write pass call. `Turnstate.fingerprint() -> str` is a stable hash of all its fields. Its fields and where
+  each comes from (all re-read under the lock in the write pass, so the fingerprint covers each):
+
+  | Field | Source | Can change during the model calls? |
+  |---|---|---|
+  | `record` | `threads.understanding` | yes: another turn, an edit |
+  | `theirs` | `messages.their_messages` (all their messages) | yes: another turn, an edit |
+  | `running`, `open_offer` | the technique row | yes: another turn |
+  | `tap` | their message and the history's buttons (`taps.find_tapped_prompt`, `taps.tap_event`) | yes, through the history |
+  | `check`, `answering` | `pause.return_check(ctx)`, `pause.answering(ctx)`: the pause rows and the database clock | yes: a pause can run out while the models think |
+  | `before`, `holding` | `threads.safety`, and `check` | yes: another turn |
+  | `end_check_asked` | the record | yes |
+  | `count_after`, `person_messages` | `message_count`, the history | yes: another turn |
+  | `style` | the thread's style, the profile's | yes: a profile change |
+  | `thread_id`, `pause_minutes` | the request, settings | no |
+
+  The registry and prompts come from one `cache.load()` per request, handed to both passes (`runner.py:157`, `:228`),
+  so they cannot differ between them.
 - Produces `@dataclass(frozen=True) class Settled`: `judgment`, `guarded: bool`, `decision: decide.Decision`,
   `step: str`, `adds: str | None`, `question: str | None`, `challenge: dict | None` (the point and the one `said` entry
   it stands on, or None), `fixed_text: str | None` (pause reply or end check; no writer runs), `record_after: dict`.
@@ -355,8 +387,8 @@ def test_the_framework_guide_sends_listen_for(): ...
 ### Task 6: Two calls in the think phase, with the writer's reserved retry
 
 **Files:**
-- Modify: `backend/mani/config.py` (`planner_budget_seconds = 40.0`, `writer_attempt_seconds = 12.0`,
-  `writer_silence_seconds = 6.0`)
+- Modify: `backend/mani/config.py` (`turn_reserve_seconds = 5.0`, `planner_budget_seconds = 36.0`,
+  `writer_attempt_seconds = 12.0`, `writer_silence_seconds = 6.0`)
 - Modify: `backend/mani/llm/client.py` (`complete` gains `deadline_seconds: float | None` and
   `silence_seconds: float | None`, defaulting to today's settings)
 - Modify: `backend/mani/chat/runner.py` (the think phase; `Model` returns a `Thought`; `_in_its_own_words` removed)
@@ -364,13 +396,14 @@ def test_the_framework_guide_sends_listen_for(): ...
 
 **Interfaces:**
 - Produces in `runner.py`: `@dataclass(frozen=True) class Thought: plan: client.Call | None; text: str | None;
-  fingerprint: str | None; writer_calls: int`. `Model.__call__(messages, schema, *, then: Callable[[Plan],
+  fingerprint: str | None; turnstate: str | None; danger: bool; writer_calls: int`. `Model.__call__(messages, schema, *, then: Callable[[Plan],
   WriterAsk | None], **kwargs)`, where `WriterAsk(messages: list[dict], kwargs: dict, fingerprint: str)` is what the
   turn's pure `then` returns for the writer: its messages, and the fingerprint of the `Settled` its brief was built from
   (None when `settle` gave `fixed_text`; the fingerprint is still carried for the write pass).
-- Modifies `thread_version` to return `(message_count, newest message id, a hash of understanding, safety, the
-  technique row's framework, outcome, phase and at_message_count)`, so a change to any state `settle` reads refuses the
-  write.
+- `thread_version` stays `(message_count, newest message id)`. The write pass's other checks are in Task 7: the
+  `Turnstate` fingerprint, then the `Settled` fingerprint.
+- `Thought` also carries `turnstate: str | None` (the read pass's `Turnstate` fingerprint) and `danger: bool` (the plan or
+  the think phase's `settle()` judged danger).
 - Produces `async think(request, *, settings) -> Thought`: model time is `chat_budget_seconds - turn_reserve_seconds`;
   calls the planner with `budget_seconds=min(planner_budget_seconds, model time)`; on failure returns
   `Thought(None, None, None, 0)`. Then `ask = request.then(plan)`; if None, returns with no text. Otherwise
@@ -404,7 +437,10 @@ async def test_the_worst_case_fits_the_turn_budget_with_its_reserve():
 
 **Files:**
 - Modify: `backend/mani/chat/turn.py` (`_turn` builds `Turnstate`, asks with `then`; `_apply` takes a `Thought`, runs
-  `settle`, refuses the turn as a conflict when `settled.fingerprint() != thought.fingerprint`, stores `record_after`; writer failure gives the fixed reply that fits `settled.judgment`; the trace keeps
+  `settle`; refuses the turn when the `Turnstate` fingerprint or `settled.fingerprint()` differs from the think
+  phase's, raising `ServiceError(CONFLICT, retryable=True)` with `user_message=crisis.CRISIS_REPLY` when
+  `thought.danger` or the write pass's judgment is danger, and today's conflict message otherwise; nothing is stored
+  either way; on success stores `record_after`; writer failure gives the fixed reply that fits `settled.judgment`; the trace keeps
   `step`, `refused`, and in debug mode the plan)
 - Modify: `backend/mani/db/messages.py`: `async their_messages(conn, thread_id, user_id) -> list[str]`, every message of
   theirs in order.
@@ -437,8 +473,15 @@ async def test_two_turns_at_once_on_one_thread_store_one_and_refuse_the_other(al
 async def test_a_record_change_during_the_model_calls_refuses_the_write(alice, model):
     # the thread's understanding is changed while the planner runs: the turn is refused, nothing stored
 async def test_a_write_pass_settle_that_differs_refuses_the_turn(alice, model, monkeypatch):
-    # settle is made to judge danger in the write pass where the think phase judged none: the turn is refused,
+    # settle is made to differ in the write pass with no danger: refused with the ordinary conflict message,
     # nothing stored, no pause written
+async def test_a_pause_running_out_during_the_model_calls_refuses_the_write(alice, model, monkeypatch):
+    # the return check differs between the read and the write pass: refused, nothing stored
+async def test_a_conflict_on_a_turn_the_think_phase_judged_danger_answers_with_the_crisis_reply(alice, model):
+    # the plan judges danger; another message lands during the model calls: the error's message is CRISIS_REPLY,
+    # nothing stored, no pause written
+async def test_a_conflict_where_the_write_pass_judges_danger_answers_with_the_crisis_reply(alice, model, monkeypatch):
+    # the think phase judged none; the write pass's settle judges danger and differs: CRISIS_REPLY, nothing stored
 ```
 
   Remove the stage 1 tests that read `route`, `notes`, `link` or the echo rewrite; keep the rejected-reading tests,

@@ -114,7 +114,7 @@ Kept by code, never rewritten whole by a model. "Append" means code adds; nothin
 |---|---|---|---|
 | `said` | What they said that matters, each `{id, message, text, restates}`: the message it comes from, the evidence in it close to their words, and the earlier `said` entry it restates, if any | Planner proposes; code keeps an entry only when its text is found in the message it names, not anywhere in the thread | Append; whole conversation |
 | `confirmed` | MANI readings they agreed with, `{reading, said}`: the reading, and the `said` entry holding their words of agreement, which names their message | Planner proposes when their message agrees; code keeps it only when the cited `said` entry is kept | Append |
-| `rejected` | Misreadings `{reading, instead}` (stage 1) | Planner, `kind: misread` | Append |
+| `rejected` | Misreadings `{reading, instead}` (stage 1) | Planner, `kind: misread`, kept only when its pushback cites a kept `said` entry | Append |
 | `guesses` | MANI's current readings: `feeling`, `underneath`, `keeps_going`, `needs`, each marked a guess | Planner, replaced each turn | Last turn only; handed back labelled "your guess last turn, not confirmed" |
 | `challenges` | Points MANI raised, `{point, grounded_in: [said ids], used: [said ids], nowhere: count, status: raised/held/reworded/dropped}` | Planner proposes; code requires `grounded_in` to name kept `said` entries and keeps `used` and `nowhere` itself | Append; status updated |
 | `stages` | Per set stage: `{said: [ids]}`, the `said` entries that answer it | Planner proposes; code keeps a stage answered only when every cited entry is kept | While the set runs and after |
@@ -149,8 +149,9 @@ the record above, the step history, the set's state, the offer state, and safety
 **Writes** (one structured reply, in this order):
 
 1. `safety`: as today's reply.
-2. `pushback`: what they pushed back on in their latest message, each `{about, kind, instead}`; kinds `misread`,
-   `disagreed_with_point`, `already_said`. `already_said` marks a question MANI asked that they had answered.
+2. `pushback`: what they pushed back on in their latest message, each `{about, kind, instead, said}`; kinds `misread`,
+   `disagreed_with_point`, `already_said`. `said` cites the entries holding their words of pushback; a pushback with no
+   kept citation changes nothing in the record. `already_said` marks a question MANI asked that they had answered.
 3. `said`: new things from their latest message worth keeping, close to their words, each naming its message and, when
    it says again something already kept in other words, the entry it `restates`. With `confirmed` (a MANI reading
    their message agrees with, citing the entry that holds their agreement) and `goal` (a summary citing its entries).
@@ -268,10 +269,13 @@ writer is not given material to retell.
   today's 5.9 s is reasoning); writer with thinking off, 1.5 to 3 s; typical turn 7 to 9 s against 5.9 s; cost about
   $0.0025 to $0.0035 a turn against $0.0019.
 - **Edits** restore the record from before the turn, as today; both calls run again.
-- **Concurrency:** the write pass takes the thread's lock and stores the reply only when the thread is still at the
-  version the read pass saw (its messages, record, safety and the set's state) and its own `settle()` gives the same
-  result the writer's brief was built from. Otherwise the turn is refused with today's conflict error and nothing is
-  stored, so writer text never goes out beside a record, step or safety decision it wasn't written for.
+- **Concurrency:** the write pass takes the thread's lock and stores the reply only when the thread's messages are at
+  the version the read pass saw, every input `settle()` and the brief read (built the same way in both passes, and
+  fingerprinted whole) is unchanged, and its own `settle()` gives the same result the writer's brief was built from.
+  Otherwise the turn is refused and nothing is stored, so writer text never goes out beside a record, step or safety
+  decision it wasn't written for. A refused turn answers with today's conflict message, or with `crisis.CRISIS_REPLY`
+  when the plan or either `settle()` judged danger (muhammad, 2026-11-22): the crisis reply is never withheld, and the
+  person resends for a fresh judgment.
 
 ## How it is judged
 
