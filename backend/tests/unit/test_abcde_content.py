@@ -35,7 +35,7 @@ def test_each_stage_reaches_the_guide_in_order(abcde):
     """The guide gives the model each stage in order, by its purpose; no letter's line is said (muhammad,
     2026-11-23)."""
     guide = framework_guide(Registry([as_framework(abcde)]))
-    positions = [guide.index(f"- `{stage}`.") for stage in ("activate", "belief", "consequence", "dispute", "effective")]
+    positions = [guide.index(f"- `{stage}`") for stage in ("activate", "belief", "consequence", "dispute", "effective")]
     assert positions == sorted(positions)
     assert "A is for Activating Event." not in guide
 

@@ -7,7 +7,8 @@ from mani.chat import record as rec
 from mani.chat.decide import OFFER_FROM_MESSAGE
 from mani.chat.greeting import style_label
 from mani.chat.pause import ReturnCheck
-from mani.chat.techniques import FEELINGS, NEXT_STEP, OFFERING, STEPS, Registry, first_stage_opening, stages_of
+from mani.chat.techniques import (FEELINGS, NEXT_STEP, OFFERING, STEPS, Registry, first_stage_opening, moving_on,
+                                   skippable, stages_of)
 from mani.db.threads import TurnContext
 from mani.models.rows import TechniqueState
 from mani.prompts import cache, composer
@@ -37,7 +38,8 @@ def framework_guide(registry: Registry) -> str:
         lines.append("Stages, in order:")
         for stage_id in stages_of(framework):
             stage = framework.stages.get(stage_id) or {}
-            line = f"- `{stage_id}`. Purpose: {stage.get('purpose', '')} Answered when: {stage.get('ready_when', '')}"
+            passed = " (may be passed when the chat already holds it in their own words)" if skippable(framework, stage_id) else ""
+            line = f"- `{stage_id}`{passed}. Purpose: {stage.get('purpose', '')} Answered when: {stage.get('ready_when', '')}"
             if examples := stage.get("question_bank"):
                 line += (" Example questions of this kind, only for what the chat doesn't already hold: "
                          + " ".join(f'"{q}"' for q in examples))
@@ -172,7 +174,7 @@ def facts_block(lines: list[str]) -> str:
 def _offer_line(framework, phase: str | None) -> str:
     """Where the open offer stands: at the lead-in, a clear yes starts it, a reply still deciding offers it again so its
     buttons stay, and anything else lets it lapse; once its start buttons show, a clear yes starts it."""
-    start = f"A clear yes in their words starts it: open it with {first_stage_opening(framework)}. A clear no: set action to stop."
+    start = f"A clear yes in their words starts it: open it {first_stage_opening(framework)}. A clear no: set action to stop."
     if phase == STEPS:
         return f"{framework.name}'s start buttons are showing (id {framework.id}). {start}"
     return (f"Your last reply was the lead-in to {framework.name} (id {framework.id}). {start} If they ask about it or "
@@ -212,8 +214,9 @@ def _running_line(framework, phase: str | None, *, held: bool) -> str:
                     "turns out to be something this set does not fit (a situation to act on, a decision), say so in a "
                     "few words, set action to stop, and stay with what matters.")
     if at + 1 < len(stages):
-        return (f"{opening}{conversation} When its purpose is met, move to `{stages[at + 1]}` (set stage to it) and take "
-                "it the same way. Never move further than that.")
+        return (f"{opening}{conversation} When its purpose is met, move to the next stage the chat does not already "
+                f"hold in their own words (set stage to it): {moving_on(framework, stages[at])}. Never re-check what "
+                "they already told you.")
     return (f"{opening}{conversation} It is the last stage: when they have said the new way of seeing it in their own "
             "words, acknowledge it in a few words, begin working out one concrete next step with them in their "
                 "situation, and set action to finish. If they state a decision instead, call it a decision, never ask for "

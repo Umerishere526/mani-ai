@@ -23,19 +23,49 @@ def stages_of(framework: Framework) -> list[str]:
     return [phase for phase in framework.phases if phase != OFFERING]
 
 
+def skippable(framework: Framework, stage: str) -> bool:
+    """Whether a reply may pass this stage when the chat already holds it in their own words. The stages that do the
+    work of the set are never passed."""
+    return bool((framework.stages.get(stage) or {}).get("skippable"))
+
+
 def title_of(framework: Framework, stage: str) -> str:
     """A stage's name, such as "A: Activating Event", used only to explain the set before it starts."""
     return (framework.stages.get(stage) or {}).get("title", "")
 
 
+def ahead(framework: Framework, current: str | None) -> tuple[list[str], str | None]:
+    """From the stage after `current` (or the first, at the start): the stages a reply may pass, in order, and the first
+    one it may never pass, which is where it stops."""
+    stages = stages_of(framework)
+    start = stages.index(current) + 1 if current in stages else 0
+    passable = []
+    for stage in stages[start:]:
+        if not skippable(framework, stage):
+            return passable, stage
+        passable.append(stage)
+    return passable, None
+
+
+def moving_on(framework: Framework, current: str | None) -> str:
+    """Which stages the reply may pass and where it must stop, as the model is told it."""
+    passable, stop = ahead(framework, current)
+    parts = []
+    if passable:
+        parts.append(f"{', '.join(f'`{s}`' for s in passable)} may be passed when the chat already holds them in their "
+                     "own words, each with one short line in your own words and never a question")
+    if stop:
+        parts.append(f"`{stop}` is never passed")
+    return "; ".join(parts)
+
+
 def first_stage_opening(framework: Framework) -> str:
-    """How the reply that starts a set opens it: its first stage, as conversation, never a stage filled in for them
-    (muhammad, 2026-11-23)."""
-    first = stages_of(framework)[0]
-    return (f"its first stage, `{first}`: if the chat already holds it, say it in one short line in your own words "
-            "and ask for what the chat does not hold yet; if it holds nothing, ask about it in your own words. Never "
-            "re-check what they already told you. Never say a stage's name, letter or number. "
-            f"Set stage to `{first}`")
+    """How the reply that starts a set opens it: at the first stage the chat does not already hold, never a stage
+    filled in from Mani's own guesses (a code review, 2026-11-23: opening every set at its first stage made them
+    retell what they had said)."""
+    return ("at the first stage the chat does not already hold in their own words: "
+            f"{moving_on(framework, None)}. Ask only about the stage you open at, and set stage to it. Never re-check "
+            "what they already told you. Never say a stage's name, letter or number")
 
 
 def steps_text(framework: Framework, style: str) -> str:

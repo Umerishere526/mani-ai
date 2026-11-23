@@ -50,10 +50,12 @@ def test_no_offer_is_allowed_once_its_start_buttons_show_or_after_a_framework_wa
     assert "You cannot offer" in facts_for(ctx(), record={"finished": ["abcde"]})
 
 
-def test_a_running_framework_names_the_next_stage_and_the_one_step_rule():
+def test_a_running_framework_says_which_stages_it_may_pass_and_where_it_must_stop():
+    """A code review, 2026-11-23: "Never move further than that" made every set ask again for what they had said."""
     text = facts_for(ctx(), style="directive", running=running("abcde", "activate"))
-    assert "move to `belief`" in text and "Never move further than that." in text
-    assert "You cannot offer" in text
+    assert "Never move further" not in text and "You cannot offer" in text
+    assert "move to the next stage the chat does not already hold in their own words" in text
+    assert "`belief`, `consequence` may be passed" in text and "`dispute` is never passed" in text
 
 
 def test_a_held_turn_never_invites_a_move_a_start_or_an_offer_that_code_would_refuse():
@@ -166,6 +168,12 @@ def test_a_settled_answer_to_the_check_after_a_framework_leads_to_the_next_step(
     assert "how they feel" not in told
 
 
+def test_the_guide_marks_the_stages_that_may_be_passed():
+    guide = framework_guide(REGISTRY)
+    assert "- `belief` (may be passed when the chat already holds it in their own words)." in guide
+    assert "- `dispute`. Purpose" in guide
+
+
 def test_the_guide_gives_every_stage_its_purpose():
     guide = framework_guide(REGISTRY)
     for framework in (REGISTRY.get(fid) for fid in REGISTRY.ids):
@@ -205,13 +213,14 @@ def test_the_running_line_keeps_the_set_a_conversation():
 
 def test_the_start_asks_its_first_stage_without_filling_any_in():
     told = facts_for(ctx(), open_offer=offered("abcde"))
-    assert "open it with its first stage, `activate`" in told and "haven't answered" not in told
+    assert "open it at the first stage the chat does not already hold in their own words" in told
+    assert "`activate`, `belief`, `consequence` may be passed" in told and "haven't answered" not in told
     assert "Never re-check what they already told you" in told and "check it fits" not in told
 
 
 def test_moving_to_the_next_stage_is_not_an_order_to_ask():
     text = facts_for(ctx(), running=running("abcde", "belief"))
-    assert "take it the same way" in text and "ask about it the same way" not in text
+    assert "Never re-check what they already told you" in text and "ask about it the same way" not in text
 
 
 def test_the_guide_shows_each_stage_s_client_questions_as_examples():
@@ -224,7 +233,7 @@ def test_the_guide_shows_each_stage_s_client_questions_as_examples():
 
 def test_a_stage_without_example_questions_still_renders():
     guide = framework_guide(REGISTRY)
-    painful = next(line for line in guide.splitlines() if line.startswith("- `painful`."))
+    painful = next(line for line in guide.splitlines() if line.startswith("- `painful`"))
     assert "Purpose:" in painful and "Example questions" not in painful
 
 
@@ -251,7 +260,7 @@ def test_the_open_offer_line_says_how_to_answer_the_lead_in():
     assert "You cannot offer" not in lead_in
     steps = facts_for(ctx(), open_offer=offered("abcde", "steps"))
     assert "A clear yes in their words starts it" in steps and "action to stop" in steps
-    assert "open it with its first stage, `activate`" in steps
+    assert "open it at the first stage the chat does not already hold" in steps
 
 
 def test_the_last_stage_turns_to_a_next_step_and_never_asks_how_they_feel():

@@ -22,7 +22,7 @@ def test_start_starts_only_the_framework_on_the_offer_that_is_still_open():
 def test_the_start_opens_the_first_stage_and_fills_nothing_in():
     """The set is a conversation, from its first stage (muhammad, 2026-11-23)."""
     fact = tap_event(SmartPrompt(label="Start ABCDE", technique="abcde"), REGISTRY, offered("abcde", "steps")).fact
-    assert "its first stage, `activate`" in fact and "already answered" not in fact
+    assert "the first stage the chat does not already hold in their own words" in fact and "already answered" not in fact
 
 
 def test_show_me_how_names_each_step_by_its_title():
