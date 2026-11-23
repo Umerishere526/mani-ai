@@ -34,5 +34,16 @@ def test_the_safety_wording_moves_word_for_word():
         assert sentence in WRITER["content"], sentence[:40]
 
 
+# The rules that set `safety.level`: the planner judges safety now, so it needs them (the final review, 2026-11-22).
+JUDGING = [
+    "If they explain they meant grief or emotional pain, accept that",
+    "Refusing to answer is not an explanation.",
+    "If they don't answer your safety question or change the subject, the worry stays open (`unsure`).",
+    "tell you they're safe or have no plan, accept it",
+]
+
+
 def test_the_planner_keeps_the_safety_judging_rules():
     assert "Fill `safety` every reply:" in PLANNER["content"] and "`help_in_place`" in PLANNER["content"]
+    for rule in JUDGING:
+        assert rule in PLANNER["content"], rule
