@@ -1,0 +1,38 @@
+# ABOUTME: The planner's and the writer's prompts as seeded: their models' settings, their size against the one prompt
+# ABOUTME: they replace, and the safety wording the writer keeps word for word.
+
+from scripts.seed import PROMPTS_DIR, parse_prompt
+
+PLANNER = parse_prompt(PROMPTS_DIR / "planner.md")
+WRITER = parse_prompt(PROMPTS_DIR / "writer.md")
+
+# What Mani says about safety, word for word from the single prompt it replaces (2026-11-22).
+SAFETY_WORDING = [
+    "Raise safety only when their own words speak of it: of dying or not being here, of hurting themselves or someone "
+    "else, of someone hurting them, or of not being safe. Then ask plainly and kindly what they mean.",
+    "If someone is in danger now (they took something, they have a plan for now, someone is hurting them now), tell them "
+    "plainly to call their local emergency number, and say who could be with them.",
+    "Care comes through even here. Ask your safety question once, in plain words. Give any advice or warning once: never "
+    "repeat one you already gave in this conversation.",
+    "When someone is in danger now and nobody is with them, your chat pauses after this reply and the app shows them the "
+    "emergency numbers. Make this reply count: tell them plainly what to do right now.",
+]
+
+
+def test_the_planner_thinks_hard_and_the_writer_not_at_all():
+    assert PLANNER["model_parameters"]["reasoning_effort"] == "high"
+    assert WRITER["model_parameters"]["reasoning_effort"] == "none"
+    assert PLANNER["model_id"] == WRITER["model_id"] == "deepseek/deepseek-v4.1-flash-1017"
+
+
+def test_both_prompts_are_no_longer_than_the_one_they_replace():
+    assert len(PLANNER["content"].split()) + len(WRITER["content"].split()) <= 3485
+
+
+def test_the_safety_wording_moves_word_for_word():
+    for sentence in SAFETY_WORDING:
+        assert sentence in WRITER["content"], sentence[:40]
+
+
+def test_the_planner_keeps_the_safety_judging_rules():
+    assert "Fill `safety` every reply:" in PLANNER["content"] and "`help_in_place`" in PLANNER["content"]

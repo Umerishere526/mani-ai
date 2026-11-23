@@ -100,7 +100,8 @@ class Settings(BaseSettings):
 
     # How hard a reasoning model thinks before it answers. Sent only to models that read
     # it; the rest reject the key. Costs reasoning tokens on every turn at the output rate.
-    reasoning_effort: Literal["low", "medium", "high", "xhigh", "max"] = "high"
+    # "none" turns thinking off on a model that allows it: the writer only words a plan already decided (2026-11-22).
+    reasoning_effort: Literal["none", "low", "medium", "high", "xhigh", "max"] = "high"
 
     # Speech-to-text goes through OpenRouter too, via its separate /audio/transcriptions
     # endpoint - same key, same base_url, same bill as chat. Not a second provider.
