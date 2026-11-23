@@ -19,7 +19,10 @@ async def test_seeding_switches_on_every_prompt_with_a_file_and_retires_stage_2s
     conn = await asyncpg.connect(get_settings().database_url)
     try:
         await conn.execute("update admin.prompts set is_active = false where name = 'mani'")
-        await conn.execute("update admin.prompts set is_active = true where name in ('planner', 'writer')")
+        for name in ("planner", "writer"):
+            await conn.execute("insert into admin.prompts (name, description, content, is_active) "
+                               "values ($1, '', 'retired', true) on conflict (name) do update set is_active = true",
+                               name)
         await seed()
         active = await _active(conn)
     finally:

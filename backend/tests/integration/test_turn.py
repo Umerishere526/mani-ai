@@ -13,7 +13,6 @@ from mani.errors import ErrorCategory, ServiceError
 from mani.llm import client
 from mani.models.rows import TechniqueOutcome, TechniqueState
 from tests.integration.fixtures import ALICE, ScriptedModel, last_user_message_id, said, send, start, thread_row
-from tests.routes import ROUTE
 
 DANGER = Safety(level="danger", about="themselves", why="took pills")
 
@@ -559,6 +558,46 @@ async def test_show_me_how_is_never_rewritten(alice, model):
     scripted, thread = await _offered(alice, model, said(COPYING))
     await send(alice, thread.id, "Show me how")
     assert scripted.calls == len(WARM_UP) + 2
+
+
+async def test_inside_the_set_a_paraphrase_is_never_rewritten_even_when_the_reply_names_no_stage(alice, model):
+    """Inside the set is what code holds, not the reply's own stage field (the final review, 2026-11-23)."""
+    scripted = model(*WARM_UP, said("So the first ten minutes at home are what you're missing, before anyone needs "
+                                    "anything."))
+    thread = await start(alice)
+    await warm_up(alice, thread.id)
+    await put_technique(thread.id, "abcde", TechniqueOutcome.ACCEPTED, "activate")
+    await send(alice, thread.id, TIRED)
+    assert scripted.calls == len(WARM_UP) + 1
+
+
+async def test_in_the_next_step_a_so_retelling_is_rewritten_even_when_the_reply_names_a_stage(alice, model):
+    """The set is over in the next step: a "So…" retelling of their words is handed back there."""
+    scripted = model(*WARM_UP, said("So you want ten minutes before the evening starts.", stage="effective"),
+                     said(OWN_WORDS))
+    thread = await start(alice)
+    await warm_up(alice, thread.id)
+    await put_technique(thread.id, "abcde", TechniqueOutcome.ACCEPTED, "next_step")
+    await send(alice, thread.id, TIRED)
+    assert scripted.calls == len(WARM_UP) + 2
+
+
+async def test_the_fourth_message_in_the_next_step_is_told_it_closes(alice, model):
+    scripted = model(*WARM_UP, said("What could you try?"), said("Good."), said("And then?"), said("Take care.",
+                                                                                                   action="finish"))
+    thread = await start(alice)
+    await warm_up(alice, thread.id)
+    await put_technique(thread.id, "abcde", TechniqueOutcome.ACCEPTED, "next_step")
+    from mani.db import pool
+    async with pool.as_admin() as conn:
+        count = await conn.fetchval("select message_count from public.threads where id = $1", thread.id)
+        await conn.execute("update public.thread_technique_state set at_message_count = $2 where thread_id = $1",
+                           thread.id, count)
+    for message in ("maybe talk to her", "on monday", "yes"):
+        await send(alice, thread.id, message)
+        assert "This reply closes the next step" not in facts_of(scripted)
+    closed = await send(alice, thread.id, "ok")
+    assert "This reply closes the next step" in facts_of(scripted) and closed.prompts[-1].label == "Finish for Now"
 
 
 async def test_a_failed_rewrite_inside_the_set_sends_the_first_draft(alice, model):

@@ -49,6 +49,13 @@ def stage_of(framework: Framework, reported: str | None, current: str | None) ->
     return stages[min(stages.index(reported), furthest, len(stages) - 1)]
 
 
+def next_step_closing(running: TechniqueState | None, count_after: int) -> bool:
+    """Whether this turn is their NEXT_STEP_MESSAGES-th message in the next step, when code closes it whatever the reply
+    says. Each exchange adds their message and Mani's reply."""
+    return (running is not None and running.phase == NEXT_STEP
+            and count_after - running.at_message_count >= 2 * NEXT_STEP_MESSAGES)
+
+
 def offer_current(open_offer: TechniqueState, message_count: int) -> bool:
     """Whether the open offer is still what they are answering: at its lead-in, only while the lead-in is Mani's last
     reply. After a turn about something else (a safety exchange), the lead-in has passed and the offer lapses (the final
@@ -113,9 +120,7 @@ def _moved(base: Decision, reply: TurnReply, framework: Framework, running: Tech
         return dataclasses.replace(base, finished=[*base.finished, framework.id], technique=running.model_copy(
             update={"phase": NEXT_STEP, "at_message_count": count_after}))
     if running.phase == NEXT_STEP:
-        # Each exchange adds their message and Mani's reply.
-        due = count_after - running.at_message_count >= 2 * NEXT_STEP_MESSAGES
-        if reply.action in ("finish", "stop") or due:
+        if reply.action in ("finish", "stop") or next_step_closing(running, count_after):
             return dataclasses.replace(base, retire_technique=True, prompts=closing_buttons())
         return base
     if reply.action == "stop":

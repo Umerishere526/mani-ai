@@ -13,7 +13,10 @@ from mani.models.rows import TechniqueState
 from mani.prompts import cache, composer
 
 NO_OFFER = "You cannot offer a set of questions in this reply: never ask whether they would like to try one."
-# What a tap on Start says while the turn is held for safety: the set does not start, so its first line is not said.
+# The reply under which code closes the next step, on their fourth message there.
+NEXT_STEP_CLOSING = ("This reply closes the next step: settle the step in a sentence or two, or close warmly if there "
+                     "isn't one, ask nothing, and set action to finish. The closing buttons follow it.")
+# What a tap on Start says while the turn is held for safety: the set does not start.
 HELD_START = "They tapped to start the set, but this reply is about their safety: it does not start now."
 
 
@@ -54,7 +57,7 @@ def facts(
     ctx: TurnContext, config: cache.Config, *, record: dict, style: str, running: TechniqueState | None,
     open_offer: TechniqueState | None, event: str | None, wants_title: bool, return_check: ReturnCheck | None,
     answering_return: str | None, end_check_asked: bool, holding: bool, person_messages: int,
-    walking_through: bool = False,
+    walking_through: bool = False, next_step_closing: bool = False,
 ) -> str:
     """What this reply needs to know that the conversation does not show. `holding`: the turn is held for safety, so
     code moves, starts and offers nothing, and nothing here invites it. `walking_through`: the reply is Show me how's
@@ -67,6 +70,8 @@ def facts(
         lines.append(route_line(last_route))
     if running is not None and (framework := config.registry.get(running.framework_id)):
         lines.append(_running_line(framework, running.phase, held=holding))
+        if next_step_closing and not holding:
+            lines.append(NEXT_STEP_CLOSING)
     if (open_offer is not None and not holding and not walking_through
             and (framework := config.registry.get(open_offer.framework_id))):
         lines.append(_offer_line(framework, open_offer.phase))

@@ -11,11 +11,13 @@ OFFERING = "offering"
 # An offer whose start buttons are showing, after Not sure or Show me how: the next answer starts the set, sets it
 # aside, or lets it lapse.
 STEPS = "steps"
-# A framework whose last stage is answered, while Mani asks how they feel now; the next answer closes it.
+# A framework whose last stage is answered, while Mani asks how they feel now; the next answer opens the next step.
 FEELINGS = "feelings_check"
 # After the feelings check: the set is done and a next step is worked out together before the closing buttons
 # (muhammad, 2026-11-23).
 NEXT_STEP = "next_step"
+
+
 def stages_of(framework: Framework) -> list[str]:
     """The stages the person answers, in order: every phase after the offer."""
     return [phase for phase in framework.phases if phase != OFFERING]

@@ -56,7 +56,7 @@ async def test_no_rewrite_when_the_turn_has_no_full_attempt_left(monkeypatch):
                       safety=Safety(level="none"), notes="n")
     call = client.Call(value=reply, model="m", usage=llm_calls.Usage(), latency_ms=1, call_id=uuid.uuid4())
     request = runner._Request(messages=[], schema=TurnReply, kwargs={}, version=(1, None))
-    out = await runner._in_its_own_words(request, {}, call, THEIRS, spent=30.0)
+    out = await runner._in_its_own_words(request, {}, call, THEIRS, True, spent=30.0)
     assert out is call and asked == []
 
 

@@ -1,7 +1,7 @@
 # ABOUTME: What code does with the turn's reply: which offer is made or refused, how far a framework moves, when it
 # ABOUTME: finishes or is declined, and which buttons the person sees. The model's text is never touched here.
 
-from mani.chat.decide import decide, stage_of
+from mani.chat.decide import decide, next_step_closing, stage_of
 from mani.chat.reply import Rejected, Safety, TurnReply
 from mani.chat.taps import TapEvent
 from mani.models.rows import TechniqueOutcome
@@ -113,6 +113,12 @@ def test_finish_in_the_next_step_retires_the_set_with_the_closing_buttons():
         d = decided(reply(action=action), running=running("abcde", "next_step"), count_after=8)
         assert d.retire_technique and labels(d) == ["Keep Chatting", "Go to Library", "Finish for Now"]
         assert d.declined == []
+
+
+def test_the_next_step_is_due_to_close_on_their_fourth_message_there():
+    opened = running("abcde", "next_step")  # opened at message count 6
+    assert [next_step_closing(opened, count) for count in (8, 10, 12, 14, 16)] == [False, False, False, True, True]
+    assert not next_step_closing(running("abcde", "belief"), 14) and not next_step_closing(None, 14)
 
 
 def test_a_guarded_turn_leaves_the_next_step_open():

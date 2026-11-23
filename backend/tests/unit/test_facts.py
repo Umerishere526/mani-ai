@@ -231,6 +231,13 @@ def test_the_next_step_line_asks_for_one_concrete_step_and_finish_when_agreed():
     assert "You cannot offer" in told
 
 
+def test_the_reply_the_next_step_closes_under_is_told_so():
+    """Code closes the next step on their fourth message there; the reply under the closing buttons must know."""
+    told = facts_for(ctx(), running=running("abcde", "next_step"), next_step_closing=True)
+    assert "This reply closes the next step" in told and "set action to finish" in told
+    assert "This reply closes" not in facts_for(ctx(), running=running("abcde", "next_step"))
+
+
 def test_a_held_next_step_is_about_their_safety_only():
     held = facts_for(ctx(safety="unsure"), running=running("abcde", "next_step"), holding=True)
     assert "say nothing about the set or a next step" in held and "work out one" not in held

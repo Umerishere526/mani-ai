@@ -116,6 +116,7 @@ async def run(
         request = needed.request
     kwargs = dict(request.kwargs)
     theirs = kwargs.pop("echo_against", None)
+    framed = kwargs.pop("echo_framed", True)
     began = time.perf_counter()
     try:
         call = await client.complete(request.messages, request.schema, **kwargs)
@@ -125,19 +126,20 @@ async def run(
         logger.exception("model failed for thread %s; the turn sends its fixed words", thread_id)
         call = None
     if call is not None and theirs:
-        call = await _in_its_own_words(request, kwargs, call, theirs, time.perf_counter() - began)
+        call = await _in_its_own_words(request, kwargs, call, theirs, framed, time.perf_counter() - began)
     async with pool.as_user(claims) as conn:
         return await steps(conn, Model(conn, thread_id, request=request, call=call))
 
 
-async def _in_its_own_words(request: _Request, kwargs: dict, call: client.Call, theirs: list[str],
+async def _in_its_own_words(request: _Request, kwargs: dict, call: client.Call, theirs: list[str], framed: bool,
                             spent: float) -> client.Call:
     """The reply, asked for once more when it hands their words back (2026-11-20: three rounds of prompt work did not
-    stop it). A lead-in may name the belief in their words. Inside a set only a copied run counts. The rewrite runs
+    stop it). A lead-in may name the belief in their words. `framed=False` (on a stage of the set, which the turn reads
+    from the phase code holds) checks only a copied run. The rewrite runs
     only while a full attempt is left of the turn's budget; a rewrite that fails or comes back empty leaves the first
     draft."""
     reply = call.value
-    if reply.action == "offer" or not (copied := echo.handed_back(reply.text, theirs, framed=reply.stage is None)):
+    if reply.action == "offer" or not (copied := echo.handed_back(reply.text, theirs, framed=framed)):
         return call
     settings = get_settings()
     left = settings.chat_budget_seconds - spent

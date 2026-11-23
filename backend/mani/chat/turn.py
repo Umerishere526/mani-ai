@@ -20,7 +20,7 @@ from mani.chat.greeting import (
 )
 from mani.chat.repairs import clean_title, start_buttons, without_dashes
 from mani.chat.reply import TurnReply
-from mani.chat.techniques import FEELINGS, OFFERING, STEPS, example_text
+from mani.chat.techniques import FEELINGS, OFFERING, STEPS, example_text, stages_of
 from mani.config import get_settings
 from mani.text import copies_last_reply
 from mani.db import llm_calls, messages as messages_db, pauses, profiles, threads
@@ -186,7 +186,10 @@ async def _turn(
         else None, event=_event(tap, held=held, style=style_name), wants_title=wants_title,
         return_check=check, answering_return=answering, end_check_asked=end_check_asked, holding=held,
         person_messages=person_messages, walking_through=tap.walk_through is not None and not held,
+        next_step_closing=decide_mod.next_step_closing(running, ctx.thread.message_count + 2),
     )
+    on_a_stage = (running is not None and (framework := config.registry.get(running.framework_id)) is not None
+                  and running.phase in stages_of(framework))
     model, parameters, routing = composer.model_settings(config, "mani")
     call = await ask(
         [{"role": "system", "content": facts.system_prompt(config, ctx, summary_due=bool(window.dropped))}]
@@ -200,6 +203,9 @@ async def _turn(
         # Their last three messages, for the check on words handed back: never on a held turn, or on a tapped button
         # other than the start of a set (an explanation or a walk-through uses their situation on purpose).
         echo_against=None if holding or (tapped is not None and tap.starting is None) else _theirs(history, content),
+        # On a stage of the set, or at its start, only a copied run counts: a "So…" paraphrase is how a stage listens.
+        # Read from the phase code holds, never from the reply's own stage.
+        echo_framed=not (on_a_stage or tap.starting is not None),
     )
     if call is None:
         return await _unanswered(conn, ctx, content, crisis.CRISIS_REPLY if holding else crisis.TROUBLE_REPLY,
