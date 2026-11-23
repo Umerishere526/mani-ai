@@ -37,6 +37,8 @@ logger = logging.getLogger(__name__)
 # plan, pure) and `turnstate` (the inputs' fingerprint). chat/runner.py supplies it, so no connection is held while the
 # models think; it gives back what the planner and the writer said.
 Ask = Callable[..., Awaitable[Thought]]
+# What a refused turn says when no danger was judged; runner.py says the same for a version conflict.
+STILL_ANSWERING = "Mani is still answering your last message. Please try again."
 # A title is asked for once the thread has a real exchange behind it.
 TITLE_AFTER_MESSAGES = 3
 # The trace and the call link are written once the turn's message is committed, which happens after the response.
@@ -250,8 +252,7 @@ def _refuse(ctx, *, danger: bool, why: str):
     logger.warning("thread %s: refused the turn: %s", ctx.thread.id, why)
     raise ServiceError(f"thread {ctx.thread.id} changed during the model calls: {why}", ErrorCategory.CONFLICT,
                        retryable=True,
-                       user_message=crisis.CRISIS_REPLY if danger else "Mani is still answering your last message. "
-                                                                         "Please try again.")
+                       user_message=crisis.CRISIS_REPLY if danger else STILL_ANSWERING)
 
 
 async def _apply(

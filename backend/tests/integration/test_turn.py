@@ -695,3 +695,19 @@ async def test_a_style_change_during_the_model_calls_refuses_the_write(alice, mo
     with pytest.raises(ServiceError) as refused:
         await runner.send(alice, thread.id, "hard week", uuid.uuid4())
     assert refused.value.category is ErrorCategory.CONFLICT
+
+
+async def test_a_newer_message_on_a_danger_turn_answers_with_the_crisis_reply(alice, monkeypatch):
+    """The commonest conflict: they send another line while Mani thinks. The crisis reply is never withheld."""
+    thread = await start(alice)
+
+    async def another_message():
+        from mani.db import pool
+        async with pool.as_admin() as conn:
+            await conn.execute("insert into public.messages (thread_id, user_id, role, content) "
+                               "values ($1, $2, 'user', 'are you there')", thread.id, ALICE)
+
+    monkeypatch.setattr(client, "complete", SlowModel(said("Please call now.", safety=DANGER), during=another_message))
+    with pytest.raises(ServiceError) as refused:
+        await runner.send(alice, thread.id, "i took pills", uuid.uuid4())
+    assert refused.value.category is ErrorCategory.CONFLICT and refused.value.user_message == crisis.CRISIS_REPLY
