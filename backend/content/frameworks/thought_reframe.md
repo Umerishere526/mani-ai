@@ -117,7 +117,7 @@ stages:
     intro: "Step 1 is Identify the Thought."
     # The part of Mani's picture that feeds this stage once it has passed: a new thought replaces its words.
     picture: thought
-    purpose: "Establish the situation, in one plain sentence, and the specific thought about it that they want to examine. The situation may be an ongoing pattern; it is the one the confirmed core is about, never simply the latest or most vivid event."
+    purpose: "Establish the situation, in one plain sentence, and the specific thought about it that they want to examine. The situation may be an ongoing pattern; it is the one the confirmed core is about, never simply the latest or most vivid event. When what troubles them is still ahead and has not happened yet, the situation is the moment they picture it or think about it now: never ask them for a past time. When they have already said the thought in their own words, name it in one short line and go to what is still missing: never ask for it again."
     # The parts of the experience this stage can open, each only when it adds something (muhammad, 2026-11-06).
     explore:
       - {id: situation, about: "the situation, in one plain sentence"}
@@ -126,22 +126,21 @@ stages:
     listen_for: "The situation, whether an actual event or the memory of one, kept separate from the thought about it. Listen for a specific thought about themselves, another person, or the situation, in their words. Specific thoughts are easier to work with than broad ones: 'I'll freeze when she asks about the budget' rather than 'something bad will happen'."
     ready_when: >-
       One specific thought has been identified, in their own words, and it's clear what situation
-      it's attached to. If several appear, ask which one is most upsetting. A thought they've
+      it's attached to. If several appear, ask which one they want to look at. A thought they've
       already said counts as identified; never ask them to confirm it.
     # Optional. Use only when the thought is hard to find, choosing by the feeling they named.
     # One question at a time.
     question_bank:
+      - "When you think about it, what goes through your head?"
       - "Fear or anxiety: What are you expecting to happen?"
-      - "Sadness or low mood: What feels lost or missing?"
       - "Guilt or shame: What do you feel you did wrong?"
       - "Anger: What feels unfair about this?"
-      - "Going deeper: If that happened, what would it mean for you?"
     if_unclear:
       - when: "several thoughts appear"
         reply: "Several thoughts are connected here. Which one do you want to examine?"
       - when: 'no clear thought - "I don''t know."'
         reply: "The thought is difficult to identify. What keeps repeating in your mind?"
-      - when: 'a broad judgement about who they are, with nothing said about what brought it up - "I''m just a failure."'
+      - when: 'a broad judgment about who they are, with nothing said about what brought it up - "I''m just a failure."'
         reply: "What was happening when that thought came up?"
       - when: "what they describe is an established fact, not a thought - a relationship ended, a person said they want to end the friendship"
         reply: "What happened is real, and I am not going to ask you to see it differently. What thought about yourself or your future has come from it?"
@@ -153,7 +152,7 @@ stages:
     intro: "Step 2 is Name What Makes It Painful."
     # The part of Mani's picture that feeds this stage once it has passed: a new feeling is added to its words.
     picture: feelings
-    purpose: "Understand the strongest feeling the thought brings up and what makes it hurt, in their words, without labelling their experience."
+    purpose: "Understand what makes the thought hurt and the feeling it brings up, in their words, without labeling their experience. Ask it in one plain question, such as what it is about that thought that hurts. When they have already said what hurts, in the chat or in the set, say it in one short line and go on: never ask it again, and never ask them to rank what hurts or to pick the strongest feeling."
     # The parts of the experience this stage can open, each only when it adds something (muhammad, 2026-11-06).
     explore:
       - {id: feeling, about: "the strongest feeling it brings up"}
@@ -161,7 +160,7 @@ stages:
       - {id: meaning, about: "what it says to them about themselves"}
     reach: "If their_case or the chat before the framework already gives the feeling underneath and what makes the thought hurt, report painful as known, in their words, so your text says it back and asks whether that's what makes it hard. Never ask for it again."
     listen_for: "The strongest feeling, which usually falls into one of four groups: fear or anxiety, sadness or low mood, guilt or shame, or anger. Also listen for what they believe the thought says about themselves, another person or the future. If they name more than one strong feeling, the work stays with the strongest one."
-    ready_when: "What makes the thought painful is clear, in their words, along with the feeling it brings up most strongly. MANI doesn't assign the meaning or the feeling. No intensity rating is needed."
+    ready_when: "What makes the thought painful is clear, in their words, along with a feeling it brings up. MANI doesn't assign the meaning or the feeling. No intensity rating and no ranking is needed."
     if_unclear:
       - when: 'a feeling word instead - "Rejected."'
         reply: "You used the word 'rejected.' What is it about the thought that brings that up?"
@@ -171,7 +170,7 @@ stages:
     title: "Explore What Makes the Thought Feel True"
     carries_case: true
     intro: "Step 3 is Explore What Makes the Thought Feel True."
-    purpose: "Understand why the thought feels convincing, whether anything complicates it, and help them tell facts apart from feelings or fears."
+    purpose: "Understand why the thought feels convincing, whether anything complicates it, and help them tell facts apart from feelings or fears. Only what they conclude is examined: never a real circumstance, and never another person's character."
     # The parts of the experience this stage can open, each only when it adds something (muhammad, 2026-11-06).
     explore:
       - {id: evidence, about: "what makes it feel true"}
@@ -183,7 +182,7 @@ stages:
     # Optional, one at a time, only when it fits and hasn't been covered.
     question_bank:
       - "What has actually happened that makes it feel true?"
-      - "How much of that comes from what happened, and how much from how it felt?"
+      - "Is there anything that doesn't fit it?"
       - "Has there been a time when this didn't turn out the way the thought says?"
     if_unclear:
       - id: complicates
@@ -195,7 +194,7 @@ stages:
     title: "Consider Another Interpretation"
     carries_case: true
     intro: "Step 4 is Consider Another Interpretation."
-    purpose: "Consider whether another explanation could also fit the known facts."
+    purpose: "Consider whether another explanation could also fit the known facts. The facts, and the other person's character, are left as they are: only what they conclude from them is looked at."
     # The parts of the experience this stage can open, each only when it adds something (muhammad, 2026-11-06).
     explore:
       - {id: other_explanation, about: "another explanation that could fit the facts"}
@@ -207,14 +206,10 @@ stages:
       that no alternative feels credible. Any of these is accepted; never replace it with one of
       Mani's.
     # Optional, one per turn, choosing the one that fits what they've said.
-    # Never use the "worst case" or "control" questions when danger or mistreatment is involved.
     question_bank:
       - "Is there another way of looking at what happened?"
-      - "How might someone else see this situation?"
-      - "Is this based more on how it feels than on what happened?"
+      - "How might someone who cares about you see this?"
       - "Would you hold someone else to the standard you're holding yourself to?"
-      - "How much of this was really in your control?"
-      - "If the worst did happen, how would you handle it?"
       - "Because it happened once, does that make it likely to happen again?"
     if_unclear:
       - when: 'no alternative offered - "There is no other explanation."'
@@ -231,7 +226,7 @@ stages:
     first_gap: [thought, believe, step]
     carries_case: true
     intro: "Step 5 is Create a Believable Replacement Thought."
-    purpose: "Help them decide, from what they've looked at, whether the thought holds up. If it doesn't, help them put into words a more balanced thought they can believe. If it does, and it points to a real problem, help them name one practical step to address it. Sometimes both are needed."
+    purpose: "Help them decide, from what they've looked at, whether the thought holds up. If it doesn't, help them put into words a more balanced thought they can believe. If it does, and it points to a real problem, help them name one practical step to address it. Sometimes both are needed. When they state a decision, it is a decision, not a replacement thought: call it that, and never ask them to turn it into a thought."
     # The parts of the experience this stage can open, each only when it adds something (muhammad, 2026-11-06).
     explore:
       - {id: holds_up, about: "whether the thought holds up"}
@@ -245,7 +240,7 @@ stages:
       practical step they'll take. Neither has to be positive. For (a), the test is whether they
       believe it: "yes", "that feels fairer" and "that's closer" all mean it's done. If it doesn't
       feel true yet, adjust it with them until it does. Check once, plainly, if they haven't said;
-      never ask for a number. If they've already arrived at a thought or a step, recognise it and
+      never ask for a number. If they've already arrived at a thought or a step, recognize it and
       finish without asking them to repeat it. If a balanced thought still leaves a real problem,
       one practical step may follow it.
     if_unclear:
@@ -305,14 +300,14 @@ ABCDE.
 - Never treat a real event as if it were only a thought: separate what happened from what the person concluded it means.
 - Never invent an alternative explanation or push the person to accept one. If none feels credible, stay with what's known and uncertain.
 - A replacement thought must be believable to the person and fit what's known. It may be cautious, partial or uncertain, and doesn't have to sound positive.
-- If the thought reflects a real problem, never minimise or dismiss it. Move to one practical step rather than reframing as a substitute for dealing with it.
+- If the thought reflects a real problem, never minimize or dismiss it. Move to one practical step rather than reframing as a substitute for dealing with it.
 - If the person wants to pause, stop, or carry on chatting, respect that.
 
 ## Flexible progression
 
 The five steps describe the work, not five compulsory questions. A step the conversation has
 already answered is said back and confirmed once, never asked again. If a believable replacement
-thought appears early, recognise it. MANI never skips a step silently.
+thought appears early, recognize it. MANI never skips a step silently.
 
 ## Example 1: the thought doesn't hold up
 
@@ -322,14 +317,14 @@ make them panic, and they once saw a news story. When asked what complicates it,
 been many times and nothing has happened, and that they feel afraid in lots of places where
 nothing goes wrong. No alternative needs to be forced. They arrive at: "I feel anxious there, but
 it's very unlikely anything will happen. It's safe for me to shop." They say it feels true, so
-MANI recognises it and closes.
+MANI recognizes it and closes.
 
 ## Example 2: feeling inadequate after vague feedback
 
-A manager criticised the person's client communication without giving a concrete example. They
+A manager criticized the person's client communication without giving a concrete example. They
 conclude "I'm not enough" and have become anxious around clients. A rigid approach would ask them
 to list evidence for and against "I'm not enough", even though the conversation hasn't established
-what the manager meant. A better approach first recognises the real uncertainty: "Without an
+what the manager meant. A better approach first recognizes the real uncertainty: "Without an
 example, you're left trying to guess what needs to change, and that seems to be making every
 client interaction feel harder." From there MANI asks only for a missing piece: what the feedback
 actually said, what "I'm not enough" means to them, or whether there's another plausible way to
@@ -360,7 +355,7 @@ instead, such as "Because the relationship ended, I will always be alone."
 | Multiple questions            | "What is the thought, why does it hurt, and what evidence challenges it?"                                              | Rushes the process                                      |
 | Immediate contradiction       | "That does not mean she does not care. What else could it mean?"                                                       | Reaches the conclusion for the user                     |
 | Unsupported reassurance       | "She probably cares and is simply busy. Can you believe that?"                                                         | Invents an explanation                                  |
-| Clinical labelling            | "You are catastrophizing and mind-reading. What is a more rational thought?"                                           | Labels the user's thinking                              |
+| Clinical labeling            | "You are catastrophizing and mind-reading. What is a more rational thought?"                                           | Labels the user's thinking                              |
 | Forced positivity             | "People care about you, and everything will be fine. Can you focus on that?"                                           | Not grounded in the user's evidence                     |
 | Reframing an accurate thought | "I know it seems like you missed the deadline, but try to see it differently."                                         | The thought is accurate; it needs a step, not a reframe |
 | Asking for a rating           | "On a scale of 0 to 100, how anxious do you feel?"                                                                     | Turns the conversation into a worksheet                 |

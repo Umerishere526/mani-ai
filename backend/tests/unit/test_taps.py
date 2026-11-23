@@ -121,3 +121,9 @@ def test_show_me_how_never_invents_a_detail():
     assert "Never add a detail they didn't give" in fact
     reframe = tap_event(SmartPrompt(label="Show me how"), REGISTRY, offered("thought_reframe")).fact
     assert "A, B, C, D and E" not in reframe and "Never add a detail they didn't give" in reframe
+
+
+def test_a_tap_that_starts_the_set_says_to_begin_and_not_to_talk_about_the_button():
+    """A live chat, 2026-11-23: Give me a tool was answered with "These questions are the tool"."""
+    fact = tap_event(SmartPrompt(label="Give me a tool"), REGISTRY, offered("abcde")).fact
+    assert "Begin at once" in fact and "say nothing about the button, the tool or the set itself" in fact

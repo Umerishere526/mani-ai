@@ -110,7 +110,8 @@ def tap_event(tapped: SmartPrompt | None, registry: Registry, open_offer: Techni
 def _start(framework: Framework) -> TapEvent:
     """A tap that starts the open offer's set: Start, or Give me a tool."""
     return TapEvent(starting=framework,
-                    fact=f"They tapped to start {framework.name}. Your reply opens it with {first_stage_opening(framework)}.")
+                    fact=(f"They tapped to start {framework.name}. Begin at once: say nothing about the button, the tool or "
+                          f"the set itself. Your reply opens it with {first_stage_opening(framework)}."))
 
 
 def explain_fact(framework: Framework, style: str) -> str:
