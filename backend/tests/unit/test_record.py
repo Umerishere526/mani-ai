@@ -49,8 +49,8 @@ def test_a_turn_with_no_rejection_keeps_the_list_and_adds_no_key():
     assert rejected({}) == []
 
 
-def test_only_a_misread_is_kept_never_a_point_they_disagreed_with():
-    """A point they disagree with stays open to raise again from another angle; only a misreading is kept."""
+def test_only_a_misread_is_kept_as_rejected_never_a_point_they_disagreed_with():
+    """A point they disagree with is kept apart (see the disagreed tests); only a misreading is a rejected reading."""
     after = with_outcomes({}, notes=None, route=None, declined=[], finished=[], newly_rejected=[
         {"reading": "it's about the work, not about you", "instead": "it feels personal", "kind": "disagreed_with_point"},
         {"reading": "giving 80% effort", "instead": "the bare minimum 80% of the time", "kind": "misread"}])

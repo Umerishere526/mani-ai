@@ -53,7 +53,7 @@ class TurnReply(BaseModel):
         "What they pushed back on in their latest message: a reading of yours they say is wrong, or a point you made "
         "that they disagree with, each with its kind. Usually empty."))
     route: Route = Field(description=(
-        "Your working picture, decided before you write: see Your working picture in your instructions."))
+        "Your reading of the moment, decided before you write: see What you fill in, in your instructions."))
     text: str = Field(description="What you say to them, exactly as they will read it.")
     action: Literal["none", "offer", "finish", "stop", "library"] = Field(
         default="none", description="What happens after this reply."

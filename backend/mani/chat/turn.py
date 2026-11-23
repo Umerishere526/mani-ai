@@ -197,8 +197,8 @@ async def _turn(
         max_tokens=parameters.get("maxTokens", client.DEFAULT_MAX_TOKENS),
         reasoning_effort=parameters.get("reasoning_effort"), routing=routing, user_id=claims.user_id,
         thread_id=ctx.thread.id, prompt_version_id=None,
-        # Their last three messages, for the check on words handed back: never on a held turn, inside a set, or on a
-        # tapped button, where a reply may use their words on purpose.
+        # Their last three messages, for the check on words handed back: never on a held turn, or on a tapped button
+        # other than the start of a set (an explanation or a walk-through uses their situation on purpose).
         echo_against=None if holding or (tapped is not None and tap.starting is None) else _theirs(history, content),
     )
     if call is None:
