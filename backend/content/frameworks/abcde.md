@@ -7,7 +7,7 @@ phases: [offering, activate, belief, consequence, dispute, effective]
 activation:
   central_indication: >-
     The user links a specific event to a troubling belief about themselves, others, or the
-    future, and to an emotional or behavioural reaction they would like to understand or change.
+    future, and to an emotional or behavioral reaction they would like to understand or change.
   # Specification only: nothing in mani/ reads appropriate_when or not_when.
   # The framework guide reads central_indication and contraindications.
   appropriate_when:
@@ -96,6 +96,7 @@ stages:
       - "What did you do?"
       - "What did others say or do?"
       - "When and where was this?"
+      - "When you picture it, what do you see happening?"
     confirm:
       directive: "From what you've shared, <the event, in their words> seems to be what started these concerns. Is that right?"
       supportive: "You mentioned <the event, in their words>. Is that what started these feelings?"
@@ -152,8 +153,8 @@ stages:
       - {id: in_the_moment, about: "what goes through their mind in the moment it happens"}
       - {id: cost, about: "what it is costing them"}
     reach: "Report consequence as known where they've tied a feeling or an action to that belief. Where they described feelings or actions that may follow from it but never tied them to it, report it as partial, with those words, so your text says them back and asks whether that's how the belief has affected them. Where their_case already gives the feeling underneath, report consequence as known, in their words, so your text says it back and asks whether that's how the belief has affected them. Feelings and actions they described in the chat before the framework count: say them back together and ask only what else the belief affects, if anything, never for them again. Consequences are both what they feel and what they do: when only feelings are known, report it as partial and ask openly about the other side, such as 'how does it affect the way you are with them?', rather than asking them to confirm your reading. It is known only when both what they feel and what they do are known."
-    listen_for: "Emotional consequences, such as anxiety, anger, low mood, guilt, shame, frustration or self-pity, and behavioural ones, such as withdrawing, avoiding, snapping at people, moping, drinking or giving up. Note whether the reaction is working for them or against them, but let them be the one to say so."
-    ready_when: "They've named at least one feeling or behaviour themselves as following from the belief. Don't introduce a consequence they didn't name."
+    listen_for: "Emotional consequences, such as anxiety, anger, low mood, guilt, shame, frustration or self-pity, and behavioral ones, such as withdrawing, avoiding, snapping at people, moping, drinking or giving up. Note whether the reaction is working for them or against them, but let them be the one to say so."
+    ready_when: "They've named at least one feeling or behavior themselves as following from the belief. Don't introduce a consequence they didn't name."
     # Optional follow-ups. One at a time.
     question_bank:
       - "What did you feel when you believed that?"
@@ -241,7 +242,7 @@ an event does.**
 - **A, Activating Event.** Something happens to the person or around them.
 - **B, Belief.** They form a belief or interpretation about it. That belief can be rational
   (flexible, realistic, helpful) or irrational (rigid, absolute, self-defeating).
-- **C, Consequences.** The belief leads to feelings and behaviours. Rational beliefs tend to lead to
+- **C, Consequences.** The belief leads to feelings and behaviors. Rational beliefs tend to lead to
   healthy consequences, and irrational beliefs to unhealthy ones that often add to distress or
   conflict.
 - **D, Dispute.** They challenge the belief by asking whether it's accurate and whether it's helpful.
@@ -284,7 +285,7 @@ guide Mani's own understanding but are never said to the user. Mani uses the per
 - When to use it: the client's Framework Selection Cheat Sheet of 2026-10-13.
 - Stage definitions: "ABC Model" worksheet, Therapist Aid LLC (2013). A, something happens to you
   or around you. B, you have a belief or interpretation about it. C, the belief has consequences
-  that include feelings and behaviours. D, challenge your beliefs to create new consequences.
+  that include feelings and behaviors. D, challenge your beliefs to create new consequences.
   E, adopt and use new adaptive beliefs.
 
 One MANI personality, three communication styles, one ABCDE method, and a conversation that

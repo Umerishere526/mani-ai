@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 
 from mani.chat.greeting import (
@@ -126,6 +127,12 @@ def example_fact(framework: Framework) -> str:
     the client's own (the client, 2026-11-23: a boss and a sick child were shown to someone facing a holiday alone)."""
     return (f"They tapped I need an example for {framework.name}. Write a short worked example for someone in a "
             "situation like theirs: the same kind of trouble, never their own answers written for them. Say first that "
-            "this is how it can go for someone in a situation like theirs, then one short line for each step, in the "
-            f"shape of this example and with its lettered lines: {example_text(framework)} Don't start the set, and "
-            "ask nothing: its start buttons follow your reply.")
+            "this is how it can go for someone in a situation like theirs, then one short line for each step, each "
+            f"opening with its label: {_example_labels(framework)}. Don't start the set, and ask nothing: its start "
+            "buttons follow your reply.")
+
+
+def _example_labels(framework: Framework) -> str:
+    """The lettered labels of the client's example ("A (what happened)"), without its own situation, which the model
+    would copy."""
+    return "; ".join(re.findall(r"^- ([A-Z] \([^)]*\))", example_text(framework), flags=re.MULTILINE))

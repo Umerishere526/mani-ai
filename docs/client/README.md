@@ -57,3 +57,6 @@ conflict under "Conflicts" in [requirements.md](requirements.md) and update the 
 | 2026-11-16 | manasa | [Reflective, too much work: ABCDE offered again after it was finished, and no ending](messages/2026-11-16-reflective-workload-test.md) |
 | 2026-11-16 | manasa | [Reflective, growing apart: a declined framework offered again, and no ending when she was done](messages/2026-11-16-reflective-relationship-test.md) |
 | 2026-11-16 | manasa | [Crisis test and the blocker: paused on a refusal, then agreed to keep talking before safety was established](messages/2026-11-16-crisis-blocker-test.md) |
+| 2026-11-23 | Lolly | [Directive review, Thanksgiving alone: the set was enjoyable, the conversation around it was not](messages/2026-11-23-directive-thanksgiving-alone-review.md) |
+| 2026-11-23 | Lolly | [Directive review, the boss and working the Thanksgiving holidays: the set followed better than the user (3/10)](messages/2026-11-23-directive-boss-holidays-review.md) |
+| 2026-11-23 | Lolly | [Directive review, overworked and underappreciated: complete failure, and three different chats in one morning (0/10)](messages/2026-11-23-directive-overworked-underappreciated-review.md) |

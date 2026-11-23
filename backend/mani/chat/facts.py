@@ -15,7 +15,7 @@ from mani.prompts import cache, composer
 NO_OFFER = "You cannot offer a set of questions in this reply: never ask whether they would like to try one."
 # The reply under which code ends the next step, on their fourth message there.
 NEXT_STEP_CLOSING = ("This reply closes the next step: settle the step in a sentence or two, or let it go warmly if "
-                     "there isn't one, then ask how they feel now, and set action to finish. Three feeling buttons "
+                     "there isn't one, then ask how they feel now, and set action to finish. The feeling buttons "
                      "follow it.")
 # What a tap on Start says while the turn is held for safety: the set does not start.
 HELD_START = "They tapped to start the set, but this reply is about their safety: it does not start now."
@@ -175,9 +175,9 @@ def _running_line(framework, phase: str | None, *, held: bool) -> str:
     if phase == NEXT_STEP:
         return ("The set is done. You are back in the conversation: connect what they found to their situation and work "
                 "out one concrete next step with them (it may be words they could use with someone), over as many "
-                "replies as it takes. Never ask how they feel while the step is open. When the step is agreed, or they "
+                "replies as it takes. If they say they are leaving or done, say goodbye and ask nothing. Never ask how they feel while the step is open. When the step is agreed, or they "
                 "don't want one, or they move on to something else, settle it in a sentence, ask how they feel now, and "
-                "set action to finish: three feeling buttons follow that reply.")
+                "set action to finish: the feeling buttons follow that reply.")
     stages = stages_of(framework)
     at = stages.index(phase) if phase in stages else 0
     stage = framework.stages.get(stages[at]) or {}
@@ -189,13 +189,16 @@ def _running_line(framework, phase: str | None, *, held: bool) -> str:
     conversation = (" When the chat already holds what this stage needs, say it in one short line in your own words "
                     "and use the reply for what the chat does not hold yet; check only what they have not already "
                     "confirmed, and never ask for it again. When a feeling comes up, or they need support or practical help, give it "
-                    "and stay on this stage as long as they need.")
+                    "and stay on this stage as long as they need. If they say a question misses the point, or what matters "
+                    "turns out to be something this set does not fit (a situation to act on, a decision), say so in a "
+                    "few words, set action to stop, and stay with what matters.")
     if at + 1 < len(stages):
         return (f"{opening}{conversation} When its purpose is met, move to `{stages[at + 1]}` (set stage to it) and take "
                 "it the same way. Never move further than that.")
     return (f"{opening}{conversation} It is the last stage: when they have said the new way of seeing it in their own "
             "words, acknowledge it in a few words, begin working out one concrete next step with them in their "
-                "situation, and set action to finish.")
+                "situation, and set action to finish. If they state a decision instead, call it a decision, never ask for "
+            "a belief behind it, and set action to finish so the next step is about carrying it out.")
 
 
 def _pause_lines(ctx: TurnContext, return_check: ReturnCheck | None, answering_return: str | None) -> list[str]:

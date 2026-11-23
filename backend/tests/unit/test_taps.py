@@ -65,7 +65,8 @@ def test_the_example_is_written_for_a_situation_like_theirs():
     from mani.chat.taps import example_fact
     told = example_fact(REGISTRY.get("abcde"))
     assert "for someone in a situation like theirs" in told and "never their own answers" in told
-    assert "A (what happened)" in told and "its start buttons follow your reply" in told
+    assert "A (what happened); B (the belief)" in told and "its start buttons follow your reply" in told
+    assert "boss" not in told and "child" not in told
 
 
 def test_talk_more_first_sets_the_offer_aside_and_never_declines_it():
