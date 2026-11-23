@@ -416,8 +416,8 @@ def _summary_due(ctx, window) -> bool:
 
 async def _unanswered(conn, ctx, content: str, text: str, *, before: safety.State, tapped, client_message_id,
                       needs_summary: bool) -> Turn:
-    """No host answered: the fixed words go out as Mani's reply and nothing else changes, so the safety state, the
-    notes and the framework stay where they were."""
+    """No planner answered: the fixed words go out as Mani's reply and nothing else changes, so the safety state, the
+    record and the framework stay where they were."""
     pair = await messages_db.create_pair(conn, ctx.thread.id, content, text,
                                          selected_prompt=tapped.label if tapped else None,
                                          client_message_id=client_message_id)

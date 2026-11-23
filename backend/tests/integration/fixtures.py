@@ -3,14 +3,14 @@
 
 from __future__ import annotations
 
+import re
 import uuid
+from dataclasses import dataclass
 
 import asyncpg
 
 from mani.auth.jwt import Claims
 from mani.chat import runner
-import re
-from dataclasses import dataclass
 
 from mani.chat.plan import OfferCheck, Plan, Safety, Said, SetMove, Summary, Writing
 from mani.config import get_settings
@@ -34,12 +34,10 @@ class Scripted:
     grounded: bool = False
 
 
-def said(text: str | Exception | None, *, level: str = "none", notes: str = "", grounded: bool = True,
-         **fields) -> Scripted:
+def said(text: str | Exception | None, *, level: str = "none", grounded: bool = True, **fields) -> Scripted:
     """A turn as the two models would fill it; `safety` may be passed whole instead of `level`; `action`,
-    `framework`, `stage` and `stages_answered` are the plan's set move. `notes` is no longer part of a plan."""
+    `framework`, `stage` and `stages_answered` are the plan's set move."""
     safety = fields.pop("safety", None) or Safety(level=level)
-    fields.pop("route", None)
     move = SetMove(action=fields.pop("action", "none"), framework=fields.pop("framework", None),
                    stage=fields.pop("stage", None), stages_answered=fields.pop("stages_answered", []))
     step = fields.pop("step", "offer" if move.action == "offer" else "stage" if move.stage else "listen")
