@@ -1,0 +1,70 @@
+{
+ "order-1": {
+  "1": {
+   "X": "round 4",
+   "Y": "stage 2"
+  },
+  "2": {
+   "X": "round 4",
+   "Y": "stage 2"
+  },
+  "3": {
+   "X": "round 4",
+   "Y": "stage 2"
+  },
+  "4": {
+   "X": "stage 2",
+   "Y": "round 4"
+  },
+  "5": {
+   "X": "round 4",
+   "Y": "stage 2"
+  },
+  "6": {
+   "X": "stage 2",
+   "Y": "round 4"
+  },
+  "7": {
+   "X": "round 4",
+   "Y": "stage 2"
+  },
+  "8": {
+   "X": "stage 2",
+   "Y": "round 4"
+  }
+ },
+ "order-2": {
+  "1": {
+   "X": "stage 2",
+   "Y": "round 4"
+  },
+  "2": {
+   "X": "stage 2",
+   "Y": "round 4"
+  },
+  "3": {
+   "X": "stage 2",
+   "Y": "round 4"
+  },
+  "4": {
+   "X": "round 4",
+   "Y": "stage 2"
+  },
+  "5": {
+   "X": "stage 2",
+   "Y": "round 4"
+  },
+  "6": {
+   "X": "round 4",
+   "Y": "stage 2"
+  },
+  "7": {
+   "X": "stage 2",
+   "Y": "round 4"
+  },
+  "8": {
+   "X": "round 4",
+   "Y": "stage 2"
+  }
+ }
+}
