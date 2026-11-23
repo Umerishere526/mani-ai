@@ -183,7 +183,7 @@ async def _turn(
     told = facts.facts(
         ctx, config, record=record, style=style_name, running=running if held or not tap.starting else None,
         open_offer=open_offer if open_offer is None or decide_mod.offer_current(open_offer, ctx.thread.message_count)
-        else None, event=_event(tap, held=held, style=style_name), wants_title=wants_title,
+        else None, event=facts.event_line(tap, held=held, style=style_name), wants_title=wants_title,
         return_check=check, answering_return=answering, end_check_asked=end_check_asked, holding=held,
         person_messages=person_messages, walking_through=tap.walk_through is not None and not held,
     )
@@ -367,20 +367,6 @@ async def _arrival(conn, claims: Claims, thread_id, client_message_id) -> Turn |
         title=thread.title if thread else None, crisis_detected=bool(thread and thread.crisis_detected),
         was_duplicate=True,
     )
-
-
-def _event(tap: taps.TapEvent, *, held: bool, style: str) -> str | None:
-    """What the tap tells the reply. A held turn answers the safety question first: a start is said to wait, and
-    neither the walk-through nor Not sure's explanation is asked for."""
-    if held and tap.starting:
-        return facts.HELD_START
-    if held and (tap.walk_through or tap.explain):
-        return None
-    if tap.explain:
-        return taps.explain_fact(tap.explain, style)
-    return tap.fact
-
-
 
 
 async def _fixed_step(conn, ctx, content, text: str, prompts: list[SmartPrompt], tapped, client_message_id) -> Turn:

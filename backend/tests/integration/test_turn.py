@@ -431,6 +431,7 @@ async def test_show_me_how_while_a_pause_check_is_owed_asks_for_no_walk_through(
             "values ($1, $2, now() - interval '20 minutes', now() - interval '5 minutes', 'took pills')", ALICE, other.id)
     turn = await send(alice, thread.id, "Show me how")
     assert "Walk them through" not in facts_of(scripted) and turn.prompts == []
+    assert "Walk them through" not in writer_text(scripted), "the writer is told what the planner is told"
 
 
 async def test_an_offer_on_the_persons_second_message_is_refused_and_the_next_may_offer(alice, model):

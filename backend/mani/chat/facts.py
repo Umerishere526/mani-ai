@@ -7,6 +7,7 @@ from mani.chat import record as rec
 from mani.chat.decide import OFFER_FROM_MESSAGE
 from mani.chat.greeting import style_label
 from mani.chat.pause import ReturnCheck
+from mani.chat.taps import TapEvent, explain_fact
 from mani.chat.techniques import FEELINGS, FIRST_STAGE_OPENING, OFFERING, STEPS, Registry, line_of, stages_of
 from mani.db.threads import TurnContext
 from mani.models.rows import Message, MessageRole, TechniqueState
@@ -82,6 +83,18 @@ def facts(
     if rejected := rec.rejected(record):
         lines.append(rejected_line(rejected))
     return facts_block(lines)
+
+
+def event_line(tap: TapEvent, *, held: bool, style: str) -> str | None:
+    """What a tap tells this turn, the same for the planner and the writer. A held turn answers the safety question
+    first: a start is said to wait, and neither the walk-through nor Not sure's explanation is asked for."""
+    if held and tap.starting:
+        return HELD_START
+    if held and (tap.walk_through or tap.explain):
+        return None
+    if tap.explain:
+        return explain_fact(tap.explain, style)
+    return tap.fact
 
 
 def record_lines(record: dict) -> list[str]:

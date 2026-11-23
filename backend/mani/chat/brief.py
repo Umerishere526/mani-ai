@@ -3,11 +3,11 @@
 
 from __future__ import annotations
 
-from mani.chat import record as rec
+from mani.chat import facts, record as rec
 from mani.chat.greeting import style_label
 from mani.chat.plan import Plan
 from mani.chat.settle import Settled, Turnstate
-from mani.chat.techniques import FEELINGS, OFFERING, Registry, line_of, stages_of
+from mani.chat.techniques import FEELINGS, OFFERING, STEPS as START_BUTTONS, Registry, line_of, stages_of
 from mani.models.rows import TechniqueOutcome
 
 # What each step asks of a reply, in a line. The writer's prompt says how MANI does each.
@@ -41,13 +41,15 @@ def brief(settled: Settled, plan: Plan, *, state: Turnstate, registry: Registry,
     if plan.latest_reasoning.verdict in ("partly", "doesnt_hold") and plan.latest_reasoning.both_truths:
         lines.append(f"Say both things plainly: {plan.latest_reasoning.both_truths}")
     lines += _set_lines(settled, plan, state, registry)
-    if state.tap.fact:
-        lines.append(f"They tapped a button: {state.tap.fact}")
+    # The tap's event, as the planner was told it: on a held turn, a start waits and no walk-through is asked for.
+    event = facts.event_line(state.tap, held=state.holding and not state.end_check_asked, style=state.style)
+    if event:
+        lines.append(f"They tapped a button: {event}")
     if settled.question:
         lines.append(f"Ask: {settled.question}")
     elif settled.step == "stage":
         lines.append("Build the stage's question from the conversation; never ask what they have answered.")
-    else:
+    elif settled.step != "close" and not event:
         lines.append("Ask no question.")
     if settled.step == "safety" or settled.guarded:
         lines.append("Their safety comes first: follow Safety in your instructions.")
@@ -61,12 +63,16 @@ def brief(settled: Settled, plan: Plan, *, state: Turnstate, registry: Registry,
 def _set_lines(settled: Settled, plan: Plan, state: Turnstate, registry: Registry) -> list[str]:
     technique = settled.decision.technique
     if state.running is not None and state.running.phase == FEELINGS:
+        if settled.guarded:
+            return []
         return ["The set's last stage is done and you asked how they feel now: answer how they feel, warmly, in a "
                 "sentence or two, carrying their new way of seeing it forward. Recap nothing."]
     if technique is None:
         return []
     framework = registry.get(technique.framework_id)
     if framework is None:
+        return []
+    if technique.outcome is TechniqueOutcome.OFFERED and technique.phase == START_BUTTONS:
         return []
     if technique.outcome is TechniqueOutcome.OFFERED and technique.phase == OFFERING:
         if state.open_offer is not None:
