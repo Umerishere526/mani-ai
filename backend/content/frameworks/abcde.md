@@ -208,7 +208,8 @@ stages:
     first_gap: belief
     carries_case: true
     intro: "E is for Effective New Belief."
-    # E ends on the new belief, as the client's sequence document does (muhammad, 2026-11-18): how they feel comes next.
+    # E ends on the new belief, as the client's sequence document does (muhammad, 2026-11-18): the next step follows,
+    # then how they feel (muhammad, 2026-11-23).
     purpose: "Help them reach a more realistic and helpful way of seeing it, based on what they've examined, in their own words."
     # The parts of the experience this stage can open, each only when it adds something (muhammad, 2026-11-06).
     explore:
@@ -218,7 +219,6 @@ stages:
     ready_when: "They've said, in their own words, a more balanced way to see it, such as 'I don't have to give up my independence to let someone close', never a wording Mani wrote for them: when they ask for help putting it, help them shape the words they found. A plan, an action or a commitment for next time is not the new belief."
     # Optional follow-ups. One at a time, and only before they have a clear view.
     question_bank:
-      - "Saying it that way, how do you feel now?"
       - "Next time something like this happens, what would you like to remind yourself?"
     if_unclear:
       - id: belief

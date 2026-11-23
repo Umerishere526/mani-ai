@@ -60,7 +60,8 @@ GIVE_ME_A_TOOL_LABEL = "Give me a tool"
 LEAD_IN_LABELS = (NOT_SURE_LABEL, SHOW_ME_HOW_LABEL, GIVE_ME_A_TOOL_LABEL)
 EXAMPLE_LABEL = "I need an example"
 TALK_MORE_FIRST_LABEL = "Talk more first"
-# How they feel after a framework's last stage, asked before the close (the client's sequence document, 2026-11-18).
+# How they feel once a framework and its next step are done, asked before the close (the client's sequence document,
+# 2026-11-18).
 FEELINGS_LABELS = ("Stronger", "More focused", "Still a bit tired")
 # The three choices after a framework's last stage, in the client's words.
 CLOSING_KEEP_CHATTING_LABEL = "Keep Chatting"
