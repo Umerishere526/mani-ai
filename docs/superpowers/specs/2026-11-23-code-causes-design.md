@@ -56,7 +56,9 @@ chance is claimed fixed until it is measured on the fixed set.
   holds it there. A stage that is not skippable is never passed. Backwards is never allowed.
 - The facts: a stage counts as held only when they said it in their own words in this conversation; a skipped stage
   gets one short line in MANI's words, and the reply asks only for the first stage the chat does not hold.
-- **For muhammad to decide (see below):** whether "the first stage asks for one specific recent time" stays.
+- muhammad, 2026-11-23 ("yes, go with your proposal"): when they have described a pattern or something still ahead,
+  that is the situation and is never asked again; a recent time is asked only when they have described nothing
+  specific.
 
 ### 3. After the set, and closing (`decide.py`, `facts.py`, `record.py`, `reply.py`)
 
@@ -99,7 +101,7 @@ Unit and integration tests first for every change above. Then the fixed set: the
 blind review against the client's standards, against today's DeepSeek 4.7 (Hearing 3.8). If Hearing is still low, the
 next step is one real in-app Sonnet conversation on the same set (about $0.55), before any decision on the model.
 
-## Decision for muhammad
+## Decided by muhammad
 
 "The first stage asks for one specific recent time" (his decision of this morning, `abcde.md` and `mani.md`). The
 reviewers trace the retelling to it: a seven-year pattern was asked for "the most recent time" three times. Proposed:
