@@ -1,7 +1,7 @@
 # ABOUTME: The thread record a turn keeps: Mani's notes and route, the readings they rejected, and the frameworks declined
 # ABOUTME: or finished, merged onto what is there so the safety keys the pause rules read are never lost.
 
-from mani.chat.record import declined, finished, rejected, route, with_outcomes
+from mani.chat.record import declined, disagreed, finished, rejected, route, with_outcomes
 
 
 def test_outcomes_merge_onto_the_record_and_keep_the_safety_keys():
@@ -55,3 +55,21 @@ def test_only_a_misread_is_kept_never_a_point_they_disagreed_with():
         {"reading": "it's about the work, not about you", "instead": "it feels personal", "kind": "disagreed_with_point"},
         {"reading": "giving 80% effort", "instead": "the bare minimum 80% of the time", "kind": "misread"}])
     assert rejected(after) == [{"reading": "giving 80% effort", "instead": "the bare minimum 80% of the time"}]
+
+
+def test_a_disagreed_point_is_kept_apart_from_misreads():
+    after = with_outcomes({}, notes=None, route=None, declined=[], finished=[], newly_rejected=[
+        {"reading": "she meant well", "kind": "disagreed_with_point", "instead": None},
+        {"reading": "angry", "kind": "misread", "instead": "hurt"}])
+    assert disagreed(after) == ["she meant well"]
+    assert rejected(after) == [{"reading": "angry", "instead": "hurt"}]
+
+
+def test_a_disagreed_point_is_kept_once_and_only_the_five_latest():
+    kept = {"disagreed": ["a", "b", "c", "d", "e"]}
+    again = with_outcomes(kept, notes=None, route=None, declined=[], finished=[],
+                          newly_rejected=[{"reading": "e", "kind": "disagreed_with_point", "instead": None}])
+    assert disagreed(again) == ["a", "b", "c", "d", "e"]
+    more = with_outcomes(kept, notes=None, route=None, declined=[], finished=[],
+                         newly_rejected=[{"reading": "f", "kind": "disagreed_with_point", "instead": None}])
+    assert disagreed(more) == ["b", "c", "d", "e", "f"]

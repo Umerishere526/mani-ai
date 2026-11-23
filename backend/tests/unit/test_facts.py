@@ -75,25 +75,28 @@ def test_a_walk_through_turn_is_not_told_the_five_steps_follow_its_reply():
     assert "You cannot offer" in told
 
 
-def test_the_route_from_the_last_turn_is_handed_back():
-    route = {"goal": "stop replaying the call", "feeling": "shame",
-             "underneath": "afraid of becoming her dad", "keeps_going": None, "helps": "she apologises",
-             "needs": "a way to see it differently", "doesnt_fit": ["does the bare minimum", "handed it in half done"],
-             "where": "stuck", "why": "same guilt twice", "next": "angle",
-             "tried": [{"angle": "where it started", "landed": "nowhere"}, {"angle": "her side", "landed": "opened"}],
-             "related": True}
-    told = facts_for(ctx(), record={"route": route})
-    assert ("Your route from your last turn: goal: stop replaying the call; helps: she apologises; "
-            "doesn't fit: does the bare minimum; handed it in half done; "
-            "where: stuck (same guilt twice); tried: where it started (nowhere), her side (opened); related: yes; "
-            "next: angle.") in told
-    assert "afraid of becoming her dad" not in told and "shame" not in told
+def test_the_route_line_reads_the_moment():
+    route = {"situation": "core", "core": "she's being replaced", "core_confirmed": False, "wants": None}
+    assert ("Last turn you read the moment as core; the core: she's being replaced (not confirmed); what they want: "
+            "not clear yet.") in facts_for(ctx(), record={"route": route})
 
 
-def test_a_route_without_helps_or_what_doesnt_fit_still_reads():
-    route = {"goal": None, "where": "moving", "why": "w", "tried": [], "next": "listen"}
-    told = facts_for(ctx(), record={"route": route})
-    assert "helps: not yet" in told and "doesn't fit: nothing yet" in told
+def test_a_stored_route_with_no_reading_of_the_moment_gives_no_route_line():
+    assert "Last turn you read" not in facts_for(ctx(), record={"route": {"goal": "x", "tried": [], "next": "stay"}})
+
+
+DISAGREED_LINE = ('Points they disagreed with: "she meant well". Don\'t make the same point again in other words; come '
+                  "at it from their side once if it still matters.")
+
+
+def test_disagreed_points_are_handed_back_outside_a_set():
+    assert facts_for(ctx(), record={"disagreed": ["she meant well"]}).count(DISAGREED_LINE) == 1
+
+
+def test_disagreed_points_are_not_handed_back_inside_a_set():
+    """Inside a set, D is where a point is examined: the line would tell Mani to give in there."""
+    assert "Points they disagreed with" not in facts_for(ctx(), record={"disagreed": ["she meant well"]},
+                                                         running=running("abcde", "dispute"))
 
 
 def test_rejected_readings_are_the_last_fact():
@@ -110,23 +113,9 @@ def test_no_rejected_readings_no_line():
     assert "Readings they rejected" not in facts_for(ctx(), record={})
 
 
-def test_a_stored_route_with_happened_still_reads():
-    """A thread stored while the picture kept the story reads on without it (2026-11-20)."""
-    route = {"goal": None, "happened": "the whole story", "feeling": "f", "where": "moving", "why": "w", "tried": [],
-             "next": "listen"}
-    told = facts_for(ctx(), record={"route": route})
-    assert "Your route" in told and "the whole story" not in told and "happened:" not in told
-
-
-def test_a_route_with_no_related_reads_as_not_yet():
-    """A route stored before `related` existed reads on as not yet related."""
-    route = {"goal": None, "where": "moving", "why": "w", "tried": [], "next": "listen"}
-    assert "related: not yet; next: listen." in facts_for(ctx(), record={"route": route})
-
-
 def test_a_record_with_no_route_hands_back_no_route_line():
     """A conversation stored before the route existed reads on: its next turn simply has no route line."""
-    assert "Your route" not in facts_for(ctx(), record={"notes": "boss"})
+    assert "Last turn you read" not in facts_for(ctx(), record={"notes": "boss"})
 
 
 def test_a_settled_answer_to_the_check_after_a_framework_leads_to_how_they_feel():

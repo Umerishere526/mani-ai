@@ -6,7 +6,7 @@ import uuid
 import pytest
 
 from mani.chat import crisis, runner
-from mani.chat.reply import Link, Rejected, Route, Safety
+from mani.chat.reply import Rejected, Route, Safety
 from mani.config import get_settings
 from mani.db import threads
 from mani.errors import ErrorCategory, ServiceError
@@ -71,9 +71,8 @@ async def test_notes_written_by_one_turn_reach_the_next_turns_facts(alice, model
     assert "Your notes from your last turn: boss piles work; feels like a pushover" in facts_of(scripted)
 
 
-def route_to(goal: str) -> Route:
-    return Route(goal=goal, feeling="tired", underneath=None, keeps_going=None, helps=None,
-                 needs=None, doesnt_fit=[], where="moving", why="new things each message", tried=[], related=False, next="angle")
+def route_to(wants: str) -> Route:
+    return Route(situation="understand", core=None, core_confirmed=False, wants=wants)
 
 
 async def test_the_route_written_by_one_turn_reaches_the_next_turns_facts(alice, model):
@@ -81,7 +80,7 @@ async def test_the_route_written_by_one_turn_reaches_the_next_turns_facts(alice,
     thread = await start(alice)
     await send(alice, thread.id, "i keep replaying work at night")
     await send(alice, thread.id, "yeah")
-    assert "goal: sleep without replaying work" in facts_of(scripted)
+    assert "what they want: sleep without replaying work" in facts_of(scripted)
 
 
 async def test_an_edit_restores_the_route_from_before_the_turn(alice, model):
@@ -91,7 +90,7 @@ async def test_an_edit_restores_the_route_from_before_the_turn(alice, model):
     await send(alice, thread.id, "work is a lot")
     await send(alice, thread.id, "my boss")
     await runner.edit(alice, thread.id, await last_user_message_id(thread.id), "my team")
-    assert "goal: first goal" in facts_of(scripted) and "second goal" not in facts_of(scripted)
+    assert "what they want: first goal" in facts_of(scripted) and "second goal" not in facts_of(scripted)
 
 
 async def test_the_route_reaches_the_trace_only_in_debug_mode(alice, model, monkeypatch):
@@ -101,7 +100,7 @@ async def test_the_route_reaches_the_trace_only_in_debug_mode(alice, model, monk
     monkeypatch.setattr(get_settings(), "ai_debug_mode", False)
     assert "route" not in (await send(alice, thread.id, "tired")).trace
     monkeypatch.setattr(get_settings(), "ai_debug_mode", True)
-    assert (await send(alice, thread.id, "so tired")).trace["route"]["goal"] == "rest"
+    assert (await send(alice, thread.id, "so tired")).trace["route"]["wants"] == "rest"
 
 
 # Two ordinary exchanges first: an offer may come with the person's 3rd message at the earliest.
@@ -520,17 +519,6 @@ async def test_a_reply_inside_a_set_is_never_rewritten(alice, model):
     assert scripted.calls == len(WARM_UP) + 1
 
 
-async def test_a_link_is_traced_as_theirs_or_not(alice, model):
-    def linked(earlier: str) -> Route:
-        return ROUTE.model_copy(update={"link": Link(latest="boss ignores it", earlier=earlier, adds="unseen effort")})
-    model(said("Go on."), said("That's a lot.", route=linked("staying late most days")),
-          said("Hm.", route=linked("her father left")))
-    thread = await start(alice)
-    await send(alice, thread.id, "I've been staying late almost every day")
-    assert (await send(alice, thread.id, "my boss barely looks at it")).trace["link"] is True
-    assert (await send(alice, thread.id, "yeah")).trace["link"] is False
-
-
 REJECTED = [Rejected(reading="angry at your sister", instead="hurt", kind="misread")]
 
 
@@ -564,7 +552,7 @@ async def test_a_rewritten_reply_keeps_only_its_own_rejected_readings(alice, mod
     assert "about the party" in facts_of(scripted) and "angry at your sister" not in facts_of(scripted)
 
 
-async def test_a_point_they_disagreed_with_is_not_kept_but_a_misread_is(alice, model):
+async def test_a_point_they_disagreed_with_is_kept_apart_and_a_misread_is_kept_as_rejected(alice, model):
     disagreed = Rejected(reading="it's about the work, not about you", instead="it feels personal",
                          kind="disagreed_with_point")
     misread = Rejected(reading="giving 80% effort", instead="the bare minimum 80% of the time", kind="misread")
@@ -573,9 +561,11 @@ async def test_a_point_they_disagreed_with_is_not_kept_but_a_misread_is(alice, m
     await send(alice, thread.id, "my boss criticises everything")
     await send(alice, thread.id, "no, it feels personal. and it's the bare minimum 80% of the time, not 80% effort")
     await send(alice, thread.id, "yeah")
-    assert "giving 80% effort" in facts_of(scripted)
-    assert "about the work, not about you" not in facts_of(scripted)
-    assert [r["reading"] for r in (await thread_row(alice, thread.id)).understanding["rejected"]] == ["giving 80% effort"]
+    assert 'Readings they rejected earlier in this conversation: "giving 80% effort"' in facts_of(scripted)
+    assert 'Points they disagreed with: "it\'s about the work, not about you"' in facts_of(scripted)
+    understanding = (await thread_row(alice, thread.id)).understanding
+    assert [r["reading"] for r in understanding["rejected"]] == ["giving 80% effort"]
+    assert understanding["disagreed"] == ["it's about the work, not about you"]
 
 
 class _AnotherMessageLands(ScriptedModel):

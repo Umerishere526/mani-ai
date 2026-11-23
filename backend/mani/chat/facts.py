@@ -64,7 +64,7 @@ def facts(
     lines = [f"Their style: {style_label(style)}."]
     if notes := record.get(rec.NOTES):
         lines.append(f"Your notes from your last turn: {notes}")
-    if last_route := rec.route(record):
+    if (last_route := rec.route(record)) and last_route.get("situation"):
         lines.append(route_line(last_route))
     if running is not None and (framework := config.registry.get(running.framework_id)):
         lines.append(_running_line(framework, running.phase, held=holding))
@@ -89,25 +89,25 @@ def facts(
         lines.append(event)
     if wants_title:
         lines.append("Give this conversation a title.")
+    if (points := rec.disagreed(record)) and running is None:
+        lines.append(disagreed_line(points))
     if rejected := rec.rejected(record):
         lines.append(rejected_line(rejected))
     return facts_block(lines)
 
 
-# The working picture's fields the route line hands back: what they have going for them. The guesses about what they
-# feel and what sits underneath are read fresh from the conversation each turn, never handed back as fact.
-PICTURE = (("helps", "helps"),)
-
-
 def route_line(route: dict) -> str:
-    """The route the last reply wrote, handed back as the model wrote it."""
-    tried = ", ".join(f"{t.get('angle')} ({t.get('landed')})" for t in route.get("tried") or []) or "nothing yet"
-    picture = "; ".join(f"{label}: {route.get(key) or 'not yet'}" for key, label in PICTURE)
-    doesnt_fit = "; ".join(route.get("doesnt_fit") or []) or "nothing yet"
-    return (f"Your route from your last turn: goal: {route.get('goal') or 'not clear yet'}; {picture}; "
-            f"doesn't fit: {doesnt_fit}; "
-            f"where: {route.get('where')} ({route.get('why')}); tried: {tried}; "
-            f"related: {'yes' if route.get('related') else 'not yet'}; next: {route.get('next')}.")
+    """Where the last reply read the conversation to be, handed back."""
+    confirmed = "they confirmed it" if route.get("core_confirmed") else "not confirmed"
+    return (f"Last turn you read the moment as {route.get('situation')}; the core: {route.get('core') or 'not seen yet'} "
+            f"({confirmed}); what they want: {route.get('wants') or 'not clear yet'}.")
+
+
+def disagreed_line(points: list[str]) -> str:
+    """The fair points they disagreed with, handed back outside a set so none is made again in other words."""
+    quoted = "; ".join(f'"{point}"' for point in points)
+    return (f"Points they disagreed with: {quoted}. Don't make the same point again in other words; come at it from "
+            "their side once if it still matters.")
 
 
 def rejected_line(rejected: list[dict]) -> str:

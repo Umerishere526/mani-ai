@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 import asyncpg
 
 from mani.auth.jwt import Claims
-from mani.chat import (crisis, decide as decide_mod, facts, judged as judged_mod, link as link_mod, pause, record as rec,
+from mani.chat import (crisis, decide as decide_mod, facts, judged as judged_mod, pause, record as rec,
                        rewind, safety, taps)
 from mani.chat.greeting import (
     COPIED_BACK, STYLE_OPTIONS, greeting, openers, resolve_style,
@@ -269,10 +269,6 @@ async def _apply(
         "buttons": [p.label for p in prompts], "latency_ms": call.latency_ms, "refused": decision.refused,
         "notes": reply.notes if settings.ai_debug_mode else None,
         "route": reply.route.model_dump(mode="json") if settings.ai_debug_mode else None,
-        # Whether the link's earlier point is something they said: yes or no only, never their words.
-        "link": link_mod.said_before(reply.route.link.earlier, [m.content for m in window.messages
-                                                               if m.role is MessageRole.USER])
-        if reply.route.link is not None else None,
     }.items() if value not in (None, "", [], {})}
     return Turn(
         message_id=pair.mani_message_id, content=text, created_at=pair.created_at, prompts=prompts,
