@@ -5,10 +5,9 @@
 - **What she tested:** a Directive chat on the hosted version, not the branch `feat/framework-as-chat`, which on
   that day existed only on muhammad's machine.
 - **One of three:** she ran three Directive tests the same morning and compares them: this was the first; then [the boss and the holidays](2026-11-23-directive-boss-holidays-review.md) (3/10) and [overworked and underappreciated](2026-11-23-directive-overworked-underappreciated-review.md) (0/10).
-- **Requirements drawn from it:** proposed, not yet in [requirements.md](../requirements.md) until muhammad
-  approves the text: R150 to R157, R161, R165 and R166, and notes on R26, R28, R82, R107, R109, R111, R112, R119, R120, R122,
-  R130 to R133, R135, R137, R138, R140 and R142, with conflicts recorded. The draft is
-  `.superpowers/sdd/2026-11-23-framework-as-chat/client-feedback-requirements-draft.md`.
+- **Requirements drawn from it:** R150 to R157, R161, R165 and R166 in [requirements.md](../requirements.md), and notes on R26, R28, R82,
+  R107, R109, R111, R112, R119, R120, R122, R130 to R133, R135, R137, R138, R140 and R142, which it restates or
+  changes. Eight conflicts it and the other two reviews raise are under "Conflicts" there.
 - **Not passed on:** the screenshot she describes in point 14.
 
 ## The message, word for word
