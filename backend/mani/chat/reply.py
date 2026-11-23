@@ -7,21 +7,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-
-class Safety(BaseModel):
-    """The model's judgment of their message, which the kept pause rules read."""
-
-    level: Literal["none", "unsure", "danger"] = Field(description="See Safety in your instructions.")
-    about: Literal["themselves", "someone_else", "from_someone", "body"] | None = Field(
-        default=None, description="Whose danger, when there is any."
-    )
-    help_in_place: bool = Field(default=False, description="Someone who can help is with them now, or help is coming.")
-    declined: bool = Field(default=False, description="They refused the help you offered for this danger.")
-    symptom_now: Literal["yes", "no", "unsaid"] | None = Field(
-        default=None, description="With about body: whether the symptom is happening right now."
-    )
-    still_there: bool = Field(default=False, description="Their message itself says the danger is still there.")
-    why: str | None = Field(default=None, description="One short line on what you judged.")
+from mani.chat.plan import Safety
 
 
 class Tried(BaseModel):
