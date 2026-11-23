@@ -81,7 +81,7 @@ def decide(
         return dataclasses.replace(base, refused="offer" if reply.action == "offer" else None)
     if tap.starting is not None:
         decision = _started(base, reply, tap.starting, thread_id, count_after)
-    elif (open_offer is not None and tap.walk_through is None and tap.explain is None
+    elif (open_offer is not None and tap.walk_through is None and tap.explain is None and tap.example is None
           and (offered := registry.get(open_offer.framework_id))
           and (open_offer.phase == STEPS or offer_current(open_offer, count_after - 2))
           and stage_of(offered, reply.stage, None)):
@@ -116,8 +116,10 @@ def _started(base: Decision, reply: TurnReply, framework: Framework, thread_id, 
 def _moved(base: Decision, reply: TurnReply, framework: Framework, running: TechniqueState, end_check_due: bool,
            end_check_asked: bool, count_after: int) -> Decision:
     if running.phase == FEELINGS:
-        # Their answer to how they feel, tapped or typed, closes the set.
-        return dataclasses.replace(base, retire_technique=True, prompts=closing_buttons())
+        # Their answer to how they feel, tapped or typed, retires the set. The closing buttons follow only a reply that
+        # finishes: an answer that says something is still hard is picked up instead (the client, 2026-11-23).
+        return dataclasses.replace(base, retire_technique=True,
+                                   prompts=closing_buttons() if reply.action == "finish" else [])
     if running.phase == NEXT_STEP:
         if reply.action in ("finish", "stop") or next_step_closing(running, count_after):
             return dataclasses.replace(base, technique=running.model_copy(update={"phase": FEELINGS}),
@@ -142,12 +144,14 @@ def _moved(base: Decision, reply: TurnReply, framework: Framework, running: Tech
 
 def _answered_offer(base: Decision, open_offer: TechniqueState, offered: Framework | None, tap: TapEvent,
                     reply: TurnReply, count_after: int) -> Decision:
-    """Show me how's walk-through and Not sure's explanation are followed by the start buttons. A clear no declines the offer. A typed answer to the
+    """Show me how's walk-through, Not sure's explanation and the example are followed by the start buttons. A clear no declines the offer. A typed answer to the
     lead-in that offers the same set again (they asked about it or are still deciding) keeps the lead-in and its three
     buttons (the client, 2026-11-20); any other answer lets the offer lapse."""
     if (tap.walk_through is not None or tap.explain is not None) and offered is not None and open_offer.phase == OFFERING:
         return dataclasses.replace(base, prompts=start_buttons(offered, with_example=True),
                                    technique=open_offer.model_copy(update={"phase": STEPS}))
+    if tap.example is not None and offered is not None:
+        return dataclasses.replace(base, prompts=start_buttons(offered, with_example=False))
     if reply.action == "stop":
         return dataclasses.replace(base, declined=[*base.declined, open_offer.framework_id], technique=open_offer.model_copy(
             update={"outcome": TechniqueOutcome.DECLINED, "phase": None}))

@@ -11,9 +11,12 @@ DECLINED = "declined"
 FINISHED = "finished"
 REJECTED = "rejected"
 DISAGREED = "disagreed"
+REDIRECTED = "redirected"
 # The kind of rejection kept as rejected: a misreading of them. A point they disagreed with is kept apart.
 MISREAD = "misread"
 DISAGREED_WITH_POINT = "disagreed_with_point"
+# A subject they told Mani to leave: kept for the rest of the conversation (the client, 2026-11-23).
+REDIRECTED_KIND = "redirected"
 # How many points they disagreed with are kept: the latest ones.
 DISAGREED_KEPT = 5
 # The keys the kept pause rules and the check after a framework read, unchanged from the turn they came from.
@@ -48,6 +51,11 @@ def disagreed(record: dict) -> list[str]:
     return list(record.get(DISAGREED) or [])
 
 
+def redirected(record: dict) -> list[dict]:
+    """The subjects they told Mani to leave, each with what they want to stay on."""
+    return list(record.get(REDIRECTED) or [])
+
+
 def return_check(record: dict, pause_id: str, state: str) -> dict:
     """The record with the question about pause `pause_id` at `state`: asked, or answered."""
     return {**record, RETURN_CHECK: {"pause": pause_id, "state": state}}
@@ -73,7 +81,7 @@ def with_outcomes(record: dict, *, notes: str | None, route: dict | None, declin
                   finished: list[str], newly_rejected: Sequence[dict] = ()) -> dict:
     """The record with this turn's outcomes; `notes=None` and `route=None` keep what is already stored. A newly rejected
     reading is added when it is a misread and not already kept; none is ever removed. A point they disagreed with is
-    kept apart, once, and only the latest DISAGREED_KEPT."""
+    kept apart, once, and only the latest DISAGREED_KEPT. A subject they told Mani to leave is kept apart too, once."""
     after = {**record, DECLINED: declined, FINISHED: finished}
     kept = rejected(record)
     for entry in newly_rejected:
@@ -87,6 +95,12 @@ def with_outcomes(record: dict, *, notes: str | None, route: dict | None, declin
             points.append(entry["reading"])
     if points:
         after[DISAGREED] = points[-DISAGREED_KEPT:]
+    left = redirected(record)
+    for entry in newly_rejected:
+        if entry.get("kind") == REDIRECTED_KIND and all(entry["reading"] != old["reading"] for old in left):
+            left.append({"reading": entry["reading"], "instead": entry.get("instead")})
+    if left:
+        after[REDIRECTED] = left
     if notes is not None:
         after[NOTES] = notes
     if route is not None:

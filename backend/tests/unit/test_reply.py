@@ -20,7 +20,7 @@ def test_rejected_readings_and_the_route_come_before_the_text():
 def test_the_route_is_a_reading_of_the_moment():
     """What moment this is, the core underneath once seen, and what they want: nothing else (2026-11-23)."""
     route = to_strict_json_schema(TurnReply)["$defs"]["Route"]["properties"]
-    assert set(route) == {"situation", "core", "core_confirmed", "wants"}
+    assert set(route) == {"situation", "core", "core_confirmed", "wants", "came_for", "came_for_when", "on_now"}
     assert {"vent", "dont_know", "declined", "practical", "set", "after_set"} <= set(route["situation"]["enum"])
 
 
@@ -35,15 +35,14 @@ def test_the_route_keeps_nothing_in_their_words():
     assert not [name for name, field in properties.items() if "in their words" in field.get("description", "")]
 
 
-def test_a_rejected_reading_must_say_whether_it_was_misread_or_a_point_they_disagreed_with():
+def test_a_rejection_must_say_its_kind_a_misread_a_disagreed_point_or_a_redirection():
     """A fair challenge was kept as a rejected reading and never raised again (the boss conversation, 2026-11-22)."""
     rejected = to_strict_json_schema(TurnReply)["$defs"]["Rejected"]
     assert "kind" in rejected["required"]
-    assert set(rejected["properties"]["kind"]["enum"]) == {"misread", "disagreed_with_point"}
+    assert set(rejected["properties"]["kind"]["enum"]) == {"misread", "disagreed_with_point", "redirected"}
 
 
 def test_the_core_is_the_belief_or_fear_and_the_want_has_its_own_field():
     route = TurnReply.model_json_schema()["$defs"]["Route"]["properties"]
     assert "want" not in route["core"]["description"]
     assert "want to be different" in route["wants"]["description"]
-

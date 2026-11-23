@@ -25,13 +25,16 @@ class Safety(BaseModel):
 
 
 class Rejected(BaseModel):
-    """Something of Mani's they pushed back on: a reading of them they say is wrong, or a point they disagree with."""
+    """Something of Mani's they pushed back on: a reading of them they say is wrong, a point they disagree with, or a
+    subject they told Mani to leave."""
 
     reading: str = Field(description="What you said or assumed, briefly.")
-    kind: Literal["misread", "disagreed_with_point"] = Field(description=(
+    kind: Literal["misread", "disagreed_with_point", "redirected"] = Field(description=(
         "`misread`: your reading of what they feel, mean or want, or of what happened, which they say is wrong. "
         "`disagreed_with_point`: a fair point you made that they disagree with; code keeps it apart and hands it back so "
-        "you never make it again in other words."))
+        "you never make it again in other words. `redirected`: they told you to leave a subject or come back to one "
+        "(\"we went off topic\", \"that's not what I asked\"): `reading` is the subject to leave, `instead` what they "
+        "want to stay on; code hands it back before every reply for the rest of the conversation."))
     instead: str | None = Field(description="What they said is true instead, briefly; null if they didn't say.")
 
 
@@ -46,12 +49,17 @@ class Route(BaseModel):
         "The belief or fear underneath, in your words, once you can see it; null until then."))
     core_confirmed: bool = Field(description="Whether they have said your guess at the core fits.")
     wants: str | None = Field(description="What they want to be different, once they have said it; null until then.")
+    came_for: str | None = Field(default=None, description=(
+        "What they came to talk about, in a few of your words; keep it from turn to turn unless they change it."))
+    came_for_when: Literal["past", "now", "ahead"] | None = Field(default=None, description=(
+        "Whether what they came for has already happened, is happening now, or is still ahead."))
+    on_now: str | None = Field(default=None, description="What their latest message is about, in a few words.")
 
 
 class TurnReply(BaseModel):
     rejected: list[Rejected] = Field(default_factory=list, description=(
-        "What they pushed back on in their latest message: a reading of yours they say is wrong, or a point you made "
-        "that they disagree with, each with its kind. Usually empty."))
+        "What they pushed back on in their latest message: a reading of yours they say is wrong, a point you made "
+        "that they disagree with, or a subject they told you to leave, each with its kind. Usually empty."))
     route: Route = Field(description=(
         "Your reading of the moment, decided before you write: see What you fill in, in your instructions."))
     text: str = Field(description="What you say to them, exactly as they will read it.")

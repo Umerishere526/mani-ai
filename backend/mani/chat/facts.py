@@ -97,6 +97,8 @@ def facts(
         lines.append("Give this conversation a title.")
     if (points := rec.disagreed(record)) and running is None:
         lines.append(disagreed_line(points))
+    if left := rec.redirected(record):
+        lines.append(redirected_line(left))
     if rejected := rec.rejected(record):
         lines.append(rejected_line(rejected))
     return facts_block(lines)
@@ -105,8 +107,26 @@ def facts(
 def route_line(route: dict) -> str:
     """Where the last reply read the conversation to be, handed back."""
     confirmed = "they confirmed it" if route.get("core_confirmed") else "not confirmed"
-    return (f"Last turn you read the moment as {route.get('situation')}; the core: {route.get('core') or 'not seen yet'} "
+    line = (f"Last turn you read the moment as {route.get('situation')}; the core: {route.get('core') or 'not seen yet'} "
             f"({confirmed}); what they want: {route.get('wants') or 'not clear yet'}.")
+    if not route.get("came_for"):
+        return line
+    when = _WHEN.get(route.get("came_for_when"), "")
+    on_now = f" Their latest message was about: {route['on_now']}." if route.get("on_now") else ""
+    return f"{line} They came for: {route['came_for']}{when}.{on_now}"
+
+
+# Whether what they came for is behind them or still to come: asked about as past when it was ahead (the client,
+# 2026-11-23).
+_WHEN = {"past": " (it has already happened)", "now": " (it is happening now)",
+         "ahead": " (still ahead: it has not happened yet)"}
+
+
+def redirected_line(left: list[dict]) -> str:
+    """The subjects they told Mani to leave, handed back before every reply, inside a set too."""
+    subjects = "; ".join(f'"{r["reading"]}" (stay on: {r["instead"]})' if r.get("instead") else f'"{r["reading"]}"'
+                         for r in left)
+    return f"They told you to leave a subject: {subjects}. Don't go back to it unless they bring it up themselves."
 
 
 def disagreed_line(points: list[str]) -> str:
@@ -146,8 +166,10 @@ def _running_line(framework, phase: str | None, *, held: bool) -> str:
         return (f"{framework.name} is done and you asked how they feel. This reply is about their safety: answer "
                 "that, and say nothing about the set. The set stays open and nothing closes now.")
     if phase == FEELINGS:
-        return (f"{framework.name} and its next step are done, and they answered how they feel now. Answer that warmly "
-                "in a sentence or two (in Directive, one), and ask nothing: the closing buttons follow your reply.")
+        return (f"{framework.name} and its next step are done, and they answered how they feel now. If their answer "
+                "says something is still hard or unresolved, say what has improved and what is still open, and pick "
+                "that up with them: the conversation goes on. Otherwise answer warmly in a sentence or two (in "
+                "Directive, one), ask nothing, and set action to finish: the closing buttons follow that reply.")
     if phase == NEXT_STEP and held:
         return "This reply is about their safety: say nothing about the set or a next step."
     if phase == NEXT_STEP:

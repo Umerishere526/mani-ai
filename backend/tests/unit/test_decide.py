@@ -105,14 +105,28 @@ def test_finish_in_the_next_step_opens_the_feelings_check_with_the_clients_butto
     """The client's sequence document, 2026-11-18: how they feel now, with her three buttons, before the close."""
     for action in ("finish", "stop"):
         d = decided(reply(action=action), running=running("abcde", "next_step"), count_after=8)
-        assert labels(d) == ["Stronger", "More focused", "Still a bit tired"]
+        assert labels(d) == ["Better", "Clearer", "About the same", "Still struggling"]
         assert d.technique.phase == "feelings_check" and not d.retire_technique and d.declined == []
 
 
-def test_an_answer_to_the_feelings_check_closes_the_set_with_the_closing_buttons():
-    for answer in (reply(), reply(action="finish"), reply(stage="effective")):
-        d = decided(answer, running=running("abcde", "feelings_check"), count_after=8)
-        assert d.retire_technique and labels(d) == ["Keep Chatting", "Go to Library", "Finish for Now"]
+def test_an_answer_to_the_feelings_check_retires_the_set_and_closes_only_on_finish():
+    """The client, 2026-11-23: an answer that says something is still hard is picked up, not closed on."""
+    closed = decided(reply(action="finish"), running=running("abcde", "feelings_check"), count_after=8)
+    assert closed.retire_technique and labels(closed) == ["Keep Chatting", "Go to Library", "Finish for Now"]
+    for answer in (reply(), reply(stage="effective")):
+        still_open = decided(answer, running=running("abcde", "feelings_check"), count_after=8)
+        assert still_open.retire_technique and still_open.prompts == []
+
+
+def test_the_feeling_buttons_fit_the_question_and_let_them_say_it_has_not_helped():
+    """The client, 2026-11-23 (point 14): no state they did not mention, and a way to say they are still struggling."""
+    d = decided(reply(action="finish"), running=running("abcde", "next_step"), count_after=8)
+    assert labels(d) == ["Better", "Clearer", "About the same", "Still struggling"]
+
+
+def test_the_example_is_a_written_reply_followed_by_the_start_buttons():
+    d = decided(reply(), open_offer=offered("abcde", "steps"), tap=TapEvent(example=ABCDE), count_after=8)
+    assert labels(d) == ["Start ABCDE", "Talk more first"] and not d.retire_technique and d.technique is None
 
 
 def test_the_next_step_is_due_to_close_on_their_fourth_message_there():
@@ -131,7 +145,7 @@ def test_the_next_step_moves_to_the_feelings_check_by_itself_after_their_fourth_
     opened = running("abcde", "next_step")  # opened at message count 6
     assert decided(reply(), running=opened, count_after=12).technique is None
     moved = decided(reply(), running=opened, count_after=14)
-    assert moved.technique.phase == "feelings_check" and labels(moved)[0] == "Stronger"
+    assert moved.technique.phase == "feelings_check" and labels(moved)[0] == "Better"
 
 
 def test_a_guarded_turn_leaves_the_feelings_check_open():

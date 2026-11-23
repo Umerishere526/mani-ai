@@ -1,7 +1,7 @@
 # ABOUTME: The thread record a turn keeps: Mani's notes and route, the readings they rejected, and the frameworks declined
 # ABOUTME: or finished, merged onto what is there so the safety keys the pause rules read are never lost.
 
-from mani.chat.record import declined, disagreed, finished, rejected, route, with_outcomes
+from mani.chat.record import declined, disagreed, finished, redirected, rejected, route, with_outcomes
 
 
 def test_outcomes_merge_onto_the_record_and_keep_the_safety_keys():
@@ -73,3 +73,14 @@ def test_a_disagreed_point_is_kept_once_and_only_the_five_latest():
     more = with_outcomes(kept, notes=None, route=None, declined=[], finished=[],
                          newly_rejected=[{"reading": "f", "kind": "disagreed_with_point", "instead": None}])
     assert disagreed(more) == ["b", "c", "d", "e", "f"]
+
+
+def test_a_redirection_is_kept_apart_for_the_rest_of_the_conversation():
+    """The client, 2026-11-23: an acknowledged correction changed one reply and then the subject came back."""
+    after = with_outcomes({}, notes=None, route=None, declined=[], finished=[], newly_rejected=[
+        {"reading": "her friend's needs", "instead": "Thanksgiving on Thursday", "kind": "redirected"}])
+    assert redirected(after) == [{"reading": "her friend's needs", "instead": "Thanksgiving on Thursday"}]
+    assert rejected(after) == []
+    again = with_outcomes(after, notes=None, route=None, declined=[], finished=[], newly_rejected=[
+        {"reading": "her friend's needs", "instead": None, "kind": "redirected"}])
+    assert len(redirected(again)) == 1

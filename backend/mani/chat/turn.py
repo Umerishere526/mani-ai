@@ -18,9 +18,9 @@ from mani.chat import (crisis, decide as decide_mod, facts, judged as judged_mod
 from mani.chat.greeting import (
     COPIED_BACK, STYLE_OPTIONS, greeting, openers, resolve_style,
 )
-from mani.chat.repairs import clean_title, start_buttons, without_dashes
+from mani.chat.repairs import clean_title, without_dashes
 from mani.chat.reply import TurnReply
-from mani.chat.techniques import NEXT_STEP, OFFERING, STEPS, example_text, stages_of
+from mani.chat.techniques import NEXT_STEP, OFFERING, STEPS, stages_of
 from mani.config import get_settings
 from mani.text import copies_last_reply
 from mani.db import llm_calls, messages as messages_db, pauses, profiles, threads
@@ -165,10 +165,6 @@ async def _turn(
     answering = None if check is not None else pause.answering(ctx)
     before = safety.State(ctx.thread.safety)
     holding = before is not safety.State.CLEAR or check is not None
-    # A held turn (an open worry, or the question owed after a pause) goes to the model, never to a fixed step.
-    if tap.example is not None and not holding:
-        return await _fixed_step(conn, ctx, content, example_text(tap.example),
-                                 start_buttons(tap.example, with_example=False), tapped, client_message_id)
     last_reply = next((m.content for m in reversed(history) if m.role is MessageRole.MANI), None)
     if tapped is None and not holding and copies_last_reply(content, last_reply):
         return await _copied_back(conn, ctx, content, client_message_id)
@@ -185,7 +181,7 @@ async def _turn(
         open_offer=open_offer if open_offer is None or decide_mod.offer_current(open_offer, ctx.thread.message_count)
         else None, event=_event(tap, held=held, style=style_name), wants_title=wants_title,
         return_check=check, answering_return=answering, end_check_asked=end_check_asked, holding=held,
-        person_messages=person_messages, walking_through=tap.walk_through is not None and not held,
+        person_messages=person_messages, walking_through=(tap.walk_through is not None or tap.example is not None) and not held,
         next_step_closing=decide_mod.next_step_closing(running, ctx.thread.message_count + 2),
     )
     on_a_stage = (running is not None and (framework := config.registry.get(running.framework_id)) is not None
@@ -366,27 +362,18 @@ async def _arrival(conn, claims: Claims, thread_id, client_message_id) -> Turn |
 
 def _event(tap: taps.TapEvent, *, held: bool, style: str) -> str | None:
     """What the tap tells the reply. A held turn answers the safety question first: a start is said to wait, and
-    neither the walk-through nor Not sure's explanation is asked for."""
+    none of the walk-through, Not sure's explanation and the example is asked for."""
     if held and tap.starting:
         return facts.HELD_START
-    if held and (tap.walk_through or tap.explain):
+    if held and (tap.walk_through or tap.explain or tap.example):
         return None
     if tap.explain:
         return taps.explain_fact(tap.explain, style)
+    if tap.example:
+        return taps.example_fact(tap.example)
     return tap.fact
 
 
-
-
-async def _fixed_step(conn, ctx, content, text: str, prompts: list[SmartPrompt], tapped, client_message_id) -> Turn:
-    """The client's fixed example, sent with its buttons and no model call."""
-    pair = await messages_db.create_pair(
-        conn, ctx.thread.id, content, text, selected_prompt=tapped.label,
-        prompt_options=[p.model_dump(mode="json", exclude_none=True) for p in prompts],
-        client_message_id=client_message_id,
-    )
-    return Turn(message_id=pair.mani_message_id, content=text, created_at=pair.created_at, prompts=prompts,
-                title=ctx.thread.title, was_duplicate=pair.was_duplicate)
 
 
 async def _open_in_style(conn, ctx, content: str, style: SupportStyle, client_message_id) -> Turn:

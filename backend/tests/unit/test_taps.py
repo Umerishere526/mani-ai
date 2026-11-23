@@ -56,7 +56,16 @@ def test_show_me_how_on_a_lapsed_offer_asks_for_nothing():
 
 
 def test_i_need_an_example_asks_for_the_worked_example():
-    assert tap_event(SmartPrompt(label="I need an example"), REGISTRY, offered("abcde", "steps")).example.id == "abcde"
+    event = tap_event(SmartPrompt(label="I need an example"), REGISTRY, offered("abcde", "steps"))
+    assert event.example.id == "abcde"
+
+
+def test_the_example_is_written_for_a_situation_like_theirs():
+    """The client, 2026-11-23: a boss and a sick child were shown to someone facing a holiday alone."""
+    from mani.chat.taps import example_fact
+    told = example_fact(REGISTRY.get("abcde"))
+    assert "for someone in a situation like theirs" in told and "never their own answers" in told
+    assert "A (what happened)" in told and "its start buttons follow your reply" in told
 
 
 def test_talk_more_first_sets_the_offer_aside_and_never_declines_it():

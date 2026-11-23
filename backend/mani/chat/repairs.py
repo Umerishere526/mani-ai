@@ -67,7 +67,7 @@ def lead_in_buttons() -> list[SmartPrompt]:
 
 
 def feelings_buttons() -> list[SmartPrompt]:
-    """The client's three answers to how they feel once the set and its next step are done."""
+    """The answers offered to how they feel once the set and its next step are done."""
     return [SmartPrompt(label=label) for label in FEELINGS_LABELS]
 
 

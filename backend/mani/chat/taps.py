@@ -9,7 +9,7 @@ from mani.chat.greeting import (
     CLOSING_KEEP_CHATTING_LABEL, EXAMPLE_LABEL, FINISH_LABEL, GIVE_ME_A_TOOL_LABEL, NOT_SURE_LABEL,
     SHOW_ME_HOW_LABEL, TALK_MORE_FIRST_LABEL,
 )
-from mani.chat.techniques import Registry, first_stage_opening, stages_of, steps_text, title_of
+from mani.chat.techniques import Registry, example_text, first_stage_opening, stages_of, steps_text, title_of
 from mani.llm.schema import SmartPrompt
 from mani.models.rows import Framework, Message, MessageRole, SupportStyle, TechniqueState
 
@@ -119,3 +119,13 @@ def explain_fact(framework: Framework, style: str) -> str:
             "steps work and how it might help with what they want, written for them, from this material (never word "
             f"for word): {steps_text(framework, style)} Don't start it, and ask nothing: its start buttons follow your "
             "reply.")
+
+
+def example_fact(framework: Framework) -> str:
+    """I need an example: what the reply is told. The example is written for a situation like theirs, in the shape of
+    the client's own (the client, 2026-11-23: a boss and a sick child were shown to someone facing a holiday alone)."""
+    return (f"They tapped I need an example for {framework.name}. Write a short worked example for someone in a "
+            "situation like theirs: the same kind of trouble, never their own answers written for them. Say first that "
+            "this is how it can go for someone in a situation like theirs, then one short line for each step, in the "
+            f"shape of this example and with its lettered lines: {example_text(framework)} Don't start the set, and "
+            "ask nothing: its start buttons follow your reply.")

@@ -85,6 +85,28 @@ def test_the_route_line_reads_the_moment():
             "not clear yet.") in facts_for(ctx(), record={"route": route})
 
 
+def test_the_route_line_hands_back_what_they_came_for_and_what_they_are_on_now():
+    """The client, 2026-11-23: Thanksgiving had not happened yet, and Mani went back to a subject they had left."""
+    route = {"situation": "understand", "core": None, "core_confirmed": False, "wants": None,
+             "came_for": "being alone on Thanksgiving", "came_for_when": "ahead", "on_now": "her friend"}
+    told = facts_for(ctx(), record={"route": route})
+    assert ("They came for: being alone on Thanksgiving (still ahead: it has not happened yet). "
+            "Their latest message was about: her friend.") in told
+
+
+def test_a_route_without_what_they_came_for_says_nothing_of_it():
+    route = {"situation": "core", "core": "x", "core_confirmed": False, "wants": None}
+    assert "They came for" not in facts_for(ctx(), record={"route": route})
+
+
+def test_a_redirection_is_handed_back_before_every_reply():
+    record = {"redirected": [{"reading": "her friend's needs", "instead": "Thanksgiving on Thursday"}]}
+    for running_set in (None, running("abcde", "dispute")):
+        told = facts_for(ctx(), record=record, running=running_set)
+        assert ('They told you to leave a subject: "her friend\'s needs" (stay on: Thanksgiving on Thursday). Don\'t '
+                "go back to it unless they bring it up themselves.") in told
+
+
 def test_a_stored_route_with_no_reading_of_the_moment_gives_no_route_line():
     assert "Last turn you read" not in facts_for(ctx(), record={"route": {"goal": "x", "tried": [], "next": "stay"}})
 
@@ -237,10 +259,12 @@ def test_the_reply_the_next_step_closes_under_is_told_so():
     assert "This reply closes" not in facts_for(ctx(), running=running("abcde", "next_step"))
 
 
-def test_the_answer_to_how_they_feel_is_met_warmly_and_asks_nothing():
+def test_the_answer_to_how_they_feel_closes_only_when_nothing_is_left_open():
+    """The client, 2026-11-23: "About her stronger. About Thanksgiving really scared" was not picked up."""
     told = facts_for(ctx(), running=running("abcde", "feelings_check"))
-    assert "they answered how they feel now" in told and "ask nothing" in told
-    assert "closing buttons follow" in told and "work" not in told.split("their style")[0].split("how they feel now")[1]
+    assert "they answered how they feel now" in told
+    assert "say what has improved and what is still open, and pick that up with them" in told
+    assert "ask nothing, and set action to finish: the closing buttons follow" in told
 
 
 def test_a_held_feelings_check_is_about_their_safety_and_promises_no_close():
