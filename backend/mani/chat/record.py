@@ -137,6 +137,11 @@ def citations(record: dict, plan: Plan, theirs: list[str]) -> tuple[list[dict], 
     def remap(cited: list[int]) -> list[int]:
         return [c if c < len(before) else ids[c] for c in cited if 0 <= c < len(before) or c in ids]
 
+    # A restates link is mapped the same way, and only to an entry before this one: never to itself, to an entry not
+    # kept, or to an id that doesn't exist, which would count new wording as new evidence or the other way round.
+    for entry in new:
+        mapped = remap([entry["restates"]]) if entry["restates"] is not None else []
+        entry["restates"] = mapped[0] if mapped and mapped[0] < entry["id"] else None
     return new, remap
 
 

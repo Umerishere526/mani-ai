@@ -102,3 +102,22 @@ def test_an_old_thread_keeps_its_rejected_readings_and_safety_keys():
 def test_a_record_with_nothing_declined_or_finished_reads_as_empty_lists():
     assert declined({}) == [] and finished({}) == []
     assert declined({"declined": ["abcde"]}) == ["abcde"]
+
+
+def test_a_restatement_of_an_entry_not_kept_points_nowhere():
+    """A restates link is mapped like a citation: to a kept entry, never to itself or to an id that doesn't exist."""
+    before = {"said": [{"id": 0, "message": 1, "text": "my boss doubts me", "restates": None}]}
+    theirs = ["my boss doubts me", "she still doubts me about the big account"]
+    after = turn_with(before, said=[Said(message=2, text="an invented line entirely", restates=None),
+                                    Said(message=2, text="still doubts me big account", restates=1),
+                                    Said(message=2, text="doubts me about the big account", restates=99)],
+                      theirs=theirs)
+    assert [(s["id"], s["restates"]) for s in rec.said(after)] == [(0, None), (1, None), (2, None)]
+
+
+def test_a_restatement_of_a_new_entry_kept_this_turn_follows_its_kept_id():
+    theirs = ["she never trusts my work", "she doesn't trust anything I hand in"]
+    after = turn_with(said=[Said(message=1, text="invented words entirely here", restates=None),
+                            Said(message=1, text="never trusts my work", restates=None),
+                            Said(message=2, text="doesn't trust anything I hand in", restates=1)], theirs=theirs)
+    assert [(s["id"], s["restates"]) for s in rec.said(after)] == [(0, None), (1, 0)]
