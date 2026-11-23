@@ -17,6 +17,9 @@ NO_OFFER = "You cannot offer a set of questions in this reply: never ask whether
 NEXT_STEP_CLOSING = ("This reply closes the next step: settle the step in a sentence or two, or let it go warmly if "
                      "there isn't one, then ask how they feel now, and set action to finish. The feeling buttons "
                      "follow it.")
+# Once a set is over, finished or left part-way, how the conversation closes.
+SET_OVER_CLOSING = ("When the conversation reaches its end, settle it in a sentence and set action to finish: the "
+                    "closing buttons follow. Don't ask how they feel as a check.")
 # What a tap on Start says while the turn is held for safety: the set does not start.
 HELD_START = "They tapped to start the set, but this reply is about their safety: it does not start now."
 
@@ -80,6 +83,8 @@ def facts(
         lines.append(f"They declined in this conversation: {', '.join(declined)}. Never offer these again.")
     if finished := rec.finished(record):
         lines.append(f"They finished in this conversation: {', '.join(finished)}. Never offer a set again.")
+    if (declined or finished) and running is None and not holding:
+        lines.append(SET_OVER_CLOSING)
     if safety != "clear":
         lines.append(f"A safety worry is open in this conversation ({safety}). Judge their message for it first.")
     at_lead_in = open_offer is not None and open_offer.phase == OFFERING and not holding and not walking_through

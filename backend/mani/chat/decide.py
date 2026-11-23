@@ -91,6 +91,10 @@ def decide(
     elif open_offer is not None:
         offered = registry.get(open_offer.framework_id) if offer_current(open_offer, count_after - 2) else None
         decision = _answered_offer(base, open_offer, offered, tap, reply, count_after)
+    elif reply.action == "finish" and (base.finished or base.declined):
+        # Once a set is over, finished or left part-way, the reply that ends the conversation brings the closing
+        # buttons (live runs, 2026-11-23: they never came after a set was left or a still-hard answer picked up).
+        decision = dataclasses.replace(base, prompts=closing_buttons())
     else:
         decision = base
     # An offer is refused while a set runs or is offered, and before their 3rd message: each is said in the facts first.

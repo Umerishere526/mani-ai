@@ -281,3 +281,13 @@ def test_a_held_next_step_is_about_their_safety_only():
 def test_no_offer_is_allowed_before_their_third_message():
     assert "You cannot offer" in facts_for(ctx(), person_messages=2)
     assert "You cannot offer" not in facts_for(ctx(), person_messages=3)
+
+
+def test_once_a_set_is_over_the_reply_is_told_how_the_conversation_closes():
+    for record in ({"finished": ["abcde"]}, {"declined": ["abcde"]}):
+        told = facts_for(ctx(), record=record)
+        assert ("When the conversation reaches its end, settle it in a sentence and set action to finish: the "
+                "closing buttons follow. Don't ask how they feel as a check.") in told
+    assert "closing buttons follow" not in facts_for(ctx())
+    assert "When the conversation reaches its end" not in facts_for(ctx(), record={"finished": ["abcde"]},
+                                                                     running=running("abcde", "next_step"))

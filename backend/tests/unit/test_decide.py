@@ -298,3 +298,19 @@ def test_not_sure_shows_the_start_buttons_after_its_reply():
     """Not sure is a written reply now (the client, 2026-11-20); its start buttons follow it, as the walk-through's do."""
     d = decided(reply(), open_offer=offered("abcde"), tap=TapEvent(explain=ABCDE), count_after=6)
     assert labels(d) == ["Start ABCDE", "I need an example", "Talk more first"] and d.technique.phase == "steps"
+
+
+def test_once_a_set_is_over_a_finishing_reply_brings_the_closing_buttons():
+    """Live runs, 2026-11-23: after Mani left a set, or picked up a still-hard answer, the closing buttons never came."""
+    for record in ({"finished": ["abcde"]}, {"declined": ["abcde"]}):
+        d = decided(reply(action="finish"), record=record)
+        assert labels(d) == ["Keep Chatting", "Go to Library", "Finish for Now"]
+        assert decided(reply(), record=record).prompts == []
+
+
+def test_a_finishing_reply_in_a_conversation_with_no_set_shows_no_buttons():
+    assert decided(reply(action="finish")).prompts == []
+
+
+def test_a_guarded_finishing_reply_after_a_set_shows_no_buttons():
+    assert decided(reply(action="finish"), record={"finished": ["abcde"]}, guarded=True).prompts == []
