@@ -10,6 +10,8 @@ failed:
   - "Tried relating in the worked example of a later reply; failed because it made no difference (6 of 12 against 7)"
   - "Tried '(in Directive, one idea)' inside the sentence every style reads; failed because Reflective asked-for help went thin (9 of 15 against 9 of 10)"
 ---
+> Superseded 2026-11-23 — see [[the-model-copies-the-examples-2026-11-23]] (the route's fields; its lessons on circling stand)
+
 
 # Mani circled one subject and had no route (2026-11-19)
 
