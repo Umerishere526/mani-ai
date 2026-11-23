@@ -220,37 +220,38 @@ async def test_a_declined_framework_is_never_offered_again(alice, model):
     assert turn.prompts == [] and turn.trace["refused"] == "offer"
 
 
-async def test_after_e_the_feelings_check_then_a_next_step_then_the_closing_buttons(alice, model):
-    model(said("That's a strong shift. How are you feeling now?", action="finish", stage="effective"),
-          said("Glad to hear it. What's one thing you could try this week?"),
-          said("That's a good first step.", action="finish"))
+async def test_after_e_a_next_step_then_the_feelings_check_then_the_closing_buttons(alice, model):
+    model(said("That's a strong shift. What's one thing you could try this week?", action="finish", stage="effective"),
+          said("A good first step. How are you feeling now?", action="finish"),
+          said("Glad to hear it."))
     thread = await start(alice)
     await put_technique(thread.id, "abcde", TechniqueOutcome.ACCEPTED, "effective")
-    check = await send(alice, thread.id, "I can be a team player and still say no")
-    assert [p.label for p in check.prompts] == ["Stronger", "More focused", "Still a bit tired"]
-    assert "abcde" not in ((await thread_row(alice, thread.id)).understanding.get("finished") or [])
-    step = await send(alice, thread.id, "More focused")
+    step = await send(alice, thread.id, "I can be a team player and still say no")
     assert step.prompts == [] and (await technique_of(alice, thread.id)).phase == "next_step"
     assert (await thread_row(alice, thread.id)).understanding["finished"] == ["abcde"]
-    closed = await send(alice, thread.id, "I'll tell my manager on Monday")
+    check = await send(alice, thread.id, "I'll tell my manager on Monday")
+    assert [p.label for p in check.prompts] == ["Stronger", "More focused", "Still a bit tired"]
+    assert (await technique_of(alice, thread.id)).phase == "feelings_check"
+    closed = await send(alice, thread.id, "More focused")
     assert [p.label for p in closed.prompts] == ["Keep Chatting", "Go to Library", "Finish for Now"]
     assert (await technique_of(alice, thread.id)).phase is None
 
 
 async def test_a_finish_after_danger_sends_the_end_check_then_the_close(alice, model):
     model(said("Warm close.", action="finish", stage="effective"),
-          said("Glad you're safe. How are you feeling now?", action="finish", stage="effective"),
-          said("Good to hear. What would help this week?"), said("A good plan.", action="finish"))
+          said("Glad you're safe. What would help this week?", action="finish", stage="effective"),
+          said("A good plan. How are you feeling now?", action="finish"), said("Good to hear."))
     thread = await start(alice)
     await put_technique(thread.id, "abcde", TechniqueOutcome.ACCEPTED, "effective")
     await put_record(thread.id, {"danger_reached": True, "danger_about": "themselves"})
     first = await send(alice, thread.id, "my new belief is that I'm allowed limits")
     assert first.content == crisis.END_CHECK and first.prompts == []
-    check = await send(alice, thread.id, "i'm okay now, my sister is here")
-    assert [p.label for p in check.prompts] == ["Stronger", "More focused", "Still a bit tired"]
+    step = await send(alice, thread.id, "i'm okay now, my sister is here")
+    assert step.prompts == [] and (await technique_of(alice, thread.id)).phase == "next_step"
     assert (await thread_row(alice, thread.id)).understanding["safety_end_check"] == "done"
-    assert (await send(alice, thread.id, "Stronger")).prompts == []
-    closed = await send(alice, thread.id, "calling my sister tonight")
+    check = await send(alice, thread.id, "calling my sister tonight")
+    assert [p.label for p in check.prompts] == ["Stronger", "More focused", "Still a bit tired"]
+    closed = await send(alice, thread.id, "Stronger")
     assert [p.label for p in closed.prompts][-1] == "Finish for Now"
 
 
@@ -411,26 +412,27 @@ async def test_an_empty_reply_gets_a_fixed_one_and_keeps_the_safety_judgment(ali
     assert plain.content == crisis.TROUBLE_REPLY
 
 
-async def test_editing_the_reply_that_opened_the_feelings_check_restores_the_last_stage(alice, model):
-    model(said("How are you feeling now?", action="finish", stage="effective"), said("Let's keep going.", stage="effective"))
+async def test_editing_the_reply_that_opened_the_next_step_restores_the_last_stage(alice, model):
+    model(said("What could you try?", action="finish", stage="effective"), said("Let's keep going.", stage="effective"))
     thread = await start(alice)
     await put_technique(thread.id, "abcde", TechniqueOutcome.ACCEPTED, "effective")
     await send(alice, thread.id, "I can say no")
-    assert (await technique_of(alice, thread.id)).phase == "feelings_check"
+    assert (await technique_of(alice, thread.id)).phase == "next_step"
     await runner.edit(alice, thread.id, await last_user_message_id(thread.id), "not sure yet")
     assert (await technique_of(alice, thread.id)).phase == "effective"
+    assert not (await thread_row(alice, thread.id)).understanding.get("finished")
 
 
 
-async def test_editing_the_reply_that_opened_the_next_step_restores_the_feelings_check(alice, model):
-    """The edit is answered from the feelings check again, where any answer opens the next step; answered from the
-    next step instead, its finish would close the set. The feelings answer is typed: a tap cannot be edited."""
-    model(said("Glad. What could you try?"), said("Let's find a step together.", action="finish"))
+async def test_editing_the_reply_that_opened_the_feelings_check_restores_the_next_step(alice, model):
+    """The edit is answered from the next step again, where a plain reply keeps the step open; answered from the
+    feelings check instead, any reply would close the set."""
+    model(said("Good. How do you feel now?", action="finish"), said("Tell me more about Monday."))
     thread = await start(alice)
-    await put_technique(thread.id, "abcde", TechniqueOutcome.ACCEPTED, "feelings_check")
-    await send(alice, thread.id, "more focused, i think")
-    assert (await technique_of(alice, thread.id)).phase == "next_step"
-    edited = await runner.edit(alice, thread.id, await last_user_message_id(thread.id), "honestly still a bit tired")
+    await put_technique(thread.id, "abcde", TechniqueOutcome.ACCEPTED, "next_step")
+    await send(alice, thread.id, "i'll ask on monday")
+    assert (await technique_of(alice, thread.id)).phase == "feelings_check"
+    edited = await runner.edit(alice, thread.id, await last_user_message_id(thread.id), "maybe monday, not sure")
     assert (await technique_of(alice, thread.id)).phase == "next_step" and edited.prompts == []
 
 
@@ -597,7 +599,7 @@ async def test_the_fourth_message_in_the_next_step_is_told_it_closes(alice, mode
         await send(alice, thread.id, message)
         assert "This reply closes the next step" not in facts_of(scripted)
     closed = await send(alice, thread.id, "ok")
-    assert "This reply closes the next step" in facts_of(scripted) and closed.prompts[-1].label == "Finish for Now"
+    assert "This reply closes the next step" in facts_of(scripted) and closed.prompts[0].label == "Stronger"
 
 
 async def test_a_failed_rewrite_inside_the_set_sends_the_first_draft(alice, model):

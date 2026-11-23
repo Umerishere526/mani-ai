@@ -87,19 +87,12 @@ def test_finish_before_the_last_stage_is_ignored():
     assert d.finished == [] and d.prompts == [] and not d.retire_technique
 
 
-def test_finish_on_the_last_stage_opens_the_feelings_check_and_finishes_nothing_yet():
-    """The client's sequence document, 2026-11-18: after E, how they feel now, with her three buttons."""
-    d = decided(reply(action="finish", stage="effective"), running=running("abcde", "effective"))
-    assert labels(d) == ["Stronger", "More focused", "Still a bit tired"] and d.technique.phase == "feelings_check"
-    assert d.finished == [] and not d.retire_technique
-
-
-def test_an_answer_to_the_feelings_check_opens_the_next_step_and_finishes_the_set():
-    """After the set, a next step is worked out together before the closing buttons (muhammad, 2026-11-23)."""
-    for answer in (reply(), reply(action="finish"), reply(stage="effective")):
-        d = decided(answer, running=running("abcde", "feelings_check"), count_after=8)
-        assert d.technique.phase == "next_step" and d.technique.at_message_count == 8
-        assert d.finished == ["abcde"] and d.prompts == [] and not d.retire_technique
+def test_finish_on_the_last_stage_opens_the_next_step_and_finishes_the_set():
+    """After the new belief the next step is worked out first; how they feel is asked at the end (muhammad,
+    2026-11-23)."""
+    d = decided(reply(action="finish", stage="effective"), running=running("abcde", "effective"), count_after=8)
+    assert d.technique.phase == "next_step" and d.technique.at_message_count == 8
+    assert d.finished == ["abcde"] and d.prompts == [] and not d.retire_technique
 
 
 def test_the_next_step_stays_open_until_the_reply_finishes_it():
@@ -108,11 +101,18 @@ def test_the_next_step_stays_open_until_the_reply_finishes_it():
         assert (d.technique, d.prompts, d.retire_technique) == (None, [], False)
 
 
-def test_finish_in_the_next_step_retires_the_set_with_the_closing_buttons():
+def test_finish_in_the_next_step_opens_the_feelings_check_with_the_clients_buttons():
+    """The client's sequence document, 2026-11-18: how they feel now, with her three buttons, before the close."""
     for action in ("finish", "stop"):
         d = decided(reply(action=action), running=running("abcde", "next_step"), count_after=8)
+        assert labels(d) == ["Stronger", "More focused", "Still a bit tired"]
+        assert d.technique.phase == "feelings_check" and not d.retire_technique and d.declined == []
+
+
+def test_an_answer_to_the_feelings_check_closes_the_set_with_the_closing_buttons():
+    for answer in (reply(), reply(action="finish"), reply(stage="effective")):
+        d = decided(answer, running=running("abcde", "feelings_check"), count_after=8)
         assert d.retire_technique and labels(d) == ["Keep Chatting", "Go to Library", "Finish for Now"]
-        assert d.declined == []
 
 
 def test_the_next_step_is_due_to_close_on_their_fourth_message_there():
@@ -126,17 +126,17 @@ def test_a_guarded_turn_leaves_the_next_step_open():
     assert (d.technique, d.prompts, d.retire_technique) == (None, [], False)
 
 
-def test_the_next_step_closes_by_itself_after_their_fourth_message_there():
+def test_the_next_step_moves_to_the_feelings_check_by_itself_after_their_fourth_message_there():
     """A guarantee resting only on a field the model declares is not made: the backstop is code's (2026-11-23)."""
     opened = running("abcde", "next_step")  # opened at message count 6
-    assert not decided(reply(), running=opened, count_after=12).retire_technique
-    closed = decided(reply(), running=opened, count_after=14)
-    assert closed.retire_technique and labels(closed)[-1] == "Finish for Now"
+    assert decided(reply(), running=opened, count_after=12).technique is None
+    moved = decided(reply(), running=opened, count_after=14)
+    assert moved.technique.phase == "feelings_check" and labels(moved)[0] == "Stronger"
 
 
 def test_a_guarded_turn_leaves_the_feelings_check_open():
     d = decided(reply(), running=running("abcde", "feelings_check"), guarded=True)
-    assert (d.technique, d.finished, d.prompts) == (None, [], [])
+    assert (d.technique, d.prompts, d.retire_technique) == (None, [], False)
 
 
 def test_finish_after_danger_asks_the_safety_question_first():
@@ -147,7 +147,7 @@ def test_finish_after_danger_asks_the_safety_question_first():
 def test_after_the_safety_question_a_settled_answer_closes_the_framework():
     d = decided(reply(action="finish", stage="effective"), running=running("abcde", "effective"),
                 end_check_due=True, end_check_asked=True)
-    assert labels(d) == ["Stronger", "More focused", "Still a bit tired"] and d.technique.phase == "feelings_check" and not d.end_check
+    assert d.prompts == [] and d.technique.phase == "next_step" and not d.end_check
 
 
 def test_stop_records_the_framework_declined():
@@ -164,7 +164,7 @@ def test_a_settled_answer_to_the_safety_question_closes_the_framework_whatever_t
     """The final review, 2026-11-18: "i'm okay now" with a plain reply left the set on its last stage, no closing
     buttons, and the safety question still marked asked. The old turn closed it on the settled answer alone."""
     d = decided(reply(), running=running("abcde", "effective"), end_check_due=True, end_check_asked=True)
-    assert labels(d) == ["Stronger", "More focused", "Still a bit tired"] and d.technique.phase == "feelings_check"
+    assert d.technique.phase == "next_step" and d.finished == ["abcde"]
 
 
 def test_any_other_reply_to_an_open_offer_lets_it_lapse():

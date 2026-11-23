@@ -122,10 +122,11 @@ def test_a_record_with_no_route_hands_back_no_route_line():
     assert "Last turn you read" not in facts_for(ctx(), record={"notes": "boss"})
 
 
-def test_a_settled_answer_to_the_check_after_a_framework_leads_to_how_they_feel():
-    """The final review, 2026-11-18: the line said to close the set, while code opens the feelings check."""
+def test_a_settled_answer_to_the_check_after_a_framework_leads_to_the_next_step():
+    """The final review, 2026-11-18: the line said to close the set, while code keeps it open."""
     told = facts_for(ctx(), end_check_asked=True)
-    assert "ask how they feel now" in told and "close the set now" not in told
+    assert "begin working out one concrete next step with them" in told and "close the set now" not in told
+    assert "how they feel" not in told
 
 
 def test_the_guide_gives_every_stage_its_purpose():
@@ -216,33 +217,36 @@ def test_the_open_offer_line_says_how_to_answer_the_lead_in():
     assert "open it with its first stage, `activate`" in steps
 
 
-def test_the_last_stage_asks_how_they_feel_and_the_answer_turns_toward_a_next_step():
-    """After the set, a next step is worked out together (muhammad, 2026-11-23)."""
+def test_the_last_stage_turns_to_a_next_step_and_never_asks_how_they_feel():
+    """After the new belief the next step comes first; how they feel is asked at the end (muhammad, 2026-11-23)."""
     last = facts_for(ctx(), running=running("abcde", "effective"))
-    assert "ask how they feel now" in last and "set action to finish" in last
-    check_in = facts_for(ctx(), running=running("abcde", "feelings_check"))
-    assert "how they feel" in check_in and "begin working out one concrete next step with them" in check_in
-    assert "code closes the set" not in check_in and "is for" not in check_in
+    assert "begin working out one concrete next step with them" in last and "set action to finish" in last
+    assert "how they feel" not in last
+
+
+def test_the_next_step_line_asks_for_one_concrete_step_then_how_they_feel():
+    told = facts_for(ctx(), running=running("abcde", "next_step"))
+    assert "work out one concrete next step with them" in told and "ask how they feel now" in told
+    assert "set action to finish" in told and "You cannot offer" in told
+
+
+def test_the_reply_the_next_step_closes_under_is_told_so():
+    """Code ends the next step on their fourth message there; the reply above the feeling buttons must know."""
+    told = facts_for(ctx(), running=running("abcde", "next_step"), next_step_closing=True)
+    assert "This reply closes the next step" in told and "ask how they feel now" in told
+    assert "This reply closes" not in facts_for(ctx(), running=running("abcde", "next_step"))
+
+
+def test_the_answer_to_how_they_feel_is_met_warmly_and_asks_nothing():
+    told = facts_for(ctx(), running=running("abcde", "feelings_check"))
+    assert "they answered how they feel now" in told and "ask nothing" in told
+    assert "closing buttons follow" in told and "work" not in told.split("their style")[0].split("how they feel now")[1]
 
 
 def test_a_held_feelings_check_is_about_their_safety_and_promises_no_close():
     """The final review, 2026-11-18: held for safety, the check's line still said to ask nothing and that code closes."""
     held = facts_for(ctx(safety="unsure"), running=running("abcde", "feelings_check"), holding=True)
-    assert "ask nothing" not in held and "code closes the set" not in held and "safety" in held
-    assert "say nothing about the set or a next step" in held
-
-
-def test_the_next_step_line_asks_for_one_concrete_step_and_finish_when_agreed():
-    told = facts_for(ctx(), running=running("abcde", "next_step"))
-    assert "work out one concrete next step with them" in told and "set action to finish" in told
-    assert "You cannot offer" in told
-
-
-def test_the_reply_the_next_step_closes_under_is_told_so():
-    """Code closes the next step on their fourth message there; the reply under the closing buttons must know."""
-    told = facts_for(ctx(), running=running("abcde", "next_step"), next_step_closing=True)
-    assert "This reply closes the next step" in told and "set action to finish" in told
-    assert "This reply closes" not in facts_for(ctx(), running=running("abcde", "next_step"))
+    assert "ask nothing" not in held and "closing buttons" not in held and "safety" in held
 
 
 def test_a_held_next_step_is_about_their_safety_only():

@@ -20,7 +20,7 @@ from mani.models.rows import Framework, TechniqueOutcome, TechniqueState
 # The person's message an offer may come with at the earliest; the style tap is not one of theirs. The same opening
 # offered on the 2nd message in one run and the 3rd in the next (muhammad, 2026-11-18).
 OFFER_FROM_MESSAGE = 3
-# After this many of their messages in the next step, code closes the set even when no reply finished it: a guarantee
+# After this many of their messages in the next step, code moves on to how they feel even when no reply finished it: a guarantee
 # resting only on a field the model declares is not made (2026-11-23).
 NEXT_STEP_MESSAGES = 4
 
@@ -50,7 +50,7 @@ def stage_of(framework: Framework, reported: str | None, current: str | None) ->
 
 
 def next_step_closing(running: TechniqueState | None, count_after: int) -> bool:
-    """Whether this turn is their NEXT_STEP_MESSAGES-th message in the next step, when code closes it whatever the reply
+    """Whether this turn is their NEXT_STEP_MESSAGES-th message in the next step, when code ends it whatever the reply
     says. Each exchange adds their message and Mani's reply."""
     return (running is not None and running.phase == NEXT_STEP
             and count_after - running.at_message_count >= 2 * NEXT_STEP_MESSAGES)
@@ -116,12 +116,12 @@ def _started(base: Decision, reply: TurnReply, framework: Framework, thread_id, 
 def _moved(base: Decision, reply: TurnReply, framework: Framework, running: TechniqueState, end_check_due: bool,
            end_check_asked: bool, count_after: int) -> Decision:
     if running.phase == FEELINGS:
-        # Their answer to how they feel, tapped or typed, finishes the set and opens the next step, with no buttons.
-        return dataclasses.replace(base, finished=[*base.finished, framework.id], technique=running.model_copy(
-            update={"phase": NEXT_STEP, "at_message_count": count_after}))
+        # Their answer to how they feel, tapped or typed, closes the set.
+        return dataclasses.replace(base, retire_technique=True, prompts=closing_buttons())
     if running.phase == NEXT_STEP:
         if reply.action in ("finish", "stop") or next_step_closing(running, count_after):
-            return dataclasses.replace(base, retire_technique=True, prompts=closing_buttons())
+            return dataclasses.replace(base, technique=running.model_copy(update={"phase": FEELINGS}),
+                                       prompts=feelings_buttons())
         return base
     if reply.action == "stop":
         return dataclasses.replace(base, declined=[*base.declined, framework.id], technique=running.model_copy(
@@ -131,8 +131,9 @@ def _moved(base: Decision, reply: TurnReply, framework: Framework, running: Tech
     if on_last and (reply.action == "finish" or end_check_asked):
         if end_check_due and not end_check_asked:
             return dataclasses.replace(base, end_check=True)
-        return dataclasses.replace(base, technique=running.model_copy(update={"phase": FEELINGS}),
-                                   prompts=feelings_buttons())
+        # The new belief finishes the set and opens the next step, with no buttons.
+        return dataclasses.replace(base, finished=[*base.finished, framework.id], technique=running.model_copy(
+            update={"phase": NEXT_STEP, "at_message_count": count_after}))
     stage = stage_of(framework, reply.stage, running.phase)
     if stage is not None and stage != running.phase:
         return dataclasses.replace(base, technique=running.model_copy(update={"phase": stage}))

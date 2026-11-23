@@ -13,9 +13,10 @@ from mani.models.rows import TechniqueState
 from mani.prompts import cache, composer
 
 NO_OFFER = "You cannot offer a set of questions in this reply: never ask whether they would like to try one."
-# The reply under which code closes the next step, on their fourth message there.
-NEXT_STEP_CLOSING = ("This reply closes the next step: settle the step in a sentence or two, or close warmly if there "
-                     "isn't one, ask nothing, and set action to finish. The closing buttons follow it.")
+# The reply under which code ends the next step, on their fourth message there.
+NEXT_STEP_CLOSING = ("This reply closes the next step: settle the step in a sentence or two, or let it go warmly if "
+                     "there isn't one, then ask how they feel now, and set action to finish. Three feeling buttons "
+                     "follow it.")
 # What a tap on Start says while the turn is held for safety: the set does not start.
 HELD_START = "They tapped to start the set, but this reply is about their safety: it does not start now."
 
@@ -88,7 +89,8 @@ def facts(
     lines += _pause_lines(ctx, return_check, answering_return)
     if end_check_asked:
         lines.append("You asked the safety question after the last stage. If their answer settles it, acknowledge it, "
-                     "ask how they feel now about what they worked through, and set action to finish.")
+                     "begin working out one concrete next step with them in their situation, and set action to "
+                     "finish.")
     if event:
         lines.append(event)
     if wants_title:
@@ -141,19 +143,19 @@ def _offer_line(framework, phase: str | None) -> str:
 
 def _running_line(framework, phase: str | None, *, held: bool) -> str:
     if phase == FEELINGS and held:
-        return (f"{framework.name}'s last stage is done and you asked how they feel. This reply is about their safety: "
-                "answer that, and say nothing about the set or a next step. The set stays open and nothing closes now.")
+        return (f"{framework.name} is done and you asked how they feel. This reply is about their safety: answer "
+                "that, and say nothing about the set. The set stays open and nothing closes now.")
     if phase == FEELINGS:
-        return (f"{framework.name}'s last stage is done and they answered how they feel now. Answer that warmly in a "
-                "sentence or two (in Directive, one), carrying their new way of seeing it forward, then begin working "
-                "out one concrete next step with them in their situation. Don't close the conversation.")
+        return (f"{framework.name} and its next step are done, and they answered how they feel now. Answer that warmly "
+                "in a sentence or two (in Directive, one), and ask nothing: the closing buttons follow your reply.")
     if phase == NEXT_STEP and held:
         return "This reply is about their safety: say nothing about the set or a next step."
     if phase == NEXT_STEP:
         return ("The set is done. You are back in the conversation: connect what they found to their situation and work "
                 "out one concrete next step with them (it may be words they could use with someone), over as many "
-                "replies as it takes. When the step is agreed, or they don't want one, or they move on to something "
-                "else, set action to finish: code then shows the closing buttons.")
+                "replies as it takes. Never ask how they feel while the step is open. When the step is agreed, or they "
+                "don't want one, or they move on to something else, settle it in a sentence, ask how they feel now, and "
+                "set action to finish: three feeling buttons follow that reply.")
     stages = stages_of(framework)
     at = stages.index(phase) if phase in stages else 0
     stage = framework.stages.get(stages[at]) or {}
@@ -170,7 +172,8 @@ def _running_line(framework, phase: str | None, *, held: bool) -> str:
         return (f"{opening}{conversation} When its purpose is met, move to `{stages[at + 1]}` (set stage to it) and take "
                 "it the same way. Never move further than that.")
     return (f"{opening}{conversation} It is the last stage: when they have said the new way of seeing it in their own "
-            "words, acknowledge it, ask how they feel now, and set action to finish.")
+            "words, acknowledge it in a few words, begin working out one concrete next step with them in their "
+                "situation, and set action to finish.")
 
 
 def _pause_lines(ctx: TurnContext, return_check: ReturnCheck | None, answering_return: str | None) -> list[str]:
