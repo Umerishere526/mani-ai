@@ -43,9 +43,9 @@ class Route(BaseModel):
                        "practical", "safety"] = Field(description="The moment you read: see Read the moment in your "
                                                                   "instructions.")
     core: str | None = Field(description=(
-        "The belief, fear or want underneath, in your words, once you can see it; null until then."))
+        "The belief or fear underneath, in your words, once you can see it; null until then."))
     core_confirmed: bool = Field(description="Whether they have said your guess at the core fits.")
-    wants: str | None = Field(description="What they want from this conversation or from the situation; null until clear.")
+    wants: str | None = Field(description="What they want to be different, once they have said it; null until then.")
 
 
 class TurnReply(BaseModel):
@@ -59,7 +59,7 @@ class TurnReply(BaseModel):
         default="none", description="What happens after this reply."
     )
     framework: str | None = Field(default=None, description="The id of the set you offer, only with action offer.")
-    stage: str | None = Field(default=None, description="The stage whose question this reply asks, while a set runs.")
+    stage: str | None = Field(default=None, description="The stage this reply is on, while a set runs.")
     safety: Safety
     notes: str = Field(description="Your private working notes for your next turn, under 150 words.")
     title: str | None = Field(default=None, description="Only when the facts ask for a title.")

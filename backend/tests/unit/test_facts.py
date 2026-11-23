@@ -159,7 +159,8 @@ def test_nothing_sent_to_the_model_carries_a_stage_line():
 def test_the_running_line_keeps_the_set_a_conversation():
     for stage in ("belief", "effective"):
         text = facts_for(ctx(), running=running("abcde", stage))
-        assert "say it in your own words and check it fits; never ask for it again" in text
+        assert ("say it in one short line in your own words and use the reply for what the chat does not hold yet; "
+                "check only what they have not already confirmed, and never ask for it again") in text
         assert "stay on this stage as long as they need" in text
         assert "Never say a stage's name, letter or number." in text
 
@@ -167,6 +168,12 @@ def test_the_running_line_keeps_the_set_a_conversation():
 def test_the_start_asks_its_first_stage_without_filling_any_in():
     told = facts_for(ctx(), open_offer=offered("abcde"))
     assert "open it with its first stage, `activate`" in told and "haven't answered" not in told
+    assert "Never re-check what they already told you" in told and "check it fits" not in told
+
+
+def test_moving_to_the_next_stage_is_not_an_order_to_ask():
+    text = facts_for(ctx(), running=running("abcde", "belief"))
+    assert "take it the same way" in text and "ask about it the same way" not in text
 
 
 def test_the_guide_shows_each_stage_s_client_questions_as_examples():

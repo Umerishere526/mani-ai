@@ -32,9 +32,10 @@ def first_stage_opening(framework: Framework) -> str:
     """How the reply that starts a set opens it: its first stage, as conversation, never a stage filled in for them
     (muhammad, 2026-11-23)."""
     first = stages_of(framework)[0]
-    return (f"its first stage, `{first}`: say in your own words what they have already told you that answers it and "
-            "check it fits, or, if the chat holds nothing for it, ask about it in your own words. Never say a stage's "
-            f"name, letter or number. Set stage to `{first}`")
+    return (f"its first stage, `{first}`: if the chat already holds it, say it in one short line in your own words "
+            "and ask for what the chat does not hold yet; if it holds nothing, ask about it in your own words. Never "
+            "re-check what they already told you. Never say a stage's name, letter or number. "
+            f"Set stage to `{first}`")
 
 
 def steps_text(framework: Framework, style: str) -> str:

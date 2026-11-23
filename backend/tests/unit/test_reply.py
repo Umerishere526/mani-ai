@@ -40,3 +40,10 @@ def test_a_rejected_reading_must_say_whether_it_was_misread_or_a_point_they_disa
     rejected = to_strict_json_schema(TurnReply)["$defs"]["Rejected"]
     assert "kind" in rejected["required"]
     assert set(rejected["properties"]["kind"]["enum"]) == {"misread", "disagreed_with_point"}
+
+
+def test_the_core_is_the_belief_or_fear_and_the_want_has_its_own_field():
+    route = TurnReply.model_json_schema()["$defs"]["Route"]["properties"]
+    assert "want" not in route["core"]["description"]
+    assert "want to be different" in route["wants"]["description"]
+

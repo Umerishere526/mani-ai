@@ -162,12 +162,13 @@ def _running_line(framework, phase: str | None, *, held: bool) -> str:
                "Never say a stage's name, letter or number.")
     if held:
         return f"{opening} This reply is about their safety: stay on this stage."
-    conversation = (" When the chat already holds what this stage needs, say it in your own words and check it fits; "
-                    "never ask for it again. When a feeling comes up, or they need support or practical help, give it "
+    conversation = (" When the chat already holds what this stage needs, say it in one short line in your own words "
+                    "and use the reply for what the chat does not hold yet; check only what they have not already "
+                    "confirmed, and never ask for it again. When a feeling comes up, or they need support or practical help, give it "
                     "and stay on this stage as long as they need.")
     if at + 1 < len(stages):
-        return (f"{opening}{conversation} When its purpose is met, move to `{stages[at + 1]}` (set stage to it) and ask "
-                "about it the same way. Never move further than that.")
+        return (f"{opening}{conversation} When its purpose is met, move to `{stages[at + 1]}` (set stage to it) and take "
+                "it the same way. Never move further than that.")
     return (f"{opening}{conversation} It is the last stage: when they have said the new way of seeing it in their own "
             "words, acknowledge it, ask how they feel now, and set action to finish.")
 

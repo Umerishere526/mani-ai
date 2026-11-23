@@ -1,7 +1,7 @@
 # Design: MANI works as a therapist does, in all three styles
 
 Date: 2026-11-23. Approved by muhammad ("please just implement"). A change to `mani.md` and the targets on
-`feat/framework-as-chat`; no code changes. Builds on
+`feat/framework-as-chat`, and to the lines code sends beside it. Builds on
 [understand the person before the offer](2026-11-23-understand-before-the-offer-design.md).
 
 ## Why
@@ -31,7 +31,9 @@ reach Supportive and Reflective as it did Directive, and that all the client's f
 
 ## What does not change
 
-All code, the safety section word for word, one model call per turn, the offer conditions.
+All code behaviour, the safety section word for word, one model call per turn, the offer conditions. Three pieces of text code sends were reworded to agree with the prompt: the start of a set and a running stage no longer say "check it fits" (a stage the chat already answered gets one short line and the reply goes to what is missing, with no re-check of what they confirmed), and the reply's `core`, `wants` and `stage` descriptions match the prompt's.
+
+Also in the prompt, from muhammad the same day: MANI takes whatever the person brings, from work or the rest of their life, and a person torn over a choice is helped to think each side through, never told which to pick.
 
 ## Testing
 
