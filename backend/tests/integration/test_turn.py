@@ -487,7 +487,7 @@ async def test_an_offer_on_the_persons_second_message_is_refused_and_the_next_ma
     await send(alice, thread.id, "i'm tired of always being the understanding friend")
     second = await send(alice, thread.id, "nobody checks in on me")
     assert second.prompts == [] and second.trace["refused"] == "offer"
-    assert (await technique_of(alice, thread.id)).phase is None
+    assert await technique_of(alice, thread.id) is None
     third = await send(alice, thread.id, "i don't think they'd help")
     assert [p.label for p in third.prompts] == ["Not sure", "Show me how", "Give me a tool"]
 
