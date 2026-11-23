@@ -140,3 +140,18 @@ async def test_the_writer_thinks_with_its_own_silence_cut(clock):
     settings = get_settings()
     assert fake.writer_calls[0]["silence_seconds"] == settings.writer_silence_seconds
     assert fake.writer_calls[0]["deadline_seconds"] == settings.writer_attempt_seconds
+
+
+async def test_an_edit_whose_writer_fails_on_a_danger_plan_answers_with_the_crisis_reply(clock):
+    """A technical failure never sends a less safe reply than the plan called for (muhammad, 2026-11-22)."""
+    from mani.chat import crisis
+
+    with pytest.raises(ServiceError) as failed:
+        await think(FakeClient(clock, writer=[fail(), fail()]), clock, request(danger=True), answer_failure=False)
+    assert failed.value.user_message == crisis.CRISIS_REPLY
+
+
+async def test_an_edit_whose_writer_fails_on_a_calm_plan_says_it_had_trouble(clock):
+    with pytest.raises(ServiceError) as failed:
+        await think(FakeClient(clock, writer=[fail(), fail()]), clock, request(), answer_failure=False)
+    assert failed.value.user_message == "Mani had trouble responding. Please try again."

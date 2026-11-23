@@ -726,3 +726,12 @@ async def test_changed_inputs_where_the_write_pass_judges_danger_answer_with_the
     with pytest.raises(ServiceError) as refused:
         await runner.send(alice, thread.id, "hard week", uuid.uuid4())
     assert refused.value.user_message == crisis.CRISIS_REPLY
+
+
+async def test_an_edit_whose_reply_is_empty_on_a_worried_plan_answers_with_the_crisis_reply(alice, model):
+    model(said("Go on."), said(" — ", safety=Safety(level="unsure", about="themselves")))
+    thread = await start(alice)
+    await send(alice, thread.id, "hard week")
+    with pytest.raises(ServiceError) as failed:
+        await runner.edit(alice, thread.id, await last_user_message_id(thread.id), "some days I don't want to be here")
+    assert failed.value.user_message == crisis.CRISIS_REPLY

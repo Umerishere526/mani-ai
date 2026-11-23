@@ -266,7 +266,8 @@ async def _apply(
     text = without_dashes(settled.fixed_text or thought.text or "").strip()
     if not text and not answer_failure:
         raise ServiceError(f"reply on thread {ctx.thread.id} was empty", ErrorCategory.LLM_UNAVAILABLE, retryable=True,
-                           user_message="Mani had trouble responding. Please try again.")
+                           user_message=crisis.CRISIS_REPLY if holding or judgment.state_after is not safety.State.CLEAR
+                           else "Mani had trouble responding. Please try again.")
     if not text:
         logger.warning("the writer gave no reply on thread %s; sending the fixed reply", ctx.thread.id)
         text = (crisis.CRISIS_REPLY if holding or judgment.state_after is not safety.State.CLEAR

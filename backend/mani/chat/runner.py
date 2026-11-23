@@ -163,8 +163,10 @@ async def think(request: _Request, *, settings, answer_failure: bool, clock: Cal
             break
         logger.warning("a writer attempt came back empty")
     if text is None and not answer_failure:
+        # An edit fails rather than store the fixed words; on a plan that judged danger the failure still says it.
         raise ServiceError("the writer gave no reply", ErrorCategory.LLM_UNAVAILABLE, retryable=True,
-                           user_message="Mani had trouble responding. Please try again.")
+                           user_message=crisis.CRISIS_REPLY if after.danger
+                           else "Mani had trouble responding. Please try again.")
     return Thought(plan=plan, text=text, fingerprint=after.fingerprint, turnstate=request.turnstate,
                    danger=after.danger, writer_calls=calls)
 
