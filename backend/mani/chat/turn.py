@@ -37,6 +37,8 @@ logger = logging.getLogger(__name__)
 Ask = Callable[..., Awaitable[client.Call | None]]
 # A title is asked for once the thread has a real exchange behind it.
 TITLE_AFTER_MESSAGES = 3
+# What a refused turn says when no danger was judged; runner.py says it for a reply that a newer message overtook.
+STILL_ANSWERING = "Mani is still answering your last message. Please try again."
 # The trace and the call link are written once the turn's message is committed, which happens after the response.
 LINK_RETRY_ATTEMPTS = 5
 LINK_RETRY_DELAY_SECONDS = 0.05
@@ -234,8 +236,10 @@ async def _apply(
     text = without_dashes(text).strip()
     answered = bool(text)
     if not text and not answer_failure:
+        # An edit fails rather than store the fixed words; on a turn that judged a worry, the failure still says it.
         raise ServiceError(f"reply on thread {ctx.thread.id} was empty", ErrorCategory.LLM_UNAVAILABLE, retryable=True,
-                           user_message="Mani had trouble responding. Please try again.")
+                           user_message=crisis.CRISIS_REPLY if holding or judgment.state_after is not safety.State.CLEAR
+                           else "Mani had trouble responding. Please try again.")
     if not text:
         # An empty reply is answered like no reply at all, with the fixed words; its safety judgment still stands, and
         # nothing else it asked for moves.

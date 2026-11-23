@@ -12,7 +12,7 @@ from mani.db import threads
 from mani.errors import ErrorCategory, ServiceError
 from mani.llm import client
 from mani.models.rows import TechniqueOutcome, TechniqueState
-from tests.integration.fixtures import ALICE, last_user_message_id, said, send, start, thread_row
+from tests.integration.fixtures import ALICE, ScriptedModel, last_user_message_id, said, send, start, thread_row
 from tests.routes import ROUTE
 
 DANGER = Safety(level="danger", about="themselves", why="took pills")
@@ -576,3 +576,47 @@ async def test_a_point_they_disagreed_with_is_not_kept_but_a_misread_is(alice, m
     assert "giving 80% effort" in facts_of(scripted)
     assert "about the work, not about you" not in facts_of(scripted)
     assert [r["reading"] for r in (await thread_row(alice, thread.id)).understanding["rejected"]] == ["giving 80% effort"]
+
+
+class _AnotherMessageLands(ScriptedModel):
+    """A model during whose thinking the person sends another line, the commonest conflict."""
+
+    def __init__(self, thread_id, *replies) -> None:
+        super().__init__(*replies)
+        self.thread_id = thread_id
+
+    async def __call__(self, messages, schema, **kwargs):
+        from mani.db import pool
+
+        async with pool.as_admin() as conn:
+            await conn.execute("insert into public.messages (thread_id, user_id, role, content) "
+                               "values ($1, $2, 'user', 'are you there')", self.thread_id, ALICE)
+        return await super().__call__(messages, schema, **kwargs)
+
+
+async def test_a_reply_refused_because_a_newer_message_landed_gives_the_crisis_reply_when_it_judged_danger(
+        alice, monkeypatch):
+    """The crisis reply is never withheld because they sent another line while Mani thought (muhammad, 2026-11-22)."""
+    thread = await start(alice)
+    monkeypatch.setattr(client, "complete", _AnotherMessageLands(thread.id, said("Please call now.", safety=DANGER)))
+    with pytest.raises(ServiceError) as refused:
+        await send(alice, thread.id, "i took pills")
+    assert refused.value.category is ErrorCategory.CONFLICT and refused.value.user_message == crisis.CRISIS_REPLY
+
+
+async def test_a_reply_refused_because_a_newer_message_landed_says_mani_is_still_answering(alice, monkeypatch):
+    thread = await start(alice)
+    monkeypatch.setattr(client, "complete", _AnotherMessageLands(thread.id, said("What happened?")))
+    with pytest.raises(ServiceError) as refused:
+        await send(alice, thread.id, "rough day")
+    assert refused.value.category is ErrorCategory.CONFLICT
+    assert refused.value.user_message == "Mani is still answering your last message. Please try again."
+
+
+async def test_a_failed_edit_on_a_danger_judgment_answers_with_the_crisis_reply(alice, model):
+    model(said("Go on."), said(" — ", safety=Safety(level="unsure", about="themselves")))
+    thread = await start(alice)
+    await send(alice, thread.id, "hard week")
+    with pytest.raises(ServiceError) as failed:
+        await runner.edit(alice, thread.id, await last_user_message_id(thread.id), "some days I don't want to be here")
+    assert failed.value.user_message == crisis.CRISIS_REPLY

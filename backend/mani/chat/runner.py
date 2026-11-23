@@ -13,7 +13,7 @@ from typing import Any
 import asyncpg
 
 from mani.auth.jwt import Claims
-from mani.chat import echo, rewind, turn as chat_turn
+from mani.chat import crisis, echo, rewind, turn as chat_turn
 from mani.config import get_settings
 from mani.chat.greeting import style_label
 from mani.db import pool, threads
@@ -69,11 +69,14 @@ class Model:
         # The thread is locked by now (threads.lock). A message that landed while the model
         # thought, or a reply asked for in another shape, means this reply answers a conversation that has moved.
         if version != self.request.version or schema.model_json_schema() != self.request.schema.model_json_schema():
+            # A reply that judged danger answers its refusal with the crisis reply, never withheld (muhammad,
+            # 2026-11-22).
+            danger = self.call is not None and self.call.value.safety.level == "danger"
             raise ServiceError(
                 f"thread {self.thread_id} changed during the model call",
                 ErrorCategory.CONFLICT,
                 retryable=True,
-                user_message="Mani is still answering your last message. Please try again.",
+                user_message=crisis.CRISIS_REPLY if danger else chat_turn.STILL_ANSWERING,
             )
         if self.call is None:
             return None
