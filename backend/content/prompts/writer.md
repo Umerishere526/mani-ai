@@ -9,6 +9,9 @@ model_parameters:
   reasoning_effort: none
   temperature: 0.3
 routing:
+  # The same zero-data-retention hosts as the planner; with no list, a call goes to the default hosts, which are
+  # OpenAI's and don't serve this model.
+  only: [fireworks, coreweave, nebius, together, crusoe, modelrun, parasail]
   zdr: true
 ---
 

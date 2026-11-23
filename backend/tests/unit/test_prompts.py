@@ -47,3 +47,12 @@ def test_the_planner_keeps_the_safety_judging_rules():
     assert "Fill `safety` every reply:" in PLANNER["content"] and "`help_in_place`" in PLANNER["content"]
     for rule in JUDGING:
         assert rule in PLANNER["content"], rule
+
+
+def test_every_prompt_off_openai_names_the_hosts_that_serve_its_model():
+    """A routing with no `only` falls back to the default hosts, OpenAI's, which don't serve DeepSeek: the writer's
+    calls all came back 404 in the first live turn of stage 2 (2026-11-22)."""
+    for prompt in (PLANNER, WRITER):
+        if not prompt["model_id"].startswith("openai/"):
+            assert prompt["routing"].get("only"), prompt["name"]
+            assert prompt["routing"].get("zdr") is True, prompt["name"]
