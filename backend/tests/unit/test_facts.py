@@ -5,9 +5,9 @@ import datetime as dt
 import time
 import uuid
 
-from mani.chat.facts import facts, framework_guide, system_prompt
+from mani.chat.facts import facts, framework_guide, planner_conversation, planner_system, system_prompt, writer_system
 from mani.db.threads import TurnContext
-from mani.models.rows import Prompt, Thread
+from mani.models.rows import Message, MessageRole, Prompt, Thread
 from mani.prompts.cache import Config
 from scripts.seed import PROMPTS_DIR, parse_prompt
 from tests.unit.frameworks import REGISTRY, offered, running
@@ -63,10 +63,6 @@ def test_a_held_turn_never_invites_a_move_a_start_or_an_offer_that_code_would_re
     assert "You cannot offer" in owed, "a clear thread still owes the question about a pause"
 
 
-def test_the_notes_from_the_last_turn_are_handed_back():
-    assert "Your notes from your last turn: boss, pushover" in facts_for(ctx(), record={"notes": "boss, pushover"})
-
-
 def test_a_walk_through_turn_is_not_told_the_five_steps_follow_its_reply():
     """Show me how: the reply is the walk-through, so the lead-in's line (answer briefly, the steps follow) would
     contradict it. No offer is allowed while it stands open."""
@@ -75,30 +71,9 @@ def test_a_walk_through_turn_is_not_told_the_five_steps_follow_its_reply():
     assert "You cannot offer" in told
 
 
-def test_the_route_from_the_last_turn_is_handed_back():
-    route = {"goal": "stop replaying the call", "feeling": "shame",
-             "underneath": "afraid of becoming her dad", "keeps_going": None, "helps": "she apologises",
-             "needs": "a way to see it differently", "doesnt_fit": ["does the bare minimum", "handed it in half done"],
-             "where": "stuck", "why": "same guilt twice", "next": "angle",
-             "tried": [{"angle": "where it started", "landed": "nowhere"}, {"angle": "her side", "landed": "opened"}],
-             "related": True}
-    told = facts_for(ctx(), record={"route": route})
-    assert ("Your route from your last turn: goal: stop replaying the call; helps: she apologises; "
-            "doesn't fit: does the bare minimum; handed it in half done; "
-            "where: stuck (same guilt twice); tried: where it started (nowhere), her side (opened); related: yes; "
-            "next: angle.") in told
-    assert "afraid of becoming her dad" not in told and "shame" not in told
-
-
-def test_a_route_without_helps_or_what_doesnt_fit_still_reads():
-    route = {"goal": None, "where": "moving", "why": "w", "tried": [], "next": "listen"}
-    told = facts_for(ctx(), record={"route": route})
-    assert "helps: not yet" in told and "doesn't fit: nothing yet" in told
-
-
 def test_rejected_readings_are_the_last_fact():
     record = {"rejected": [{"reading": "angry at her", "instead": "hurt"}, {"reading": "about money", "instead": None}],
-              "route": {"goal": None, "where": "moving", "why": "w", "tried": [], "next": "listen"}}
+              "said": [{"id": 0, "message": 1, "text": "she forgot again", "restates": None}]}
     told = facts_for(ctx(), record=record, event="They tapped Not sure.")
     assert told.rstrip().endswith(
         'Readings they rejected earlier in this conversation: "angry at her" (they said instead: hurt); '
@@ -108,25 +83,6 @@ def test_rejected_readings_are_the_last_fact():
 
 def test_no_rejected_readings_no_line():
     assert "Readings they rejected" not in facts_for(ctx(), record={})
-
-
-def test_a_stored_route_with_happened_still_reads():
-    """A thread stored while the picture kept the story reads on without it (2026-11-20)."""
-    route = {"goal": None, "happened": "the whole story", "feeling": "f", "where": "moving", "why": "w", "tried": [],
-             "next": "listen"}
-    told = facts_for(ctx(), record={"route": route})
-    assert "Your route" in told and "the whole story" not in told and "happened:" not in told
-
-
-def test_a_route_with_no_related_reads_as_not_yet():
-    """A route stored before `related` existed reads on as not yet related."""
-    route = {"goal": None, "where": "moving", "why": "w", "tried": [], "next": "listen"}
-    assert "related: not yet; next: listen." in facts_for(ctx(), record={"route": route})
-
-
-def test_a_record_with_no_route_hands_back_no_route_line():
-    """A conversation stored before the route existed reads on: its next turn simply has no route line."""
-    assert "Your route" not in facts_for(ctx(), record={"notes": "boss"})
 
 
 def test_a_settled_answer_to_the_check_after_a_framework_leads_to_how_they_feel():
@@ -200,3 +156,66 @@ def test_a_held_feelings_check_is_about_their_safety_and_promises_no_close():
 def test_no_offer_is_allowed_before_their_third_message():
     assert "You cannot offer" in facts_for(ctx(), person_messages=2)
     assert "You cannot offer" not in facts_for(ctx(), person_messages=3)
+
+
+RECORD = {
+    "said": [{"id": 0, "message": 1, "text": "my boss doesn't trust me", "restates": None},
+             {"id": 1, "message": 3, "text": "doesn't believe I can do the job", "restates": 0}],
+    "confirmed": [{"reading": "it's about trust, not the task", "said": 1}],
+    "goal": {"summary": "stop dreading Mondays", "said": [0]},
+    "guesses": {"feeling": "shame", "underneath": "not good enough", "keeps_going": None, "needs": "clarity"},
+    "challenges": [{"point": "she gave you the big account", "grounded_in": [0], "used": [0], "nowhere": 1,
+                    "status": "held"}],
+    "stages": {"activate": [0]},
+    "steps": [{"step": "explore", "question": "what did she say?", "adds": None, "landed": "opened",
+               "answered": True, "challenge": None}],
+    "open_threads": ["her sister's wedding"],
+    "related": True,
+    "route": {"goal": "old", "feeling": "old guess"}, "notes": "old notes",
+}
+
+
+def test_the_planner_sees_said_entries_with_their_message_numbers():
+    told = facts_for(ctx(), record=RECORD)
+    assert '#0 (their message 1): "my boss doesn\'t trust me"' in told
+    assert '#1 (their message 3): "doesn\'t believe I can do the job", says again #0' in told
+
+
+def test_the_planner_sees_its_guesses_labelled_as_guesses():
+    told = facts_for(ctx(), record=RECORD)
+    assert "Your guesses last turn, not confirmed: feeling: shame; underneath: not good enough" in told
+
+
+def test_the_planner_sees_challenges_stages_steps_and_what_comes_next():
+    told = facts_for(ctx(), record=RECORD)
+    assert '"she gave you the big account" (held; stood on #0; went nowhere 1 time)' in told
+    assert "Stages they have answered: activate (#0)." in told
+    assert 'explore, asked "what did she say?" (they had already said), opened' in told
+    assert "New said entries you add this turn get ids from 2 on." in told
+    assert "Their goal: stop dreading Mondays (#0)." in told and "her sister's wedding" in told
+
+
+def test_an_old_route_and_notes_are_never_handed_back():
+    told = facts_for(ctx(), record=RECORD)
+    assert "old guess" not in told and "old notes" not in told
+
+
+def test_the_planner_conversation_numbers_their_messages_over_the_whole_thread():
+    history = [Message(id=uuid.uuid4(), thread_id=uuid.uuid4(), user_id=uuid.uuid4(), role=MessageRole.MANI,
+                       content="How are you?", created_at=NOW),
+               Message(id=uuid.uuid4(), thread_id=uuid.uuid4(), user_id=uuid.uuid4(), role=MessageRole.USER,
+                       content="tired", created_at=NOW)]
+    told = planner_conversation(history, "and fed up", theirs_before_window=4)
+    assert [m["content"] for m in told] == ["How are you?", "[their message 5] tired", "[their message 6] and fed up"]
+
+
+def test_the_framework_guide_sends_listen_for():
+    assert "Listen for: What happened or has been happening" in framework_guide(REGISTRY)
+
+
+def test_only_the_planner_reads_the_framework_guide():
+    config = Config(prompts={name: Prompt(id=uuid.uuid4(), name=name, content=f"{name.upper()} PROMPT")
+                             for name in ("planner", "writer")}, registry=REGISTRY, loaded_at=time.monotonic())
+    assert planner_system(config, ctx(), summary_due=False).startswith("PLANNER PROMPT")
+    assert "# The sets of questions" in planner_system(config, ctx(), summary_due=False)
+    assert writer_system(config, ctx()) == "WRITER PROMPT"

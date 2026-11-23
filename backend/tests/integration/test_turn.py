@@ -63,35 +63,9 @@ async def test_dashes_are_replaced_and_nothing_else_in_the_text_changes(alice, m
     assert (await send(alice, thread.id, "hi")).content == "It hurts, a lot."
 
 
-async def test_notes_written_by_one_turn_reach_the_next_turns_facts(alice, model):
-    scripted = model(said("Go on.", notes="boss piles work; feels like a pushover"), said("I hear you."))
-    thread = await start(alice)
-    await send(alice, thread.id, "my boss keeps piling work on me")
-    await send(alice, thread.id, "yeah")
-    assert "Your notes from your last turn: boss piles work; feels like a pushover" in facts_of(scripted)
-
-
 def route_to(goal: str) -> Route:
     return Route(goal=goal, feeling="tired", underneath=None, keeps_going=None, helps=None,
                  needs=None, doesnt_fit=[], where="moving", why="new things each message", tried=[], related=False, next="angle")
-
-
-async def test_the_route_written_by_one_turn_reaches_the_next_turns_facts(alice, model):
-    scripted = model(said("Go on.", route=route_to("sleep without replaying work")), said("I hear you."))
-    thread = await start(alice)
-    await send(alice, thread.id, "i keep replaying work at night")
-    await send(alice, thread.id, "yeah")
-    assert "goal: sleep without replaying work" in facts_of(scripted)
-
-
-async def test_an_edit_restores_the_route_from_before_the_turn(alice, model):
-    scripted = model(said("Go on.", route=route_to("first goal")), said("Tell me more.", route=route_to("second goal")),
-                     said("Okay."))
-    thread = await start(alice)
-    await send(alice, thread.id, "work is a lot")
-    await send(alice, thread.id, "my boss")
-    await runner.edit(alice, thread.id, await last_user_message_id(thread.id), "my team")
-    assert "goal: first goal" in facts_of(scripted) and "second goal" not in facts_of(scripted)
 
 
 async def test_the_route_reaches_the_trace_only_in_debug_mode(alice, model, monkeypatch):
