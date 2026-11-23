@@ -525,15 +525,51 @@ async def test_a_lead_in_is_never_rewritten(alice, model):
     assert scripted.calls == len(WARM_UP) + 1
 
 
-async def test_a_reply_inside_a_set_is_never_rewritten(alice, model):
-    """A stage may use their words on purpose: its filled-in lines and the belief it works on."""
-    scripted = model(*WARM_UP, said("B is for Belief: you just want ten minutes to sit down before anyone needs "
-                                    "anything.", stage="belief"))
+COPYING = "You just want ten minutes to sit down before anyone needs anything."
+OWN_WORDS = "Those first minutes home sound like the hardest part of the day."
+TIRED = "i just want ten minutes to sit down before anyone needs anything"
+
+
+async def test_a_set_reply_that_hands_their_words_back_is_asked_for_once_more(alice, model):
+    """Inside the set too, their words are never handed back (muhammad, 2026-11-23)."""
+    scripted = model(*WARM_UP, said(COPYING, stage="activate"), said(OWN_WORDS, stage="activate"))
     thread = await start(alice)
     await warm_up(alice, thread.id)
     await put_technique(thread.id, "abcde", TechniqueOutcome.ACCEPTED, "activate")
-    await send(alice, thread.id, "i just want ten minutes to sit down before anyone needs anything")
-    assert scripted.calls == len(WARM_UP) + 1
+    turn = await send(alice, thread.id, TIRED)
+    assert turn.content == OWN_WORDS and scripted.calls == len(WARM_UP) + 2
+
+
+async def _offered(alice, model, *replies):
+    scripted = model(*WARM_UP, said("Want to look at that together?", action="offer", framework="abcde"), *replies)
+    thread = await start(alice)
+    await warm_up(alice, thread.id)
+    await send(alice, thread.id, TIRED)
+    return scripted, thread
+
+
+async def test_the_reply_that_starts_the_set_is_checked_too(alice, model):
+    scripted, thread = await _offered(alice, model, said(COPYING, stage="activate"), said(OWN_WORDS, stage="activate"))
+    turn = await send(alice, thread.id, "Give me a tool")
+    assert turn.content == OWN_WORDS and scripted.calls == len(WARM_UP) + 3
+
+
+async def test_show_me_how_is_never_rewritten(alice, model):
+    """The walk-through explains the set with their situation; it stays unchecked, as in stage 1."""
+    scripted, thread = await _offered(alice, model, said(COPYING))
+    await send(alice, thread.id, "Show me how")
+    assert scripted.calls == len(WARM_UP) + 2
+
+
+async def test_a_failed_rewrite_inside_the_set_sends_the_first_draft(alice, model):
+    from mani.errors import ErrorCategory, ServiceError
+
+    model(*WARM_UP, said(COPYING, stage="activate"), ServiceError("no host", ErrorCategory.LLM_UNAVAILABLE,
+                                                                  retryable=True))
+    thread = await start(alice)
+    await warm_up(alice, thread.id)
+    await put_technique(thread.id, "abcde", TechniqueOutcome.ACCEPTED, "activate")
+    assert (await send(alice, thread.id, TIRED)).content == COPYING
 
 
 REJECTED = [Rejected(reading="angry at your sister", instead="hurt", kind="misread")]

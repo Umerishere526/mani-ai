@@ -58,3 +58,13 @@ async def test_no_rewrite_when_the_turn_has_no_full_attempt_left(monkeypatch):
     request = runner._Request(messages=[], schema=TurnReply, kwargs={}, version=(1, None))
     out = await runner._in_its_own_words(request, {}, call, THEIRS, spent=30.0)
     assert out is call and asked == []
+
+
+def test_inside_a_set_a_paraphrase_starting_with_so_is_not_handed_back():
+    """muhammad's targets paraphrase this way ("So you're treating…"); inside a set only a copied run counts
+    (2026-11-23)."""
+    theirs = ["i'm treating my position as evidence of my future"]
+    paraphrase = "So you're treating your current position as evidence of your future potential."
+    assert handed_back(paraphrase, theirs) is not None
+    assert handed_back(paraphrase, theirs, framed=False) is None
+    assert handed_back("You're treating my position as evidence of my future.", theirs, framed=False) is not None

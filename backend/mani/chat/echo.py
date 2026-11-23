@@ -15,11 +15,14 @@ _SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
 _CONTRAST = re.compile(r"\b(it's not|it isn't|not)\b.*\b(it's|but)\b")
 
 
-def handed_back(text: str, theirs: list[str]) -> str | None:
-    """The words of theirs the reply hands back, or None when it says things in its own words."""
+def handed_back(text: str, theirs: list[str], *, framed: bool = True) -> str | None:
+    """The words of theirs the reply hands back, or None when it says things in its own words. `framed=False` checks
+    only a copied run: inside a set a "So…" paraphrase and a contrast are how the stages work (2026-11-23)."""
     their_words = [_words(message) for message in theirs]
     if copied := _shared_run(_words(text), their_words, COPIED_RUN):
         return copied
+    if not framed:
+        return None
     for sentence in _SENTENCE_END.split(text.strip()):
         words = _words(sentence)
         framed = (sentence.lstrip().lower().startswith(("so ", "so,")) and len(words) > 1 or

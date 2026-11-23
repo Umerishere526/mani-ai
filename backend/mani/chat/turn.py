@@ -199,7 +199,7 @@ async def _turn(
         thread_id=ctx.thread.id, prompt_version_id=None,
         # Their last three messages, for the check on words handed back: never on a held turn, inside a set, or on a
         # tapped button, where a reply may use their words on purpose.
-        echo_against=None if holding or running is not None or tapped is not None else _theirs(history, content),
+        echo_against=None if holding or (tapped is not None and tap.starting is None) else _theirs(history, content),
     )
     if call is None:
         return await _unanswered(conn, ctx, content, crisis.CRISIS_REPLY if holding else crisis.TROUBLE_REPLY,

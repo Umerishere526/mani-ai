@@ -133,10 +133,11 @@ async def run(
 async def _in_its_own_words(request: _Request, kwargs: dict, call: client.Call, theirs: list[str],
                             spent: float) -> client.Call:
     """The reply, asked for once more when it hands their words back (2026-11-20: three rounds of prompt work did not
-    stop it). A lead-in and a set's stages may use their words. The rewrite runs only while a full attempt is left of
-    the turn's budget; a rewrite that fails or comes back empty leaves the first draft."""
+    stop it). A lead-in may name the belief in their words. Inside a set only a copied run counts. The rewrite runs
+    only while a full attempt is left of the turn's budget; a rewrite that fails or comes back empty leaves the first
+    draft."""
     reply = call.value
-    if reply.action == "offer" or reply.stage is not None or not (copied := echo.handed_back(reply.text, theirs)):
+    if reply.action == "offer" or not (copied := echo.handed_back(reply.text, theirs, framed=reply.stage is None)):
         return call
     settings = get_settings()
     left = settings.chat_budget_seconds - spent
