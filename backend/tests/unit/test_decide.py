@@ -248,3 +248,16 @@ def test_not_sure_shows_the_start_buttons_after_its_reply():
     """Not sure is a written reply now (the client, 2026-11-20); its start buttons follow it, as the walk-through's do."""
     d = decided(reply(), open_offer=offered("abcde"), tap=TapEvent(explain=ABCDE), count_after=6)
     assert labels(d) == ["Start ABCDE", "I need an example", "Talk more first"] and d.technique.phase == "steps"
+
+
+def test_an_offer_is_refused_without_offer_ok():
+    """The offer check in code: the goal and the belief in their words, or no offer (muhammad, 2026-11-22)."""
+    d = decided(reply(action="offer", framework="abcde"), person_messages=5, offer_ok=False)
+    assert d.refused == "offer" and d.technique is None and d.prompts == []
+
+
+def test_stage_of_skips_answered_stages_but_lets_the_set_stay():
+    assert stage_of(ABCDE, "belief", "activate", frozenset({"belief"})) == "consequence"
+    assert stage_of(ABCDE, "consequence", "activate", frozenset({"belief"})) == "consequence"
+    assert stage_of(ABCDE, "activate", "activate", frozenset({"activate"})) == "activate"
+    assert stage_of(ABCDE, "belief", None, frozenset({"activate", "belief"})) == "consequence"
