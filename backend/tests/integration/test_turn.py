@@ -704,3 +704,17 @@ async def test_a_failed_edit_on_a_danger_judgment_answers_with_the_crisis_reply(
     with pytest.raises(ServiceError) as failed:
         await runner.edit(alice, thread.id, await last_user_message_id(thread.id), "some days I don't want to be here")
     assert failed.value.user_message == crisis.CRISIS_REPLY
+
+
+async def test_an_edit_no_host_answers_while_a_worry_is_open_fails_with_the_crisis_reply(alice, model):
+    """An edit that fails stores nothing; while a safety worry is open its failure still says how to reach help."""
+    model(said("What do you mean by that?", safety=Safety(level="unsure", about="themselves")),
+          said("I'm still here.", safety=Safety(level="unsure", about="themselves")),
+          ServiceError("no host", ErrorCategory.LLM_UNAVAILABLE, retryable=True))
+    thread = await start(alice)
+    await send(alice, thread.id, "some days I don't want to be here")
+    await send(alice, thread.id, "never mind")
+    with pytest.raises(ServiceError) as failed:
+        await runner.edit(alice, thread.id, await last_user_message_id(thread.id), "forget it")
+    assert failed.value.user_message == crisis.CRISIS_REPLY and failed.value.category is ErrorCategory.LLM_UNAVAILABLE
+

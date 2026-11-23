@@ -108,7 +108,7 @@ async def run(
     called holding nothing. Write: the steps run again in a fresh transaction under the thread's lock, and
     are answered with that reply when the thread is unchanged; otherwise the turn is refused as a conflict.
     `answer_failure`: when no host answers, the write still runs and the turn sends its fixed words; otherwise the
-    failure is raised and nothing is written."""
+    failure is raised and nothing is written, and while a safety worry is open it says how to reach help."""
     try:
         async with pool.as_user(claims) as conn:
             return await steps(conn, Model(conn, thread_id))
@@ -117,11 +117,14 @@ async def run(
     kwargs = dict(request.kwargs)
     theirs = kwargs.pop("echo_against", None)
     framed = kwargs.pop("echo_framed", True)
+    failure_message = kwargs.pop("failure_message", None)
     began = time.perf_counter()
     try:
         call = await client.complete(request.messages, request.schema, **kwargs)
-    except ServiceError:
+    except ServiceError as failure:
         if not answer_failure:
+            if failure_message:
+                failure.user_message = failure_message
             raise
         logger.exception("model failed for thread %s; the turn sends its fixed words", thread_id)
         call = None

@@ -80,7 +80,8 @@ stages:
   activate:
     title: "A: Activating Event"
     intro: "A is for Activating Event."
-    purpose: "Identify the activating situation: what happened, or keeps happening, to them or around them that sets off the reaction. An ongoing pattern counts as much as a single event."
+    # One specific recent time (muhammad, 2026-11-18 and 2026-11-23): a pattern is entered through its latest occurrence.
+    purpose: "Identify the activating situation: one specific recent time it happened, to them or around them, that set off the reaction. When it is an ongoing pattern, ask for the most recent time it happened."
     # The parts of the experience this stage can open, each only when it adds something (muhammad, 2026-11-06).
     explore:
       - {id: what_happened, about: "what happened or keeps happening, in plain facts"}
@@ -88,7 +89,7 @@ stages:
       - {id: who, about: "who was involved and what they said or did"}
     reach: "If their_case already describes what happened, report activate as known, in their words. A is the situation the confirmed core is about, which may be an ongoing pattern ('when you stop reaching out, days or weeks pass without hearing from anyone'), never simply the latest or most vivid event: a single event that made the pattern hurt more, such as a birthday, is at most a short example inside it, never the frame. Your text says back only that situation, in one sentence, then asks whether that's the situation they'd like to explore. No feeling and no interpretation: those come in B and C. Never ask for it again. The event is the observable trigger (what was said, done, or happened), never their belief about it or its consequences. If their_case has no concrete event, report activate as missing and ask what happened."
     listen_for: "What happened or has been happening; what they did; what others said or did; and whether they're describing what they observed or what they inferred."
-    ready_when: "The situation is clear from what they've said, one event or an ongoing pattern, and it's described as something that happened or keeps happening rather than as their interpretation of it."
+    ready_when: "One specific recent time is clear from what they've said, and it's described as something that happened rather than as their interpretation of it."
     # Optional follow-ups when the event is vague. Ask one at a time, only what's missing.
     question_bank:
       - "What happened?"

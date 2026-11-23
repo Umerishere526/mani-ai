@@ -206,6 +206,8 @@ async def _turn(
         # On a stage of the set, or at its start, only a copied run counts: a "So…" paraphrase is how a stage listens.
         # Read from the phase code holds, never from the reply's own stage.
         echo_framed=not (on_a_stage or tap.starting is not None),
+        # What a failure says when it is raised instead of answered (an edit): while a worry is open, how to reach help.
+        failure_message=crisis.CRISIS_REPLY if holding else None,
     )
     if call is None:
         return await _unanswered(conn, ctx, content, crisis.CRISIS_REPLY if holding else crisis.TROUBLE_REPLY,

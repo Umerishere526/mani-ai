@@ -144,7 +144,7 @@ def test_finish_after_danger_asks_the_safety_question_first():
     assert d.end_check and d.prompts == [] and d.finished == [] and not d.retire_technique
 
 
-def test_after_the_safety_question_a_settled_answer_closes_the_framework():
+def test_after_the_safety_question_a_settled_answer_opens_the_next_step():
     d = decided(reply(action="finish", stage="effective"), running=running("abcde", "effective"),
                 end_check_due=True, end_check_asked=True)
     assert d.prompts == [] and d.technique.phase == "next_step" and not d.end_check
@@ -160,7 +160,7 @@ def test_talk_more_first_sets_the_offer_aside_for_now_and_never_declines_it():
     assert d.retire_technique and d.declined == [] and d.technique is None
 
 
-def test_a_settled_answer_to_the_safety_question_closes_the_framework_whatever_the_action():
+def test_a_settled_answer_to_the_safety_question_opens_the_next_step_whatever_the_action():
     """The final review, 2026-11-18: "i'm okay now" with a plain reply left the set on its last stage, no closing
     buttons, and the safety question still marked asked. The old turn closed it on the settled answer alone."""
     d = decided(reply(), running=running("abcde", "effective"), end_check_due=True, end_check_asked=True)
