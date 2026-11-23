@@ -5,7 +5,7 @@ import uuid
 
 from mani.chat.judged import danger_value, judge, safety_record
 from mani.chat.pause import ReturnCheck
-from mani.chat.reply import Safety
+from mani.chat.plan import Safety
 from mani.chat.safety import State
 
 CHECK = ReturnCheck(pause_id=uuid.UUID("00000000-0000-4000-8000-0000000000b1"), kind="paused_thread", reason="pills")

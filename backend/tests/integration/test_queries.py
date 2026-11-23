@@ -285,11 +285,11 @@ async def test_config_tables_are_readable_and_seeded(users):
         prompts = await config_tables.list_active_prompts(conn)
         frameworks = await config_tables.list_active_frameworks(conn)
 
-    # The turn's one prompt; the framework guide is generated from the registry, and the retired prompts are switched
+    # The turn's two prompts; the framework guide is generated from the registry, and the retired prompts are switched
     # off by the seed.
     names = {p.name for p in prompts}
-    assert "mani" in names
-    assert not names & {"voice", "conversation", "framework", "moments", "mani_base", "framework_index"}
+    assert {"planner", "writer"} <= names
+    assert not names & {"mani", "voice", "conversation", "framework", "moments", "mani_base", "framework_index"}
     # ABCDE and Thought Reframe are offered; the others are paused, not removed.
     assert {f.id for f in frameworks} == {"abcde", "thought_reframe"}
     assert all(f.phases[0] == "offering" for f in frameworks)
@@ -449,9 +449,9 @@ async def test_a_new_chat_carries_nothing_from_an_earlier_one_but_the_safety_che
 
     later = await threads.create(alice, ALICE)
     ctx = await threads.load_turn_context(alice, later.id, ALICE)
-    mani = Prompt(id=uuid.uuid4(), name="mani", content="MANI")
-    system = facts.system_prompt(Config(prompts={"mani": mani}, registry=Registry([]), loaded_at=time.monotonic()),
-                                 ctx, summary_due=False)
+    planner = Prompt(id=uuid.uuid4(), name="planner", content="PLANNER")
+    system = facts.planner_system(Config(prompts={"planner": planner}, registry=Registry([]),
+                                         loaded_at=time.monotonic()), ctx, summary_due=False)
 
     assert "flatmate" not in system.lower()
     assert pause.return_check(ctx) is not None

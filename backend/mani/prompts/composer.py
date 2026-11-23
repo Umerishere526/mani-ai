@@ -1,5 +1,5 @@
 # ABOUTME: What a turn's system prompt says about the person (onboarding, the summary), and which model, effort
-# ABOUTME: and hosts a prompt row names. The prompt itself is facts.system_prompt.
+# ABOUTME: and hosts a prompt row names. The prompts themselves are facts.planner_system and facts.writer_system.
 
 from __future__ import annotations
 

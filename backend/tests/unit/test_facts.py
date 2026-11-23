@@ -5,7 +5,7 @@ import datetime as dt
 import time
 import uuid
 
-from mani.chat.facts import facts, framework_guide, planner_conversation, planner_system, system_prompt, writer_system
+from mani.chat.facts import facts, framework_guide, planner_conversation, planner_system, writer_system
 from mani.db.threads import TurnContext
 from mani.models.rows import Message, MessageRole, Prompt, Thread
 from mani.prompts.cache import Config
@@ -13,9 +13,9 @@ from scripts.seed import PROMPTS_DIR, parse_prompt
 from tests.unit.frameworks import REGISTRY, offered, running
 
 NOW = dt.datetime(2026, 11, 17, tzinfo=dt.UTC)
-MANI = parse_prompt(PROMPTS_DIR / "mani.md")
+PLANNER = parse_prompt(PROMPTS_DIR / "planner.md")
 CONFIG = Config(
-    prompts={"mani": Prompt(id=uuid.uuid4(), name="mani", content=MANI["content"])},
+    prompts={"planner": Prompt(id=uuid.uuid4(), name="planner", content=PLANNER["content"])},
     registry=REGISTRY, loaded_at=time.monotonic(),
 )
 
@@ -118,11 +118,6 @@ def test_the_guide_says_when_never_to_offer_each_framework():
     assert "Never offer it when:" in guide
     assert "In OCD this checking is the compulsion" in guide
     assert "The event itself is never questioned or reinterpreted as harmless" in guide
-
-
-def test_the_system_prompt_is_mani_then_the_guide_and_the_summary_only_when_due():
-    prompt = system_prompt(CONFIG, ctx(), summary_due=False)
-    assert prompt.startswith(MANI["content"][:200]) and "A is for Activating Event." in prompt
 
 
 def test_the_open_offer_line_says_how_to_answer_the_lead_in():

@@ -1,5 +1,5 @@
-# ABOUTME: What one turn tells the model: the system prompt (mani.md, the framework guide, the person) and the facts
-# ABOUTME: block sent after their message. Facts only; what code would refuse is said here, before the reply.
+# ABOUTME: What each call of a turn reads: the planner's system prompt, conversation and facts (the record, what code
+# ABOUTME: would refuse), and the writer's system prompt. Facts only; the writer's brief is chat/brief.py.
 
 from __future__ import annotations
 
@@ -43,17 +43,6 @@ def framework_guide(registry: Registry) -> str:
             lines.append(line)
         parts.append("\n".join(lines))
     return "\n\n".join(parts)
-
-
-def system_prompt(config: cache.Config, ctx: TurnContext, *, summary_due: bool) -> str:
-    """mani.md, the framework guide, what is known of the person, and the summary once messages left the window."""
-    parts = [
-        config.require("mani").content,
-        framework_guide(config.registry),
-        composer.user_context(ctx.profile),
-        composer.summary_layer(ctx.summary) if summary_due else None,
-    ]
-    return "\n\n".join(part for part in parts if part)
 
 
 def facts(
