@@ -255,8 +255,6 @@ async def complete[T: BaseModel](
     prompt_version_id: uuid.UUID | str | None = None,
     settings: Settings | None = None,
     budget_seconds: float | None = None,
-    deadline_seconds: float | None = None,
-    silence_seconds: float | None = None,
 ) -> Call[T]:
     """Ask the model for one structured reply.
 
@@ -286,7 +284,7 @@ async def complete[T: BaseModel](
         reasoning_effort=reasoning_effort,
         routing=routing,
         settings=settings,
-        chunk_timeout=(silence_seconds or settings.chat_first_token_seconds) if chat else settings.llm_timeout_seconds,
+        chunk_timeout=settings.chat_first_token_seconds if chat else settings.llm_timeout_seconds,
         # Only the reply the person waits on pays for the faster tier.
         priority=chat and settings.openrouter_chat_service_tier == "priority",
         # One key per thread and purpose: chat may use the priority endpoint and the other calls may not,
@@ -318,8 +316,7 @@ async def complete[T: BaseModel](
                         budget = budget_seconds if budget_seconds is not None else settings.chat_budget_seconds
                         left = budget - (time.perf_counter() - began)
                         result = await asyncio.wait_for(
-                            _folded(runnable.astream(messages)),
-                            min(deadline_seconds or settings.chat_deadline_seconds, left)
+                            _folded(runnable.astream(messages)), min(settings.chat_deadline_seconds, left)
                         )
                     else:
                         result = await _folded(runnable.astream(messages))

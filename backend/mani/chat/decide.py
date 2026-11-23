@@ -1,4 +1,4 @@
-# ABOUTME: What code does with the plan's set move: the guarantees the model cannot be trusted with alone. Which offer is
+# ABOUTME: What code does with the turn's reply: the guarantees the model cannot be trusted with alone. Which offer is
 # ABOUTME: made, how far a framework moves, when it starts, finishes or is declined, and which buttons are shown.
 
 from __future__ import annotations
@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from mani.chat import record as rec
 from mani.chat.greeting import CLOSING_KEEP_CHATTING_LABEL, FINISH_LABEL, GO_TO_LIBRARY_LABEL
 from mani.chat.repairs import feelings_buttons, lead_in_buttons, start_buttons
-from mani.chat.plan import SetMove
+from mani.chat.reply import TurnReply
 from mani.chat.taps import TapEvent
 from mani.chat.techniques import FEELINGS, OFFERING, STEPS, Registry, stages_of
 from mani.llm.schema import LibrarySection, SmartPrompt
@@ -35,26 +35,15 @@ class Decision:
     refused: str | None = None
 
 
-def stage_of(framework: Framework, reported: str | None, current: str | None,
-             answered: frozenset[str] = frozenset()) -> str | None:
-    """The stage the reply reports, held to one step past where the framework stood, counting the stages they have
-    already answered as passed: an answered stage ahead is skipped, never asked. The starting turn may open any stage,
-    since it fills in the stages the chat already answered and asks the first one missing (the client, 2026-11-20).
-    Staying on the current stage is always allowed. A stage of another framework is None."""
+def stage_of(framework: Framework, reported: str | None, current: str | None) -> str | None:
+    """The stage the reply reports, held to one step past where the framework stood. The starting turn may open any
+    stage, since it fills in the stages the chat already answered and asks the first one missing (the client,
+    2026-11-20). A stage of another framework is None."""
     stages = stages_of(framework)
     if reported not in stages:
         return None
-    last = len(stages) - 1
-    at = stages.index(current) if current in stages else -1
-    furthest = last
-    if at >= 0:
-        furthest = at + 1
-        while furthest < last and stages[furthest] in answered:
-            furthest += 1
-    target = min(stages.index(reported), furthest, last)
-    while target > at and target < last and stages[target] in answered:
-        target += 1
-    return stages[target]
+    furthest = stages.index(current) + 1 if current in stages else len(stages) - 1
+    return stages[min(stages.index(reported), furthest, len(stages) - 1)]
 
 
 def offer_current(open_offer: TechniqueState, message_count: int) -> bool:
@@ -71,89 +60,83 @@ def closing_buttons() -> list[SmartPrompt]:
 
 
 def decide(
-    move: SetMove, registry: Registry, *, thread_id: uuid.UUID, running: TechniqueState | None,
+    reply: TurnReply, registry: Registry, *, thread_id: uuid.UUID, running: TechniqueState | None,
     open_offer: TechniqueState | None, tap: TapEvent, record: dict, guarded: bool, count_after: int,
-    end_check_due: bool, end_check_asked: bool, person_messages: int, offer_ok: bool, answered: frozenset[str],
+    end_check_due: bool, end_check_asked: bool, person_messages: int,
 ) -> Decision:
     """The spec's guarantees, in order: a start, a running framework's move, an open offer's answer, a new offer, and
     the library. A guarded turn (a safety worry open or found) changes no framework state and makes no offer."""
     base = Decision(declined=rec.declined(record), finished=rec.finished(record))
     if guarded:
-        return dataclasses.replace(base, refused="offer" if move.action == "offer" else None)
+        return dataclasses.replace(base, refused="offer" if reply.action == "offer" else None)
     if tap.starting is not None:
-        decision = _started(base, move, tap.starting, thread_id, count_after, answered)
+        decision = _started(base, reply, tap.starting, thread_id, count_after)
     elif (open_offer is not None and tap.walk_through is None and tap.explain is None
           and (offered := registry.get(open_offer.framework_id))
           and (open_offer.phase == STEPS or offer_current(open_offer, count_after - 2))
-          and stage_of(offered, move.stage, None)):
-        decision = _started(base, move, offered, thread_id, count_after, answered)
+          and stage_of(offered, reply.stage, None)):
+        decision = _started(base, reply, offered, thread_id, count_after)
     elif running is not None and (framework := registry.get(running.framework_id)):
-        decision = _moved(base, move, framework, running, end_check_due, end_check_asked, answered)
+        decision = _moved(base, reply, framework, running, end_check_due, end_check_asked)
     elif open_offer is not None:
         offered = registry.get(open_offer.framework_id) if offer_current(open_offer, count_after - 2) else None
-        decision = _answered_offer(base, open_offer, offered, tap, move, count_after)
+        decision = _answered_offer(base, open_offer, offered, tap, reply, count_after)
     else:
         decision = base
     # An offer is refused while a set runs or is offered, and before their 3rd message: each is said in the facts first.
     # A re-offer that kept the open lead-in is that lead-in's answer, not a new offer.
     if not _kept_open(decision, open_offer):
-        decision = _offer(decision, move, registry, thread_id, count_after,
+        decision = _offer(decision, reply, registry, thread_id, count_after,
                           blocked=(running is not None or open_offer is not None or tap.starting is not None
-                                   or person_messages < OFFER_FROM_MESSAGE or not offer_ok))
-    if move.action == "library" and not decision.prompts:
+                                   or person_messages < OFFER_FROM_MESSAGE))
+    if reply.action == "library" and not decision.prompts:
         decision = dataclasses.replace(decision, prompts=[
             SmartPrompt(label=GO_TO_LIBRARY_LABEL, library=LibrarySection.HOME.value)])
     return decision
 
 
-def _started(base: Decision, move: SetMove, framework: Framework, thread_id, count_after: int,
-             answered: frozenset[str]) -> Decision:
-    phase = stage_of(framework, move.stage, None, answered) or stage_of(framework, stages_of(framework)[0], None,
-                                                                          answered)
+def _started(base: Decision, reply: TurnReply, framework: Framework, thread_id, count_after: int) -> Decision:
+    phase = stage_of(framework, reply.stage, None) or stages_of(framework)[0]
     return dataclasses.replace(base, technique=TechniqueState(
         thread_id=thread_id, framework_id=framework.id, outcome=TechniqueOutcome.ACCEPTED, phase=phase,
         at_message_count=count_after))
 
 
-def _moved(base: Decision, move: SetMove, framework: Framework, running: TechniqueState, end_check_due: bool,
-           end_check_asked: bool, answered: frozenset[str]) -> Decision:
+def _moved(base: Decision, reply: TurnReply, framework: Framework, running: TechniqueState, end_check_due: bool,
+           end_check_asked: bool) -> Decision:
     if running.phase == FEELINGS:
         # Their answer to how they feel, tapped or typed, closes the set.
         return dataclasses.replace(base, finished=[*base.finished, framework.id], retire_technique=True,
                                    prompts=closing_buttons())
-    if move.action == "stop":
+    if reply.action == "stop":
         return dataclasses.replace(base, declined=[*base.declined, framework.id], technique=running.model_copy(
             update={"outcome": TechniqueOutcome.DECLINED, "phase": None}))
-    stages = stages_of(framework)
-    after = stages[stages.index(running.phase) + 1:] if running.phase in stages else []
-    # Every stage after this one answered (E said along with D): the set closes at once, since no stage is left to ask.
-    rest_answered = bool(after) and all(stage in answered for stage in after)
-    on_last = running.phase == stages[-1] or rest_answered
+    on_last = running.phase == stages_of(framework)[-1]
     # A turn that reaches decide after the safety question was asked is one whose answer settled it: it closes the set.
-    if on_last and (move.action == "finish" or end_check_asked or rest_answered):
+    if on_last and (reply.action == "finish" or end_check_asked):
         if end_check_due and not end_check_asked:
             return dataclasses.replace(base, end_check=True)
         return dataclasses.replace(base, technique=running.model_copy(update={"phase": FEELINGS}),
                                    prompts=feelings_buttons())
-    stage = stage_of(framework, move.stage, running.phase, answered)
+    stage = stage_of(framework, reply.stage, running.phase)
     if stage is not None and stage != running.phase:
         return dataclasses.replace(base, technique=running.model_copy(update={"phase": stage}))
     return base
 
 
 def _answered_offer(base: Decision, open_offer: TechniqueState, offered: Framework | None, tap: TapEvent,
-                    move: SetMove, count_after: int) -> Decision:
+                    reply: TurnReply, count_after: int) -> Decision:
     """Show me how's walk-through and Not sure's explanation are followed by the start buttons. A clear no declines the offer. A typed answer to the
     lead-in that offers the same set again (they asked about it or are still deciding) keeps the lead-in and its three
     buttons (the client, 2026-11-20); any other answer lets the offer lapse."""
     if (tap.walk_through is not None or tap.explain is not None) and offered is not None and open_offer.phase == OFFERING:
         return dataclasses.replace(base, prompts=start_buttons(offered, with_example=True),
                                    technique=open_offer.model_copy(update={"phase": STEPS}))
-    if move.action == "stop":
+    if reply.action == "stop":
         return dataclasses.replace(base, declined=[*base.declined, open_offer.framework_id], technique=open_offer.model_copy(
             update={"outcome": TechniqueOutcome.DECLINED, "phase": None}))
-    if (offered is not None and open_offer.phase == OFFERING and not tap.set_aside and move.action == "offer"
-            and move.framework == offered.id):
+    if (offered is not None and open_offer.phase == OFFERING and not tap.set_aside and reply.action == "offer"
+            and reply.framework == offered.id):
         return dataclasses.replace(base, prompts=lead_in_buttons(),
                                    technique=open_offer.model_copy(update={"at_message_count": count_after}))
     return dataclasses.replace(base, retire_technique=True)
@@ -165,15 +148,15 @@ def _kept_open(decision: Decision, open_offer: TechniqueState | None) -> bool:
             and decision.technique.outcome is TechniqueOutcome.OFFERED and decision.technique.phase == OFFERING)
 
 
-def _offer(decision: Decision, move: SetMove, registry: Registry, thread_id, count_after: int, *,
+def _offer(decision: Decision, reply: TurnReply, registry: Registry, thread_id, count_after: int, *,
            blocked: bool) -> Decision:
-    if move.action != "offer":
+    if reply.action != "offer":
         return decision
-    allowed = (not blocked and move.framework in registry and move.framework not in decision.declined
+    allowed = (not blocked and reply.framework in registry and reply.framework not in decision.declined
                and not decision.finished)
     if not allowed:
         return dataclasses.replace(decision, refused="offer")
     return dataclasses.replace(
         decision, prompts=lead_in_buttons(), retire_technique=False,
-        technique=TechniqueState(thread_id=thread_id, framework_id=move.framework, outcome=TechniqueOutcome.OFFERED,
+        technique=TechniqueState(thread_id=thread_id, framework_id=reply.framework, outcome=TechniqueOutcome.OFFERED,
                                  phase=OFFERING, at_message_count=count_after))

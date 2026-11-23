@@ -1,4 +1,4 @@
-# ABOUTME: The structured shapes beside the turn's plan (chat/plan.py): the buttons under a reply, and what the
+# ABOUTME: The structured shapes beside the turn's own reply (chat/reply.py): the buttons under a reply, and what the
 # ABOUTME: summary asks the model for. Field descriptions are read by the model.
 
 from __future__ import annotations

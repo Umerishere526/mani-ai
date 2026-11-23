@@ -1,5 +1,5 @@
-# ABOUTME: One user message from arrival to stored reply: the planner decides, code settles the plan, the writer words
-# ABOUTME: it. Code adds only the client's fixed pieces, the buttons, the framework's order and the safety pause.
+# ABOUTME: One user message from arrival to stored reply, with one model call that writes every word Mani says.
+# ABOUTME: Code adds only the client's fixed pieces, the buttons, the framework's order and the safety pause.
 
 from __future__ import annotations
 
@@ -13,14 +13,13 @@ from dataclasses import dataclass, field
 import asyncpg
 
 from mani.auth.jwt import Claims
-from mani.chat import (brief as brief_mod, crisis, decide as decide_mod, facts, judged as judged_mod, pause,
-                       record as rec, rewind, safety, settle as settle_mod, taps)
+from mani.chat import (crisis, decide as decide_mod, facts, judged as judged_mod, link as link_mod, pause, record as rec,
+                       rewind, safety, taps)
 from mani.chat.greeting import (
     COPIED_BACK, STYLE_OPTIONS, greeting, openers, resolve_style,
 )
 from mani.chat.repairs import clean_title, start_buttons, without_dashes
-from mani.chat.plan import Plan
-from mani.chat.thought import Next, Thought, WriterAsk
+from mani.chat.reply import TurnReply
 from mani.chat.techniques import FEELINGS, OFFERING, STEPS, example_text
 from mani.config import get_settings
 from mani.text import copies_last_reply
@@ -33,12 +32,9 @@ from mani.prompts import cache, composer
 
 logger = logging.getLogger(__name__)
 
-# The turn's model calls, asked as the planner's call with client.complete's signature plus `then` (what follows the
-# plan, pure) and `turnstate` (the inputs' fingerprint). chat/runner.py supplies it, so no connection is held while the
-# models think; it gives back what the planner and the writer said.
-Ask = Callable[..., Awaitable[Thought]]
-# What a refused turn says when no danger was judged; runner.py says the same for a version conflict.
-STILL_ANSWERING = "Mani is still answering your last message. Please try again."
+# The turn's one model call, with client.complete's signature. chat/runner.py supplies it, so no connection is held
+# while the model thinks; it gives back None when no host answered.
+Ask = Callable[..., Awaitable[client.Call | None]]
 # A title is asked for once the thread has a real exchange behind it.
 TITLE_AFTER_MESSAGES = 3
 # The trace and the call link are written once the turn's message is committed, which happens after the response.
@@ -185,101 +181,74 @@ async def _turn(
     told = facts.facts(
         ctx, config, record=record, style=style_name, running=running if held or not tap.starting else None,
         open_offer=open_offer if open_offer is None or decide_mod.offer_current(open_offer, ctx.thread.message_count)
-        else None, event=facts.event_line(tap, held=held, style=style_name), wants_title=wants_title,
+        else None, event=_event(tap, held=held, style=style_name), wants_title=wants_title,
         return_check=check, answering_return=answering, end_check_asked=end_check_asked, holding=held,
         person_messages=person_messages, walking_through=tap.walk_through is not None and not held,
     )
-    theirs_before = await messages_db.their_messages(conn, thread_id, claims.user_id)
-    state = settle_mod.Turnstate(
-        record=record, theirs=[*theirs_before, content], running=running, open_offer=open_offer, tap=tap, check=check,
-        answering=answering, before=before, holding=holding, end_check_asked=end_check_asked,
-        count_after=ctx.thread.message_count + 2, person_messages=person_messages, style=style_name,
-        thread_id=ctx.thread.id, pause_minutes=settings.crisis_pause_minutes,
-    )
-    in_window = sum(1 for m in history if m.role is MessageRole.USER)
-    planner = composer.model_settings(config, "planner")
-    writer_model, writer_parameters, writer_routing = composer.model_settings(config, "writer")
-    writer_kwargs = dict(
-        model=writer_model, purpose=llm_calls.Purpose.CHAT,
-        temperature=writer_parameters.get("temperature", client.DEFAULT_TEMPERATURE),
-        max_tokens=writer_parameters.get("maxTokens", client.DEFAULT_MAX_TOKENS),
-        reasoning_effort=writer_parameters.get("reasoning_effort"), routing=writer_routing, user_id=claims.user_id,
+    model, parameters, routing = composer.model_settings(config, "mani")
+    call = await ask(
+        [{"role": "system", "content": facts.system_prompt(config, ctx, summary_due=bool(window.dropped))}]
+        + conversation(history)
+        + [{"role": "user", "content": content}, {"role": "system", "content": told}],
+        TurnReply, model=model, purpose=llm_calls.Purpose.CHAT,
+        temperature=parameters.get("temperature", client.DEFAULT_TEMPERATURE),
+        max_tokens=parameters.get("maxTokens", client.DEFAULT_MAX_TOKENS),
+        reasoning_effort=parameters.get("reasoning_effort"), routing=routing, user_id=claims.user_id,
         thread_id=ctx.thread.id, prompt_version_id=None,
+        # Their last three messages, for the check on words handed back: never on a held turn, inside a set, or on a
+        # tapped button, where a reply may use their words on purpose.
+        echo_against=None if holding or running is not None or tapped is not None else _theirs(history, content),
     )
-    held_lines = [line for line in (facts.NO_OFFER if held else None,) if line] + facts.pause_lines(ctx, check, answering)
-
-    def then(plan: Plan) -> Next:
-        """What follows the plan, with no connection: code's guarantees, then the writer's call from the brief."""
-        settled = settle_mod.settle(plan, state, config.registry)
-        danger = plan.safety.level == "danger" or settled.judgment.state_after is safety.State.DANGER
-        if settled.fixed_text is not None:
-            return Next(fingerprint=settled.fingerprint(), danger=danger, writer=None)
-        written_from = brief_mod.brief(settled, plan, state=state, registry=config.registry, held_lines=held_lines)
-        messages = ([{"role": "system", "content": facts.writer_system(config, ctx)}] + conversation(history)
-                    + [{"role": "user", "content": content}, {"role": "system", "content": written_from}])
-        return Next(fingerprint=settled.fingerprint(), danger=danger, writer=WriterAsk(messages, writer_kwargs))
-
-    thought = await ask(
-        [{"role": "system", "content": facts.planner_system(config, ctx, summary_due=bool(window.dropped))}]
-        + facts.planner_conversation(history, content, theirs_before_window=len(theirs_before) - in_window)
-        + [{"role": "system", "content": told}],
-        Plan, model=planner[0], purpose=llm_calls.Purpose.CHAT,
-        temperature=planner[1].get("temperature", client.DEFAULT_TEMPERATURE),
-        max_tokens=planner[1].get("maxTokens", client.DEFAULT_MAX_TOKENS),
-        reasoning_effort=planner[1].get("reasoning_effort"), routing=planner[2], user_id=claims.user_id,
-        thread_id=ctx.thread.id, prompt_version_id=None, then=then, turnstate=state.fingerprint(),
-    )
-    if thought.plan is None:
+    if call is None:
         return await _unanswered(conn, ctx, content, crisis.CRISIS_REPLY if holding else crisis.TROUBLE_REPLY,
                                  before=before, tapped=tapped, client_message_id=client_message_id,
                                  needs_summary=_summary_due(ctx, window))
-    plan: Plan = thought.plan.value
-    settled = settle_mod.settle(plan, state, config.registry)
-    # Danger judged by either settle answers a refusal with the crisis reply.
-    danger = thought.danger or settled.judgment.state_after is safety.State.DANGER
-    if thought.turnstate != state.fingerprint():
-        _refuse(ctx, danger=danger, why="its inputs changed while the models thought")
-    if settled.fingerprint() != thought.fingerprint:
-        _refuse(ctx, danger=danger, why="the write pass settled the plan differently")
-    return await _apply(conn, ctx, thought, settled, plan, content=content, tapped=tapped, record=record,
-                        check=check, answering=answering, before=before, holding=holding, wants_title=wants_title,
-                        window=window, client_message_id=client_message_id, settings=settings,
-                        answer_failure=answer_failure)
-
-
-def _refuse(ctx, *, danger: bool, why: str):
-    """A turn whose writer text was written for another state is never stored. A refused turn that judged danger
-    answers with the crisis reply, never withheld; they resend for a fresh judgment (muhammad, 2026-11-22)."""
-    logger.warning("thread %s: refused the turn: %s", ctx.thread.id, why)
-    raise ServiceError(f"thread {ctx.thread.id} changed during the model calls: {why}", ErrorCategory.CONFLICT,
-                       retryable=True,
-                       user_message=crisis.CRISIS_REPLY if danger else STILL_ANSWERING)
+    return await _apply(conn, ctx, call, content=content, tapped=tapped, tap=tap, record=record, running=running,
+                        open_offer=open_offer, check=check, answering=answering, before=before, holding=holding,
+                        wants_title=wants_title, end_check_asked=end_check_asked, window=window, config=config,
+                        client_message_id=client_message_id, settings=settings, answer_failure=answer_failure,
+                        person_messages=person_messages)
 
 
 async def _apply(
-    conn, ctx: threads.TurnContext, thought: Thought, settled: settle_mod.Settled, plan: Plan, *, content, tapped,
-    record, check, answering, before, holding, wants_title, window, client_message_id, settings, answer_failure,
+    conn, ctx: threads.TurnContext, call: client.Call, *, content, tapped, tap, record, running, open_offer, check,
+    answering, before, holding, wants_title, end_check_asked, window, config, client_message_id, settings,
+    answer_failure, person_messages,
 ) -> Turn:
-    """What the settled plan decides, written in this transaction. A writer that gave nothing is answered like no reply
-    at all, with the fixed words that fit the plan's safety judgment: that judgment stands, and nothing else moves."""
-    judgment, decision, after = settled.judgment, settled.decision, settled.record_after
-    text = without_dashes(settled.fixed_text or thought.text or "").strip()
+    """What the reply decides, written in this transaction."""
+    reply: TurnReply = call.value
+    judgment = judged_mod.judge(before, reply.safety, record, return_check=check, answering_return=answering)
+    # A worry open on the thread or found in this message comes before anything the reply asks for, except the
+    # answer that settles the safety question after a framework's last stage: that one carries the close.
+    settles_end_check = end_check_asked and judgment.state_after is safety.State.CLEAR
+    guarded = (holding or judgment.state_after is not safety.State.CLEAR) and not settles_end_check
+    decision = decide_mod.decide(
+        reply, config.registry, thread_id=ctx.thread.id, running=running, open_offer=open_offer, tap=tap,
+        record=record, guarded=guarded,
+        count_after=ctx.thread.message_count + 2,
+        end_check_due=bool(record.get(rec.DANGER_REACHED)) and rec.end_check(record) != rec.END_CHECK_DONE,
+        end_check_asked=end_check_asked, person_messages=person_messages,
+    )
+    text = (crisis.pause_reply(judgment.about, settings.crisis_pause_minutes) if judgment.pausing
+            else crisis.END_CHECK if decision.end_check else reply.text)
+    text = without_dashes(text).strip()
+    answered = bool(text)
     if not text and not answer_failure:
         raise ServiceError(f"reply on thread {ctx.thread.id} was empty", ErrorCategory.LLM_UNAVAILABLE, retryable=True,
-                           user_message=crisis.CRISIS_REPLY if holding or judgment.state_after is not safety.State.CLEAR
-                           else "Mani had trouble responding. Please try again.")
+                           user_message="Mani had trouble responding. Please try again.")
     if not text:
-        logger.warning("the writer gave no reply on thread %s; sending the fixed reply", ctx.thread.id)
+        # An empty reply is answered like no reply at all, with the fixed words; its safety judgment still stands, and
+        # nothing else it asked for moves.
+        logger.warning("reply on thread %s was empty; sending the fixed reply", ctx.thread.id)
         text = (crisis.CRISIS_REPLY if holding or judgment.state_after is not safety.State.CLEAR
                 else crisis.TROUBLE_REPLY)
         decision = decide_mod.Decision(declined=rec.declined(record), finished=rec.finished(record))
-        after = judged_mod.safety_record(record, return_check=check, answering_return=answering, judged=judgment,
-                                         read_about=plan.safety.about)
     # Code's own piece follows the reply only once it says something: the call-now line.
     if judgment.body_emergency and not judgment.pausing:
         text = f"{text}\n\n{crisis.BODY_EMERGENCY}"
     prompts = decision.prompts
-    updates = _updates(ctx, plan, decision, judgment, record=record, after=after, wants_title=wants_title)
+    updates, after = _updates(ctx, reply, decision, judgment, record=record, check=check, answering=answering,
+                              end_check_asked=end_check_asked, wants_title=wants_title)
     pair = await messages_db.create_pair(
         conn, ctx.thread.id, content, text, selected_prompt=tapped.label if tapped else None,
         prompt_options=[p.model_dump(mode="json", exclude_none=True) for p in prompts] or None,
@@ -287,41 +256,56 @@ async def _apply(
     )
     await threads.apply(conn, ctx.thread.id, ctx.thread.user_id, updates)
     flagged = await _record_danger(conn, ctx, before, judgment, pair)
-    paused = await _pause_writes(conn, ctx, judgment, plan, answering=answering, pair=pair,
+    paused = await _pause_writes(conn, ctx, judgment, reply, answering=answering, pair=pair,
                                  minutes=settings.crisis_pause_minutes)
     trace = {key: value for key, value in {
-        "step": settled.step, "action": plan.set.action, "framework": plan.set.framework, "stage": plan.set.stage,
-        "safety": judged_mod.traced(plan.safety), "paused": judgment.pausing or None,
+        "action": reply.action, "framework": reply.framework, "stage": reply.stage,
+        "safety": judged_mod.traced(reply.safety), "paused": judgment.pausing or None,
         "body_emergency": (judgment.body_emergency and not judgment.pausing) or None,
-        "buttons": [p.label for p in prompts], "latency_ms": thought.plan.latency_ms, "refused": decision.refused,
-        "writer_calls": thought.writer_calls, "unwritten": (not thought.text and not settled.fixed_text) or None,
-        "plan": plan.model_dump(mode="json") if settings.ai_debug_mode else None,
+        "buttons": [p.label for p in prompts], "latency_ms": call.latency_ms, "refused": decision.refused,
+        "notes": reply.notes if settings.ai_debug_mode else None,
+        "route": reply.route.model_dump(mode="json") if settings.ai_debug_mode else None,
+        # Whether the link's earlier point is something they said: yes or no only, never their words.
+        "link": link_mod.said_before(reply.route.link.earlier, [m.content for m in window.messages
+                                                               if m.role is MessageRole.USER])
+        if reply.route.link is not None else None,
     }.items() if value not in (None, "", [], {})}
     return Turn(
         message_id=pair.mani_message_id, content=text, created_at=pair.created_at, prompts=prompts,
         title=updates.title or ctx.thread.title, crisis_detected=flagged or judgment.state_after is safety.State.DANGER,
         paused_from=paused.started_at if paused else None, paused_until=paused.ends_at if paused else None,
         was_duplicate=pair.was_duplicate, needs_summary=_summary_due(ctx, window) and not judgment.pausing,
-        llm_call_id=thought.plan.call_id, understanding=after if settings.ai_debug_mode else None, trace=trace,
-        raw_reply=plan.model_dump(mode="json") if settings.ai_debug_mode else None,
+        llm_call_id=call.call_id, understanding=after if settings.ai_debug_mode else None, trace=trace,
+        raw_reply=reply.model_dump(mode="json") if settings.ai_debug_mode else None,
     )
 
 
-def _updates(ctx, plan: Plan, decision, judgment, *, record, after, wants_title) -> threads.ThreadUpdates:
-    """The thread's changes after this turn; the record after it is the settled one."""
+def _updates(ctx, reply: TurnReply, decision, judgment, *, record, check, answering, end_check_asked,
+             wants_title) -> tuple[threads.ThreadUpdates, dict]:
+    """The thread's changes and its record after this turn."""
+    after = rec.with_outcomes(record, notes=reply.notes, route=reply.route.model_dump(mode="json"),
+                              declined=decision.declined, finished=decision.finished,
+                              newly_rejected=[r.model_dump(mode="json") for r in reply.rejected])
+    after = judged_mod.safety_record(after, return_check=check, answering_return=answering, judged=judgment,
+                                     read_about=reply.safety.about)
     updates = threads.ThreadUpdates()
     if judgment.state_after.value != ctx.thread.safety:
         updates.safety = judgment.state_after.value
     if decision.end_check:
+        after[rec.SAFETY_END_CHECK] = rec.END_CHECK_ASKED
         updates.safety = safety.State.UNSURE.value
+    elif end_check_asked and decision.technique is not None and decision.technique.phase == FEELINGS:
+        after[rec.SAFETY_END_CHECK] = rec.END_CHECK_DONE
+    elif judgment.settled_now and rec.end_check(after) == rec.END_CHECK_DONE:
+        after.pop(rec.SAFETY_END_CHECK)
     if after != record:
         updates.understanding = after
     if decision.technique is not None:
         updates.technique = decision.technique
     updates.retire_technique = decision.retire_technique
-    if wants_title and (title := clean_title(plan.title)):
+    if wants_title and (title := clean_title(reply.title)):
         updates.title = title
-    return updates
+    return updates, after
 
 
 async def _record_danger(conn, ctx, before: safety.State, judgment, pair) -> bool:
@@ -333,14 +317,14 @@ async def _record_danger(conn, ctx, before: safety.State, judgment, pair) -> boo
     return True
 
 
-async def _pause_writes(conn, ctx, judgment, plan: Plan, *, answering, pair, minutes):
+async def _pause_writes(conn, ctx, judgment, reply: TurnReply, *, answering, pair, minutes):
     """An answer to the return check that settles it marks that pause checked; a pausing turn starts a pause."""
     if pair.was_duplicate:
         return None
     if answering is not None and judgment.state_after is safety.State.CLEAR:
         await pauses.mark_checked(conn, answering)
     if judgment.pausing:
-        return await pauses.start(conn, ctx.thread.user_id, ctx.thread.id, minutes, plan.safety.why)
+        return await pauses.start(conn, ctx.thread.user_id, ctx.thread.id, minutes, reply.safety.why)
     return None
 
 
@@ -372,6 +356,20 @@ async def _arrival(conn, claims: Claims, thread_id, client_message_id) -> Turn |
     )
 
 
+def _event(tap: taps.TapEvent, *, held: bool, style: str) -> str | None:
+    """What the tap tells the reply. A held turn answers the safety question first: a start is said to wait, and
+    neither the walk-through nor Not sure's explanation is asked for."""
+    if held and tap.starting:
+        return facts.HELD_START
+    if held and (tap.walk_through or tap.explain):
+        return None
+    if tap.explain:
+        return taps.explain_fact(tap.explain, style)
+    return tap.fact
+
+
+
+
 async def _fixed_step(conn, ctx, content, text: str, prompts: list[SmartPrompt], tapped, client_message_id) -> Turn:
     """The client's fixed example, sent with its buttons and no model call."""
     pair = await messages_db.create_pair(
@@ -397,6 +395,12 @@ async def _open_in_style(conn, ctx, content: str, style: SupportStyle, client_me
     return Turn(message_id=pair.mani_message_id, content=reply, created_at=pair.created_at, title=ctx.thread.title)
 
 
+def _theirs(history: list[Message], content: str) -> list[str]:
+    """Their last three messages, this one included."""
+    earlier = [m.content for m in history if m.role is MessageRole.USER][-2:]
+    return [*earlier, content]
+
+
 def _person_messages(history: list[Message]) -> int:
     """How many messages the person has sent in this conversation, this one included. The tap that chose the style
     answers the greeting's style buttons and is not one of theirs."""
@@ -416,8 +420,8 @@ def _summary_due(ctx, window) -> bool:
 
 async def _unanswered(conn, ctx, content: str, text: str, *, before: safety.State, tapped, client_message_id,
                       needs_summary: bool) -> Turn:
-    """No planner answered: the fixed words go out as Mani's reply and nothing else changes, so the safety state, the
-    record and the framework stay where they were."""
+    """No host answered: the fixed words go out as Mani's reply and nothing else changes, so the safety state, the
+    notes and the framework stay where they were."""
     pair = await messages_db.create_pair(conn, ctx.thread.id, content, text,
                                          selected_prompt=tapped.label if tapped else None,
                                          client_message_id=client_message_id)

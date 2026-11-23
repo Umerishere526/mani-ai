@@ -23,7 +23,7 @@ PROMPTS_DIR = CONTENT_DIR / "prompts"
 # Prompt rows no turn reads any more: switched off on every seed, kept for the calls that reference them.
 RETIRED_PROMPTS = (
     "mani_base", "response_format", "style_directive", "style_supportive", "style_reflective",
-    "voice", "conversation", "framework", "moments", "title_generation", "mani",
+    "voice", "conversation", "framework", "moments", "title_generation", "planner", "writer",
 )
 FRAMEWORKS_DIR = CONTENT_DIR / "frameworks"
 
@@ -160,9 +160,10 @@ async def seed() -> None:
                 await conn.execute(
                     """
                     insert into admin.prompts
-                        (id, name, description, content, model_id, model_parameters, routing)
-                    values (coalesce($1::uuid, gen_random_uuid()), $2, $3, $4, $5, $6::jsonb, $7::jsonb)
+                        (id, name, description, content, model_id, model_parameters, routing, is_active)
+                    values (coalesce($1::uuid, gen_random_uuid()), $2, $3, $4, $5, $6::jsonb, $7::jsonb, true)
                     on conflict (name) do update set
+                        is_active = true,
                         description = excluded.description,
                         content = excluded.content,
                         model_id = excluded.model_id,

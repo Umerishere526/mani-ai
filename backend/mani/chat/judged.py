@@ -6,7 +6,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from mani.chat import pause, record as rec, safety
-from mani.chat.plan import Safety
+from mani.chat.reply import Safety
 
 _DANGER = {"none": "none", "unsure": "unsure", "danger": "now"}
 

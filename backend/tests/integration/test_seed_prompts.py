@@ -1,0 +1,28 @@
+# ABOUTME: Seeding the local database switches on every prompt that has a file and switches off the retired ones,
+# ABOUTME: so a database that once retired a prompt gets it back from its file.
+
+import asyncpg
+import pytest
+
+from mani.config import get_settings
+from scripts.seed import seed
+from tests.integration.fixtures import reachable
+
+
+async def _active(conn: asyncpg.Connection) -> set[str]:
+    return {row["name"] for row in await conn.fetch("select name from admin.prompts where is_active")}
+
+
+async def test_seeding_switches_on_every_prompt_with_a_file_and_retires_stage_2s():
+    if not await reachable():
+        pytest.skip("the local database is not running")
+    conn = await asyncpg.connect(get_settings().database_url)
+    try:
+        await conn.execute("update admin.prompts set is_active = false where name = 'mani'")
+        await conn.execute("update admin.prompts set is_active = true where name in ('planner', 'writer')")
+        await seed()
+        active = await _active(conn)
+    finally:
+        await conn.close()
+    assert {"mani", "summarization"} <= active
+    assert not active & {"planner", "writer"}

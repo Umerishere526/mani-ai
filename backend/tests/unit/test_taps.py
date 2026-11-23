@@ -3,7 +3,7 @@
 
 from mani.chat.taps import TapEvent, explain_fact, tap_event
 from mani.chat.techniques import stages_of, steps_text
-from mani.chat.facts import event_line as _event
+from mani.chat.turn import _event
 from mani.llm.schema import SmartPrompt
 from tests.unit.frameworks import REGISTRY, offered
 

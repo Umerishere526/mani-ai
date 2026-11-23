@@ -9,6 +9,8 @@ failed:
   - "Tried a writer prompt with zdr routing and no host list; failed because routing falls back to the OpenAI-only default, so every writer call came back 404"
 ---
 
+> Superseded 2026-11-23 — see [[a-target-and-a-calibrated-reviewer-2026-11-23]] (stage 2's planner and writer are removed; its lessons stand).
+
 2026-11-22
 
 # The planner declares little

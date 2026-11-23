@@ -69,17 +69,6 @@ class History:
     dropped: int
 
 
-async def their_messages(conn: asyncpg.Connection, thread_id: uuid.UUID | str, user_id: uuid.UUID | str) -> list[str]:
-    """Every message of theirs in the thread, oldest first: what the planner's evidence is checked against, numbered
-    over the whole thread, not only the context window."""
-    rows = await conn.fetch(
-        "select content from public.messages where thread_id = $1 and user_id = $2 and role = 'user' "
-        "order by created_at, id",
-        thread_id, user_id,
-    )
-    return [row["content"] for row in rows]
-
-
 async def for_context(
     conn: asyncpg.Connection,
     thread_id: uuid.UUID | str,
