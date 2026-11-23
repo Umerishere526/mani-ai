@@ -36,9 +36,9 @@ class Decision:
 
 
 def stage_of(framework: Framework, reported: str | None, current: str | None) -> str | None:
-    """The stage the reply reports, held to one step past where the framework stood. The starting turn may open any
-    stage, since it fills in the stages the chat already answered and asks the first one missing (the client,
-    2026-11-20). A stage of another framework is None."""
+    """The stage the reply reports, held to one step past where the framework stood. With no current stage it only
+    says whether the reported stage is one of this framework's, which tells a typed yes at the lead-in; the set itself
+    always starts at its first stage. A stage of another framework is None."""
     stages = stages_of(framework)
     if reported not in stages:
         return None
@@ -96,7 +96,8 @@ def decide(
 
 
 def _started(base: Decision, reply: TurnReply, framework: Framework, thread_id, count_after: int) -> Decision:
-    phase = stage_of(framework, reply.stage, None) or stages_of(framework)[0]
+    # The set always opens at its first stage, one stage per reply (muhammad, 2026-11-23).
+    phase = stages_of(framework)[0]
     return dataclasses.replace(base, technique=TechniqueState(
         thread_id=thread_id, framework_id=framework.id, outcome=TechniqueOutcome.ACCEPTED, phase=phase,
         at_message_count=count_after))

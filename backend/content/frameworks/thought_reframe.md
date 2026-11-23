@@ -63,6 +63,8 @@ activation:
     continued_conversation: >-
       Keep chatting when the thought is unclear, the user wants to be heard, declines, or doesn't
       want to examine the thought.
+# Each stage's `intro` is specification only: nothing in mani/ reads it, since no stage's line is ever said
+# (muhammad, 2026-11-23). `title` names a step when Show me how explains the set before it starts.
 stages:
   offering:
     purpose: "Once the thought is clear and the user wants a brief process, say the thought back and ask one permission question."

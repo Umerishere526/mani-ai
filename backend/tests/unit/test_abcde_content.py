@@ -1,4 +1,4 @@
-# ABOUTME: Checks the seeded frameworks carry what the turn reads from them: the letters in order, each letter's line,
+# ABOUTME: Checks the seeded frameworks carry what the turn reads from them: the letters in order, each stage in order,
 # ABOUTME: the five steps in every style and the worked example, and when each stage counts as answered. No database needed.
 
 import pytest
@@ -31,14 +31,13 @@ def test_abcde_runs_a_to_e(abcde):
     assert abcde["phases"] == ["offering", "activate", "belief", "consequence", "dispute", "effective"]
 
 
-def test_each_letter_line_reaches_the_guide_in_order(abcde):
-    """The client asked for each letter to be named as it is reached, so the person knows which step they are on;
-    the model says the line, and the guide is where it reads it."""
+def test_each_stage_reaches_the_guide_in_order(abcde):
+    """The guide gives the model each stage in order, by its purpose; no letter's line is said (muhammad,
+    2026-11-23)."""
     guide = framework_guide(Registry([as_framework(abcde)]))
-    lines = ["A is for Activating Event.", "B is for Belief.", "C is for Consequences.", "D is for Dispute.",
-             "E is for Effective New Belief."]
-    positions = [guide.index(line) for line in lines]
+    positions = [guide.index(f"- `{stage}`.") for stage in ("activate", "belief", "consequence", "dispute", "effective")]
     assert positions == sorted(positions)
+    assert "A is for Activating Event." not in guide
 
 
 LIST = (

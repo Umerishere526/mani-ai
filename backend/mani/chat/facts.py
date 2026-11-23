@@ -7,20 +7,20 @@ from mani.chat import record as rec
 from mani.chat.decide import OFFER_FROM_MESSAGE
 from mani.chat.greeting import style_label
 from mani.chat.pause import ReturnCheck
-from mani.chat.techniques import FEELINGS, FIRST_STAGE_OPENING, OFFERING, STEPS, Registry, line_of, stages_of
+from mani.chat.techniques import FEELINGS, OFFERING, STEPS, Registry, first_stage_opening, stages_of
 from mani.db.threads import TurnContext
 from mani.models.rows import TechniqueState
 from mani.prompts import cache, composer
 
 NO_OFFER = "You cannot offer a set of questions in this reply: never ask whether they would like to try one."
 # What a tap on Start says while the turn is held for safety: the set does not start, so its first line is not said.
-HELD_START = ("They tapped to start the set, but this reply is about their safety: it does not start now and you never "
-              "say its line.")
+HELD_START = "They tapped to start the set, but this reply is about their safety: it does not start now."
 
 
 def framework_guide(registry: Registry) -> str:
-    """Each active framework: when it fits, when never to offer it, and each stage's line, purpose, when it is answered,
-    and the client's questions as examples, for only what the chat doesn't already hold."""
+    """Each active framework: when it fits, when never to offer it, and each stage's purpose, when it is answered, and
+    the client's questions as examples, for only what the chat doesn't already hold. No stage's line: it is never
+    said."""
     parts = ["# The sets of questions"]
     for framework in (registry.get(fid) for fid in registry.ids):
         fits = " ".join(((framework.activation or {}).get("central_indication") or "").split())
@@ -30,8 +30,7 @@ def framework_guide(registry: Registry) -> str:
         lines.append("Stages, in order:")
         for stage_id in stages_of(framework):
             stage = framework.stages.get(stage_id) or {}
-            line = (f"- `{stage_id}`. Line: \"{line_of(framework, stage_id)}\" Purpose: {stage.get('purpose', '')} "
-                    f"Answered when: {stage.get('ready_when', '')}")
+            line = f"- `{stage_id}`. Purpose: {stage.get('purpose', '')} Answered when: {stage.get('ready_when', '')}"
             if examples := stage.get("question_bank"):
                 line += (" Example questions of this kind, only for what the chat doesn't already hold: "
                          + " ".join(f'"{q}"' for q in examples))
@@ -127,8 +126,7 @@ def facts_block(lines: list[str]) -> str:
 def _offer_line(framework, phase: str | None) -> str:
     """Where the open offer stands: at the lead-in, a clear yes starts it, a reply still deciding offers it again so its
     buttons stay, and anything else lets it lapse; once its start buttons show, a clear yes starts it."""
-    start = (f"A clear yes in their words starts it: set stage to the first of its stages they haven't answered and "
-             f"open it with {FIRST_STAGE_OPENING}. A clear no: set action to stop.")
+    start = f"A clear yes in their words starts it: open it with {first_stage_opening(framework)}. A clear no: set action to stop."
     if phase == STEPS:
         return f"{framework.name}'s start buttons are showing (id {framework.id}). {start}"
     return (f"Your last reply was the lead-in to {framework.name} (id {framework.id}). {start} If they ask about it or "
@@ -147,16 +145,20 @@ def _running_line(framework, phase: str | None, *, held: bool) -> str:
                 "closes the set and shows the closing buttons.")
     stages = stages_of(framework)
     at = stages.index(phase) if phase in stages else 0
+    stage = framework.stages.get(stages[at]) or {}
+    opening = (f"{framework.name} is running, as part of your conversation. You are on stage `{stages[at]}`: "
+               f"{stage.get('purpose', '')} It is answered when: {' '.join(str(stage.get('ready_when', '')).split())} "
+               "Never say a stage's name, letter or number.")
     if held:
-        after = " This reply is about their safety: Stay on this stage and never say another stage's line."
-    elif at + 1 < len(stages):
-        after = (f" If its purpose is met, move to `{stages[at + 1]}` and say its line: "
-                 f"\"{line_of(framework, stages[at + 1])}\". Never move further than that.")
-    else:
-        after = (" It is the last stage: when the new belief is said in their own words, acknowledge it, ask how they "
-                 "feel now, and set action to finish.")
-    return (f"{framework.name} is running. You are on stage `{stages[at]}` (its line, already said: "
-            f"\"{line_of(framework, stages[at])}\"). Stay on it while it helps.{after}")
+        return f"{opening} This reply is about their safety: stay on this stage."
+    conversation = (" When the chat already holds what this stage needs, say it in your own words and check it fits; "
+                    "never ask for it again. When a feeling comes up, or they need support or practical help, give it "
+                    "and stay on this stage as long as they need.")
+    if at + 1 < len(stages):
+        return (f"{opening}{conversation} When its purpose is met, move to `{stages[at + 1]}` (set stage to it) and ask "
+                "about it the same way. Never move further than that.")
+    return (f"{opening}{conversation} It is the last stage: when they have said the new way of seeing it in their own "
+            "words, acknowledge it, ask how they feel now, and set action to finish.")
 
 
 def _pause_lines(ctx: TurnContext, return_check: ReturnCheck | None, answering_return: str | None) -> list[str]:

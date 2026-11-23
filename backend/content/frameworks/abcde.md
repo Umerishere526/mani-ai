@@ -26,6 +26,8 @@ activation:
     continued_conversation: >-
       Keep chatting when the issue is unclear, the user wants to be heard, doesn't want a
       framework, or doesn't want to examine the belief.
+# Each stage's `intro` is specification only: nothing in mani/ reads it, since no stage's line is ever said
+# (muhammad, 2026-11-23). `title` names a step when Show me how explains the set before it starts.
 stages:
   offering:
     purpose: "Offer ABCDE only after the user has confirmed Mani's understanding of their situation, and get their clear agreement before starting."

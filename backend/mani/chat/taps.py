@@ -9,7 +9,7 @@ from mani.chat.greeting import (
     CLOSING_KEEP_CHATTING_LABEL, EXAMPLE_LABEL, FINISH_LABEL, GIVE_ME_A_TOOL_LABEL, NOT_SURE_LABEL,
     SHOW_ME_HOW_LABEL, TALK_MORE_FIRST_LABEL,
 )
-from mani.chat.techniques import FIRST_STAGE_OPENING, Registry, line_of, stages_of, steps_text
+from mani.chat.techniques import Registry, first_stage_opening, stages_of, steps_text, title_of
 from mani.llm.schema import SmartPrompt
 from mani.models.rows import Framework, Message, MessageRole, SupportStyle, TechniqueState
 
@@ -83,7 +83,7 @@ def tap_event(tapped: SmartPrompt | None, registry: Registry, open_offer: Techni
     if offered is not None and label == NOT_SURE:
         return TapEvent(explain=offered)
     if offered is not None and label == SHOW_ME_HOW:
-        steps = "; ".join(line_of(offered, stage).rstrip(".") for stage in stages_of(offered))
+        steps = "; ".join(title_of(offered, stage) for stage in stages_of(offered))
         return TapEvent(walk_through=offered, fact=(
             f"They tapped Show me how for {offered.name}. Walk them through its steps with their own situation: one "
             "short line for each step, in order, saying what that step would be in their case, from what they told "
@@ -108,7 +108,8 @@ def tap_event(tapped: SmartPrompt | None, registry: Registry, open_offer: Techni
 
 def _start(framework: Framework) -> TapEvent:
     """A tap that starts the open offer's set: Start, or Give me a tool."""
-    return TapEvent(starting=framework, fact=f"They tapped to start {framework.name}. Your reply opens it with {FIRST_STAGE_OPENING}.")
+    return TapEvent(starting=framework,
+                    fact=f"They tapped to start {framework.name}. Your reply opens it with {first_stage_opening(framework)}.")
 
 
 def explain_fact(framework: Framework, style: str) -> str:

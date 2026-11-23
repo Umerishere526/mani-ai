@@ -13,22 +13,23 @@ OFFERING = "offering"
 STEPS = "steps"
 # A framework whose last stage is answered, while Mani asks how they feel now; the next answer closes it.
 FEELINGS = "feelings_check"
-# How the reply that starts a set opens: what the chat already answered is filled in, and only what is missing is
-# asked (the client, 2026-11-20).
-FIRST_STAGE_OPENING = ("each of its stages they have already answered in their own words, in order from the first, as "
-                       "its line and one short line of what they said; then the first stage they haven't answered, its "
-                       "line and your question for it. A belief you only suggested is not answered: ask whether it fits. "
-                       "Set stage to the stage you ask")
-
-
 def stages_of(framework: Framework) -> list[str]:
     """The stages the person answers, in order: every phase after the offer."""
     return [phase for phase in framework.phases if phase != OFFERING]
 
 
-def line_of(framework: Framework, stage: str) -> str:
-    """What opens a stage when it is reached, such as "A is for Activating Event."."""
-    return (framework.stages.get(stage) or {}).get("intro", "")
+def title_of(framework: Framework, stage: str) -> str:
+    """A stage's name, such as "A: Activating Event", used only to explain the set before it starts."""
+    return (framework.stages.get(stage) or {}).get("title", "")
+
+
+def first_stage_opening(framework: Framework) -> str:
+    """How the reply that starts a set opens it: its first stage, as conversation, never a stage filled in for them
+    (muhammad, 2026-11-23)."""
+    first = stages_of(framework)[0]
+    return (f"its first stage, `{first}`: say in your own words what they have already told you that answers it and "
+            "check it fits, or, if the chat holds nothing for it, ask about it in your own words. Never say a stage's "
+            f"name, letter or number. Set stage to `{first}`")
 
 
 def steps_text(framework: Framework, style: str) -> str:

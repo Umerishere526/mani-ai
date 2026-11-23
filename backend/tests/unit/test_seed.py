@@ -40,3 +40,22 @@ def test_a_framework_stage_without_its_purpose_cannot_be_seeded_active():
     framework = parse_framework(FRAMEWORKS_DIR / "abcde.md")
     framework["stages"]["belief"].pop("purpose")
     assert missing_for_activation(framework) == ["stages.belief.purpose"]
+
+
+def test_a_framework_without_stage_intros_can_be_active():
+    """No stage's line is said any more, so a framework needs none to be seeded active (muhammad, 2026-11-23)."""
+    from scripts.seed import FRAMEWORKS_DIR, missing_for_activation, parse_framework
+
+    framework = parse_framework(FRAMEWORKS_DIR / "abcde.md")
+    for stage in framework["stages"].values():
+        stage.pop("intro", None)
+    assert missing_for_activation(framework) == []
+
+
+def test_a_framework_stage_without_its_title_cannot_be_seeded_active():
+    """Show me how names each step by its title."""
+    from scripts.seed import FRAMEWORKS_DIR, missing_for_activation, parse_framework
+
+    framework = parse_framework(FRAMEWORKS_DIR / "abcde.md")
+    del framework["stages"]["belief"]["title"]
+    assert missing_for_activation(framework) == ["stages.belief.title"]

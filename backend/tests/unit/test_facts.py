@@ -5,11 +5,15 @@ import datetime as dt
 import time
 import uuid
 
-from mani.chat.facts import facts, framework_guide, system_prompt
+from mani.chat.facts import HELD_START, facts, framework_guide, system_prompt
 from mani.db.threads import TurnContext
 from mani.models.rows import Prompt, Thread
 from mani.prompts.cache import Config
 from scripts.seed import PROMPTS_DIR, parse_prompt
+from mani.chat.repairs import lead_in_buttons
+from mani.chat.taps import tap_event
+from mani.chat.techniques import stages_of
+from mani.llm.schema import SmartPrompt
 from tests.unit.frameworks import REGISTRY, offered, running
 
 NOW = dt.datetime(2026, 11, 17, tzinfo=dt.UTC)
@@ -46,9 +50,9 @@ def test_no_offer_is_allowed_once_its_start_buttons_show_or_after_a_framework_wa
     assert "You cannot offer" in facts_for(ctx(), record={"finished": ["abcde"]})
 
 
-def test_a_running_framework_names_the_next_stage_line_and_the_one_step_rule():
+def test_a_running_framework_names_the_next_stage_and_the_one_step_rule():
     text = facts_for(ctx(), style="directive", running=running("abcde", "activate"))
-    assert '"B is for Belief."' in text and "Never move further than that." in text
+    assert "move to `belief`" in text and "Never move further than that." in text
     assert "You cannot offer" in text
 
 
@@ -56,7 +60,7 @@ def test_a_held_turn_never_invites_a_move_a_start_or_an_offer_that_code_would_re
     """A turn held for safety changes no framework state, so its facts never tell the model it may: Mani would say
     the next letter's line while the stored stage stays where it was."""
     moving = facts_for(ctx(safety="unsure"), running=running("abcde", "activate"), holding=True)
-    assert "B is for Belief" not in moving and "Stay on this stage" in moving
+    assert "move to" not in moving and "stay on this stage." in moving
     starting = facts_for(ctx(safety="unsure"), open_offer=offered("abcde"), holding=True)
     assert "A clear yes in their words starts it" not in starting
     owed = facts_for(ctx(), holding=True)
@@ -124,10 +128,45 @@ def test_a_settled_answer_to_the_check_after_a_framework_leads_to_how_they_feel(
     assert "ask how they feel now" in told and "close the set now" not in told
 
 
-def test_the_guide_lists_every_stage_line_of_every_active_framework():
+def test_the_guide_gives_every_stage_its_purpose():
     guide = framework_guide(REGISTRY)
-    for line in ("A is for Activating Event.", "E is for Effective New Belief.", "Step 1 is Identify the Thought."):
-        assert line in guide
+    for framework in (REGISTRY.get(fid) for fid in REGISTRY.ids):
+        for stage in stages_of(framework):
+            assert " ".join(framework.stages[stage]["purpose"].split()) in " ".join(guide.split())
+
+
+FRAMEWORKS = [REGISTRY.get(fid) for fid in REGISTRY.ids]
+EVERY_STAGE = [(f.id, stage) for f in FRAMEWORKS for stage in stages_of(f)]
+
+
+def _tapped(label: str, phase: str = "offering"):
+    button = next(b for b in lead_in_buttons() if b.label == label)
+    return tap_event(button, REGISTRY, offered("abcde", phase))
+
+
+def test_nothing_sent_to_the_model_carries_a_stage_line():
+    """The set is a conversation: no stage's name, letter or number is ever said (muhammad, 2026-11-23)."""
+    intros = [stage["intro"] for f in FRAMEWORKS for stage in f.stages.values() if stage.get("intro")]
+    start = tap_event(SmartPrompt(label="Start ABCDE", technique="abcde"), REGISTRY, offered("abcde", "steps")).fact
+    sent = [framework_guide(REGISTRY), facts_for(ctx(), open_offer=offered("abcde")),
+            facts_for(ctx(), open_offer=offered("abcde", "steps")), start, _tapped("Give me a tool").fact,
+            _tapped("Show me how").fact, HELD_START,
+            *(facts_for(ctx(), running=running(fid, stage)) for fid, stage in EVERY_STAGE),
+            *(facts_for(ctx(safety="unsure"), running=running(fid, stage), holding=True) for fid, stage in EVERY_STAGE)]
+    assert intros and not [intro for intro in intros for text in sent if intro in text]
+
+
+def test_the_running_line_keeps_the_set_a_conversation():
+    for stage in ("belief", "effective"):
+        text = facts_for(ctx(), running=running("abcde", stage))
+        assert "say it in your own words and check it fits; never ask for it again" in text
+        assert "stay on this stage as long as they need" in text
+        assert "Never say a stage's name, letter or number." in text
+
+
+def test_the_start_asks_its_first_stage_without_filling_any_in():
+    told = facts_for(ctx(), open_offer=offered("abcde"))
+    assert "open it with its first stage, `activate`" in told and "haven't answered" not in told
 
 
 def test_the_guide_shows_each_stage_s_client_questions_as_examples():
@@ -155,7 +194,7 @@ def test_the_guide_says_when_never_to_offer_each_framework():
 
 def test_the_system_prompt_is_mani_then_the_guide_and_the_summary_only_when_due():
     prompt = system_prompt(CONFIG, ctx(), summary_due=False)
-    assert prompt.startswith(MANI["content"][:200]) and "A is for Activating Event." in prompt
+    assert prompt.startswith(MANI["content"][:200]) and "Answered when:" in prompt
 
 
 def test_the_open_offer_line_says_how_to_answer_the_lead_in():
@@ -167,7 +206,7 @@ def test_the_open_offer_line_says_how_to_answer_the_lead_in():
     assert "You cannot offer" not in lead_in
     steps = facts_for(ctx(), open_offer=offered("abcde", "steps"))
     assert "A clear yes in their words starts it" in steps and "action to stop" in steps
-    assert "first stage they haven't answered" in steps
+    assert "open it with its first stage, `activate`" in steps
 
 
 def test_the_last_stage_asks_how_they_feel_and_the_close_offers_a_next_step_only_when_it_helps():

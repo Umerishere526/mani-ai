@@ -62,17 +62,19 @@ def test_a_stage_from_another_framework_leaves_the_phase_unchanged():
     assert d.technique is None and d.prompts == []
 
 
-def test_the_starting_turn_opens_the_stage_it_asks():
-    """The client, 2026-11-20: Give me a tool fills in what the chat already holds and asks only for what is missing."""
-    tap = TapEvent(starting=ABCDE)
-    assert decided(reply(stage="belief"), open_offer=offered("abcde", "steps"), tap=tap).technique.phase == "belief"
-    assert decided(reply(stage="dispute"), open_offer=offered("abcde", "steps"), tap=tap).technique.phase == "dispute"
+def test_the_starting_turn_opens_the_first_stage_whatever_it_reports():
+    """The set is a conversation: each stage gets its own reply, from the first (muhammad, 2026-11-23)."""
+    for stage in ("belief", "effective"):
+        tapped = decided(reply(stage=stage), open_offer=offered("abcde", "steps"), tap=TapEvent(starting=ABCDE))
+        typed = decided(reply(stage=stage), open_offer=offered("abcde", "steps"))
+        assert tapped.technique.phase == typed.technique.phase == "activate"
+        assert typed.technique.outcome is TechniqueOutcome.ACCEPTED
 
 
-def test_the_starting_turn_may_open_the_last_stage_but_never_finishes():
+def test_the_starting_turn_never_finishes():
     d = decided(reply(stage="effective", action="finish"), open_offer=offered("abcde", "steps"),
                 tap=TapEvent(starting=ABCDE))
-    assert d.technique.outcome is TechniqueOutcome.ACCEPTED and d.technique.phase == "effective" and d.finished == []
+    assert d.technique.phase == "activate" and d.finished == []
 
 
 def test_a_typed_yes_that_opens_the_first_stage_starts_the_framework():
@@ -151,9 +153,9 @@ def test_stage_of_reads_only_the_frameworks_own_stages():
     assert stage_of(ABCDE, "belief", "activate") == "belief"
 
 
-def test_a_typed_yes_at_the_lead_in_starts_the_set():
+def test_a_typed_yes_at_the_lead_in_starts_the_set_at_its_first_stage():
     d = decided(reply(stage="consequence"), open_offer=offered("abcde"), count_after=6)
-    assert d.technique.outcome is TechniqueOutcome.ACCEPTED and d.technique.phase == "consequence"
+    assert d.technique.outcome is TechniqueOutcome.ACCEPTED and d.technique.phase == "activate"
 
 
 def test_a_question_about_the_lead_in_shows_its_buttons_again():
