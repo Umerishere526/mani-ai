@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import json
 import datetime as dt
 import logging
 import uuid
@@ -272,6 +274,10 @@ async def _apply(
         "body_emergency": (judgment.body_emergency and not judgment.pausing) or None,
         "buttons": [p.label for p in prompts], "latency_ms": call.latency_ms, "refused": decision.refused,
         "stock_phrase": call.stock_phrase,
+        "prompt": version_of(config.require("mani").content),
+        "frameworks": version_of(json.dumps([f.model_dump(mode="json") for f in
+                                             (config.registry.get(fid) for fid in config.registry.ids)],
+                                            sort_keys=True)),
         "notes": reply.notes if settings.ai_debug_mode else None,
         "route": reply.route.model_dump(mode="json") if settings.ai_debug_mode else None,
     }.items() if value not in (None, "", [], {})}
@@ -441,6 +447,11 @@ async def within_limits(conn: asyncpg.Connection, user_id: str, settings) -> Non
         if limit and await messages_db.count_from_user_since(conn, user_id, window) >= limit:
             raise ServiceError(f"user {user_id} reached the limit of {limit} per {window}", ErrorCategory.RATE_LIMITED,
                                retryable=True, user_message=user_message)
+
+
+def version_of(content: str) -> str:
+    """A short hash of what a turn ran on, so a review can name the prompt and frameworks it tested."""
+    return hashlib.sha256(content.encode()).hexdigest()[:10]
 
 
 def _closing_shown(history: list[Message]) -> bool:

@@ -38,3 +38,10 @@ def test_the_prompt_allows_suggested_words_and_drops_the_never_cross_rule():
 
 def test_the_prompt_works_with_the_next_step_after_a_set():
     assert "next step" in MANI and "`finish`" in MANI
+
+
+def test_the_chat_runs_on_one_host_with_no_fallback():
+    """Live runs of 2026-11-23: 9 conversations went to Crusoe and 2 to Together, which were sent about 2,000 fewer
+    tokens, so runs of the same opening differed by host (muhammad: one host, 2026-11-23)."""
+    routing = parse_prompt(PROMPTS_DIR / "mani.md")["routing"]
+    assert routing["only"] == ["crusoe"] and routing["allow_fallbacks"] is False

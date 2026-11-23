@@ -8,9 +8,7 @@ def test_a_prompt_file_carries_its_routing():
     prompt = parse_prompt(PROMPTS_DIR / "mani.md")
     assert prompt["model_id"] == "deepseek/deepseek-v4.1-flash-1017"
     assert prompt["model_parameters"] == {"reasoning_effort": "high", "temperature": 0.3}
-    assert prompt["routing"] == {
-        "only": ["fireworks", "coreweave", "nebius", "together", "crusoe", "modelrun", "parasail"], "zdr": True,
-    }
+    assert prompt["routing"] == {"only": ["crusoe"], "allow_fallbacks": False, "zdr": True}
 
 
 def test_a_prompt_file_without_routing_has_none():

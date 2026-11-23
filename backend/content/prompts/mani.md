@@ -10,8 +10,11 @@ model_parameters:
   # Lower than the default so the same opening gets the same kind of reply from run to run (muhammad, 2026-11-18).
   temperature: 0.3
 routing:
-  # Hosts probed 2026-11-19 that run DeepSeek's reasoning; Baseten refused with rate limits, DeepInfra and Makora ran slowest.
-  only: [fireworks, coreweave, nebius, together, crusoe, modelrun, parasail]
+  # One host, so runs of the same opening differ only by the conversation (muhammad, 2026-11-23): on 2026-11-23 nine
+  # live runs went to Crusoe and two to Together, which were sent about 2,000 fewer tokens. No fallback: when Crusoe
+  # is down the person gets the fixed reply.
+  only: [crusoe]
+  allow_fallbacks: false
   zdr: true
 ---
 

@@ -691,3 +691,17 @@ async def test_an_answer_that_says_something_is_still_hard_gets_no_closing_butto
     await put_technique(thread.id, "abcde", TechniqueOutcome.ACCEPTED, "feelings_check")
     picked_up = await send(alice, thread.id, "about her stronger. about thanksgiving really scared")
     assert picked_up.prompts == [] and (await technique_of(alice, thread.id)).phase is None
+
+
+async def test_each_turn_records_the_prompt_and_frameworks_it_ran_on(alice, model):
+    """A review could not tell which prompt a live conversation ran on (a code review, 2026-11-23)."""
+    from mani.chat.turn import version_of
+    from mani.prompts import cache
+
+    model(said("Go on."))
+    thread = await start(alice)
+    turn = await send(alice, thread.id, "rough day")
+    config = await cache.load()
+    assert turn.trace["prompt"] == version_of(config.require("mani").content)
+    assert len(turn.trace["frameworks"]) == 10
+
