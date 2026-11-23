@@ -33,6 +33,7 @@ class TapEvent:
     walk_through: Framework | None = None
     example: Framework | None = None
     set_aside: bool = False
+    finishing: bool = False
 
 
 def find_tapped_prompt(history: list[Message], content: str) -> SmartPrompt | None:
@@ -101,7 +102,8 @@ def tap_event(tapped: SmartPrompt | None, registry: Registry, open_offer: Techni
             f"They chose to talk more before trying {offered.name}. Carry on with them; you may offer it again later "
             "when it fits."))
     if label == FINISH:
-        return TapEvent(fact="They tapped Finish for Now. Say goodbye warmly in a sentence or two, and ask nothing.")
+        return TapEvent(finishing=True,
+                        fact="They tapped Finish for Now. Say goodbye warmly in a sentence or two, and ask nothing.")
     if label == KEEP_CHATTING:
         return TapEvent(fact="They chose to keep chatting after the set of questions.")
     return TapEvent(fact=f'They tapped the button "{tapped.label}".')

@@ -16,7 +16,7 @@ from mani.auth.jwt import Claims
 from mani.chat import (crisis, decide as decide_mod, facts, judged as judged_mod, pause, record as rec,
                        rewind, safety, taps)
 from mani.chat.greeting import (
-    COPIED_BACK, STYLE_OPTIONS, greeting, openers, resolve_style,
+    COPIED_BACK, FINISH_LABEL, STYLE_OPTIONS, greeting, openers, resolve_style,
 )
 from mani.chat.repairs import clean_title, without_dashes
 from mani.chat.reply import TurnReply
@@ -215,13 +215,14 @@ async def _turn(
                         open_offer=open_offer, check=check, answering=answering, before=before, holding=holding,
                         wants_title=wants_title, end_check_asked=end_check_asked, window=window, config=config,
                         client_message_id=client_message_id, settings=settings, answer_failure=answer_failure,
+                        closing_shown=_closing_shown(history),
                         person_messages=person_messages)
 
 
 async def _apply(
     conn, ctx: threads.TurnContext, call: client.Call, *, content, tapped, tap, record, running, open_offer, check,
     answering, before, holding, wants_title, end_check_asked, window, config, client_message_id, settings,
-    answer_failure, person_messages,
+    answer_failure, person_messages, closing_shown=False,
 ) -> Turn:
     """What the reply decides, written in this transaction."""
     reply: TurnReply = call.value
@@ -236,6 +237,7 @@ async def _apply(
         count_after=ctx.thread.message_count + 2,
         end_check_due=bool(record.get(rec.DANGER_REACHED)) and rec.end_check(record) != rec.END_CHECK_DONE,
         end_check_asked=end_check_asked, person_messages=person_messages,
+        closing_shown=closing_shown,
     )
     text = (crisis.pause_reply(judgment.about, settings.crisis_pause_minutes) if judgment.pausing
             else crisis.END_CHECK if decision.end_check else reply.text)
@@ -252,7 +254,8 @@ async def _apply(
         logger.warning("reply on thread %s was empty; sending the fixed reply", ctx.thread.id)
         text = (crisis.CRISIS_REPLY if holding or judgment.state_after is not safety.State.CLEAR
                 else crisis.TROUBLE_REPLY)
-        decision = decide_mod.Decision(declined=rec.declined(record), finished=rec.finished(record))
+        decision = decide_mod.Decision(declined=rec.declined(record), finished=rec.finished(record),
+                                       left=rec.left(record))
     # Code's own piece follows the reply only once it says something: the call-now line.
     if judgment.body_emergency and not judgment.pausing:
         text = f"{text}\n\n{crisis.BODY_EMERGENCY}"
@@ -290,7 +293,8 @@ def _updates(ctx, reply: TurnReply, decision, judgment, *, record, check, answer
              wants_title) -> tuple[threads.ThreadUpdates, dict]:
     """The thread's changes and its record after this turn."""
     after = rec.with_outcomes(record, notes=reply.notes, route=reply.route.model_dump(mode="json"),
-                              declined=decision.declined, finished=decision.finished,
+                              declined=decision.declined, finished=decision.finished, left=decision.left,
+                              feelings_asked=decision.feelings_asked,
                               newly_rejected=[r.model_dump(mode="json") for r in reply.rejected])
     after = judged_mod.safety_record(after, return_check=check, answering_return=answering, judged=judgment,
                                      read_about=reply.safety.about)
@@ -447,6 +451,12 @@ async def within_limits(conn: asyncpg.Connection, user_id: str, settings) -> Non
         if limit and await messages_db.count_from_user_since(conn, user_id, window) >= limit:
             raise ServiceError(f"user {user_id} reached the limit of {limit} per {window}", ErrorCategory.RATE_LIMITED,
                                retryable=True, user_message=user_message)
+
+
+def _closing_shown(history: list[Message]) -> bool:
+    """Whether Mani's last message already carried the closing buttons."""
+    last = next((m for m in reversed(history) if m.role is MessageRole.MANI), None)
+    return last is not None and any(option.get("label") == FINISH_LABEL for option in last.prompt_options or [])
 
 
 def conversation(history: list[Message]) -> list[dict[str, str]]:

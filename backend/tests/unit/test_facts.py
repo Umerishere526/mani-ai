@@ -307,11 +307,18 @@ def test_no_offer_is_allowed_before_their_third_message():
     assert "You cannot offer" not in facts_for(ctx(), person_messages=3)
 
 
-def test_once_a_set_is_over_the_reply_is_told_how_the_conversation_closes():
-    for record in ({"finished": ["abcde"]}, {"declined": ["abcde"]}):
-        told = facts_for(ctx(), record=record)
-        assert ("When the conversation reaches its end, settle it in a sentence and set action to finish: the "
-                "closing buttons follow. Don't ask how they feel as a check.") in told
-    assert "closing buttons follow" not in facts_for(ctx())
-    assert "When the conversation reaches its end" not in facts_for(ctx(), record={"finished": ["abcde"]},
-                                                                     running=running("abcde", "next_step"))
+def test_the_reply_is_told_how_any_conversation_closes_while_no_set_runs():
+    told = facts_for(ctx())
+    assert "When they are done, or the conversation has reached its end" in told and "Never set finish on a reply that asks" in told
+    assert "When they are done" not in facts_for(ctx(), running=running("abcde", "belief"))
+
+
+def test_a_set_left_is_told_as_left_and_never_offered_again():
+    told = facts_for(ctx(), record={"left": ["abcde"]})
+    assert "You left abcde part-way because it did not fit. Never offer a set again." in told and "You cannot offer" in told
+    assert "declined" not in told
+
+
+def test_the_feelings_question_once_asked_is_never_asked_again():
+    assert "You have asked how they feel now in this conversation; never ask it again." in facts_for(
+        ctx(), record={"feelings_asked": True})

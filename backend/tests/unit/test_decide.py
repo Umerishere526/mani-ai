@@ -18,7 +18,7 @@ def reply(**fields) -> TurnReply:
 
 def decided(answer: TurnReply, **given):
     base = dict(thread_id=THREAD, running=None, open_offer=None, tap=TapEvent(), record={}, guarded=False,
-                count_after=8, end_check_due=False, end_check_asked=False, person_messages=5)
+                count_after=8, end_check_due=False, end_check_asked=False, person_messages=5, closing_shown=False)
     return decide(answer, REGISTRY, **{**base, **given})
 
 
@@ -174,9 +174,36 @@ def test_after_the_safety_question_a_settled_answer_opens_the_next_step():
     assert d.prompts == [] and d.technique.phase == "next_step" and not d.end_check
 
 
-def test_stop_records_the_framework_declined():
-    d = decided(reply(action="stop"), running=running("abcde", "belief"))
-    assert d.declined == ["abcde"] and d.technique.outcome is TechniqueOutcome.DECLINED and d.technique.phase is None
+def test_leaving_a_set_part_way_goes_on_to_the_next_step_and_is_recorded_as_left():
+    """A code review, 2026-11-23: a set Mani left was recorded as declined, which skipped the next step and the feeling
+    check, and the model was told they had declined it."""
+    d = decided(reply(action="stop"), running=running("abcde", "belief"), count_after=8)
+    assert d.left == ["abcde"] and d.declined == [] and d.finished == []
+    assert d.technique.phase == "next_step" and d.technique.outcome is TechniqueOutcome.ACCEPTED and d.prompts == []
+
+
+def test_a_set_left_is_never_offered_again():
+    d = decided(reply(action="offer", framework="thought_reframe"), record={"left": ["abcde"]})
+    assert d.refused == "offer" and d.technique is None
+
+
+def test_a_reply_that_asks_how_they_feel_brings_the_feeling_buttons_in_any_conversation():
+    d = decided(reply(action="feelings"))
+    assert labels(d) == ["Better", "Clearer", "About the same", "Still struggling"] and d.feelings_asked
+
+
+def test_asking_how_they_feel_in_the_next_step_opens_the_feeling_check():
+    d = decided(reply(action="feelings"), running=running("abcde", "next_step"), count_after=8)
+    assert d.technique.phase == "feelings_check" and labels(d)[0] == "Better"
+
+
+def test_the_closing_buttons_never_come_under_a_question_after_finish_for_now_or_twice_running():
+    """The replay of 2026-11-23: under b90da57 they came under questions and again after Finish for Now."""
+    assert decided(reply(action="finish", text="Good luck. How do you feel?"), record={"finished": ["abcde"]}).prompts == []
+    assert decided(reply(action="finish"), tap=TapEvent(finishing=True)).prompts == []
+    assert decided(reply(action="finish"), closing_shown=True).prompts == []
+    after_check = decided(reply(action="finish", text="Is that okay?"), running=running("abcde", "feelings_check"))
+    assert after_check.retire_technique and after_check.prompts == []
 
 
 def test_talk_more_first_sets_the_offer_aside_for_now_and_never_declines_it():
@@ -319,8 +346,9 @@ def test_once_a_set_is_over_a_finishing_reply_brings_the_closing_buttons():
         assert decided(reply(), record=record).prompts == []
 
 
-def test_a_finishing_reply_in_a_conversation_with_no_set_shows_no_buttons():
-    assert decided(reply(action="finish")).prompts == []
+def test_a_finishing_reply_in_a_conversation_with_no_set_brings_the_closing_buttons():
+    """muhammad, 2026-11-23: a conversation that never had a set closes with the buttons too."""
+    assert labels(decided(reply(action="finish"))) == ["Keep Chatting", "Go to Library", "Finish for Now"]
 
 
 def test_a_guarded_finishing_reply_after_a_set_shows_no_buttons():

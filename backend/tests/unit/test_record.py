@@ -1,7 +1,8 @@
 # ABOUTME: The thread record a turn keeps: Mani's notes and route, the readings they rejected, and the frameworks declined
 # ABOUTME: or finished, merged onto what is there so the safety keys the pause rules read are never lost.
 
-from mani.chat.record import declined, disagreed, finished, redirected, rejected, route, with_outcomes
+from mani.chat.record import (declined, disagreed, feelings_asked, finished, left, redirected, rejected, route,
+                              with_outcomes)
 
 
 def test_outcomes_merge_onto_the_record_and_keep_the_safety_keys():
@@ -84,3 +85,10 @@ def test_a_redirection_is_kept_apart_for_the_rest_of_the_conversation():
     again = with_outcomes(after, notes=None, route=None, declined=[], finished=[], newly_rejected=[
         {"reading": "her friend's needs", "instead": None, "kind": "redirected"}])
     assert len(redirected(again)) == 1
+
+
+def test_a_set_left_and_the_feelings_question_are_kept_for_the_conversation():
+    after = with_outcomes({}, notes=None, route=None, declined=[], finished=[], left=["abcde"], feelings_asked=True)
+    assert left(after) == ["abcde"] and feelings_asked(after)
+    kept = with_outcomes(after, notes=None, route=None, declined=[], finished=[])
+    assert left(kept) == ["abcde"] and feelings_asked(kept)

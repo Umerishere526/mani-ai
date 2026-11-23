@@ -34,6 +34,8 @@ class Decision:
     retire_technique: bool = False
     declined: list[str] = field(default_factory=list)
     finished: list[str] = field(default_factory=list)
+    left: list[str] = field(default_factory=list)
+    feelings_asked: bool = False
     end_check: bool = False
     refused: str | None = None
 
@@ -69,6 +71,12 @@ def offer_current(open_offer: TechniqueState, message_count: int) -> bool:
     return open_offer.phase != OFFERING or open_offer.at_message_count == message_count
 
 
+def closing_due(reply: TurnReply, tap: TapEvent, closing_shown: bool) -> bool:
+    """Whether a finishing reply may carry the closing buttons: never under a question, never on the goodbye after
+    Finish for Now, and never twice running (the replay of 2026-11-23)."""
+    return not (reply.text.rstrip().endswith("?") or tap.finishing or closing_shown)
+
+
 def closing_buttons() -> list[SmartPrompt]:
     return [SmartPrompt(label=CLOSING_KEEP_CHATTING_LABEL),
             SmartPrompt(label=GO_TO_LIBRARY_LABEL, library=LibrarySection.HOME.value),
@@ -78,11 +86,11 @@ def closing_buttons() -> list[SmartPrompt]:
 def decide(
     reply: TurnReply, registry: Registry, *, thread_id: uuid.UUID, running: TechniqueState | None,
     open_offer: TechniqueState | None, tap: TapEvent, record: dict, guarded: bool, count_after: int,
-    end_check_due: bool, end_check_asked: bool, person_messages: int,
+    end_check_due: bool, end_check_asked: bool, person_messages: int, closing_shown: bool = False,
 ) -> Decision:
     """The spec's guarantees, in order: a start, a running framework's move, an open offer's answer, a new offer, and
     the library. A guarded turn (a safety worry open or found) changes no framework state and makes no offer."""
-    base = Decision(declined=rec.declined(record), finished=rec.finished(record))
+    base = Decision(declined=rec.declined(record), finished=rec.finished(record), left=rec.left(record))
     if guarded:
         return dataclasses.replace(base, refused="offer" if reply.action == "offer" else None)
     if tap.starting is not None:
@@ -97,9 +105,10 @@ def decide(
     elif open_offer is not None:
         offered = registry.get(open_offer.framework_id) if offer_current(open_offer, count_after - 2) else None
         decision = _answered_offer(base, open_offer, offered, tap, reply, count_after)
-    elif reply.action == "finish" and (base.finished or base.declined):
-        # Once a set is over, finished or left part-way, the reply that ends the conversation brings the closing
-        # buttons (live runs, 2026-11-23: they never came after a set was left or a still-hard answer picked up).
+    elif reply.action == "feelings":
+        decision = dataclasses.replace(base, prompts=feelings_buttons(), feelings_asked=True)
+    elif reply.action == "finish" and closing_due(reply, tap, closing_shown):
+        # The reply that ends a conversation brings the closing buttons, with or without a set (muhammad, 2026-11-23).
         decision = dataclasses.replace(base, prompts=closing_buttons())
     else:
         decision = base
@@ -128,16 +137,17 @@ def _moved(base: Decision, reply: TurnReply, framework: Framework, running: Tech
     if running.phase == FEELINGS:
         # Their answer to how they feel, tapped or typed, retires the set. The closing buttons follow only a reply that
         # finishes: an answer that says something is still hard is picked up instead (the client, 2026-11-23).
-        return dataclasses.replace(base, retire_technique=True,
-                                   prompts=closing_buttons() if reply.action == "finish" else [])
+        closing = reply.action == "finish" and not reply.text.rstrip().endswith("?")
+        return dataclasses.replace(base, retire_technique=True, prompts=closing_buttons() if closing else [])
     if running.phase == NEXT_STEP:
-        if reply.action in ("finish", "stop") or next_step_closing(running, count_after):
+        if reply.action in ("finish", "stop", "feelings") or next_step_closing(running, count_after):
             return dataclasses.replace(base, technique=running.model_copy(update={"phase": FEELINGS}),
-                                       prompts=feelings_buttons())
+                                       prompts=feelings_buttons(), feelings_asked=True)
         return base
     if reply.action == "stop":
-        return dataclasses.replace(base, declined=[*base.declined, framework.id], technique=running.model_copy(
-            update={"outcome": TechniqueOutcome.DECLINED, "phase": None}))
+        # Leaving a set part-way goes on to the next step, as its last stage does; it is left, never declined.
+        return dataclasses.replace(base, left=[*base.left, framework.id], technique=running.model_copy(
+            update={"phase": NEXT_STEP, "at_message_count": count_after}))
     on_last = running.phase == stages_of(framework)[-1]
     # A turn that reaches decide after the safety question was asked is one whose answer settled it: it closes the set.
     if on_last and (reply.action == "finish" or end_check_asked):
@@ -183,7 +193,7 @@ def _offer(decision: Decision, reply: TurnReply, registry: Registry, thread_id, 
     if reply.action != "offer":
         return decision
     allowed = (not blocked and reply.framework in registry and reply.framework not in decision.declined
-               and not decision.finished)
+               and not decision.finished and not decision.left)
     if not allowed:
         return dataclasses.replace(decision, refused="offer")
     return dataclasses.replace(

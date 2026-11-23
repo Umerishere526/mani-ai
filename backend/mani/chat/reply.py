@@ -66,7 +66,7 @@ class TurnReply(BaseModel):
     route: Route = Field(description=(
         "Your reading of the moment, decided before you write: see What you fill in, in your instructions."))
     text: str = Field(description="What you say to them, exactly as they will read it.")
-    action: Literal["none", "offer", "finish", "stop", "library"] = Field(
+    action: Literal["none", "offer", "finish", "stop", "library", "feelings"] = Field(
         default="none", description="What happens after this reply."
     )
     framework: str | None = Field(default=None, description="The id of the set you offer, only with action offer.")
