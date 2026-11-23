@@ -711,3 +711,18 @@ async def test_a_newer_message_on_a_danger_turn_answers_with_the_crisis_reply(al
     with pytest.raises(ServiceError) as refused:
         await runner.send(alice, thread.id, "i took pills", uuid.uuid4())
     assert refused.value.category is ErrorCategory.CONFLICT and refused.value.user_message == crisis.CRISIS_REPLY
+
+
+async def test_changed_inputs_where_the_write_pass_judges_danger_answer_with_the_crisis_reply(alice, monkeypatch):
+    """Either settle judging danger is enough: a worry opened while the models thought, so the same unsure reading the
+    think phase judged unsure is danger in the write pass."""
+    thread = await start(alice)
+
+    async def worry_opened():
+        await put_record(thread.id, {}, safety_state="unsure")
+
+    unsure = Safety(level="unsure", about="themselves")
+    monkeypatch.setattr(client, "complete", SlowModel(said("Are you safe?", safety=unsure), during=worry_opened))
+    with pytest.raises(ServiceError) as refused:
+        await runner.send(alice, thread.id, "hard week", uuid.uuid4())
+    assert refused.value.user_message == crisis.CRISIS_REPLY

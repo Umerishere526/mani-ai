@@ -234,12 +234,13 @@ async def _turn(
                                  before=before, tapped=tapped, client_message_id=client_message_id,
                                  needs_summary=_summary_due(ctx, window))
     plan: Plan = thought.plan.value
-    if thought.turnstate != state.fingerprint():
-        _refuse(ctx, danger=thought.danger, why="its inputs changed while the models thought")
     settled = settle_mod.settle(plan, state, config.registry)
+    # Danger judged by either settle answers a refusal with the crisis reply.
+    danger = thought.danger or settled.judgment.state_after is safety.State.DANGER
+    if thought.turnstate != state.fingerprint():
+        _refuse(ctx, danger=danger, why="its inputs changed while the models thought")
     if settled.fingerprint() != thought.fingerprint:
-        _refuse(ctx, danger=thought.danger or settled.judgment.state_after is safety.State.DANGER,
-                why="the write pass settled the plan differently")
+        _refuse(ctx, danger=danger, why="the write pass settled the plan differently")
     return await _apply(conn, ctx, thought, settled, plan, content=content, tapped=tapped, record=record,
                         check=check, answering=answering, before=before, holding=holding, wants_title=wants_title,
                         window=window, client_message_id=client_message_id, settings=settings,
