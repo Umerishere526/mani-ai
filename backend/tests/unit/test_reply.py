@@ -46,3 +46,13 @@ def test_the_core_is_the_belief_or_fear_and_the_want_has_its_own_field():
     route = TurnReply.model_json_schema()["$defs"]["Route"]["properties"]
     assert "want" not in route["core"]["description"]
     assert "want to be different" in route["wants"]["description"]
+
+
+def test_the_want_and_the_core_are_guesses_from_their_words_and_the_notes_are_never_a_list_to_ask():
+    """A code review, 2026-11-23: "null until they have said it" and notes kept as "Still need: …" made Mani ask again."""
+    schema = TurnReply.model_json_schema()
+    route = schema["$defs"]["Route"]["properties"]
+    assert "plain from their words" in route["wants"]["description"] and "until then" not in route["wants"]["description"]
+    assert "plain from their words" in route["core"]["description"]
+    notes = schema["properties"]["notes"]["description"]
+    assert "what they have already told you" in notes and "never a list of things to ask" in notes

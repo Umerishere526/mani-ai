@@ -178,8 +178,8 @@ async def _turn(
     held = holding and not end_check_asked
     told = facts.facts(
         ctx, config, record=record, style=style_name, running=running if held or not tap.starting else None,
-        open_offer=open_offer if open_offer is None or decide_mod.offer_current(open_offer, ctx.thread.message_count)
-        else None, event=_event(tap, held=held, style=style_name), wants_title=wants_title,
+        open_offer=None if (tap.starting and not held) or (open_offer is not None and not decide_mod.offer_current(
+            open_offer, ctx.thread.message_count)) else open_offer, event=_event(tap, held=held, style=style_name), wants_title=wants_title,
         return_check=check, answering_return=answering, end_check_asked=end_check_asked, holding=held,
         person_messages=person_messages, walking_through=(tap.walk_through is not None or tap.example is not None) and not held,
         next_step_closing=decide_mod.next_step_closing(running, ctx.thread.message_count + 2),
@@ -187,8 +187,10 @@ async def _turn(
     on_a_stage = (running is not None and (framework := config.registry.get(running.framework_id)) is not None
                   and running.phase in stages_of(framework))
     model, parameters, routing = composer.model_settings(config, "mani")
+    noted = facts.memory(record)
     call = await ask(
         [{"role": "system", "content": facts.system_prompt(config, ctx, summary_due=bool(window.dropped))}]
+        + ([{"role": "system", "content": noted}] if noted else [])
         + conversation(history)
         + [{"role": "user", "content": content}, {"role": "system", "content": told}],
         TurnReply, model=model, purpose=llm_calls.Purpose.CHAT,

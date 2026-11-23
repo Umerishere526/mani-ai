@@ -21,6 +21,12 @@ def facts_of(scripted) -> str:
     return scripted.last_messages[-1]["content"]
 
 
+def noted_of(scripted) -> str:
+    """Mani's notes and reading of the moment from its last reply, sent before the conversation."""
+    second = scripted.last_messages[1]
+    return second["content"] if second["role"] == "system" else ""
+
+
 async def technique_of(alice, thread_id):
     from mani.db import pool
 
@@ -62,12 +68,14 @@ async def test_dashes_are_replaced_and_nothing_else_in_the_text_changes(alice, m
     assert (await send(alice, thread.id, "hi")).content == "It hurts, a lot."
 
 
-async def test_notes_written_by_one_turn_reach_the_next_turns_facts(alice, model):
+async def test_notes_written_by_one_turn_come_back_before_the_conversation_and_the_facts_stay_last(alice, model):
     scripted = model(said("Go on.", notes="boss piles work; feels like a pushover"), said("I hear you."))
     thread = await start(alice)
     await send(alice, thread.id, "my boss keeps piling work on me")
     await send(alice, thread.id, "yeah")
-    assert "Your notes from your last turn: boss piles work; feels like a pushover" in facts_of(scripted)
+    sent = scripted.last_messages
+    assert sent[1]["role"] == "system" and "Your notes: boss piles work; feels like a pushover" in sent[1]["content"]
+    assert sent[-2] == {"role": "user", "content": "yeah"} and "boss piles work" not in facts_of(scripted)
 
 
 def route_to(wants: str) -> Route:
@@ -79,7 +87,7 @@ async def test_the_route_written_by_one_turn_reaches_the_next_turns_facts(alice,
     thread = await start(alice)
     await send(alice, thread.id, "i keep replaying work at night")
     await send(alice, thread.id, "yeah")
-    assert "what they want: sleep without replaying work" in facts_of(scripted)
+    assert "Your guess at what they want: sleep without replaying work" in noted_of(scripted)
 
 
 async def test_an_edit_restores_the_route_from_before_the_turn(alice, model):
@@ -89,7 +97,7 @@ async def test_an_edit_restores_the_route_from_before_the_turn(alice, model):
     await send(alice, thread.id, "work is a lot")
     await send(alice, thread.id, "my boss")
     await runner.edit(alice, thread.id, await last_user_message_id(thread.id), "my team")
-    assert "what they want: first goal" in facts_of(scripted) and "second goal" not in facts_of(scripted)
+    assert "Your guess at what they want: first goal" in noted_of(scripted) and "second goal" not in noted_of(scripted)
 
 
 async def test_the_route_reaches_the_trace_only_in_debug_mode(alice, model, monkeypatch):
@@ -175,14 +183,16 @@ async def test_show_me_how_walks_through_their_situation_then_offers_the_start(a
 
 
 async def test_give_me_a_tool_starts_the_set(alice, model):
-    model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde"),
-          said("A is for Activating Event. What happened?", stage="activate"))
+    scripted = model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde"),
+                     said("A is for Activating Event. What happened?", stage="activate"))
     thread = await start(alice)
     await warm_up(alice, thread.id)
     await send(alice, thread.id, "i feel like a pushover")
     await send(alice, thread.id, "Give me a tool")
     technique = await technique_of(alice, thread.id)
     assert technique.outcome is TechniqueOutcome.ACCEPTED and technique.phase == "activate"
+    # The start is said once, by the tap: the lead-in's own line is not sent beside it (a code review, 2026-11-23).
+    assert "They tapped to start" in facts_of(scripted) and "Your last reply was the lead-in" not in facts_of(scripted)
 
 
 async def test_a_question_about_the_lead_in_is_answered_with_its_buttons_again(alice, model):

@@ -46,9 +46,12 @@ class Route(BaseModel):
                        "practical", "safety"] = Field(description="The moment you read: see Read the moment in your "
                                                                   "instructions.")
     core: str | None = Field(description=(
-        "The belief or fear underneath, in your words, once you can see it; null until then."))
+        "The belief or fear underneath, in your words, as soon as it is plain from their words, as a guess they can "
+        "correct; null while it is not."))
     core_confirmed: bool = Field(description="Whether they have said your guess at the core fits.")
-    wants: str | None = Field(description="What they want to be different, once they have said it; null until then.")
+    wants: str | None = Field(description=(
+        "What they want to be different, as soon as it is plain from their words, as a guess they can correct; null "
+        "while it is not."))
     came_for: str | None = Field(default=None, description=(
         "What they came to talk about, in a few of your words; keep it from turn to turn unless they change it."))
     came_for_when: Literal["past", "now", "ahead"] | None = Field(default=None, description=(
@@ -69,5 +72,7 @@ class TurnReply(BaseModel):
     framework: str | None = Field(default=None, description="The id of the set you offer, only with action offer.")
     stage: str | None = Field(default=None, description="The stage this reply is on, while a set runs.")
     safety: Safety
-    notes: str = Field(description="Your private working notes for your next turn, under 150 words.")
+    notes: str = Field(description=(
+        "Your private notes for your next turn, under 150 words: what they have already told you (what happened, what "
+        "they feel and want, what they answered) and the points you have already made; never a list of things to ask."))
     title: str | None = Field(default=None, description="Only when the facts ask for a title.")

@@ -68,10 +68,6 @@ def facts(
     walk-through, which the event says, so the lead-in's own line is left out."""
     safety = ctx.thread.safety
     lines = [f"Their style: {style_label(style)}."]
-    if notes := record.get(rec.NOTES):
-        lines.append(f"Your notes from your last turn: {notes}")
-    if (last_route := rec.route(record)) and last_route.get("situation"):
-        lines.append(route_line(last_route))
     if running is not None and (framework := config.registry.get(running.framework_id)):
         lines.append(_running_line(framework, running.phase, held=holding))
         if next_step_closing and not holding:
@@ -109,16 +105,34 @@ def facts(
     return facts_block(lines)
 
 
+def memory(record: dict) -> str | None:
+    """Mani's notes and its reading of the moment from its last reply, sent before the conversation: they were written
+    before their latest message, so they come back as Mani's own notes and guesses, never last and never as facts (a code
+    review, 2026-11-23: read last, a to-do list in the notes steered the reply past what they had just said)."""
+    lines = []
+    if notes := record.get(rec.NOTES):
+        lines.append(f"Your notes: {notes}")
+    if (last_route := rec.route(record)) and last_route.get("situation"):
+        lines.append(route_line(last_route))
+    if not lines:
+        return None
+    return "\n".join(["What you noted before their latest message (your own notes and guesses, not facts):", *lines])
+
+
 def route_line(route: dict) -> str:
-    """Where the last reply read the conversation to be, handed back."""
-    confirmed = "they confirmed it" if route.get("core_confirmed") else "not confirmed"
-    line = (f"Last turn you read the moment as {route.get('situation')}; the core: {route.get('core') or 'not seen yet'} "
-            f"({confirmed}); what they want: {route.get('wants') or 'not clear yet'}.")
-    if not route.get("came_for"):
-        return line
-    when = _WHEN.get(route.get("came_for_when"), "")
-    on_now = f" Their latest message was about: {route['on_now']}." if route.get("on_now") else ""
-    return f"{line} They came for: {route['came_for']}{when}.{on_now}"
+    """Where the last reply read the conversation to be. What is underneath and what they want are guesses until they
+    confirmed them; what is not yet seen is left out, so nothing reads as a gap to ask about."""
+    line = f"You read the moment as {route.get('situation')}."
+    if core := route.get("core"):
+        line += (f" What is underneath, which they confirmed: {core}." if route.get("core_confirmed")
+                 else f" Your guess at what is underneath: {core} (they have not confirmed it).")
+    if wants := route.get("wants"):
+        line += f" Your guess at what they want: {wants}."
+    if came_for := route.get("came_for"):
+        line += f" They came for: {came_for}{_WHEN.get(route.get('came_for_when'), '')}."
+    if on_now := route.get("on_now"):
+        line += f" Before their latest message they were on: {on_now}."
+    return line
 
 
 # Whether what they came for is behind them or still to come: asked about as past when it was ahead (the client,

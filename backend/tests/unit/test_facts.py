@@ -5,7 +5,7 @@ import datetime as dt
 import time
 import uuid
 
-from mani.chat.facts import HELD_START, facts, framework_guide, system_prompt
+from mani.chat.facts import HELD_START, facts, framework_guide, memory, system_prompt
 from mani.db.threads import TurnContext
 from mani.models.rows import Prompt, Thread
 from mani.prompts.cache import Config
@@ -67,8 +67,13 @@ def test_a_held_turn_never_invites_a_move_a_start_or_an_offer_that_code_would_re
     assert "You cannot offer" in owed, "a clear thread still owes the question about a pause"
 
 
-def test_the_notes_from_the_last_turn_are_handed_back():
-    assert "Your notes from your last turn: boss, pushover" in facts_for(ctx(), record={"notes": "boss, pushover"})
+def test_the_notes_are_handed_back_before_the_conversation_never_in_the_facts():
+    """A code review, 2026-11-23: notes written as a to-do list, read last, steered the reply past their message."""
+    assert "boss, pushover" not in facts_for(ctx(), record={"notes": "boss, pushover"})
+    assert memory({"notes": "boss, pushover"}).startswith(
+        "What you noted before their latest message (your own notes and guesses, not facts):")
+    assert "Your notes: boss, pushover" in memory({"notes": "boss, pushover"})
+    assert memory({}) is None
 
 
 def test_a_walk_through_turn_is_not_told_the_five_steps_follow_its_reply():
@@ -79,24 +84,34 @@ def test_a_walk_through_turn_is_not_told_the_five_steps_follow_its_reply():
     assert "You cannot offer" in told
 
 
-def test_the_route_line_reads_the_moment():
+def test_the_route_line_reads_the_moment_and_marks_guesses():
     route = {"situation": "core", "core": "she's being replaced", "core_confirmed": False, "wants": None}
-    assert ("Last turn you read the moment as core; the core: she's being replaced (not confirmed); what they want: "
-            "not clear yet.") in facts_for(ctx(), record={"route": route})
+    told = memory({"route": route})
+    assert ("You read the moment as core. Your guess at what is underneath: she's being replaced (they have not "
+            "confirmed it).") in told
+    assert "not clear yet" not in told and "not seen yet" not in told and "what they want" not in told
+    assert "Last turn you read" not in facts_for(ctx(), record={"route": route})
+
+
+def test_a_confirmed_core_and_a_want_are_said_as_such():
+    route = {"situation": "offer", "core": "nothing changes", "core_confirmed": True, "wants": "back in the team"}
+    told = memory({"route": route})
+    assert "What is underneath, which they confirmed: nothing changes." in told
+    assert "Your guess at what they want: back in the team." in told
 
 
 def test_the_route_line_hands_back_what_they_came_for_and_what_they_are_on_now():
     """The client, 2026-11-23: Thanksgiving had not happened yet, and Mani went back to a subject they had left."""
     route = {"situation": "understand", "core": None, "core_confirmed": False, "wants": None,
              "came_for": "being alone on Thanksgiving", "came_for_when": "ahead", "on_now": "her friend"}
-    told = facts_for(ctx(), record={"route": route})
+    told = memory({"route": route})
     assert ("They came for: being alone on Thanksgiving (still ahead: it has not happened yet). "
-            "Their latest message was about: her friend.") in told
+            "Before their latest message they were on: her friend.") in told
 
 
 def test_a_route_without_what_they_came_for_says_nothing_of_it():
     route = {"situation": "core", "core": "x", "core_confirmed": False, "wants": None}
-    assert "They came for" not in facts_for(ctx(), record={"route": route})
+    assert "They came for" not in memory({"route": route})
 
 
 def test_a_redirection_is_handed_back_before_every_reply():
@@ -108,7 +123,7 @@ def test_a_redirection_is_handed_back_before_every_reply():
 
 
 def test_a_stored_route_with_no_reading_of_the_moment_gives_no_route_line():
-    assert "Last turn you read" not in facts_for(ctx(), record={"route": {"goal": "x", "tried": [], "next": "stay"}})
+    assert memory({"route": {"goal": "x", "tried": [], "next": "stay"}}) is None
 
 
 DISAGREED_LINE = ('Points they disagreed with: "she meant well". Don\'t make the same point again in other words; come '
@@ -141,7 +156,7 @@ def test_no_rejected_readings_no_line():
 
 def test_a_record_with_no_route_hands_back_no_route_line():
     """A conversation stored before the route existed reads on: its next turn simply has no route line."""
-    assert "Last turn you read" not in facts_for(ctx(), record={"notes": "boss"})
+    assert "You read the moment" not in (memory({"notes": "boss"}) or "")
 
 
 def test_a_settled_answer_to_the_check_after_a_framework_leads_to_the_next_step():
