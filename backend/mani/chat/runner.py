@@ -13,7 +13,7 @@ from typing import Any
 import asyncpg
 
 from mani.auth.jwt import Claims
-from mani.chat import crisis, echo, rewind, turn as chat_turn
+from mani.chat import check, crisis, rewind, turn as chat_turn
 from mani.config import get_settings
 from mani.chat.greeting import style_label
 from mani.db import pool, threads
@@ -115,8 +115,7 @@ async def run(
     except _ModelNeeded as needed:
         request = needed.request
     kwargs = dict(request.kwargs)
-    theirs = kwargs.pop("echo_against", None)
-    framed = kwargs.pop("echo_framed", True)
+    checked = kwargs.pop("check_phrases", False)
     failure_message = kwargs.pop("failure_message", None)
     began = time.perf_counter()
     try:
@@ -128,34 +127,37 @@ async def run(
             raise
         logger.exception("model failed for thread %s; the turn sends its fixed words", thread_id)
         call = None
-    if call is not None and theirs:
-        call = await _in_its_own_words(request, kwargs, call, theirs, framed, time.perf_counter() - began)
+    if call is not None and checked:
+        call = await _without_stock_phrase(request, kwargs, call, time.perf_counter() - began)
     async with pool.as_user(claims) as conn:
         return await steps(conn, Model(conn, thread_id, request=request, call=call))
 
 
-async def _in_its_own_words(request: _Request, kwargs: dict, call: client.Call, theirs: list[str], framed: bool,
-                            spent: float) -> client.Call:
-    """The reply, asked for once more when it hands their words back (2026-11-20: three rounds of prompt work did not
-    stop it). A lead-in may name the belief in their words. `framed=False` (on a stage of the set, which the turn reads
-    from the phase code holds) checks only a copied run. The rewrite runs
-    only while a full attempt is left of the turn's budget; a rewrite that fails or comes back empty leaves the first
-    draft."""
-    reply = call.value
-    if reply.action == "offer" or not (copied := echo.handed_back(reply.text, theirs, framed=framed)):
+async def _without_stock_phrase(request: _Request, kwargs: dict, call: client.Call, spent: float) -> client.Call:
+    """The reply, once more with only a stock phrase replaced, asked with the draft in front of the model (the reviews of
+    2026-11-23: up to eleven stock lines in one conversation, which no prompt rule stopped; the earlier rewrite asked
+    again without the draft and made 4 of its 5 replies worse). The edit is used only when it says something and does
+    what the draft did; otherwise, or when less than a full attempt is left of the turn's budget, the draft is sent."""
+    draft = call.value
+    if not (phrase := check.stock_phrase(draft.text)):
         return call
     settings = get_settings()
     left = settings.chat_budget_seconds - spent
     if left < settings.chat_deadline_seconds:
         return call
     try:
-        rewritten = await client.complete(
-            [*request.messages, {"role": "system", "content": echo.rewrite_note(copied)}], request.schema,
+        edited = await client.complete(
+            [*request.messages, {"role": "system", "content": check.edit_note(draft.text, phrase)}], request.schema,
             **kwargs, budget_seconds=left)
     except ServiceError:
-        logger.warning("the rewrite of a reply that handed their words back failed; the first draft is sent")
+        logger.warning("the edit of a reply with a stock phrase failed; the draft is sent")
         return call
-    return rewritten if rewritten.value.text.strip() else call
+    value = edited.value
+    same = (value.action, value.stage, value.framework, value.safety.level) == (
+        draft.action, draft.stage, draft.framework, draft.safety.level)
+    if not value.text.strip() or not same:
+        return call
+    return replace(edited, stock_phrase=phrase)
 
 
 async def send(

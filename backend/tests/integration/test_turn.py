@@ -506,94 +506,56 @@ async def test_an_offer_on_the_persons_second_message_is_refused_and_the_next_ma
     assert [p.label for p in third.prompts] == ["Not sure", "Show me how", "Give me a tool"]
 
 
-async def test_a_reply_handing_their_words_back_is_rewritten_once(alice, model):
-    """Three rounds of prompt work did not stop replies saying the person's words back (2026-11-20)."""
-    scripted = model(*WARM_UP, said("You just want ten minutes to sit down before anyone needs anything."),
-                     said("Those first minutes home sound like the hardest part of the day."))
-    thread = await start(alice)
-    await warm_up(alice, thread.id)
-    turn = await send(alice, thread.id, "i just want ten minutes to sit down before anyone needs anything")
-    assert turn.content == "Those first minutes home sound like the hardest part of the day."
-    assert scripted.calls == len(WARM_UP) + 2
-    assert "said their own words back" in scripted.last_messages[-1]["content"]
-
-
-async def test_a_failed_rewrite_sends_the_first_draft(alice, model):
-    from mani.errors import ErrorCategory, ServiceError
-
-    model(*WARM_UP, said("You just want ten minutes to sit down before anyone needs anything."),
-          ServiceError("no host", ErrorCategory.LLM_UNAVAILABLE, retryable=True))
-    thread = await start(alice)
-    await warm_up(alice, thread.id)
-    turn = await send(alice, thread.id, "i just want ten minutes to sit down before anyone needs anything")
-    assert turn.content == "You just want ten minutes to sit down before anyone needs anything."
-
-
-async def test_a_lead_in_is_never_rewritten(alice, model):
-    """The lead-in names the belief, in their words when they said it."""
-    scripted = model(*WARM_UP, said("You told yourself you just want ten minutes to sit down before anyone needs "
-                                    "anything. Want to look at that?", action="offer", framework="abcde"))
-    thread = await start(alice)
-    await warm_up(alice, thread.id)
-    await send(alice, thread.id, "i just want ten minutes to sit down before anyone needs anything")
-    assert scripted.calls == len(WARM_UP) + 1
-
-
-COPYING = "You just want ten minutes to sit down before anyone needs anything."
-OWN_WORDS = "Those first minutes home sound like the hardest part of the day."
+STOCK = "That's a heavy thing to carry. What happened next?"
+EDITED = "That sounds exhausting. What happened next?"
 TIRED = "i just want ten minutes to sit down before anyone needs anything"
 
 
-async def test_a_set_reply_that_hands_their_words_back_is_asked_for_once_more(alice, model):
-    """Inside the set too, their words are never handed back (muhammad, 2026-11-23)."""
-    scripted = model(*WARM_UP, said(COPYING, stage="activate"), said(OWN_WORDS, stage="activate"))
+async def test_a_reply_with_a_stock_phrase_is_edited_once_with_its_draft_in_front_of_the_model(alice, model):
+    """The reviews of 2026-11-23 counted up to eleven stock lines in one conversation; the old rewrite asked again
+    without the draft and made 4 of 5 replies worse."""
+    scripted = model(*WARM_UP, said(STOCK), said(EDITED))
     thread = await start(alice)
     await warm_up(alice, thread.id)
-    await put_technique(thread.id, "abcde", TechniqueOutcome.ACCEPTED, "activate")
     turn = await send(alice, thread.id, TIRED)
-    assert turn.content == OWN_WORDS and scripted.calls == len(WARM_UP) + 2
+    assert turn.content == EDITED and scripted.calls == len(WARM_UP) + 2
+    assert STOCK in scripted.last_messages[-1]["content"] and "Replace only" in scripted.last_messages[-1]["content"]
+    assert turn.trace["stock_phrase"] == "That's a heavy thing to carry"
 
 
-async def _offered(alice, model, *replies):
-    scripted = model(*WARM_UP, said("Want to look at that together?", action="offer", framework="abcde"), *replies)
+async def test_a_failed_edit_sends_the_draft(alice, model):
+    from mani.errors import ErrorCategory, ServiceError
+
+    model(*WARM_UP, said(STOCK), ServiceError("no host", ErrorCategory.LLM_UNAVAILABLE, retryable=True))
     thread = await start(alice)
     await warm_up(alice, thread.id)
-    await send(alice, thread.id, TIRED)
-    return scripted, thread
+    assert (await send(alice, thread.id, TIRED)).content == STOCK
 
 
-async def test_the_reply_that_starts_the_set_is_checked_too(alice, model):
-    scripted, thread = await _offered(alice, model, said(COPYING, stage="activate"), said(OWN_WORDS, stage="activate"))
-    turn = await send(alice, thread.id, "Give me a tool")
-    assert turn.content == OWN_WORDS and scripted.calls == len(WARM_UP) + 3
-
-
-async def test_show_me_how_is_never_rewritten(alice, model):
-    """The walk-through explains the set with their situation; it stays unchecked, as in stage 1."""
-    scripted, thread = await _offered(alice, model, said(COPYING))
-    await send(alice, thread.id, "Show me how")
-    assert scripted.calls == len(WARM_UP) + 2
-
-
-async def test_inside_the_set_a_paraphrase_is_never_rewritten_even_when_the_reply_names_no_stage(alice, model):
-    """Inside the set is what code holds, not the reply's own stage field (the final review, 2026-11-23)."""
-    scripted = model(*WARM_UP, said("So the first ten minutes at home are what you're missing, before anyone needs "
-                                    "anything."))
+async def test_an_edit_that_changes_what_the_reply_does_is_not_used(alice, model):
+    model(*WARM_UP, said(STOCK), said(EDITED, action="offer", framework="abcde"))
     thread = await start(alice)
     await warm_up(alice, thread.id)
-    await put_technique(thread.id, "abcde", TechniqueOutcome.ACCEPTED, "activate")
+    turn = await send(alice, thread.id, TIRED)
+    assert turn.content == STOCK and turn.prompts == []
+
+
+async def test_a_reply_that_repeats_their_words_is_sent_as_written(alice, model):
+    """The words-handed-back rewrite is gone (a code review, 2026-11-23); saying what they said briefly is listening."""
+    scripted = model(*WARM_UP, said("You just want ten minutes to sit down before anyone needs anything."))
+    thread = await start(alice)
+    await warm_up(alice, thread.id)
     await send(alice, thread.id, TIRED)
     assert scripted.calls == len(WARM_UP) + 1
 
 
-async def test_in_the_next_step_a_so_retelling_is_rewritten_even_when_the_reply_names_a_stage(alice, model):
-    """The set is over in the next step: a "So…" retelling of their words is handed back there."""
-    scripted = model(*WARM_UP, said("So you want ten minutes before the evening starts.", stage="effective"),
-                     said(OWN_WORDS))
+async def test_show_me_how_is_never_edited(alice, model):
+    """The walk-through explains the set with their situation; it stays as written."""
+    scripted = model(*WARM_UP, said("Want to look at that together?", action="offer", framework="abcde"), said(STOCK))
     thread = await start(alice)
     await warm_up(alice, thread.id)
-    await put_technique(thread.id, "abcde", TechniqueOutcome.ACCEPTED, "next_step")
     await send(alice, thread.id, TIRED)
+    await send(alice, thread.id, "Show me how")
     assert scripted.calls == len(WARM_UP) + 2
 
 
@@ -613,17 +575,6 @@ async def test_the_fourth_message_in_the_next_step_is_told_it_closes(alice, mode
         assert "This reply closes the next step" not in facts_of(scripted)
     closed = await send(alice, thread.id, "ok")
     assert "This reply closes the next step" in facts_of(scripted) and closed.prompts[0].label == "Better"
-
-
-async def test_a_failed_rewrite_inside_the_set_sends_the_first_draft(alice, model):
-    from mani.errors import ErrorCategory, ServiceError
-
-    model(*WARM_UP, said(COPYING, stage="activate"), ServiceError("no host", ErrorCategory.LLM_UNAVAILABLE,
-                                                                  retryable=True))
-    thread = await start(alice)
-    await warm_up(alice, thread.id)
-    await put_technique(thread.id, "abcde", TechniqueOutcome.ACCEPTED, "activate")
-    assert (await send(alice, thread.id, TIRED)).content == COPYING
 
 
 REJECTED = [Rejected(reading="angry at your sister", instead="hurt", kind="misread")]
@@ -649,9 +600,10 @@ async def test_an_edit_takes_its_rejected_reading_with_it(alice, model):
     assert "rejected" not in (await thread_row(alice, thread.id)).understanding
 
 
-async def test_a_rewritten_reply_keeps_only_its_own_rejected_readings(alice, model):
-    copying = said("My sister never once asked how I was doing, that hurts.", rejected=REJECTED)
-    rewritten = said("That hurts.", rejected=[Rejected(reading="about the party", instead=None, kind="misread")])
+async def test_an_edited_reply_keeps_only_its_own_rejected_readings(alice, model):
+    copying = said("That's a heavy thing to carry. How long has it been?", rejected=REJECTED)
+    rewritten = said("That hurts. How long has it been?",
+                     rejected=[Rejected(reading="about the party", instead=None, kind="misread")])
     scripted = model(copying, rewritten, said("Go on."))
     thread = await start(alice)
     await send(alice, thread.id, "my sister never once asked how I was doing")

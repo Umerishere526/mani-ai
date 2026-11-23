@@ -43,6 +43,8 @@ class Call[T: BaseModel]:
     usage: llm_calls.Usage
     latency_ms: int
     call_id: uuid.UUID | None
+    # The stock phrase a reply was edited to remove, when it was (chat/runner.py).
+    stock_phrase: str | None = None
 
 
 # A provider that is briefly down or unreachable. APITimeoutError is a subclass of

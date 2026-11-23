@@ -20,7 +20,7 @@ from mani.chat.greeting import (
 )
 from mani.chat.repairs import clean_title, without_dashes
 from mani.chat.reply import TurnReply
-from mani.chat.techniques import NEXT_STEP, OFFERING, STEPS, stages_of
+from mani.chat.techniques import NEXT_STEP, OFFERING, STEPS
 from mani.config import get_settings
 from mani.text import copies_last_reply
 from mani.db import llm_calls, messages as messages_db, pauses, profiles, threads
@@ -184,8 +184,6 @@ async def _turn(
         person_messages=person_messages, walking_through=(tap.walk_through is not None or tap.example is not None) and not held,
         next_step_closing=decide_mod.next_step_closing(running, ctx.thread.message_count + 2),
     )
-    on_a_stage = (running is not None and (framework := config.registry.get(running.framework_id)) is not None
-                  and running.phase in stages_of(framework))
     model, parameters, routing = composer.model_settings(config, "mani")
     noted = facts.memory(record)
     call = await ask(
@@ -198,12 +196,9 @@ async def _turn(
         max_tokens=parameters.get("maxTokens", client.DEFAULT_MAX_TOKENS),
         reasoning_effort=parameters.get("reasoning_effort"), routing=routing, user_id=claims.user_id,
         thread_id=ctx.thread.id, prompt_version_id=None,
-        # Their last three messages, for the check on words handed back: never on a held turn, or on a tapped button
-        # other than the start of a set (an explanation or a walk-through uses their situation on purpose).
-        echo_against=None if holding or (tapped is not None and tap.starting is None) else _theirs(history, content),
-        # On a stage of the set, or at its start, only a copied run counts: a "So…" paraphrase is how a stage listens.
-        # Read from the phase code holds, never from the reply's own stage.
-        echo_framed=not (on_a_stage or tap.starting is not None),
+        # The stock-phrase edit: never on a held turn, or on a tapped button other than the start of a set (an
+        # explanation or a walk-through is written for their situation on purpose).
+        check_phrases=not holding and (tapped is None or tap.starting is not None),
         # What a failure says when it is raised instead of answered (an edit): while a worry is open, how to reach help.
         failure_message=crisis.CRISIS_REPLY if holding else None,
     )
@@ -276,6 +271,7 @@ async def _apply(
         "safety": judged_mod.traced(reply.safety), "paused": judgment.pausing or None,
         "body_emergency": (judgment.body_emergency and not judgment.pausing) or None,
         "buttons": [p.label for p in prompts], "latency_ms": call.latency_ms, "refused": decision.refused,
+        "stock_phrase": call.stock_phrase,
         "notes": reply.notes if settings.ai_debug_mode else None,
         "route": reply.route.model_dump(mode="json") if settings.ai_debug_mode else None,
     }.items() if value not in (None, "", [], {})}
@@ -394,12 +390,6 @@ async def _open_in_style(conn, ctx, content: str, style: SupportStyle, client_me
         updates.understanding = rec.return_check(ctx.thread.understanding or {}, str(check.pause_id), "asked")
     await threads.apply(conn, ctx.thread.id, ctx.thread.user_id, updates)
     return Turn(message_id=pair.mani_message_id, content=reply, created_at=pair.created_at, title=ctx.thread.title)
-
-
-def _theirs(history: list[Message], content: str) -> list[str]:
-    """Their last three messages, this one included."""
-    earlier = [m.content for m in history if m.role is MessageRole.USER][-2:]
-    return [*earlier, content]
 
 
 def _person_messages(history: list[Message]) -> int:
