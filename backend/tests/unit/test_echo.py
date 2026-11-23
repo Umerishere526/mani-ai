@@ -34,27 +34,3 @@ def test_a_reply_in_its_own_words_passes():
 
 def test_curly_apostrophes_match():
     assert handed_back("It’s not the drawing, it’s what he saw.", THEIRS) is not None
-
-
-async def test_no_rewrite_when_the_turn_has_no_full_attempt_left(monkeypatch):
-    """Every wait on a turn stays under 90 s: a rewrite needs a whole attempt left of the turn's budget."""
-    import uuid
-
-    from mani.chat import runner
-    from mani.chat.reply import Safety, TurnReply
-    from mani.db import llm_calls
-    from mani.llm import client
-    from tests.routes import ROUTE
-
-    asked = []
-
-    async def complete(*args, **kwargs):
-        asked.append(kwargs)
-
-    monkeypatch.setattr(runner.client, "complete", complete)
-    reply = TurnReply(route=ROUTE, text="You just want ten minutes to sit down before anyone needs anything.",
-                      safety=Safety(level="none"), notes="n")
-    call = client.Call(value=reply, model="m", usage=llm_calls.Usage(), latency_ms=1, call_id=uuid.uuid4())
-    request = runner._Request(messages=[], schema=TurnReply, kwargs={}, version=(1, None))
-    out = await runner._in_its_own_words(request, {}, call, THEIRS, spent=30.0)
-    assert out is call and asked == []

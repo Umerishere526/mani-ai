@@ -1,5 +1,5 @@
-# ABOUTME: Runs a turn as read, think, write: a short transaction, the model call holding no connection, a short one.
-# ABOUTME: The turn's steps run once to learn what to ask, and again with the reply to write it, if nothing changed.
+# ABOUTME: Runs a turn as read, think, write: a short transaction, the planner and the writer holding no connection, a
+# ABOUTME: short one. The steps run once to learn what to ask, and again with what the models said, if nothing changed.
 
 from __future__ import annotations
 
@@ -7,13 +7,14 @@ import logging
 import time
 import uuid
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from typing import Any
 
 import asyncpg
 
 from mani.auth.jwt import Claims
-from mani.chat import echo, rewind, turn as chat_turn
+from mani.chat import rewind, turn as chat_turn
+from mani.chat.plan import Plan, Writing
 from mani.config import get_settings
 from mani.chat.greeting import style_label
 from mani.db import pool, threads
@@ -30,13 +31,47 @@ Steps = Callable[[asyncpg.Connection, "Model"], Awaitable[chat_turn.Turn]]
 
 
 @dataclass(frozen=True)
+class WriterAsk:
+    """The writer's call: its messages, built from the settled plan, and its model settings."""
+
+    messages: list[dict[str, str]]
+    kwargs: dict[str, Any]
+
+
+@dataclass(frozen=True)
+class Next:
+    """What the turn does once the planner answered: the fingerprint of the settled plan the brief was built from,
+    whether the plan or that settle judged danger, and the writer's call, or None when code's fixed words go out."""
+
+    fingerprint: str
+    danger: bool
+    writer: WriterAsk | None
+
+
+@dataclass(frozen=True)
+class Thought:
+    """What the think phase hands the write pass: the plan, the writer's text or None, the fingerprints the write pass
+    checks against its own, and whether danger was judged."""
+
+    plan: client.Call | None
+    text: str | None
+    fingerprint: str | None
+    turnstate: str | None
+    danger: bool
+    writer_calls: int
+
+
+@dataclass(frozen=True)
 class _Request:
-    """What the turn asked the model, and the thread as it stood when it asked."""
+    """What the turn asked the planner, what it does with the plan (pure, no connection), the fingerprint of every input
+    settle reads, and the thread as it stood when it asked."""
 
     messages: list[dict[str, str]]
     schema: type
     kwargs: dict[str, Any]
     version: tuple
+    then: Callable[[Plan], Next]
+    turnstate: str
 
 
 class _ModelNeeded(Exception):
@@ -56,13 +91,14 @@ class Model:
     conn: asyncpg.Connection
     thread_id: uuid.UUID | str
     request: _Request | None = None
-    call: client.Call | None = None
+    thought: Thought | None = None
     _answered: bool = field(default=False, init=False)
 
-    async def __call__(self, messages, schema, **kwargs) -> client.Call | None:
+    async def __call__(self, messages, schema, *, then: Callable[[Plan], Next], turnstate: str,
+                       **kwargs) -> Thought:
         version = await thread_version(self.conn, self.thread_id)
         if self.request is None:
-            raise _ModelNeeded(_Request(messages, schema, kwargs, version))
+            raise _ModelNeeded(_Request(messages, schema, kwargs, version, then, turnstate))
         if self._answered:
             raise RuntimeError("a turn asked the model twice")
         self._answered = True
@@ -75,9 +111,7 @@ class Model:
                 retryable=True,
                 user_message="Mani is still answering your last message. Please try again.",
             )
-        if self.call is None:
-            return None
-        return replace(self.call, value=schema.model_validate(self.call.value.model_dump()))
+        return self.thought
 
 
 async def thread_version(conn: asyncpg.Connection, thread_id: uuid.UUID | str) -> tuple:
@@ -111,42 +145,53 @@ async def run(
             return await steps(conn, Model(conn, thread_id))
     except _ModelNeeded as needed:
         request = needed.request
-    kwargs = dict(request.kwargs)
-    theirs = kwargs.pop("echo_against", None)
-    began = time.perf_counter()
+    thought = await think(request, settings=get_settings(), answer_failure=answer_failure)
+    async with pool.as_user(claims) as conn:
+        return await steps(conn, Model(conn, thread_id, request=request, thought=thought))
+
+
+async def think(request: _Request, *, settings, answer_failure: bool, clock: Callable[[], float] = time.perf_counter,
+                complete=client.complete) -> Thought:
+    """The planner, code's settle (in `request.then`), then the writer with its reserved retry, inside the turn's
+    budget less the reserve for the write pass. The retry sends the same messages, from the same plan, so the safety
+    judgment cannot change. A planner that fails is raised on an edit and otherwise ends the turn with no plan."""
+    model_time = settings.chat_budget_seconds - settings.turn_reserve_seconds
+    began = clock()
     try:
-        call = await client.complete(request.messages, request.schema, **kwargs)
+        plan = await complete(request.messages, request.schema, **request.kwargs,
+                              budget_seconds=min(settings.planner_budget_seconds, model_time))
     except ServiceError:
         if not answer_failure:
             raise
-        logger.exception("model failed for thread %s; the turn sends its fixed words", thread_id)
-        call = None
-    if call is not None and theirs:
-        call = await _in_its_own_words(request, kwargs, call, theirs, time.perf_counter() - began)
-    async with pool.as_user(claims) as conn:
-        return await steps(conn, Model(conn, thread_id, request=request, call=call))
-
-
-async def _in_its_own_words(request: _Request, kwargs: dict, call: client.Call, theirs: list[str],
-                            spent: float) -> client.Call:
-    """The reply, asked for once more when it hands their words back (2026-11-20: three rounds of prompt work did not
-    stop it). A lead-in and a set's stages may use their words. The rewrite runs only while a full attempt is left of
-    the turn's budget; a rewrite that fails or comes back empty leaves the first draft."""
-    reply = call.value
-    if reply.action == "offer" or reply.stage is not None or not (copied := echo.handed_back(reply.text, theirs)):
-        return call
-    settings = get_settings()
-    left = settings.chat_budget_seconds - spent
-    if left < settings.chat_deadline_seconds:
-        return call
-    try:
-        rewritten = await client.complete(
-            [*request.messages, {"role": "system", "content": echo.rewrite_note(copied)}], request.schema,
-            **kwargs, budget_seconds=left)
-    except ServiceError:
-        logger.warning("the rewrite of a reply that handed their words back failed; the first draft is sent")
-        return call
-    return rewritten if rewritten.value.text.strip() else call
+        logger.exception("the planner failed; the turn sends its fixed words")
+        return Thought(plan=None, text=None, fingerprint=None, turnstate=request.turnstate, danger=False,
+                       writer_calls=0)
+    after = request.then(plan.value)
+    if after.writer is None:
+        return Thought(plan=plan, text=None, fingerprint=after.fingerprint, turnstate=request.turnstate,
+                       danger=after.danger, writer_calls=0)
+    left = model_time - (clock() - began)
+    attempts = 2 if left >= 2 * settings.writer_attempt_seconds else 1 if left >= settings.writer_attempt_seconds else 0
+    text, calls = None, 0
+    for _ in range(attempts):
+        calls += 1
+        try:
+            written = await complete(after.writer.messages, Writing, **after.writer.kwargs,
+                                     budget_seconds=settings.writer_attempt_seconds,
+                                     deadline_seconds=settings.writer_attempt_seconds,
+                                     silence_seconds=settings.writer_silence_seconds)
+        except ServiceError:
+            logger.warning("a writer attempt failed")
+            continue
+        if written.value.text.strip():
+            text = written.value.text
+            break
+        logger.warning("a writer attempt came back empty")
+    if text is None and not answer_failure:
+        raise ServiceError("the writer gave no reply", ErrorCategory.LLM_UNAVAILABLE, retryable=True,
+                           user_message="Mani had trouble responding. Please try again.")
+    return Thought(plan=plan, text=text, fingerprint=after.fingerprint, turnstate=request.turnstate,
+                   danger=after.danger, writer_calls=calls)
 
 
 async def send(

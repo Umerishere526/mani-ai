@@ -67,6 +67,14 @@ class Settings(BaseSettings):
     # Both attempts of a chat call together, so a retry gets only what the first left. Every wait on a turn's
     # path adds up under the chat-tester's 90 s (PORT-STATUS, "Every wait on a turn adds up under 90 s").
     chat_budget_seconds: float = 65.0
+    # The turn's two calls share the budget less this reserve, kept for the write pass, its checks and the response.
+    turn_reserve_seconds: float = 5.0
+    # The planner's share, its own retry included, so the writer is left at least two attempts in the worst case:
+    # 36 + 12 + 12 + 5 = 65 (muhammad, 2026-11-22).
+    planner_budget_seconds: float = 36.0
+    # One writer attempt; it writes without thinking, so a silence this long means a stuck host, not reasoning.
+    writer_attempt_seconds: float = 12.0
+    writer_silence_seconds: float = 6.0
     # Model calls one instance may have in flight, chat and background alike. A call that finds no slot
     # within the wait is refused as busy rather than queued behind the provider.
     model_calls_in_flight: int = Field(default=100, ge=1)
