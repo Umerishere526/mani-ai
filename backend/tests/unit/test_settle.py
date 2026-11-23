@@ -144,3 +144,43 @@ def test_a_different_judgment_gives_a_different_fingerprint():
 def test_the_turnstate_fingerprint_covers_the_return_check():
     owed = dataclasses.replace(state(), check=ReturnCheck(pause_id=uuid.UUID(int=1), kind="paused_thread"))
     assert owed.fingerprint() != state().fingerprint()
+
+
+# The final review, 2026-11-22: what code refused never reaches the writer, whatever step the plan named.
+
+
+def test_a_refused_challenge_under_another_step_still_drops_its_words():
+    settled = settle(plan(step="insight", adds="maybe you are often late", question="is that fair?",
+                          challenge=ChallengeMove(move="raise", point="often late", grounded_in=[])), state(), REGISTRY)
+    assert settled.step == "explore" and settled.adds is None and settled.question is None
+
+
+def test_a_challenge_step_with_no_standing_challenge_is_explore():
+    settled = settle(plan(step="challenge", adds="the work has to meet the standard"), state(), REGISTRY)
+    assert settled.step == "explore" and settled.adds is None
+
+
+def test_an_offer_step_with_no_offer_made_is_explore():
+    settled = settle(plan(step="offer", adds="the set could help"), state(), REGISTRY)
+    assert settled.step == "explore" and settled.adds is None
+
+
+def test_an_answered_stage_is_never_asked_on_the_start_turn():
+    answered = {"said": [{"id": 0, "message": 1, "text": "she asked for the update", "restates": None},
+                         {"id": 1, "message": 1, "text": "not cut out for this", "restates": None}]}
+    p = plan(step="stage", question="what happened?", set=SetMove(action="none", framework=None, stage="activate",
+             stages_answered=[StageAnswer(stage="activate", said=[0]), StageAnswer(stage="belief", said=[1])]))
+    settled = settle(p, state(record=answered, theirs=["she asked for the update, I'm not cut out for this"],
+                              tap=TapEvent(fact="start", starting=REGISTRY.get("abcde"))), REGISTRY)
+    assert settled.decision.technique.phase == "consequence" and settled.question is None
+
+
+def test_with_every_stage_after_this_one_answered_the_set_closes():
+    theirs = ["I picked up his snap but I'm not him, I go back"]
+    settled = settle(plan(step="stage", question="how would you put it now?",
+                          said=[Said(message=1, text="picked up his snap but I'm not him", restates=None)],
+                          set=SetMove(action="none", framework=None, stage="effective",
+                                      stages_answered=[StageAnswer(stage="effective", said=[0])])),
+                     state(theirs=theirs, running=running("abcde", "dispute")), REGISTRY)
+    assert settled.decision.technique.phase == FEELINGS
+    assert settled.step == "close" and settled.question is None

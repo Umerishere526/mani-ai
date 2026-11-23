@@ -125,11 +125,12 @@ def _moved(base: Decision, move: SetMove, framework: Framework, running: Techniq
         return dataclasses.replace(base, declined=[*base.declined, framework.id], technique=running.model_copy(
             update={"outcome": TechniqueOutcome.DECLINED, "phase": None}))
     stages = stages_of(framework)
-    # On the last stage, or with every stage after this one answered: E said along with D closes the set at once.
-    on_last = running.phase == stages[-1] or (running.phase in stages and all(
-        stage in answered for stage in stages[stages.index(running.phase) + 1:]))
+    after = stages[stages.index(running.phase) + 1:] if running.phase in stages else []
+    # Every stage after this one answered (E said along with D): the set closes at once, since no stage is left to ask.
+    rest_answered = bool(after) and all(stage in answered for stage in after)
+    on_last = running.phase == stages[-1] or rest_answered
     # A turn that reaches decide after the safety question was asked is one whose answer settled it: it closes the set.
-    if on_last and (move.action == "finish" or end_check_asked):
+    if on_last and (move.action == "finish" or end_check_asked or rest_answered):
         if end_check_due and not end_check_asked:
             return dataclasses.replace(base, end_check=True)
         return dataclasses.replace(base, technique=running.model_copy(update={"phase": FEELINGS}),

@@ -18,7 +18,7 @@ from mani.chat.pause import ReturnCheck
 from mani.chat.plan import ChallengeMove, Plan
 from mani.chat.taps import TapEvent
 from mani.chat.techniques import FEELINGS, Registry
-from mani.models.rows import Framework, TechniqueState
+from mani.models.rows import Framework, TechniqueOutcome, TechniqueState
 
 
 @dataclass(frozen=True)
@@ -88,12 +88,19 @@ def settle(plan: Plan, state: Turnstate, registry: Registry) -> Settled:
     )
     challenge = _challenge(plan.challenge, remap, with_said, state.record)
     step, adds, question = plan.step, plan.adds, plan.question
-    # When code changed the plan, what the planner wrote for the refused step no longer fits it.
-    if decision.refused == "offer" and plan.set.action == "offer":
+    technique = decision.technique
+    offer_made = technique is not None and technique.outcome is TechniqueOutcome.OFFERED
+    challenge_refused = plan.challenge.move in ("raise", "reword", "hold") and challenge is None
+    closed_by_code = (technique is not None and technique.phase == FEELINGS and plan.step != "close"
+                      and (state.running is None or state.running.phase != FEELINGS))
+    # When code changed the plan, what the planner wrote for the refused step no longer fits it, whatever step it named.
+    if closed_by_code:
+        step, adds, question = "close", None, None
+    elif (decision.refused == "offer" and plan.set.action == "offer") or (step == "offer" and not offer_made):
         step, adds, question = "explore", None, None
-    elif plan.challenge.move in ("raise", "reword", "hold") and challenge is None and step == "challenge":
+    elif challenge_refused or (step == "challenge" and challenge is None):
         step, adds, question = "explore", None, None
-    elif _stage_moved(plan, state, decision):
+    elif _stage_moved(plan, decision):
         step, adds, question = "stage", None, None
     fixed_text = (crisis.pause_reply(judgment.about, state.pause_minutes) if judgment.pausing
                   else crisis.END_CHECK if decision.end_check else None)
@@ -135,10 +142,11 @@ def _planned(move: ChallengeMove) -> dict:
     return {"move": move.move, "point": move.point, "grounded_in": list(move.grounded_in)}
 
 
-def _stage_moved(plan: Plan, state: Turnstate, decision: decide_mod.Decision) -> bool:
-    """Code put the running set on another stage than the one the plan asks."""
-    return (state.running is not None and plan.set.stage is not None and decision.technique is not None
-            and decision.technique.phase not in (plan.set.stage, FEELINGS))
+def _stage_moved(plan: Plan, decision: decide_mod.Decision) -> bool:
+    """Code put the set, starting or running, on another stage than the one the plan asks."""
+    technique = decision.technique
+    return (plan.set.stage is not None and technique is not None and technique.outcome is TechniqueOutcome.ACCEPTED
+            and technique.phase not in (plan.set.stage, FEELINGS))
 
 
 def _fingerprint(value: Any) -> str:

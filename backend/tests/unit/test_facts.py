@@ -46,9 +46,10 @@ def test_no_offer_is_allowed_once_its_start_buttons_show_or_after_a_framework_wa
     assert "You cannot offer" in facts_for(ctx(), record={"finished": ["abcde"]})
 
 
-def test_a_running_framework_names_the_next_stage_line_and_the_one_step_rule():
+def test_a_running_framework_names_the_next_stage_and_skips_answered_ones():
     text = facts_for(ctx(), style="directive", running=running("abcde", "activate"))
-    assert '"B is for Belief."' in text and "Never move further than that." in text
+    assert "the next stage is `belief`" in text and "A stage they have answered is skipped" in text
+    assert "Never move further" not in text and "say its line" not in text
     assert "You cannot offer" in text
 
 
@@ -135,7 +136,7 @@ def test_the_open_offer_line_says_how_to_answer_the_lead_in():
 def test_the_last_stage_asks_how_they_feel_and_the_close_offers_a_next_step_only_when_it_helps():
     """The client, 2026-11-20: after the set, a next step only when useful; otherwise it ends naturally."""
     last = facts_for(ctx(), running=running("abcde", "effective"))
-    assert "ask how they feel now" in last and "set action to finish" in last
+    assert "`step` is `close` and `action` is `finish`" in last
     check_in = facts_for(ctx(), running=running("abcde", "feelings_check"))
     assert "how they feel" in check_in and "practical next step only if it would help" in check_in
     assert "ask nothing" not in check_in and "is for" not in check_in
