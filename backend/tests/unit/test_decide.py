@@ -94,10 +94,38 @@ def test_finish_on_the_last_stage_opens_the_feelings_check_and_finishes_nothing_
     assert d.finished == [] and not d.retire_technique
 
 
-def test_any_answer_to_the_feelings_check_closes_the_set_with_the_closing_buttons():
+def test_an_answer_to_the_feelings_check_opens_the_next_step_and_finishes_the_set():
+    """After the set, a next step is worked out together before the closing buttons (muhammad, 2026-11-23)."""
     for answer in (reply(), reply(action="finish"), reply(stage="effective")):
-        d = decided(answer, running=running("abcde", "feelings_check"))
-        assert labels(d) == ["Keep Chatting", "Go to Library", "Finish for Now"] and d.finished == ["abcde"] and d.retire_technique
+        d = decided(answer, running=running("abcde", "feelings_check"), count_after=8)
+        assert d.technique.phase == "next_step" and d.technique.at_message_count == 8
+        assert d.finished == ["abcde"] and d.prompts == [] and not d.retire_technique
+
+
+def test_the_next_step_stays_open_until_the_reply_finishes_it():
+    for answer in (reply(), reply(stage="belief")):
+        d = decided(answer, running=running("abcde", "next_step"), count_after=8)
+        assert (d.technique, d.prompts, d.retire_technique) == (None, [], False)
+
+
+def test_finish_in_the_next_step_retires_the_set_with_the_closing_buttons():
+    for action in ("finish", "stop"):
+        d = decided(reply(action=action), running=running("abcde", "next_step"), count_after=8)
+        assert d.retire_technique and labels(d) == ["Keep Chatting", "Go to Library", "Finish for Now"]
+        assert d.declined == []
+
+
+def test_a_guarded_turn_leaves_the_next_step_open():
+    d = decided(reply(action="finish"), running=running("abcde", "next_step"), guarded=True)
+    assert (d.technique, d.prompts, d.retire_technique) == (None, [], False)
+
+
+def test_the_next_step_closes_by_itself_after_their_fourth_message_there():
+    """A guarantee resting only on a field the model declares is not made: the backstop is code's (2026-11-23)."""
+    opened = running("abcde", "next_step")  # opened at message count 6
+    assert not decided(reply(), running=opened, count_after=12).retire_technique
+    closed = decided(reply(), running=opened, count_after=14)
+    assert closed.retire_technique and labels(closed)[-1] == "Finish for Now"
 
 
 def test_a_guarded_turn_leaves_the_feelings_check_open():

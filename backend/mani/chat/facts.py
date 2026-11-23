@@ -7,7 +7,7 @@ from mani.chat import record as rec
 from mani.chat.decide import OFFER_FROM_MESSAGE
 from mani.chat.greeting import style_label
 from mani.chat.pause import ReturnCheck
-from mani.chat.techniques import FEELINGS, OFFERING, STEPS, Registry, first_stage_opening, stages_of
+from mani.chat.techniques import FEELINGS, NEXT_STEP, OFFERING, STEPS, Registry, first_stage_opening, stages_of
 from mani.db.threads import TurnContext
 from mani.models.rows import TechniqueState
 from mani.prompts import cache, composer
@@ -139,10 +139,16 @@ def _running_line(framework, phase: str | None, *, held: bool) -> str:
         return (f"{framework.name}'s last stage is done and you asked how they feel. This reply is about their safety: "
                 "answer that, and say nothing about the set or a next step. The set stays open and nothing closes now.")
     if phase == FEELINGS:
-        return (f"{framework.name}'s last stage is done and you asked how they feel now. Answer how they feel, warmly, "
-                "in a sentence or two (in Directive, one), carrying their new way of seeing it forward. Offer a "
-                "practical next step only if it would help them now; otherwise let them finish. Recap nothing: code "
-                "closes the set and shows the closing buttons.")
+        return (f"{framework.name}'s last stage is done and they answered how they feel now. Answer that warmly in a "
+                "sentence or two (in Directive, one), carrying their new way of seeing it forward, then begin working "
+                "out one concrete next step with them in their situation. Don't close the conversation.")
+    if phase == NEXT_STEP and held:
+        return "This reply is about their safety: say nothing about the set or a next step."
+    if phase == NEXT_STEP:
+        return ("The set is done. You are back in the conversation: connect what they found to their situation and work "
+                "out one concrete next step with them (it may be words they could use with someone), over as many "
+                "replies as it takes. When the step is agreed, or they don't want one, or they move on to something "
+                "else, set action to finish: code then shows the closing buttons.")
     stages = stages_of(framework)
     at = stages.index(phase) if phase in stages else 0
     stage = framework.stages.get(stages[at]) or {}

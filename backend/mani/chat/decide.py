@@ -12,7 +12,7 @@ from mani.chat.greeting import CLOSING_KEEP_CHATTING_LABEL, FINISH_LABEL, GO_TO_
 from mani.chat.repairs import feelings_buttons, lead_in_buttons, start_buttons
 from mani.chat.reply import TurnReply
 from mani.chat.taps import TapEvent
-from mani.chat.techniques import FEELINGS, OFFERING, STEPS, Registry, stages_of
+from mani.chat.techniques import FEELINGS, NEXT_STEP, OFFERING, STEPS, Registry, stages_of
 from mani.llm.schema import LibrarySection, SmartPrompt
 from mani.models.rows import Framework, TechniqueOutcome, TechniqueState
 
@@ -20,6 +20,9 @@ from mani.models.rows import Framework, TechniqueOutcome, TechniqueState
 # The person's message an offer may come with at the earliest; the style tap is not one of theirs. The same opening
 # offered on the 2nd message in one run and the 3rd in the next (muhammad, 2026-11-18).
 OFFER_FROM_MESSAGE = 3
+# After this many of their messages in the next step, code closes the set even when no reply finished it: a guarantee
+# resting only on a field the model declares is not made (2026-11-23).
+NEXT_STEP_MESSAGES = 4
 
 
 @dataclass(frozen=True)
@@ -77,7 +80,7 @@ def decide(
           and stage_of(offered, reply.stage, None)):
         decision = _started(base, reply, offered, thread_id, count_after)
     elif running is not None and (framework := registry.get(running.framework_id)):
-        decision = _moved(base, reply, framework, running, end_check_due, end_check_asked)
+        decision = _moved(base, reply, framework, running, end_check_due, end_check_asked, count_after)
     elif open_offer is not None:
         offered = registry.get(open_offer.framework_id) if offer_current(open_offer, count_after - 2) else None
         decision = _answered_offer(base, open_offer, offered, tap, reply, count_after)
@@ -104,11 +107,17 @@ def _started(base: Decision, reply: TurnReply, framework: Framework, thread_id, 
 
 
 def _moved(base: Decision, reply: TurnReply, framework: Framework, running: TechniqueState, end_check_due: bool,
-           end_check_asked: bool) -> Decision:
+           end_check_asked: bool, count_after: int) -> Decision:
     if running.phase == FEELINGS:
-        # Their answer to how they feel, tapped or typed, closes the set.
-        return dataclasses.replace(base, finished=[*base.finished, framework.id], retire_technique=True,
-                                   prompts=closing_buttons())
+        # Their answer to how they feel, tapped or typed, finishes the set and opens the next step, with no buttons.
+        return dataclasses.replace(base, finished=[*base.finished, framework.id], technique=running.model_copy(
+            update={"phase": NEXT_STEP, "at_message_count": count_after}))
+    if running.phase == NEXT_STEP:
+        # Each exchange adds their message and Mani's reply.
+        due = count_after - running.at_message_count >= 2 * NEXT_STEP_MESSAGES
+        if reply.action in ("finish", "stop") or due:
+            return dataclasses.replace(base, retire_technique=True, prompts=closing_buttons())
+        return base
     if reply.action == "stop":
         return dataclasses.replace(base, declined=[*base.declined, framework.id], technique=running.model_copy(
             update={"outcome": TechniqueOutcome.DECLINED, "phase": None}))

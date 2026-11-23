@@ -209,13 +209,13 @@ def test_the_open_offer_line_says_how_to_answer_the_lead_in():
     assert "open it with its first stage, `activate`" in steps
 
 
-def test_the_last_stage_asks_how_they_feel_and_the_close_offers_a_next_step_only_when_it_helps():
-    """The client, 2026-11-20: after the set, a next step only when useful; otherwise it ends naturally."""
+def test_the_last_stage_asks_how_they_feel_and_the_answer_turns_toward_a_next_step():
+    """After the set, a next step is worked out together (muhammad, 2026-11-23)."""
     last = facts_for(ctx(), running=running("abcde", "effective"))
     assert "ask how they feel now" in last and "set action to finish" in last
     check_in = facts_for(ctx(), running=running("abcde", "feelings_check"))
-    assert "how they feel" in check_in and "practical next step only if it would help" in check_in
-    assert "ask nothing" not in check_in and "is for" not in check_in
+    assert "how they feel" in check_in and "begin working out one concrete next step with them" in check_in
+    assert "code closes the set" not in check_in and "is for" not in check_in
 
 
 def test_a_held_feelings_check_is_about_their_safety_and_promises_no_close():
@@ -223,6 +223,17 @@ def test_a_held_feelings_check_is_about_their_safety_and_promises_no_close():
     held = facts_for(ctx(safety="unsure"), running=running("abcde", "feelings_check"), holding=True)
     assert "ask nothing" not in held and "code closes the set" not in held and "safety" in held
     assert "say nothing about the set or a next step" in held
+
+
+def test_the_next_step_line_asks_for_one_concrete_step_and_finish_when_agreed():
+    told = facts_for(ctx(), running=running("abcde", "next_step"))
+    assert "work out one concrete next step with them" in told and "set action to finish" in told
+    assert "You cannot offer" in told
+
+
+def test_a_held_next_step_is_about_their_safety_only():
+    held = facts_for(ctx(safety="unsure"), running=running("abcde", "next_step"), holding=True)
+    assert "say nothing about the set or a next step" in held and "work out one" not in held
 
 
 def test_no_offer_is_allowed_before_their_third_message():
