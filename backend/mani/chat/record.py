@@ -3,11 +3,12 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable
 
 from mani.chat import evidence
 from mani.chat.plan import Plan
 
+# Keys a turn kept before stage 2: no longer read, and dropped from the record by the next turn.
 NOTES = "notes"
 ROUTE = "route"
 DECLINED = "declined"
@@ -67,29 +68,6 @@ def return_check_pause(record: dict, *, state: str | None = None) -> str | None:
 def end_check(record: dict) -> str | None:
     """Where the safety question after a framework's last stage stands: asked, done, or None."""
     return record.get(SAFETY_END_CHECK)
-
-
-def route(record: dict) -> dict | None:
-    """The route the last reply wrote, or None in a conversation that has none yet."""
-    return record.get(ROUTE)
-
-
-def with_outcomes(record: dict, *, notes: str | None, route: dict | None, declined: list[str],
-                  finished: list[str], newly_rejected: Sequence[dict] = ()) -> dict:
-    """The record with this turn's outcomes; `notes=None` and `route=None` keep what is already stored. A newly rejected
-    reading is added when it is a misread and not already kept; none is ever removed."""
-    after = {**record, DECLINED: declined, FINISHED: finished}
-    kept = rejected(record)
-    for entry in newly_rejected:
-        if entry.get("kind") == MISREAD and all(entry["reading"] != old["reading"] for old in kept):
-            kept.append({"reading": entry["reading"], "instead": entry.get("instead")})
-    if kept:
-        after[REJECTED] = kept
-    if notes is not None:
-        after[NOTES] = notes
-    if route is not None:
-        after[ROUTE] = route
-    return after
 
 
 def said(record: dict) -> list[dict]:

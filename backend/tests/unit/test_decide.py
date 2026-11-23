@@ -2,23 +2,24 @@
 # ABOUTME: finishes or is declined, and which buttons the person sees. The model's text is never touched here.
 
 from mani.chat.decide import decide, stage_of
-from mani.chat.reply import Rejected, Safety, TurnReply
+from mani.chat.plan import SetMove
 from mani.chat.taps import TapEvent
 from mani.models.rows import TechniqueOutcome
-from tests.routes import ROUTE
 from tests.unit.frameworks import REGISTRY, THREAD, offered, running
 
 ABCDE = REGISTRY.get("abcde")
-REJECTED = [Rejected(reading="angry at her", instead="hurt", kind="misread")]
 
 
-def reply(**fields) -> TurnReply:
-    return TurnReply(**{"route": ROUTE, "text": "Mani's words.", "safety": Safety(level="none"), "notes": "n", **fields})
+def reply(**fields) -> SetMove:
+    """The plan's set move; the other fields a test names are not part of it."""
+    return SetMove(action=fields.get("action", "none"), framework=fields.get("framework"), stage=fields.get("stage"),
+                   stages_answered=[])
 
 
 def decided(answer: TurnReply, **given):
     base = dict(thread_id=THREAD, running=None, open_offer=None, tap=TapEvent(), record={}, guarded=False,
-                count_after=8, end_check_due=False, end_check_asked=False, person_messages=5)
+                count_after=8, end_check_due=False, end_check_asked=False, person_messages=5, offer_ok=True,
+                answered=frozenset())
     return decide(answer, REGISTRY, **{**base, **given})
 
 
@@ -206,17 +207,6 @@ def test_no_offer_before_their_third_message():
         assert d.refused == "offer" and d.prompts == [] and d.technique is None, early
     assert labels(decided(reply(action="offer", framework="abcde"), person_messages=3)) == [
         "Not sure", "Show me how", "Give me a tool"]
-
-
-def test_an_offer_made_with_a_rejected_reading_keeps_its_buttons():
-    """Code cannot unsay a lead-in already written, so refusing it would leave the words with no buttons and no offer."""
-    d = decided(reply(action="offer", framework="abcde", rejected=REJECTED), person_messages=5)
-    assert d.refused is None and labels(d) == ["Not sure", "Show me how", "Give me a tool"]
-
-
-def test_a_rejected_reading_inside_a_set_still_moves_the_stage():
-    d = decided(reply(stage="belief", rejected=REJECTED), running=running("abcde", "activate"))
-    assert d.technique.phase == "belief"
 
 
 def test_the_floor_never_closes_an_offer_already_made():

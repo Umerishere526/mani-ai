@@ -82,7 +82,7 @@ def facts(
     if (running is not None or (open_offer is not None and not at_lead_in) or finished or holding or safety != "clear"
             or person_messages < OFFER_FROM_MESSAGE):
         lines.append(NO_OFFER)
-    lines += _pause_lines(ctx, return_check, answering_return)
+    lines += pause_lines(ctx, return_check, answering_return)
     if end_check_asked:
         lines.append("You asked the safety question after the last stage. If their answer settles it, acknowledge it, "
                      "ask how they feel now about what they worked through, and set action to finish.")
@@ -216,7 +216,7 @@ def _running_line(framework, phase: str | None, *, held: bool) -> str:
             f"\"{line_of(framework, stages[at])}\"). Stay on it while it helps.{after}")
 
 
-def _pause_lines(ctx: TurnContext, return_check: ReturnCheck | None, answering_return: str | None) -> list[str]:
+def pause_lines(ctx: TurnContext, return_check: ReturnCheck | None, answering_return: str | None) -> list[str]:
     if return_check is not None:
         return [f"Their chat was paused earlier because of a safety worry ({return_check.reason or 'no reason kept'}). "
                 "Before anything else, ask them plainly how things are with that now."]

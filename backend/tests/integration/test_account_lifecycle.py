@@ -15,6 +15,7 @@ from fastapi.testclient import TestClient
 from main import create_app
 from mani.config import get_settings
 from mani.llm import client
+from mani.chat.plan import Plan, Writing
 from tests.integration.fixtures import said
 
 # Deliberately a sync test, not async. TestClient runs the ASGI app on its own internal
@@ -58,12 +59,13 @@ def model(monkeypatch):
         from mani.db import llm_calls
         from mani.llm import client as client_module
 
-        # The person waits on the chat reply alone; the reading of them after it is a call of its own.
+        # The person waits on the turn's two calls, the planner and the writer.
         if kwargs.get("purpose") is llm_calls.Purpose.CHAT:
             scripted_calls["count"] += 1
         return client_module.Call(
             # In the shape the turn asked for, as the real call parses it.
-            value=schema.model_validate(said("How can I support you with that today?").model_dump()),
+            value=(schema.model_validate(said("How can I support you with that today?").plan.model_dump())
+                   if schema is Plan else Writing(text="How can I support you with that today?")),
             model="test/model",
             usage=llm_calls.Usage(input_tokens=100, output_tokens=20),
             latency_ms=1,
@@ -163,7 +165,7 @@ def test_signup_through_deletion_is_one_working_system(gotrue, model):
             assert start.status_code == 201
             thread_id = start.json()["thread"]["id"]
             assert start.json()["turn"]["content"]
-            assert model["count"] == 1
+            assert model["count"] == 2, "a turn is the planner and the writer"
 
             turn = client.post(
                 f"/v1/threads/{thread_id}/messages",
@@ -172,7 +174,7 @@ def test_signup_through_deletion_is_one_working_system(gotrue, model):
             )
             assert turn.status_code == 201
             assert turn.json()["content"]
-            assert model["count"] == 2
+            assert model["count"] == 4
 
             refused = client.post(
                 f"/v1/threads/{thread_id}/messages",

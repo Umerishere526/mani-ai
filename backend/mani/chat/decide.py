@@ -1,4 +1,4 @@
-# ABOUTME: What code does with the turn's reply: the guarantees the model cannot be trusted with alone. Which offer is
+# ABOUTME: What code does with the plan's set move: the guarantees the model cannot be trusted with alone. Which offer is
 # ABOUTME: made, how far a framework moves, when it starts, finishes or is declined, and which buttons are shown.
 
 from __future__ import annotations
@@ -73,8 +73,7 @@ def closing_buttons() -> list[SmartPrompt]:
 def decide(
     move: SetMove, registry: Registry, *, thread_id: uuid.UUID, running: TechniqueState | None,
     open_offer: TechniqueState | None, tap: TapEvent, record: dict, guarded: bool, count_after: int,
-    end_check_due: bool, end_check_asked: bool, person_messages: int, offer_ok: bool = True,
-    answered: frozenset[str] = frozenset(),
+    end_check_due: bool, end_check_asked: bool, person_messages: int, offer_ok: bool, answered: frozenset[str],
 ) -> Decision:
     """The spec's guarantees, in order: a start, a running framework's move, an open offer's answer, a new offer, and
     the library. A guarded turn (a safety worry open or found) changes no framework state and makes no offer."""

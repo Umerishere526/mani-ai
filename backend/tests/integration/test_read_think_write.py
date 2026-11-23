@@ -7,13 +7,13 @@ import uuid
 import pytest
 
 from mani.chat import crisis, runner, turn
-from mani.chat.reply import TurnReply
 from mani.config import get_settings
 from mani.db import pool
 from mani.errors import ErrorCategory, ServiceError
 from mani.llm import client
 from mani.prompts import cache
 from tests.integration.fixtures import (
+    Scripted,
     ScriptedModel,
     last_user_message_id as _last_user_message_id,
     said,
@@ -33,7 +33,7 @@ def _checked_out() -> int:
 class _HoldsNothing(ScriptedModel):
     """A model that notes, each time it is asked, how many pool connections are held while it thinks."""
 
-    def __init__(self, *replies: TurnReply) -> None:
+    def __init__(self, *replies: Scripted) -> None:
         super().__init__(*replies)
         self.held_while_thinking: list[int] = []
 
@@ -61,7 +61,8 @@ async def test_no_connection_is_held_while_the_model_thinks_on_a_send_or_an_edit
     await runner.edit(alice, thread.id, await _last_user_message_id(thread.id), "work has been hard this year")
 
     assert thinking.calls == 2
-    assert thinking.held_while_thinking == [0, 0]
+    # Two turns, a planner and a writer each: none of the four calls holds a connection.
+    assert thinking.held_while_thinking == [0, 0, 0, 0]
     assert await _user_messages(thread.id) == ["Supportive", "work has been hard this year"]
 
 

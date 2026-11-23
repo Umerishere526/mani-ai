@@ -15,6 +15,7 @@ import asyncpg
 from mani.auth.jwt import Claims
 from mani.chat import rewind, turn as chat_turn
 from mani.chat.plan import Plan, Writing
+from mani.chat.thought import Next, Thought, WriterAsk  # noqa: F401  (WriterAsk: the turn builds it; tests name it here)
 from mani.config import get_settings
 from mani.chat.greeting import style_label
 from mani.db import pool, threads
@@ -28,37 +29,6 @@ from mani.prompts import cache
 logger = logging.getLogger(__name__)
 
 Steps = Callable[[asyncpg.Connection, "Model"], Awaitable[chat_turn.Turn]]
-
-
-@dataclass(frozen=True)
-class WriterAsk:
-    """The writer's call: its messages, built from the settled plan, and its model settings."""
-
-    messages: list[dict[str, str]]
-    kwargs: dict[str, Any]
-
-
-@dataclass(frozen=True)
-class Next:
-    """What the turn does once the planner answered: the fingerprint of the settled plan the brief was built from,
-    whether the plan or that settle judged danger, and the writer's call, or None when code's fixed words go out."""
-
-    fingerprint: str
-    danger: bool
-    writer: WriterAsk | None
-
-
-@dataclass(frozen=True)
-class Thought:
-    """What the think phase hands the write pass: the plan, the writer's text or None, the fingerprints the write pass
-    checks against its own, and whether danger was judged."""
-
-    plan: client.Call | None
-    text: str | None
-    fingerprint: str | None
-    turnstate: str | None
-    danger: bool
-    writer_calls: int
 
 
 @dataclass(frozen=True)
@@ -151,10 +121,12 @@ async def run(
 
 
 async def think(request: _Request, *, settings, answer_failure: bool, clock: Callable[[], float] = time.perf_counter,
-                complete=client.complete) -> Thought:
+                complete=None) -> Thought:
     """The planner, code's settle (in `request.then`), then the writer with its reserved retry, inside the turn's
     budget less the reserve for the write pass. The retry sends the same messages, from the same plan, so the safety
     judgment cannot change. A planner that fails is raised on an edit and otherwise ends the turn with no plan."""
+    # Looked up at call time, so a client installed in its place (the tests' scripted model) is the one asked.
+    complete = complete or client.complete
     model_time = settings.chat_budget_seconds - settings.turn_reserve_seconds
     began = clock()
     try:
