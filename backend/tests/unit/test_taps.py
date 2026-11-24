@@ -5,7 +5,7 @@ from mani.chat.taps import TapEvent, explain_fact, tap_event
 from mani.chat.techniques import stages_of, steps_text
 from mani.chat.turn import _event
 from mani.llm.schema import SmartPrompt
-from tests.unit.frameworks import REGISTRY, offered
+from tests.unit.frameworks import REGISTRY, offered, running
 
 ABCDE = REGISTRY.get("abcde")
 
@@ -128,3 +128,20 @@ def test_a_tap_that_starts_the_set_says_to_begin_and_not_to_talk_about_the_butto
     """A live chat, 2026-11-23: Give me a tool was answered with "These questions are the tool"."""
     fact = tap_event(SmartPrompt(label="Give me a tool"), REGISTRY, offered("abcde")).fact
     assert "Begin at once" in fact and "say nothing about the button, the tool or the set itself" in fact
+
+
+def test_yes_and_no_after_the_practical_question_say_what_they_want_and_otherwise_mean_nothing_special():
+    at = running("abcde", "practical_check")
+    yes = tap_event(SmartPrompt(label="Yes"), REGISTRY, None, running=at)
+    no = tap_event(SmartPrompt(label="No"), REGISTRY, None, running=at)
+    assert yes.practical is True and "one idea" in yes.fact and "finish" not in yes.fact
+    assert no.practical is False and "ask nothing" in no.fact and "set action to finish" in no.fact
+    elsewhere = tap_event(SmartPrompt(label="Yes"), REGISTRY, None, running=running("abcde", "belief"))
+    assert elsewhere.practical is None
+
+
+def test_a_held_turn_gets_no_practical_idea_for_a_yes():
+    at = running("abcde", "practical_check")
+    yes = tap_event(SmartPrompt(label="Yes"), REGISTRY, None, running=at)
+    assert _event(yes, held=False, style="reflective") == yes.fact
+    assert _event(yes, held=True, style="reflective") is None

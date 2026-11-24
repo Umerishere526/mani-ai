@@ -354,11 +354,39 @@ def test_in_supportive_and_reflective_the_new_belief_is_followed_by_how_they_fee
         assert d.technique.phase == "feelings_check" and labels(d) == MAIN_FEELINGS and d.finished == []
 
 
-def test_in_supportive_and_reflective_their_answer_finishes_the_set_with_the_closing_buttons():
+def test_in_supportive_and_reflective_their_answer_to_how_they_feel_brings_the_practical_question_with_yes_and_no():
+    """muhammad, 2026-11-23: after the feelings, one practical thing is asked about, answered by Yes or No."""
     for style in ("supportive", "reflective"):
-        d = decided(reply(), running=running("abcde", "feelings_check"), style=style)
-        assert d.finished == ["abcde"] and d.retire_technique
-        assert labels(d) == ["Keep Chatting", "Go to Library", "Finish for Now"]
+        d = decided(reply(text="I'm glad. Would you like to think about one practical thing?"),
+                    running=running("abcde", "feelings_check"), style=style)
+        assert d.finished == ["abcde"] and not d.retire_technique and d.technique.phase == "practical_check"
+        assert labels(d) == ["Yes", "No"]
+
+
+def test_an_answer_to_how_they_feel_that_asks_nothing_closes_with_the_closing_buttons():
+    d = decided(reply(), running=running("abcde", "feelings_check"), style="reflective")
+    assert d.finished == ["abcde"] and d.retire_technique
+    assert labels(d) == ["Keep Chatting", "Go to Library", "Finish for Now"]
+
+
+def test_no_to_the_practical_question_closes_with_the_closing_buttons_and_yes_shows_none():
+    at = running("abcde", "practical_check")
+    no = decided(reply(action="finish"), running=at, style="reflective", tap=TapEvent(practical=False))
+    assert no.retire_technique and labels(no) == ["Keep Chatting", "Go to Library", "Finish for Now"]
+    yes = decided(reply(), running=at, style="reflective", tap=TapEvent(practical=True))
+    assert yes.retire_technique and yes.prompts == []
+
+
+def test_a_typed_answer_to_the_practical_question_is_followed_and_closes_only_on_finish():
+    at = running("abcde", "practical_check")
+    assert decided(reply(), running=at, style="supportive").prompts == []
+    closed = decided(reply(action="finish"), running=at, style="supportive")
+    assert closed.retire_technique and labels(closed) == ["Keep Chatting", "Go to Library", "Finish for Now"]
+
+
+def test_a_guarded_turn_leaves_the_practical_question_open():
+    d = decided(reply(), running=running("abcde", "practical_check"), style="reflective", guarded=True)
+    assert d.technique is None and not d.retire_technique and d.prompts == []
 
 
 def test_in_supportive_and_reflective_stopping_a_set_declines_it_as_on_main():

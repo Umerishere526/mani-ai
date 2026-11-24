@@ -130,3 +130,31 @@ def test_directive_carries_the_same_repairs_as_the_other_two_files():
                  "what do you feel most strongly", "what do you feel first"):
         assert line not in text, line
 
+
+
+def test_reflective_gives_an_insight_at_the_right_moment_as_a_reading_and_none_of_its_examples_states_one_as_fact():
+    """muhammad, 2026-11-23: the live Reflective chat explained her in every reply; the examples stated readings as facts."""
+    reflective = PROMPTS["reflective"]["content"]
+    assert "give an insight only when the moment is right" in reflective
+    assert "Each reply gives them something they did not say themselves" not in reflective
+    for stated_as_fact in ("It doesn't prove he wants you out", "tell me this isn't new", "You can't hold up both sides alone"):
+        assert stated_as_fact not in reflective
+
+
+def test_every_style_asks_for_possible_answers_as_buttons_and_never_says_the_set_to_them():
+    for prompt in PROMPTS.values():
+        content = prompt["content"]
+        assert "on a chat reply that asks a question, up to three short possible answers" in content
+        assert 'Never say "set", "stage" or "framework" to them' in content
+
+
+def test_a_stage_the_chat_already_answers_is_not_dug_into_in_any_style():
+    for prompt in PROMPTS.values():
+        assert "Never dig another layer" not in prompt["content"] and "ask nothing more about it" in prompt["content"]
+        assert "ask what that sadness is like" not in prompt["content"]
+
+
+def test_supportive_and_reflective_end_with_yes_and_no_for_one_practical_thing_and_directive_does_not():
+    for style in ("supportive", "reflective"):
+        assert "The app shows Yes and No" in PROMPTS[style]["content"]
+    assert "The app shows Yes and No" not in PROMPTS["directive"]["content"]

@@ -717,17 +717,33 @@ async def test_the_turn_uses_the_prompt_file_of_their_style(alice, model):
     assert scripted.last_messages[0]["content"].startswith(config.require("mani-supportive").content)
 
 
-async def test_in_supportive_the_new_belief_brings_how_they_feel_and_their_answer_the_close_as_on_main(alice, model):
-    """Supportive and Reflective keep main's flow after the set (muhammad, 2026-11-23)."""
+async def test_in_supportive_the_new_belief_brings_how_they_feel_then_the_practical_question_then_the_close(alice, model):
+    """Supportive and Reflective ask how they feel, then whether they want one practical thing with Yes and No, and No
+    closes with the closing buttons (muhammad, 2026-11-23)."""
     model(said("That's a kinder way to see it. How are you feeling now?", action="finish", stage="effective"),
-          said("I'm glad. Would you like to think about a practical next step?"))
+          said("I'm glad. Would you like to think about one practical thing?"),
+          said("Then that's yours to keep.", action="finish"))
     thread = await start(alice, "Supportive")
     await put_technique(thread.id, "abcde", TechniqueOutcome.ACCEPTED, "effective")
     check = await send(alice, thread.id, "I can be a team player and still say no")
     assert [p.label for p in check.prompts] == ["Stronger", "More focused", "Still a bit tired"]
-    closed = await send(alice, thread.id, "Stronger")
-    assert [p.label for p in closed.prompts] == ["Keep Chatting", "Go to Library", "Finish for Now"]
+    asked = await send(alice, thread.id, "Stronger")
+    assert [p.label for p in asked.prompts] == ["Yes", "No"]
     assert (await thread_row(alice, thread.id)).understanding["finished"] == ["abcde"]
+    closed = await send(alice, thread.id, "No")
+    assert [p.label for p in closed.prompts] == ["Keep Chatting", "Go to Library", "Finish for Now"]
+
+
+async def test_yes_to_the_practical_question_gives_the_idea_in_the_chat_with_no_buttons(alice, model):
+    model(said("That's a kinder way to see it. How are you feeling now?", action="finish", stage="effective"),
+          said("I'm glad. Would you like to think about one practical thing?"),
+          said("One thing you could try is telling your manager which task comes first. How does that sit?"))
+    thread = await start(alice, "Reflective")
+    await put_technique(thread.id, "abcde", TechniqueOutcome.ACCEPTED, "effective")
+    await send(alice, thread.id, "I can be a team player and still say no")
+    await send(alice, thread.id, "Stronger")
+    idea = await send(alice, thread.id, "Yes")
+    assert idea.prompts == []
 
 
 SUGGESTED = ["Work", "Family", "Everything at once"]

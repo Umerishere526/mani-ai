@@ -64,6 +64,10 @@ TALK_MORE_FIRST_LABEL = "Talk more first"
 CLOSING_KEEP_CHATTING_LABEL = "Keep Chatting"
 GO_TO_LIBRARY_LABEL = "Go to Library"
 FINISH_LABEL = "Finish for Now"
+# The two answers to the question whether they would like to think about one practical thing, asked once the set's
+# feelings are answered (muhammad, 2026-11-23).
+YES_LABEL = "Yes"
+NO_LABEL = "No"
 
 
 def start_label(framework_name: str) -> str:

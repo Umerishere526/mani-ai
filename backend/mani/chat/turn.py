@@ -160,7 +160,7 @@ async def _turn(
     open_offer = technique if (technique is not None and technique.outcome is TechniqueOutcome.OFFERED
                                and technique.phase in (OFFERING, STEPS)) else None
     tapped = taps.find_tapped_prompt(history, content)
-    tap = taps.tap_event(tapped, config.registry, open_offer)
+    tap = taps.tap_event(tapped, config.registry, open_offer, running=running)
     style_name = resolve_style(
         ctx.thread.conversation_style.value if ctx.thread.conversation_style else None,
         ctx.profile.support_style.value if ctx.profile and ctx.profile.support_style else None,
@@ -383,7 +383,7 @@ def _event(tap: taps.TapEvent, *, held: bool, style: str) -> str | None:
     none of the walk-through, Not sure's explanation and the example is asked for."""
     if held and tap.starting:
         return facts.HELD_START
-    if held and (tap.walk_through or tap.explain or tap.example):
+    if held and (tap.walk_through or tap.explain or tap.example or tap.practical is not None):
         return None
     if tap.explain:
         return taps.explain_fact(tap.explain, style)

@@ -7,10 +7,12 @@ import re
 from dataclasses import dataclass
 
 from mani.chat.greeting import (
-    CLOSING_KEEP_CHATTING_LABEL, EXAMPLE_LABEL, FINISH_LABEL, GIVE_ME_A_TOOL_LABEL, NOT_SURE_LABEL,
-    SHOW_ME_HOW_LABEL, TALK_MORE_FIRST_LABEL,
+    CLOSING_KEEP_CHATTING_LABEL, EXAMPLE_LABEL, FINISH_LABEL, GIVE_ME_A_TOOL_LABEL, NO_LABEL, NOT_SURE_LABEL,
+    SHOW_ME_HOW_LABEL, TALK_MORE_FIRST_LABEL, YES_LABEL,
 )
-from mani.chat.techniques import Registry, example_text, first_stage_opening, stages_of, steps_text, title_of
+from mani.chat.techniques import (
+    PRACTICAL, Registry, example_text, first_stage_opening, stages_of, steps_text, title_of,
+)
 from mani.llm.schema import SmartPrompt
 from mani.models.rows import Framework, Message, MessageRole, SupportStyle, TechniqueState
 
@@ -21,6 +23,8 @@ EXAMPLE = EXAMPLE_LABEL.lower()
 TALK_MORE_FIRST = TALK_MORE_FIRST_LABEL.lower()
 FINISH = FINISH_LABEL.lower()
 KEEP_CHATTING = CLOSING_KEEP_CHATTING_LABEL.lower()
+YES = YES_LABEL.lower()
+NO = NO_LABEL.lower()
 
 
 @dataclass(frozen=True)
@@ -34,6 +38,8 @@ class TapEvent:
     example: Framework | None = None
     set_aside: bool = False
     finishing: bool = False
+    # Their answer to whether they would like to think about one practical thing: True for Yes, False for No.
+    practical: bool | None = None
 
 
 def find_tapped_prompt(history: list[Message], content: str) -> SmartPrompt | None:
@@ -66,12 +72,15 @@ def _last_offered(history: list[Message]) -> list[dict]:
     return []
 
 
-def tap_event(tapped: SmartPrompt | None, registry: Registry, open_offer: TechniqueState | None) -> TapEvent:
+def tap_event(tapped: SmartPrompt | None, registry: Registry, open_offer: TechniqueState | None, *,
+              running: TechniqueState | None = None) -> TapEvent:
     """What the tap means. Start starts only the framework whose offer is still open, so a tap on an old button
-    from a lapsed offer starts nothing."""
+    from a lapsed offer starts nothing. Yes and No mean something only under the practical question."""
     if tapped is None:
         return TapEvent()
     label = tapped.label.strip().lower()
+    if running is not None and running.phase == PRACTICAL and label in (YES, NO):
+        return _practical(label == YES)
     offered = registry.get(open_offer.framework_id) if open_offer is not None else None
     if tapped.technique:
         if offered is None or offered.id != tapped.technique:
@@ -107,6 +116,18 @@ def tap_event(tapped: SmartPrompt | None, registry: Registry, open_offer: Techni
     if label == KEEP_CHATTING:
         return TapEvent(fact="They chose to keep chatting after the set of questions.")
     return TapEvent(fact=f'They tapped the button "{tapped.label}".')
+
+
+def _practical(wants: bool) -> TapEvent:
+    """Their answer to whether they would like to think about one practical thing."""
+    if wants:
+        return TapEvent(practical=True, fact=(
+            "They tapped Yes: they would like to think about one practical thing for what they are facing. Give one idea "
+            "they could try in their situation, as a possibility they can take or change, drawn from what they told you, "
+            "then ask how it fits. Never a list or a plan."))
+    return TapEvent(practical=False, fact=(
+        "They tapped No: they do not want a practical step now. In a sentence or two carry what they found forward, "
+        "ask nothing, and set action to finish: the closing buttons follow."))
 
 
 def _start(framework: Framework) -> TapEvent:

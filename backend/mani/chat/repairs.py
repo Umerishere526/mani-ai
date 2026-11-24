@@ -6,8 +6,8 @@ from __future__ import annotations
 import re
 
 from mani.chat.greeting import (
-    CLOSING_KEEP_CHATTING_LABEL, EXAMPLE_LABEL, FINISH_LABEL, GO_TO_LIBRARY_LABEL, LEAD_IN_LABELS, STYLE_OPTIONS,
-    TALK_MORE_FIRST_LABEL, start_label,
+    CLOSING_KEEP_CHATTING_LABEL, EXAMPLE_LABEL, FINISH_LABEL, GO_TO_LIBRARY_LABEL, LEAD_IN_LABELS, NO_LABEL,
+    STYLE_OPTIONS, TALK_MORE_FIRST_LABEL, YES_LABEL, start_label,
 )
 from mani.chat.styles import FLOWS
 from mani.llm.schema import SmartPrompt
@@ -73,7 +73,8 @@ def lead_in_buttons() -> list[SmartPrompt]:
 # Every label code puts on a button; a suggestion from the model never takes one, since a tap is read by its label.
 CODE_LABELS = frozenset(label.lower() for label in (
     *LEAD_IN_LABELS, EXAMPLE_LABEL, TALK_MORE_FIRST_LABEL, *(label for flow in FLOWS.values() for label in flow.feelings),
-    CLOSING_KEEP_CHATTING_LABEL, GO_TO_LIBRARY_LABEL, FINISH_LABEL, *(option["label"] for option in STYLE_OPTIONS),
+    CLOSING_KEEP_CHATTING_LABEL, GO_TO_LIBRARY_LABEL, FINISH_LABEL, YES_LABEL, NO_LABEL,
+    *(option["label"] for option in STYLE_OPTIONS),
 ))
 # A suggestion longer than this does not fit on a button.
 MAX_SUGGESTION_LENGTH = 40
@@ -99,6 +100,11 @@ def suggestion_buttons(options: list[str]) -> list[SmartPrompt]:
 def feelings_buttons(labels: tuple[str, ...]) -> list[SmartPrompt]:
     """The answers offered to how they feel after a set, in the person's style."""
     return [SmartPrompt(label=label) for label in labels]
+
+
+def yes_no_buttons() -> list[SmartPrompt]:
+    """The answers to whether they would like to think about one practical thing."""
+    return [SmartPrompt(label=YES_LABEL), SmartPrompt(label=NO_LABEL)]
 
 
 def start_buttons(framework: Framework, *, with_example: bool) -> list[SmartPrompt]:

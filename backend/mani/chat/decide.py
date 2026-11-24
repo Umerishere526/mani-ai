@@ -9,11 +9,11 @@ from dataclasses import dataclass, field
 
 from mani.chat import record as rec
 from mani.chat.greeting import CLOSING_KEEP_CHATTING_LABEL, DEFAULT_STYLE, FINISH_LABEL, GO_TO_LIBRARY_LABEL
-from mani.chat.repairs import feelings_buttons, lead_in_buttons, start_buttons
+from mani.chat.repairs import feelings_buttons, lead_in_buttons, start_buttons, yes_no_buttons
 from mani.chat.styles import Flow, flow_of
 from mani.chat.reply import TurnReply
 from mani.chat.taps import TapEvent
-from mani.chat.techniques import FEELINGS, NEXT_STEP, OFFERING, STEPS, Registry, stages_of
+from mani.chat.techniques import FEELINGS, NEXT_STEP, OFFERING, PRACTICAL, STEPS, Registry, stages_of
 from mani.llm.schema import LibrarySection, SmartPrompt
 from mani.models.rows import Framework, TechniqueOutcome, TechniqueState
 
@@ -96,7 +96,8 @@ def decide(
           and stage_of(offered, reply.stage, None)):
         decision = _started(base, reply, offered, thread_id, count_after)
     elif running is not None and (framework := registry.get(running.framework_id)):
-        decision = _moved(base, reply, framework, running, end_check_due, end_check_asked, count_after, flow_of(style))
+        decision = _moved(base, reply, framework, running, end_check_due, end_check_asked, count_after, flow_of(style),
+                          tap)
     elif open_offer is not None:
         offered = registry.get(open_offer.framework_id) if offer_current(open_offer, count_after - 2) else None
         decision = _answered_offer(base, open_offer, offered, tap, reply, count_after)
@@ -128,11 +129,21 @@ def _started(base: Decision, reply: TurnReply, framework: Framework, thread_id, 
 
 
 def _moved(base: Decision, reply: TurnReply, framework: Framework, running: TechniqueState, end_check_due: bool,
-           end_check_asked: bool, count_after: int, flow: Flow) -> Decision:
+           end_check_asked: bool, count_after: int, flow: Flow, tap: TapEvent) -> Decision:
     if running.phase == FEELINGS and not flow.next_step:
-        # As on main: their answer to how they feel, tapped or typed, finishes the set with the closing buttons.
-        return dataclasses.replace(base, finished=[*base.finished, framework.id], retire_technique=True,
-                                   prompts=closing_buttons())
+        # Their answer to how they feel, tapped or typed, finishes the set. A reply that asks whether they would like to
+        # think about one practical thing shows Yes and No and waits for the answer; any other reply closes.
+        finished = [*base.finished, framework.id]
+        if reply.text.rstrip().endswith("?"):
+            return dataclasses.replace(base, finished=finished, prompts=yes_no_buttons(),
+                                       technique=running.model_copy(update={"phase": PRACTICAL}))
+        return dataclasses.replace(base, finished=finished, retire_technique=True, prompts=closing_buttons())
+    if running.phase == PRACTICAL:
+        # Yes gives the idea in the chat. No, or a reply that finishes, closes with the closing buttons, never under a
+        # question.
+        closes = (tap.practical is not True and (tap.practical is False or reply.action == "finish")
+                  and not reply.text.rstrip().endswith("?"))
+        return dataclasses.replace(base, retire_technique=True, prompts=closing_buttons() if closes else [])
     if running.phase == FEELINGS:
         # Their answer to how they feel, tapped or typed, retires the set. The closing buttons follow only a reply that
         # finishes: an answer that says something is still hard is picked up instead (the client, 2026-11-23).

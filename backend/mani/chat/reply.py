@@ -77,6 +77,7 @@ class TurnReply(BaseModel):
         "they feel and want, what they answered) and the points you have already made; never a list of things to ask."))
     title: str | None = Field(default=None, description="Only when the facts ask for a title.")
     options: list[str] = Field(default_factory=list, description=(
-        "Up to three short answers they might give to your question, in their own terms, shown as buttons; they can "
-        "always type instead. Empty when your question has no few natural answers, inside a set of questions, and on "
-        "any reply about safety."))
+        "On a chat reply that asks a question, up to three short possible answers, in their own terms and drawn only from "
+        "what they told you, shown as buttons; they can always type instead. Empty inside a set of questions, on any "
+        "reply about safety, when you ask how something feels to them, and when your question has no few natural "
+        "answers."))

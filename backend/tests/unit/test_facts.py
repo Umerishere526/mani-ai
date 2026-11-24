@@ -299,8 +299,17 @@ def test_in_supportive_the_last_stage_asks_how_they_feel_as_on_main():
     last = facts_for(ctx(), style="supportive", running=running("abcde", "effective"))
     assert "ask how they feel now, and set action to finish" in last and "next step" not in last
     answer = facts_for(ctx(), style="supportive", running=running("abcde", "feelings_check"))
-    assert "Then ask whether they'd like to think about a practical next step" in answer
-    assert "code closes the set and shows the closing buttons" in answer
+    assert "Then ask, as your last line, whether they'd like to think about one practical thing" in answer
+    assert "code shows Yes and No under it" in answer
+
+
+def test_the_answer_to_the_practical_question_is_read_for_yes_or_no_and_held_for_safety():
+    at = running("abcde", "practical_check")
+    told = facts_for(ctx(), style="reflective", running=at)
+    assert "whether they'd like to think about one practical thing" in told
+    assert "yes" in told.lower() and "set action to finish" in told
+    held = facts_for(ctx(), style="reflective", running=at, holding=True)
+    assert "safety" in held and "set action to finish" not in held
 
 
 def test_the_belief_stage_carries_the_belief_mani_already_holds():

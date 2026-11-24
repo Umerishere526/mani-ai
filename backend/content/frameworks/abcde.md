@@ -94,7 +94,6 @@ stages:
     # Optional follow-ups when the event is vague. Ask one at a time, only what's missing.
     question_bank:
       - "What happened?"
-      - "What did you do?"
       - "What did others say or do?"
       - "When and where was this?"
       - "When you picture it, what do you see happening?"
