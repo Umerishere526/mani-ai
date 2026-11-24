@@ -17,9 +17,10 @@ from mani.llm.schema import SmartPrompt
 from tests.unit.frameworks import REGISTRY, offered, running
 
 NOW = dt.datetime(2026, 11, 17, tzinfo=dt.UTC)
-MANI = parse_prompt(PROMPTS_DIR / "mani.md")
+MANI = parse_prompt(PROMPTS_DIR / "mani-supportive.md")
 CONFIG = Config(
-    prompts={"mani": Prompt(id=uuid.uuid4(), name="mani", content=MANI["content"])},
+    prompts={name: Prompt(id=uuid.uuid4(), name=name, content=MANI["content"])
+             for name in ("mani-directive", "mani-supportive", "mani-reflective")},
     registry=REGISTRY, loaded_at=time.monotonic(),
 )
 
@@ -247,7 +248,7 @@ def test_the_guide_says_when_never_to_offer_each_framework():
 
 
 def test_the_system_prompt_is_mani_then_the_guide_and_the_summary_only_when_due():
-    prompt = system_prompt(CONFIG, ctx(), summary_due=False)
+    prompt = system_prompt(CONFIG, ctx(), style="supportive", summary_due=False)
     assert prompt.startswith(MANI["content"][:200]) and "Answered when:" in prompt
 
 

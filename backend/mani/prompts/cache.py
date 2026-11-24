@@ -20,10 +20,10 @@ logger = logging.getLogger(__name__)
 # The layers a turn cannot be composed without. The implementation this replaces pushed
 # each layer only `if (prompt)`, so a prompt renamed or deactivated in the portal simply
 # vanished from the system prompt and Mani quietly changed personality.
-# Mani's voice, which carries all three styles, and the three parts read after it: the chat, a framework's stages,
-# and the moments in between. The framework catalogue is generated from the registry rather than stored as a prompt,
-# so it is not listed here and cannot go missing.
-REQUIRED_PROMPTS = ("mani",)
+# Mani's voice, one whole prompt per conversation style (muhammad, 2026-11-23: a change to one style reaches no other).
+# The framework catalogue is generated from the registry rather than stored as a prompt, so it is not listed here and
+# cannot go missing.
+REQUIRED_PROMPTS = ("mani-directive", "mani-supportive", "mani-reflective")
 
 # Used by particular paths rather than every turn, but still misconfiguration if absent.
 EXPECTED_PROMPTS = REQUIRED_PROMPTS + ("summarization",)

@@ -5,7 +5,7 @@ from scripts.seed import PROMPTS_DIR, parse_prompt
 
 
 def test_a_prompt_file_carries_its_routing():
-    prompt = parse_prompt(PROMPTS_DIR / "mani.md")
+    prompt = parse_prompt(PROMPTS_DIR / "mani-directive.md")
     assert prompt["model_id"] == "deepseek/deepseek-v4.1-flash-1017"
     assert prompt["model_parameters"] == {"reasoning_effort": "high", "temperature": 0.3}
     assert prompt["routing"] == {"only": ["crusoe"], "allow_fallbacks": False, "zdr": True}

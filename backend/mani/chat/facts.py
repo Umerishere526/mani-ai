@@ -7,6 +7,7 @@ from mani.chat import record as rec
 from mani.chat.decide import OFFER_FROM_MESSAGE
 from mani.chat.greeting import style_label
 from mani.chat.pause import ReturnCheck
+from mani.chat.styles import prompt_name
 from mani.chat.techniques import (FEELINGS, NEXT_STEP, OFFERING, STEPS, Registry, first_stage_opening, moving_on,
                                    skippable, stages_of)
 from mani.db.threads import TurnContext
@@ -48,10 +49,11 @@ def framework_guide(registry: Registry) -> str:
     return "\n\n".join(parts)
 
 
-def system_prompt(config: cache.Config, ctx: TurnContext, *, summary_due: bool) -> str:
-    """mani.md, the framework guide, what is known of the person, and the summary once messages left the window."""
+def system_prompt(config: cache.Config, ctx: TurnContext, *, style: str, summary_due: bool) -> str:
+    """Their style's prompt, the framework guide, what is known of the person, and the summary once messages left the
+    window."""
     parts = [
-        config.require("mani").content,
+        config.require(prompt_name(style)).content,
         framework_guide(config.registry),
         composer.user_context(ctx.profile),
         composer.summary_layer(ctx.summary) if summary_due else None,

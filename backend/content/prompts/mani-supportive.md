@@ -1,8 +1,8 @@
 ---
-id: 10000000-0000-0000-0000-000000000019
-name: mani
+id: 10000000-0000-0000-0000-000000000020
+name: mani-supportive
 type: system
-description: Who Mani is and how a whole conversation goes, frameworks included
+description: Who Mani is and how a whole conversation goes in the Supportive style, frameworks included
 provider: openrouter
 model_id: deepseek/deepseek-v4.1-flash-1017
 model_parameters:

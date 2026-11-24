@@ -702,6 +702,17 @@ async def test_each_turn_records_the_prompt_and_frameworks_it_ran_on(alice, mode
     thread = await start(alice)
     turn = await send(alice, thread.id, "rough day")
     config = await cache.load()
-    assert turn.trace["prompt"] == version_of(config.require("mani").content)
+    assert turn.trace["prompt"] == version_of(config.require("mani-supportive").content)
     assert len(turn.trace["frameworks"]) == 10
+
+
+async def test_the_turn_uses_the_prompt_file_of_their_style(alice, model):
+    """A change to one style's file reaches no other style (muhammad, 2026-11-23)."""
+    from mani.prompts import cache
+
+    scripted = model(said("Go on."))
+    thread = await start(alice)
+    await send(alice, thread.id, "rough day")
+    config = await cache.load()
+    assert scripted.last_messages[0]["content"].startswith(config.require("mani-supportive").content)
 

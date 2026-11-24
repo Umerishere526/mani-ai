@@ -27,5 +27,6 @@ async def test_seeding_switches_on_every_prompt_with_a_file_and_retires_stage_2s
         active = await _active(conn)
     finally:
         await conn.close()
-    assert {"mani", "summarization"} <= active
+    assert {"mani-directive", "mani-supportive", "mani-reflective", "summarization"} <= active
+    assert "mani" not in active
     assert not active & {"planner", "writer"}

@@ -1,11 +1,13 @@
-# ABOUTME: What mani.md must hold for the code it works with: the safety section word for word, the reply's reading of
-# ABOUTME: the moment, suggested words as an option, and no stage's line anywhere. Read from the file, no model.
+# ABOUTME: What each style's prompt file must hold for the code it works with: the safety section word for word, the
+# ABOUTME: reply's fields, one host. Read from the files, no model.
 
 from pathlib import Path
 
 from scripts.seed import PROMPTS_DIR, parse_prompt
 
-MANI = parse_prompt(PROMPTS_DIR / "mani.md")["content"]
+STYLES = ("directive", "supportive", "reflective")
+PROMPTS = {style: parse_prompt(PROMPTS_DIR / f"mani-{style}.md") for style in STYLES}
+MANI = PROMPTS["directive"]["content"]
 FIXTURES = Path(__file__).parent.parent / "fixtures"
 
 
@@ -16,8 +18,9 @@ def section(text: str, heading: str) -> str:
     return text[start:end if end != -1 else len(text)].strip()
 
 
-def test_the_safety_section_is_kept_word_for_word():
-    assert section(MANI, "# Safety") == (FIXTURES / "safety_section.md").read_text().strip()
+def test_the_safety_section_is_kept_word_for_word_in_every_style():
+    for prompt in PROMPTS.values():
+        assert section(prompt["content"], "# Safety") == (FIXTURES / "safety_section.md").read_text().strip()
 
 
 def test_the_prompt_never_names_a_stage_line():
@@ -43,5 +46,5 @@ def test_the_prompt_works_with_the_next_step_after_a_set():
 def test_the_chat_runs_on_one_host_with_no_fallback():
     """Live runs of 2026-11-23: 9 conversations went to Crusoe and 2 to Together, which were sent about 2,000 fewer
     tokens, so runs of the same opening differed by host (muhammad: one host, 2026-11-23)."""
-    routing = parse_prompt(PROMPTS_DIR / "mani.md")["routing"]
-    assert routing["only"] == ["crusoe"] and routing["allow_fallbacks"] is False
+    for prompt in PROMPTS.values():
+        assert prompt["routing"]["only"] == ["crusoe"] and prompt["routing"]["allow_fallbacks"] is False

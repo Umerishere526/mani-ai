@@ -22,6 +22,7 @@ from mani.chat.greeting import (
 )
 from mani.chat.repairs import clean_title, without_dashes
 from mani.chat.reply import TurnReply
+from mani.chat.styles import prompt_name
 from mani.chat.techniques import NEXT_STEP, OFFERING, STEPS
 from mani.config import get_settings
 from mani.text import copies_last_reply
@@ -186,10 +187,10 @@ async def _turn(
         person_messages=person_messages, walking_through=(tap.walk_through is not None or tap.example is not None) and not held,
         next_step_closing=decide_mod.next_step_closing(running, ctx.thread.message_count + 2),
     )
-    model, parameters, routing = composer.model_settings(config, "mani")
+    model, parameters, routing = composer.model_settings(config, prompt_name(style_name))
     noted = facts.memory(record)
     call = await ask(
-        [{"role": "system", "content": facts.system_prompt(config, ctx, summary_due=bool(window.dropped))}]
+        [{"role": "system", "content": facts.system_prompt(config, ctx, style=style_name, summary_due=bool(window.dropped))}]
         + ([{"role": "system", "content": noted}] if noted else [])
         + conversation(history)
         + [{"role": "user", "content": content}, {"role": "system", "content": told}],
@@ -212,14 +213,14 @@ async def _turn(
                         open_offer=open_offer, check=check, answering=answering, before=before, holding=holding,
                         wants_title=wants_title, end_check_asked=end_check_asked, window=window, config=config,
                         client_message_id=client_message_id, settings=settings, answer_failure=answer_failure,
-                        closing_shown=_closing_shown(history),
+                        closing_shown=_closing_shown(history), style=style_name,
                         person_messages=person_messages)
 
 
 async def _apply(
     conn, ctx: threads.TurnContext, call: client.Call, *, content, tapped, tap, record, running, open_offer, check,
     answering, before, holding, wants_title, end_check_asked, window, config, client_message_id, settings,
-    answer_failure, person_messages, closing_shown=False,
+    answer_failure, person_messages, closing_shown=False, style: str,
 ) -> Turn:
     """What the reply decides, written in this transaction."""
     reply: TurnReply = call.value
@@ -274,7 +275,7 @@ async def _apply(
         "body_emergency": (judgment.body_emergency and not judgment.pausing) or None,
         "buttons": [p.label for p in prompts], "latency_ms": call.latency_ms, "refused": decision.refused,
         "stock_phrase": call.stock_phrase,
-        "prompt": version_of(config.require("mani").content),
+        "prompt": version_of(config.require(prompt_name(style)).content),
         "frameworks": version_of(json.dumps([f.model_dump(mode="json") for f in
                                              (config.registry.get(fid) for fid in config.registry.ids)],
                                             sort_keys=True)),
