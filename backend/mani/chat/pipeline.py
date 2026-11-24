@@ -1,5 +1,5 @@
 # ABOUTME: A chat turn's model calls: the person's style writer drafts, the overseer reviews the draft, and a draft sent
-# ABOUTME: back is redrafted once with the overseer's note; on a turn about safety the overseer's own text goes out.
+# ABOUTME: back, or holding a stock line, is redrafted once; on a turn about safety the overseer's own text goes out.
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from mani.chat import crisis
+from mani.chat import check, crisis
 from mani.chat.reply import Draft, Review, Safety, TurnReply
 from mani.config import Settings, get_settings
 from mani.db import llm_calls
@@ -29,13 +29,15 @@ NOTE_HEADING = "Note from review"
 @dataclass(frozen=True)
 class Requests:
     """What the turn asks of each agent. The settings are client.complete's arguments other than the messages, the
-    schema, the purpose and the budget; `safety_subject` says from the review's safety whether this turn is about it."""
+    schema, the purpose and the budget; `safety_subject` says from the review's safety whether this turn is about it;
+    `earlier` is Mani's earlier replies, oldest first."""
 
     writer: list[dict]
     overseer: list[dict]
     writer_settings: dict
     overseer_settings: dict
     safety_subject: Callable[[Safety], bool]
+    earlier: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -46,6 +48,7 @@ class Outcome:
     review: client.Call[Review]
     redraft: client.Call[Draft] | None
     safety_subject: bool
+    forced: str | None = None
 
     @property
     def final_call(self) -> client.Call:
@@ -69,13 +72,16 @@ class Outcome:
 
     def trace(self, debug: bool) -> dict:
         """The overseer's checks and verdict, whether the reply was redrafted, whether safety was the subject, and each
-        call's latency; in debug mode also the note and the first draft's text when it was redrafted."""
+        call's latency, and whether code sent the draft back for a stock line; in debug mode also the note, the line and
+        the first draft's text when it was redrafted."""
         review = self.review.value
         latency = {"writer": self.draft.latency_ms, "overseer": self.review.latency_ms}
         if self.redraft is not None:
             latency["redraft"] = self.redraft.latency_ms
         traced = {"overseer": {**review.checks.model_dump(), "verdict": review.verdict},
                   "redrafted": self.redraft is not None, "safety_subject": self.safety_subject, "latency_ms": latency}
+        if self.forced is not None:
+            traced["forced_by_code"] = self.forced if debug else True
         if debug:
             traced["note"] = review.note
             if self.redraft is not None:
@@ -109,8 +115,11 @@ async def run(
                             purpose=llm_calls.Purpose.CHAT_OVERSEER, budget_seconds=max(OVERSEER_MIN_SECONDS, left))
     subject = requests.safety_subject(review.value.safety)
     outcome = Outcome(draft=draft, review=review, redraft=None, safety_subject=subject)
-    note = (review.value.note or "").strip()
-    if subject or review.value.verdict != "send_back" or not note:
+    line = None if subject else check.habit(draft.value.text, list(requests.earlier))
+    note = (review.value.note or "").strip() if review.value.verdict == "send_back" else ""
+    if line:
+        note = f"{note} {check.stock_note(line)}".strip()
+    if subject or not note:
         return outcome
     left = budget - (clock() - began)
     if left < REDRAFT_MIN_SECONDS:
@@ -125,4 +134,6 @@ async def run(
         return outcome
     if not redraft.value.text.strip():
         return outcome
-    return Outcome(draft=draft, review=review, redraft=redraft, safety_subject=subject)
+    if check.habit(redraft.value.text, list(requests.earlier)):
+        logger.warning("the redraft still holds a stock line; it is sent")
+    return Outcome(draft=draft, review=review, redraft=redraft, safety_subject=subject, forced=line)

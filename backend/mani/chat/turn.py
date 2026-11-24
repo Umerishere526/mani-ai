@@ -220,6 +220,7 @@ async def _turn(
             writer_settings=_call_settings(config, prompt_name(style_name), claims, ctx),
             overseer_settings=_call_settings(config, facts.OVERSEER_PROMPT, claims, ctx),
             safety_subject=safety_subject,
+            earlier=tuple(m.content for m in history if m.role is MessageRole.MANI),
         ),
         # What a failure says when it is raised instead of answered (an edit): while a worry is open, how to reach help.
         failure_message=crisis.CRISIS_REPLY if holding else None,

@@ -1,9 +1,78 @@
-# ABOUTME: The British spellings that reached the person in the live chat, made American before a reply is sent.
-# ABOUTME: An explicit list built from the 2026-11-23 reviews, never a rule on word endings.
+# ABOUTME: The stock lines and repeated openings code looks for in a draft, the note that asks for plain words in their
+# ABOUTME: place, and the British spellings made American before a reply is sent.
 
 from __future__ import annotations
 
 import re
+
+# Each pattern is a kind of line said to everyone, which means nothing to this person: "That's a heavy thing to
+# carry", "You're right", "That's a real shift". None is in a prompt file: they are the model's own habits, which the
+# reviews of 2026-11-23 counted up to eleven in one conversation (docs/reviews/2026-11-23-reflective-live-chat-scored.md).
+STOCK = [re.compile(pattern, re.IGNORECASE) for pattern in (
+    r"\bthat'?s a (?:hard|heavy|rough|tough|lonely|frustrating|difficult|painful) "
+    r"(?:one|thing|pair|place|spot|way|combination|stretch|road)\b[^.?!]*",
+    r"\b(?:a lot|heavy|a heavy thing|a hard thing|too much) to (?:carry|hold|sit with|be holding)\b[^.?!]*",
+    r"\b(?:a )?(?:heavy|hard|big) thing to (?:be )?(?:carry|carrying|hold|holding|sit with|call)\b[^.?!]*",
+    r"\b(?:would|could) (?:get|wear|weigh|hang over|leave) anyone\b[^.?!]*",
+    r"\bput that in your mouth\b",
+    # Marking what they said, and the opener that acknowledges without changing anything.
+    r"\bthat'?s a (?:real|good|big|great|fair) (?:shift|place|point|answer|reading|cost|thing to want)\b[^.?!]*",
+    r"\byou got there yourself\b",
+    r"\bthat costs something\b",
+    r"\bgood place to land\b",
+    r"\bthe doubt is fair\b",
+    r"^\s*you'?re (?:absolutely )?right\b[^.?!]*",
+    r"\bwhere does that leave\b[^.?!]*",
+    r"\bboth sides (?:are )?on the table\b",
+    r"\bits own kind of \w+",
+    r"\btook the trouble\b",
+    # Wording that apologises for itself, claims feeling, or promises that it will be all right.
+    r"\bthat was a clumsy way\b[^.?!]*",
+    r"\bI (?:truly |really |completely )?(?:empathi[sz]e|understand (?:exactly )?how you feel)\b[^.?!]*",
+    r"\b(?:don'?t (?:you )?worry|there'?s a way out|you'?ll be (?:fine|okay|ok)|everything will be (?:fine|okay|ok))\b[^.?!]*",
+)]
+
+
+def stock_phrase(text: str) -> str | None:
+    """The first stock phrase in the reply, as written there, or None."""
+    for pattern in STOCK:
+        if found := pattern.search(text):
+            return found.group(0).strip()
+    return None
+
+
+_SENTENCE = re.compile(r"[^.!?\n]+")
+_OPENING_WORDS = 4
+
+
+def _opening(sentence: str) -> tuple[str, str] | None:
+    words = re.findall(r"[\w']+", sentence)
+    if len(words) < _OPENING_WORDS:
+        return None
+    return " ".join(w.lower() for w in words[:_OPENING_WORDS]), " ".join(words[:_OPENING_WORDS])
+
+
+def repeated_opening(text: str, earlier: list[str]) -> str | None:
+    """The first four words of a sentence that opens the way a sentence of an earlier reply did, as written in this
+    reply, or None. Nothing in the prompt stops a reply saying again what an earlier reply said: "I'd like to
+    understand…" opened four replies of the live chat of 2026-11-23, and "Monday is still Monday" two."""
+    seen = {key for reply in earlier for sentence in _SENTENCE.findall(reply) if (key := (_opening(sentence) or ("",))[0])}
+    for sentence in _SENTENCE.findall(text):
+        if (found := _opening(sentence)) and found[0] in seen:
+            return found[1]
+    return None
+
+
+def habit(text: str, earlier: list[str]) -> str | None:
+    """The first stock line in the reply, else the first repeated opening, or None."""
+    return stock_phrase(text) or repeated_opening(text, earlier)
+
+
+def stock_note(line: str) -> str:
+    """What the writer is told when its draft holds a line said to everyone or said before."""
+    return (f'Your draft says "{line}", a line said to everyone or said before in this conversation. Put plain words '
+            "about what they said in its place, or drop it; keep everything else.")
+
 
 # British spellings that reached the person in the live chat, and their American forms. An explicit list, never a rule
 # on word endings: promise, exercise, advise and enterprise are right as they are.
