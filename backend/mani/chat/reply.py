@@ -101,6 +101,8 @@ class Review(BaseModel):
     safety_line: str | None = Field(default=None, description=(
         "One line on how to reach help, when a worry is open, they have moved on, and the line has not been said for "
         "this worry. Otherwise null."))
+    action: Literal["none", "finish"] | None = Field(default=None, description=(
+        "The move your own safety_text makes; read only when you write safety_text."))
     rejected: list[Rejected] = Field(default_factory=list, description=REJECTED_DESCRIPTION)
     checks: Checks = Field(description="Your one-word reading of each check.")
     verdict: Literal["pass", "send_back"] = Field(description=(

@@ -56,15 +56,15 @@ class Outcome:
 
     def reply(self) -> TurnReply:
         """The final draft's text and move, with the review's safety, rejected readings and line on how to reach help.
-        On a turn about safety the text is the overseer's, or the crisis reply when it wrote none, and the draft's
-        buttons and help line are dropped with its text."""
+        On a turn about safety the text and the move are the overseer's, or the crisis reply when it wrote none, and
+        the draft's buttons and help line are dropped with its text."""
         final = (self.redraft or self.draft).value
         review = self.review.value
         composed = {**final.model_dump(), "safety": review.safety, "rejected": review.rejected,
                     "safety_line": review.safety_line}
         if self.safety_subject:
             composed |= {"text": (review.safety_text or "").strip() or crisis.CRISIS_REPLY, "options": [],
-                         "safety_line": None}
+                         "safety_line": None, "action": review.action or "none"}
         return TurnReply.model_validate(composed)
 
     def trace(self, debug: bool) -> dict:

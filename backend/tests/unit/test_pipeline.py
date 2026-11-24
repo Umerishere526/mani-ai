@@ -36,9 +36,9 @@ def danger_is_the_subject(read: Safety) -> bool:
     return read.level == "danger"
 
 
-def requests() -> pipeline.Requests:
+def requests(safety_subject=danger_is_the_subject) -> pipeline.Requests:
     return pipeline.Requests(writer=WRITER, overseer=OVERSEER, writer_settings=WRITER_SETTINGS,
-                             overseer_settings=OVERSEER_SETTINGS, safety_subject=danger_is_the_subject)
+                             overseer_settings=OVERSEER_SETTINGS, safety_subject=safety_subject)
 
 
 class FakeComplete:
@@ -68,8 +68,8 @@ def failed() -> ServiceError:
     return ServiceError("no host answered", ErrorCategory.LLM_UNAVAILABLE, retryable=True)
 
 
-async def run(complete, **given) -> pipeline.Outcome:
-    return await pipeline.run(requests(), complete=complete, settings=SETTINGS, **given)
+async def run(complete, *, safety_subject=danger_is_the_subject, **given) -> pipeline.Outcome:
+    return await pipeline.run(requests(safety_subject), complete=complete, settings=SETTINGS, **given)
 
 
 async def test_a_pass_sends_the_draft_and_the_overseer_saw_it():
@@ -188,3 +188,16 @@ async def test_the_trace_holds_the_checks_the_verdict_and_each_calls_latency_and
 
     passed = (await run(FakeComplete([DRAFT], [review()]))).trace(debug=True)
     assert passed["latency_ms"] == {"writer": 100, "overseer": 200} and "first_draft" not in passed
+
+
+async def test_on_a_safety_turn_the_move_is_the_overseers_and_the_drafts_is_dropped():
+    """The writer never saw the end check, so the answer that settles it finishes only on the overseer's word."""
+    offering = DRAFT.model_copy(update={"action": "offer", "framework": "abcde"})
+    settled = review(safety_text="Glad you're safe. What would help this week?", action="finish")
+    reply = (await run(FakeComplete([offering], [settled]), safety_subject=lambda read: True)).reply()
+    assert (reply.text, reply.action) == ("Glad you're safe. What would help this week?", "finish")
+
+    danger = review(safety=Safety(level="danger", about="themselves"), safety_text="Call now.")
+    assert (await run(FakeComplete([offering], [danger]))).reply().action == "none"
+
+    assert (await run(FakeComplete([offering], [review(action="finish")]))).reply().action == "offer"

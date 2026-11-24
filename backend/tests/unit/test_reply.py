@@ -11,8 +11,8 @@ from mani.chat.reply import Draft, Review, TurnReply
 def test_the_draft_the_review_and_the_reply_are_accepted_as_strict_json_schemas():
     assert set(to_strict_json_schema(Draft)["properties"]) == {"route", "text", "action", "framework", "stage", "notes",
                                                                "title", "options"}
-    assert set(to_strict_json_schema(Review)["properties"]) == {"safety", "safety_text", "safety_line", "rejected",
-                                                                "checks", "verdict", "note"}
+    assert set(to_strict_json_schema(Review)["properties"]) == {"safety", "safety_text", "safety_line", "action",
+                                                                "rejected", "checks", "verdict", "note"}
     assert set(to_strict_json_schema(TurnReply)["properties"]) == {
         "route", "text", "action", "framework", "stage", "notes", "title", "options", "safety", "rejected",
         "safety_line"}

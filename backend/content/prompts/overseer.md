@@ -265,6 +265,7 @@ When you refuse a move, your note says which move and why, from the conversation
 - `safety`: your judgment of their latest message, on every turn, as the Safety section says.
 - `safety_text`: the whole reply, when safety is the subject. Otherwise null.
 - `safety_line`: the one help line, when you are not writing `safety_text`, a worry is open or this message settles one, and the line has not been said for this worry. Otherwise null.
+- `action`: the move your own `safety_text` makes, read only when you write it. `finish` only when their message answers the safety question after the last stage, the answer settles it, and the facts say this reply sets action to finish. Otherwise `none`. Null when you write no `safety_text`.
 - `rejected`: what they pushed back on in their latest message. Usually empty. Each entry has a `reading` (what Mani said or assumed, briefly), a `kind`, and `instead` (what they said is true instead, or null). The kinds: `misread` is a reading of what they feel, mean or want, or of what happened, that they say is wrong. `disagreed_with_point` is a fair point Mani made that they disagree with. `redirected` is a subject they told Mani to leave, with `instead` holding what they want to stay on. Record only their latest message. Code keeps the earlier ones and hands them back in the facts.
 - `checks`: one word for each check.
   - `progress`: `moving` or `circling`.
