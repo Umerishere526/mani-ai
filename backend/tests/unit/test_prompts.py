@@ -1,9 +1,11 @@
-# ABOUTME: What each style's prompt file and the overseer's must hold for the code they work with: the safety section
-# ABOUTME: word for word, the reply's and the review's fields, the stock lines, one host. Read from the files, no model.
+# ABOUTME: What each style's prompt file and the overseer's must hold for the code they work with: safety only in the
+# ABOUTME: overseer's, the draft's and the review's fields, examples that join, one host. Read from the files, no model.
 
+import re
 from pathlib import Path
 from typing import get_args
 
+from mani.chat.pipeline import NOTE_HEADING
 from mani.chat.reply import Checks, Rejected, Review
 from scripts.seed import PROMPTS_DIR, parse_prompt
 
@@ -20,14 +22,59 @@ def section(text: str, heading: str) -> str:
     return text[start:end if end != -1 else len(text)].strip()
 
 
-def test_the_safety_section_is_kept_word_for_word_in_every_style():
-    for prompt in PROMPTS.values():
-        assert section(prompt["content"], "# Safety") == (FIXTURES / "safety_section.md").read_text().strip()
+def test_no_writer_prompt_mentions_safety_fields_or_the_route_situation():
+    """The overseer owns safety and the rejected readings, and the route keeps only the belief and what they came for."""
+    for style, prompt in PROMPTS.items():
+        content = prompt["content"]
+        for gone in ("# Safety", "`safety`", "### safety", "`rejected`", "### rejected", "`situation`", "`wants`",
+                     "`on_now`", "safety worry", "safety concern", "safety question"):
+            assert gone not in content, (style, gone)
+        assert "another part of Mani handles safety" in content, style
+        assert f'headed "{NOTE_HEADING}"' in content, style
 
 
-def test_every_style_describes_the_reply_s_fields():
+SPEECH = re.compile(r'^(User|MANI)[^:\n]*: "(.*?)"$', re.MULTILINE | re.DOTALL)
+PLAIN_WORDS = frozenset("a an and the of to in on at for it is i you he she we they my your his her him me that this "
+                        "when what was be do does don't".split())
+
+
+def words(speech: str) -> list[str]:
+    return re.findall(r"[a-z0-9']+", speech.lower())
+
+
+def details_handed_back(reply: str, said: list[str]) -> int:
+    """How many separate runs of two or more of their words, not all plain ones, the reply takes from what they said."""
+    theirs = {pair for line in said for pair in zip(words(line), words(line)[1:])}
+    mine = words(reply)
+    runs, run = 0, []
+    for pair in [*zip(mine, mine[1:]), None]:
+        if pair in theirs:
+            run.append(pair)
+            continue
+        runs += any(word not in PLAIN_WORDS for found in run for word in found)
+        run = []
+    return runs
+
+
+def test_each_writer_prompt_has_an_example_that_joins_two_things_they_said():
+    """The examples used to say one thing back, and the model copies examples: each style shows a reply that hands
+    back two details from what the person said earlier in the same example."""
+    for style, prompt in PROMPTS.items():
+        examples = prompt["content"].split("<!-- joins -->")[1:]
+        assert examples, style
+        for example in examples:
+            said, joined = [], False
+            for speaker, speech in SPEECH.findall(example.split("\n# ")[0].split("\n## ")[0]):
+                if speaker == "User":
+                    said.append(speech)
+                elif details_handed_back(speech, said) >= 2:
+                    joined = True
+            assert joined, (style, example[:200])
+
+
+def test_every_style_describes_the_draft_s_fields():
     for prompt in PROMPTS.values():
-        for field in ("core", "core_confirmed", "came_for", "options", "rejected", "feelings"):
+        for field in ("core", "core_confirmed", "came_for", "came_for_when", "options", "feelings"):
             assert f"`{field}`" in prompt["content"] or f"### {field}" in prompt["content"], field
 
 
