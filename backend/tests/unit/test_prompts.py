@@ -122,7 +122,7 @@ def test_directive_carries_the_same_repairs_as_the_other_two_files():
     assert "ask whether they would like to go through it together" in text and 'Never ask "how could you test it"' in text
     assert "How might you test that belief" not in text and "How could you test that thought" not in text
     for rule in ("never assume who someone is", "Never turn to the other person's side", "Never mark what they say",
-                 "Never say a line that could be said to anyone", "Write American spelling", "no writing task",
+                 "could be said to anyone", "Write American spelling", "no writing task",
                  "Not before you understand what happened", "what you want is some time back",
                  "Never ask which feeling hurt most, hardest or most strongly"):
         assert rule in text, rule
@@ -160,10 +160,12 @@ def test_supportive_and_reflective_end_with_yes_and_no_for_one_practical_thing_a
     assert "The app shows Yes and No" not in PROMPTS["directive"]["content"]
 
 
-def test_reflective_asks_for_plain_speech_and_names_the_figures_the_model_keeps_reaching_for():
+def test_every_style_asks_for_plain_speech_and_names_the_figures_the_model_keeps_reaching_for():
     """The replays of 2026-11-23: DeepSeek's own habits (a feeling that lands, comes out sideways, sits on top, leaves no room)
     stayed whatever the setting; naming them and what to say instead cut them from 7 in six replies to 4."""
-    reflective = PROMPTS["reflective"]["content"]
-    assert "contractions" in reflective and "Describe what happens, not what it is like" in reflective
-    for habit in ("lands", "sideways", "sits on top of something", "comes down hard", "leaves no room"):
-        assert habit in reflective, habit
+    for prompt in PROMPTS.values():
+        content = prompt["content"]
+        assert "contractions" in content and "Describe what happens, not what it is like" in content
+        for habit in ("lands", "sideways", "sits on top of something", "comes down hard", "leaves no room"):
+            assert habit in content, habit
+        assert "tell me this isn't new" not in content and "You can't hold up both sides alone" not in content
