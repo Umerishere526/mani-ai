@@ -1,6 +1,8 @@
 # ABOUTME: The writer's draft, the overseer's review and the composed reply: strict JSON schemas the providers accept.
 # ABOUTME: Read from the schemas themselves, with no model call.
 
+import json
+
 from openai.lib._pydantic import to_strict_json_schema
 
 from mani.chat.reply import Draft, Review, TurnReply
@@ -54,3 +56,8 @@ def test_the_review_s_checks_are_one_word_readings():
     assert {name: set(field["enum"]) for name, field in checks.items()} == {
         "progress": {"moving", "circling"}, "insight": {"not_due", "given", "due_missing", "forced"},
         "style": {"fits", "drifted"}, "move": {"approved", "refused"}}
+
+
+def test_the_writer_s_schema_says_nothing_about_safety():
+    """The writers are told nothing about safety: the overseer owns it (the design of 2026-11-24)."""
+    assert "safety" not in json.dumps(Draft.model_json_schema()).lower()
