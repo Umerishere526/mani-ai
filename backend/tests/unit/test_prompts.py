@@ -274,6 +274,13 @@ def test_the_overseer_prompt_names_every_field_and_value_of_the_review():
 def test_the_overseer_reads_two_layers_and_settles_a_guess_without_a_yes():
     reading = section(OVERSEER["content"], "# The reading")
     assert "No yes is needed" in reading and "copied exactly" in reading and "counts for this reply" in reading
+    assert "they took this as theirs" in reading
+
+
+def test_an_offer_rests_on_a_belief_at_fits_and_a_correction_is_recorded_once():
+    move = section(OVERSEER["content"], "# The move")
+    assert "A belief stands at fits" in move and "Mani said the belief back in an earlier reply" not in move
+    assert "never also here" in section(OVERSEER["content"], "# What you fill in")
 
 
 def test_the_overseer_sends_back_a_rewritten_reason_and_a_line_that_needs_a_what():
@@ -288,7 +295,8 @@ def test_the_overseer_reads_blame_and_early_advice_as_labels():
 
 
 def test_the_overseer_prompt_has_no_imran():
-    assert not any(word in OVERSEER["content"].lower() for word in ("work late", "disturb them", "drifted apart"))
+    content = OVERSEER["content"].lower()
+    assert not any(word in content for word in ("work late", "disturb them", "drifted apart", "want to bother"))
 
 
 def test_the_overseer_runs_on_the_reflective_writer_s_model_and_hosts_at_high_effort():
