@@ -42,7 +42,7 @@ Every mistake the client, muhammad and the round reviews found in what MANI says
 
 ## Inside the set
 
-- **Says stage names.** Did MANI say a stage's name, letter or number? "A is for Activating Event." ([trial](../2026-11-23-example-led-trial.md), [promotion chat](../../client/messages/2026-11-18-promotion-chat-feedback.md)) All.
+- **Says stage names.** Did MANI say a stage's name, letter or number? "A is for Activating Event." ([trial](../2026-11-23-example-led-trial.md), [promotion chat](../../client/messages/2026-11-18-promotion-chat-feedback.md)) All. 2026-11-24: no longer a mistake when said once. muhammad brought the stage lines back on 2026-11-23, so each stage opens with its line ("A is for Activating Event."). Saying a line twice, or as a heading, still is.
 - **Several stages, or answers for them.** Did a reply cover more than one stage, or state a stage's answer or the new belief for the person? "steps 1 to 3 arrive in one message with MANI stating the thought" ([trial](../2026-11-23-example-led-trial.md), [round 3](../2026-11-20-review-set-round-3.md)) All.
 - **Rushes the stages.** Did MANI move on without exploring the answer, or when the person said there was more? "why didnt you ask me about and more" ([boss test](../../client/messages/2026-11-16-directive-boss-abcde-test.md), [boss yelling](../../client/messages/2026-11-16-reflective-boss-yelling-test.md)) Directive, Reflective.
 - **Argues too early.** Did MANI dispute the belief, or reassure it away, before the stage that questions it? "But it does not say that." ([promotion chat](../../client/messages/2026-11-18-promotion-chat-feedback.md)) Directive.
