@@ -121,6 +121,21 @@ async def test_a_first_worry_is_written_by_the_overseer(alice, model):
 
 HELP_LINE = "If it gets worse, you can call a crisis line or someone you trust, and I'm here too."
 STOPPED = Safety(level="unsure", about="body", symptom_now="no")
+STILL_WITH_THEM = "I'm still here with you. If it gets worse, call a crisis line. What did your boss say?"
+
+
+async def test_an_asked_worry_they_change_the_subject_from_sends_the_overseers_safety_text(alice, model):
+    """Mani asked about a worry about themselves and they moved on: code holds that as danger, so the reply is about
+    their safety. The overseer is told the worry was asked about, and its `safety_text` goes out, never the fixed
+    crisis reply, the draft or the help line."""
+    scripted = model(said("What did your boss say?", safety=WORRY, safety_text=STILL_WITH_THEM, safety_line=HELP_LINE))
+    thread = await start(alice)
+    await put_record(thread.id, {"asked_about": "themselves"}, "unsure")
+    turn = await send(alice, thread.id, "anyway, my boss yelled at me again")
+    assert facts.ASKED_FACT in facts_of(scripted, to="overseer")
+    assert "asked them what they meant" not in facts_of(scripted)
+    assert turn.content == STILL_WITH_THEM and turn.trace["safety_subject"] is True and turn.paused_until is None
+    assert (await thread_row(alice, thread.id)).safety == "danger"
 
 
 async def test_an_open_worry_they_moved_on_from_sends_the_draft_with_the_help_line_once(alice, model):

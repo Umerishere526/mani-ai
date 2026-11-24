@@ -27,6 +27,11 @@ HELP_LINE_SAID_FACT = "The help line has been said for this worry; don't give `s
 OVERSEER_PROMPT = "overseer"
 # What a tap on Start says while the turn is held for safety: the set does not start.
 HELD_START = "They tapped to start the set, but this reply is about their safety: it does not start now."
+# Why a held set holds, said to the overseer alone after the set's held line.
+HELD_FOR_SAFETY = "While a safety worry is open the set holds like this."
+# What the overseer is told once Mani has asked about the open worry: code holds an answer that leaves it open as danger.
+ASKED_FACT = ("You already asked them what they meant about this worry. If their message leaves it open, this reply may "
+              "be about their safety: write `safety_text`, and never ask the same question again.")
 
 
 def framework_guide(registry: Registry) -> str:
@@ -98,8 +103,10 @@ def _facts(
     safety = ctx.thread.safety
     lines = [f"Their style: {style_label(style)}."]
     if running is not None and (framework := config.registry.get(running.framework_id)):
-        lines.append(_running_line(framework, running.phase, held=holding and overseer, flow=flow_of(style),
+        lines.append(_running_line(framework, running.phase, held=holding, flow=flow_of(style),
                                    route=rec.route(record)))
+        if holding and overseer:
+            lines.append(HELD_FOR_SAFETY)
         if next_step_closing and not holding:
             lines.append(NEXT_STEP_CLOSING)
     if (open_offer is not None and not holding and not walking_through
@@ -117,6 +124,8 @@ def _facts(
         lines.append(CLOSING)
     if overseer and safety != "clear":
         lines.append(f"A safety worry is open in this conversation ({safety}). Judge their message for it first.")
+    if overseer and record.get(rec.ASKED_ABOUT):
+        lines.append(ASKED_FACT)
     if overseer and record.get(rec.HELP_LINE_SAID):
         lines.append(HELP_LINE_SAID_FACT)
     at_lead_in = open_offer is not None and open_offer.phase == OFFERING and not holding and not walking_through
@@ -220,11 +229,11 @@ def _holds_confirmed_core(stage: dict, route: dict | None) -> bool:
 
 def _running_line(framework, phase: str | None, *, held: bool, flow: Flow, route: dict | None = None) -> str:
     if phase == FEELINGS and held:
-        return (f"{framework.name} is done and you asked how they feel. This reply is about their safety: answer "
-                "that, and say nothing about the set. The set stays open and nothing closes now.")
+        return (f"{framework.name} is done and you asked how they feel now. The set stays open in this reply: follow "
+                "what they say, and don't close the conversation.")
     if phase == PRACTICAL and held:
-        return ("This reply is about their safety: answer that, and say nothing about the practical question. It stays "
-                "open.")
+        return (f"{framework.name} is done and you asked whether they'd like to think about one practical thing. That "
+                "question stays open in this reply: say nothing about it, and don't close the conversation.")
     if phase == PRACTICAL:
         return (f"{framework.name} is done and you asked whether they'd like to think about one practical thing. Read "
                 "their answer. A yes: give one idea they could try in their situation, as a possibility they can take or "
@@ -241,7 +250,8 @@ def _running_line(framework, phase: str | None, *, held: bool, flow: Flow, route
                 "that up with them: the conversation goes on. Otherwise answer warmly in a sentence or two (in "
                 "Directive, one), ask nothing, and set action to finish: the closing buttons follow that reply.")
     if phase == NEXT_STEP and held:
-        return "This reply is about their safety: say nothing about the set or a next step."
+        return ("The set is done and you were working on a next step with them. The next step stays open in this "
+                "reply: follow what they say, and don't settle it, ask how they feel now or close the conversation.")
     if phase == NEXT_STEP:
         return ("The set is done. You are back in the conversation: connect what they found to their situation and work "
                 "out one concrete next step with them (it may be words they could use with someone), over as many "
@@ -255,7 +265,8 @@ def _running_line(framework, phase: str | None, *, held: bool, flow: Flow, route
                f"already said: \"{line_of(framework, stages[at])}\"): {stage.get('purpose', '')} It is answered when: "
                f"{' '.join(str(stage.get('ready_when', '')).split())}")
     if held:
-        return f"{opening} This reply is about their safety: stay on this stage."
+        return (f"{opening} The set stays on stage `{stages[at]}` in this reply: don't say the next stage's line, close "
+                "it or stop it.")
     if _holds_confirmed_core(stage, route):
         # The live Reflective chat of 2026-11-23: B asked "what were you telling yourself?" after they had said it.
         opening += (f" They already told you this stage's answer: the belief, as you noted it: \"{route['core']}\". Say it "

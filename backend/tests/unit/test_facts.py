@@ -6,7 +6,8 @@ import datetime as dt
 import time
 import uuid
 
-from mani.chat.facts import framework_guide, memory, overseer_facts, overseer_prompt, system_prompt, writer_facts
+from mani.chat.facts import (ASKED_FACT, HELD_FOR_SAFETY, framework_guide, memory, overseer_facts, overseer_prompt,
+                             system_prompt, writer_facts)
 from mani.chat import record as rec
 from mani.chat.pause import ReturnCheck
 from mani.db.threads import TurnContext
@@ -62,14 +63,22 @@ def test_a_running_framework_names_the_next_stage_with_its_line_and_the_one_step
     assert "You cannot offer" in text
 
 def test_a_held_turn_never_invites_a_move_a_start_or_an_offer_that_code_would_refuse():
-    """A turn held for safety changes no framework state, so its facts never tell the model it may: Mani would say
-    the next letter's line while the stored stage stays where it was."""
-    moving = facts_for(ctx(safety="unsure"), running=running("abcde", "activate"), holding=True)
-    assert "move to" not in moving and "stay on this stage." in moving
-    starting = facts_for(ctx(safety="unsure"), open_offer=offered("abcde"), holding=True)
-    assert "A clear yes in their words starts it" not in starting
-    owed = facts_for(ctx(), holding=True)
-    assert "You cannot offer" in owed, "a clear thread still owes the question about a pause"
+    """A turn held for safety changes no framework state, so neither agent's facts tell it that it may: Mani would say
+    the next letter's line while the stored stage stays where it was, and the writer's draft goes out on a held turn
+    that is not about safety."""
+    for writer in (True, False):
+        moving = facts_for(ctx(safety="unsure"), writer=writer, running=running("abcde", "activate"), holding=True)
+        assert "move to" not in moving and "set action to stop" not in moving
+        assert "The set stays on stage `activate` in this reply: don't say the next stage's line" in moving
+        starting = facts_for(ctx(safety="unsure"), writer=writer, open_offer=offered("abcde"), holding=True)
+        assert "A clear yes in their words starts it" not in starting
+        owed = facts_for(ctx(), writer=writer, holding=True)
+        assert "You cannot offer" in owed, "a clear thread still owes the question about a pause"
+        for phase in ("feelings_check", "next_step", "practical_check"):
+            held = facts_for(ctx(safety="unsure"), writer=writer, style="supportive" if phase == "practical_check"
+                             else "directive", running=running("abcde", phase), holding=True)
+            assert "set action to finish" not in held and "closing buttons" not in held
+            assert "close the conversation" in held
 
 
 def test_the_notes_are_handed_back_before_the_conversation_never_in_the_facts():
@@ -265,15 +274,15 @@ def test_the_answer_to_how_they_feel_closes_only_when_nothing_is_left_open():
     assert "ask nothing, and set action to finish: the closing buttons follow" in told
 
 
-def test_a_held_feelings_check_is_about_their_safety_and_promises_no_close():
+def test_a_held_feelings_check_promises_no_close():
     """The final review, 2026-11-18: held for safety, the check's line still said to ask nothing and that code closes."""
     held = facts_for(ctx(safety="unsure"), running=running("abcde", "feelings_check"), holding=True)
-    assert "ask nothing" not in held and "closing buttons" not in held and "safety" in held
+    assert "ask nothing" not in held and "closing buttons" not in held
 
 
-def test_a_held_next_step_is_about_their_safety_only():
+def test_a_held_next_step_settles_nothing():
     held = facts_for(ctx(safety="unsure"), running=running("abcde", "next_step"), holding=True)
-    assert "say nothing about the set or a next step" in held and "work out one" not in held
+    assert "don't settle it, ask how they feel now or close the conversation" in held and "work out one" not in held
 
 
 def test_no_offer_is_allowed_before_their_third_message():
@@ -312,7 +321,7 @@ def test_the_answer_to_the_practical_question_is_read_for_yes_or_no_and_held_for
     assert "whether they'd like to think about one practical thing" in told
     assert "yes" in told.lower() and "set action to finish" in told
     held = facts_for(ctx(), style="reflective", running=at, holding=True)
-    assert "safety" in held and "set action to finish" not in held
+    assert "That question stays open in this reply" in held and "set action to finish" not in held
 
 
 def test_the_belief_stage_carries_the_belief_mani_already_holds():
@@ -357,10 +366,19 @@ def test_the_writer_is_told_nothing_about_safety():
     written = facts_for(context, writer=True, **given)
     for word in ("safety", "paused", "Go gently"):
         assert word not in written
-    assert "stay on this stage." not in written and "move to `belief`" in written
+    assert "The set stays on stage `activate` in this reply" in written and "move to `belief`" not in written
     overseen = facts_for(context, **given)
     assert "Their chat was paused earlier because of a safety worry (the pills)" in overseen
-    assert "This reply is about their safety: stay on this stage." in overseen
+    assert "The set stays on stage `activate` in this reply" in overseen and HELD_FOR_SAFETY in overseen
+
+
+def test_the_overseer_alone_is_told_when_mani_already_asked_about_the_open_worry():
+    """An answer that leaves an asked worry open is held as danger, so code sends the overseer's `safety_text`: it must
+    know to write one."""
+    asked = {rec.ASKED_ABOUT: "themselves"}
+    assert ASKED_FACT in facts_for(ctx(safety="unsure"), record=asked)
+    assert ASKED_FACT not in facts_for(ctx(safety="unsure"))
+    assert "asked them what they meant" not in facts_for(ctx(safety="unsure"), writer=True, record=asked)
 
 
 def test_a_confirmed_belief_still_reaches_the_writers_stage_line():
