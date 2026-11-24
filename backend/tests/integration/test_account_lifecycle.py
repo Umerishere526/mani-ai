@@ -61,9 +61,11 @@ def model(monkeypatch):
         # The person waits on the chat reply alone; the reading of them after it is a call of its own.
         if kwargs.get("purpose") is llm_calls.Purpose.CHAT:
             scripted_calls["count"] += 1
+        # A different reply each time: a reply that says again what an earlier one said is edited once.
+        replies = ["How can I support you with that today?", "Tell me more about what happened there."]
         return client_module.Call(
             # In the shape the turn asked for, as the real call parses it.
-            value=schema.model_validate(said("How can I support you with that today?").model_dump()),
+            value=schema.model_validate(said(replies[(scripted_calls["count"] - 1) % 2]).model_dump()),
             model="test/model",
             usage=llm_calls.Usage(input_tokens=100, output_tokens=20),
             latency_ms=1,

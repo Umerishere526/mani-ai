@@ -49,8 +49,10 @@ class Call[T: BaseModel]:
 
 # A provider that is briefly down or unreachable. APITimeoutError is a subclass of
 # APIConnectionError and is excluded where this is caught: the full wait has already happened.
-_TRANSIENT = (openai.InternalServerError, openai.APIConnectionError)
+_TRANSIENT = (openai.InternalServerError, openai.APIConnectionError, openai.RateLimitError)
 TRANSIENT_RETRY_DELAY_SECONDS = 1.0
+# A rate limit needs longer than a blip: it clears in seconds, not at once (seen live on 2026-11-23: a 429 from the single chat host).
+RATE_LIMIT_RETRY_DELAY_SECONDS = 3.0
 
 _SCHEMA_FAILURES = (
     openai.LengthFinishReasonError,
@@ -347,7 +349,8 @@ async def complete[T: BaseModel](
                         user_id=user_id, thread_id=thread_id, prompt_version_id=prompt_version_id,
                         error_message=f"attempt {attempt}/{MAX_SCHEMA_ATTEMPTS}, retrying: {exc}",
                     )
-                    await asyncio.sleep(TRANSIENT_RETRY_DELAY_SECONDS)
+                    await asyncio.sleep(RATE_LIMIT_RETRY_DELAY_SECONDS if isinstance(exc, openai.RateLimitError)
+                                        else TRANSIENT_RETRY_DELAY_SECONDS)
                     continue
                 except (*_SCHEMA_FAILURES, ValueError) as exc:
                     if not isinstance(exc, _SCHEMA_FAILURES) and not _no_answer(exc):

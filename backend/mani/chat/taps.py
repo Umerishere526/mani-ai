@@ -126,10 +126,12 @@ def explain_fact(framework: Framework, style: str) -> str:
 
 
 def example_fact(framework: Framework) -> str:
-    """I need an example: what the reply is told. The example is written for a situation like theirs, in the shape of
-    the client's own (the client, 2026-11-23: a boss and a sick child were shown to someone facing a holiday alone)."""
+    """I need an example: what the reply is told. The example is a different situation of the same kind as theirs, in the
+    shape of the client's own (the client, 2026-11-23: a boss and a sick child were shown to someone facing a holiday
+    alone; the live chat then got an example with the person's own facts and words, which hands over the answers)."""
     return (f"They tapped I need an example for {framework.name}. Write a short worked example for someone in a "
-            "situation like theirs: the same kind of trouble, never their own answers written for them. Say first that "
+            "a different situation of the same kind as theirs (another person, another setting): never their facts or their "
+            "words, and never their own answers written for them. Say first that "
             "this is how it can go for someone in a situation like theirs, then one short line for each step, each "
             f"opening with its label: {_example_labels(framework)}. Don't start the set, and ask nothing: its start "
             "buttons follow your reply.")

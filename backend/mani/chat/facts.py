@@ -72,7 +72,8 @@ def facts(
     safety = ctx.thread.safety
     lines = [f"Their style: {style_label(style)}."]
     if running is not None and (framework := config.registry.get(running.framework_id)):
-        lines.append(_running_line(framework, running.phase, held=holding, flow=flow_of(style)))
+        lines.append(_running_line(framework, running.phase, held=holding, flow=flow_of(style),
+                                   route=rec.route(record)))
         if next_step_closing and not holding:
             lines.append(NEXT_STEP_CLOSING)
     if (open_offer is not None and not holding and not walking_through
@@ -187,7 +188,7 @@ def _offer_line(framework, phase: str | None) -> str:
             "its buttons show again. Anything else: answer them; the offer lapses.")
 
 
-def _running_line(framework, phase: str | None, *, held: bool, flow: Flow) -> str:
+def _running_line(framework, phase: str | None, *, held: bool, flow: Flow, route: dict | None = None) -> str:
     if phase == FEELINGS and held:
         return (f"{framework.name} is done and you asked how they feel. This reply is about their safety: answer "
                 "that, and say nothing about the set. The set stays open and nothing closes now.")
@@ -217,6 +218,11 @@ def _running_line(framework, phase: str | None, *, held: bool, flow: Flow) -> st
                f"{' '.join(str(stage.get('ready_when', '')).split())}")
     if held:
         return f"{opening} This reply is about their safety: stay on this stage."
+    if stage.get("holds_core") and route and route.get("core_confirmed") and route.get("core"):
+        # The live Reflective chat of 2026-11-23: B asked "what were you telling yourself?" after they had said it.
+        opening += (f" They already told you this stage's answer: the belief, as you noted it: \"{route['core']}\". Say it "
+                    "back in one short line and ask only for what is missing; never ask what they tell themselves "
+                    "again.")
     conversation = (" When the chat already holds what this stage needs, say it in one short line in your own words "
                     "and use the reply for what the chat does not hold yet; check only what they have not already "
                     "confirmed, and never ask for it again. When a feeling comes up, or they need support or practical help, give it "

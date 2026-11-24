@@ -114,6 +114,8 @@ stages:
       - when: "what they describe is abuse, threats, coercion, harassment, discrimination, exploitation, or medical, financial, or legal danger"
         reply: "What happened sounds serious, and I am not going to ask you to see it differently. What would be most helpful to talk through?"
   belief:
+    # The belief MANI noted and they confirmed is this stage's answer: said back, never asked for again.
+    holds_core: true
     title: "B: Belief"
     intro: "B is for Belief."
     # The part of Mani's picture that feeds this stage once it has passed: a new thought replaces its words.

@@ -302,3 +302,23 @@ def test_in_supportive_the_last_stage_asks_how_they_feel_as_on_main():
     assert "Then ask whether they'd like to think about a practical next step" in answer
     assert "code closes the set and shows the closing buttons" in answer
 
+
+def test_the_belief_stage_carries_the_belief_mani_already_holds():
+    """The live Reflective chat, 2026-11-23: B asked "what were you telling yourself?" after they had said it."""
+    route = {"situation": "set", "core": "I'm not good at my job and everyone thinks so", "core_confirmed": True,
+             "wants": None}
+    told = facts_for(ctx(), record={"route": route}, running=running("abcde", "belief"))
+    assert ("They already told you this stage's answer: the belief, as you noted it: "
+            "\"I'm not good at my job and everyone thinks so\". Say it back in one short line and ask only for what is "
+            "missing; never ask what they tell themselves again.") in told
+    assert "never ask what they tell themselves" in facts_for(ctx(), record={"route": route},
+                                                              running=running("thought_reframe", "thought"))
+
+
+def test_other_stages_and_an_unconfirmed_belief_carry_nothing_of_the_kind():
+    route = {"situation": "set", "core": "x", "core_confirmed": True, "wants": None}
+    assert "already told you this stage's answer" not in facts_for(ctx(), record={"route": route},
+                                                                     running=running("abcde", "consequence"))
+    unconfirmed = {**route, "core_confirmed": False}
+    assert "already told you this stage's answer" not in facts_for(ctx(), record={"route": unconfirmed},
+                                                                     running=running("abcde", "belief"))

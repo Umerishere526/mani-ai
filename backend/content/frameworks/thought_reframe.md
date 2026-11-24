@@ -113,6 +113,8 @@ stages:
       - A believable replacement: I wasn't at this dinner, and that hurts, but people in my life do reach out to me.
 
   thought:
+    # The belief MANI noted and they confirmed is this stage's answer: said back, never asked for again.
+    holds_core: true
     title: "Identify the Thought"
     intro: "Step 1 is Identify the Thought."
     # The part of Mani's picture that feeds this stage once it has passed: a new thought replaces its words.

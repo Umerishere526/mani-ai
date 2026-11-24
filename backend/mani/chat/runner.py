@@ -139,7 +139,8 @@ async def _without_stock_phrase(request: _Request, kwargs: dict, call: client.Ca
     again without the draft and made 4 of its 5 replies worse). The edit is used only when it says something and does
     what the draft did; otherwise, or when less than a full attempt is left of the turn's budget, the draft is sent."""
     draft = call.value
-    if not (phrase := check.stock_phrase(draft.text)):
+    earlier = [m["content"] for m in request.messages if m.get("role") == "assistant"][-6:]
+    if not (phrase := check.stock_phrase(draft.text) or check.repeated_opening(draft.text, earlier)):
         return call
     settings = get_settings()
     left = settings.chat_budget_seconds - spent

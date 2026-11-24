@@ -688,3 +688,38 @@ def test_a_provider_error_is_stored_without_the_body_that_can_quote_their_messag
 
     assert words not in described
     assert described == "PermissionDeniedError: 403"
+
+
+def rate_limited() -> openai.RateLimitError:
+    """What the SDK raises on a 429: seen live on 2026-11-23 from the single chat host, which reached the person as
+    "I'm having trouble replying"."""
+    import httpx
+
+    request = httpx.Request("POST", "https://openrouter.ai/api/v1/chat/completions")
+    return openai.RateLimitError("Rate limit exceeded", response=httpx.Response(429, request=request), body=None)
+
+
+async def test_a_rate_limit_is_retried_once_after_a_pause(monkeypatch, recorded):
+    runnable = FakeRunnable(rate_limited(), valid("answered on the retry"))
+    install(monkeypatch, runnable)
+    monkeypatch.setattr(client, "RATE_LIMIT_RETRY_DELAY_SECONDS", 0)
+
+    call = await client.complete(
+        [{"role": "user", "content": "hi"}], Said, model="m",
+        purpose=llm_calls.Purpose.CHAT, settings=settings(),
+    )
+
+    assert call.value.text == "answered on the retry" and runnable.calls == 2
+    assert recorded[0]["outcome"] is llm_calls.Outcome.PROVIDER_ERROR
+
+
+async def test_a_rate_limit_twice_fails_the_turn_as_rate_limited(monkeypatch, recorded):
+    install(monkeypatch, FakeRunnable(rate_limited(), rate_limited()))
+    monkeypatch.setattr(client, "RATE_LIMIT_RETRY_DELAY_SECONDS", 0)
+
+    with pytest.raises(ServiceError) as failed:
+        await client.complete([], Said, model="m", purpose=llm_calls.Purpose.CHAT, settings=settings())
+
+    from mani.errors import ErrorCategory
+
+    assert failed.value.category is ErrorCategory.RATE_LIMITED

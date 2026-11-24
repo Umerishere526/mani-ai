@@ -67,6 +67,7 @@ def test_the_example_is_written_for_a_situation_like_theirs():
     assert "for someone in a situation like theirs" in told and "never their own answers" in told
     assert "A (what happened); B (the belief)" in told and "its start buttons follow your reply" in told
     assert "boss" not in told and "child" not in told
+    assert "a different situation of the same kind" in told and "never their facts or their words" in told
 
 
 def test_talk_more_first_sets_the_offer_aside_and_never_declines_it():

@@ -123,7 +123,7 @@ async def test_a_failed_edit_leaves_the_original_exchange_in_place(alice, monkey
 
 
 async def test_past_the_minute_limit_a_turn_is_refused_with_where_to_get_help(alice, model, monkeypatch):
-    scripted = model(said("What has been the hardest part?"))
+    scripted = model(said("What has been the hardest part?"), said("Tell me how that has been going."))
     monkeypatch.setattr(get_settings(), "minute_message_limit", 2)
     thread = await start(alice, style=None)
     await send(alice, thread.id, "work has been hard lately")

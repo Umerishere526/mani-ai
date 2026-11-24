@@ -759,3 +759,31 @@ async def test_suggestions_never_show_beside_an_offer_inside_a_set_or_on_a_safet
     stage = await send(alice, running.id, "my boss moved the deadline")
     assert stage.prompts == []
 
+
+async def test_every_style_has_a_stock_phrase_edited_out(alice, model):
+    """The stock-phrase edit was Directive's alone; the live Reflective chat of 2026-11-23 showed the same lines."""
+    for style in ("Supportive", "Reflective"):
+        scripted = model(said("That's a heavy thing to carry into every night. What happened next?"),
+                         said("That sounds exhausting. What happened next?"))
+        thread = await start(alice, style)
+        turn = await send(alice, thread.id, "i keep replaying it")
+        assert turn.content == "That sounds exhausting. What happened next?" and scripted.calls == 2
+
+
+async def test_a_reply_that_opens_the_way_an_earlier_reply_did_is_edited_once(alice, model):
+    scripted = model(said("Okay. I'd like to understand what this is like for you."),
+                     said("Something else. I'd like to understand what came after."),
+                     said("Something else. What came after that?"))
+    thread = await start(alice, "Reflective")
+    await send(alice, thread.id, "i'm sad")
+    turn = await send(alice, thread.id, "my boss criticized my work")
+    assert turn.content == "Something else. What came after that?" and scripted.calls == 3
+    assert turn.trace["stock_phrase"] == "I'd like to understand"
+
+
+async def test_british_spelling_reaches_the_person_as_american(alice, model):
+    model(said("She criticised your work, and the behaviour was not in your favour. What did you do?"))
+    thread = await start(alice, "Supportive")
+    turn = await send(alice, thread.id, "my boss was harsh")
+    assert turn.content == "She criticized your work, and the behavior was not in your favor. What did you do?"
+

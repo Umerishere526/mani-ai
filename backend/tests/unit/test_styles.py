@@ -20,9 +20,13 @@ def test_the_single_shared_prompt_file_is_gone():
 
 def test_each_style_has_its_own_flow_after_the_set():
     directive, supportive, reflective = (flow_of(s) for s in ("directive", "supportive", "reflective"))
-    assert directive.next_step and directive.stock_edit
+    assert directive.next_step
     assert directive.feelings == ("Better", "Clearer", "About the same", "Still struggling")
     for flow in (supportive, reflective):
-        assert not flow.next_step and not flow.stock_edit
+        assert not flow.next_step
         assert flow.feelings == ("Stronger", "More focused", "Still a bit tired")
 
+
+def test_every_style_has_the_stock_phrase_edit():
+    """A fault of every style in the live chats of 2026-11-23, not of Directive alone."""
+    assert all(flow_of(style).stock_edit for style in ("directive", "supportive", "reflective"))

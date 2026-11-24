@@ -17,6 +17,7 @@ import asyncpg
 from mani.auth.jwt import Claims
 from mani.chat import (crisis, decide as decide_mod, facts, judged as judged_mod, pause, record as rec,
                        rewind, safety, taps)
+from mani.chat.check import americanize
 from mani.chat.greeting import (
     COPIED_BACK, FINISH_LABEL, STYLE_OPTIONS, greeting, openers, resolve_style,
 )
@@ -240,7 +241,7 @@ async def _apply(
     )
     text = (crisis.pause_reply(judgment.about, settings.crisis_pause_minutes) if judgment.pausing
             else crisis.END_CHECK if decision.end_check else reply.text)
-    text = without_dashes(text).strip()
+    text = americanize(without_dashes(text)).strip()
     answered = bool(text)
     if not text and not answer_failure:
         # An edit fails rather than store the fixed words; on a turn that judged a worry, the failure still says it.
