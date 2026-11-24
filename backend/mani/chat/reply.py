@@ -42,10 +42,6 @@ class Route(BaseModel):
     """Where the conversation is, read before the reply is written. Code stores it and hands it back in one line; it
     acts on none of it."""
 
-    core: str | None = Field(default=None, description=(
-        "The belief or fear underneath, in your words, as soon as it is plain from their words, as a guess they can "
-        "correct; null while it is not."))
-    core_confirmed: bool = Field(default=False, description="Whether they have said your guess at the core fits.")
     came_for: str | None = Field(default=None, description=(
         "What they came to talk about, in a few of your words; keep it from turn to turn unless they change it."))
     came_for_when: Literal["past", "now", "ahead"] | None = Field(default=None, description=(

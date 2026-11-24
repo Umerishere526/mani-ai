@@ -23,10 +23,10 @@ def test_the_route_comes_before_the_text():
     assert list(to_strict_json_schema(Draft)["properties"])[:2] == ["route", "text"]
 
 
-def test_the_route_keeps_the_belief_and_what_they_came_for():
-    """What stops a confirmed belief being asked for again and keeps past or ahead straight (2026-11-23)."""
+def test_the_route_keeps_only_what_they_came_for_and_when():
+    """What keeps past or ahead straight (2026-11-23)."""
     route = to_strict_json_schema(Draft)["$defs"]["Route"]["properties"]
-    assert set(route) == {"core", "core_confirmed", "came_for", "came_for_when"}
+    assert set(route) == {"came_for", "came_for_when"}
 
 
 def test_the_route_keeps_nothing_in_their_words():
@@ -42,11 +42,9 @@ def test_a_rejection_must_say_its_kind_a_misread_a_disagreed_point_or_a_redirect
     assert set(rejected["properties"]["kind"]["enum"]) == {"misread", "disagreed_with_point", "redirected"}
 
 
-def test_the_core_is_a_guess_from_their_words_and_the_notes_are_never_a_list_to_ask():
-    """A code review, 2026-11-23: "null until they have said it" and notes kept as "Still need: …" made Mani ask again."""
+def test_the_notes_are_never_a_list_to_ask():
+    """A code review, 2026-11-23: notes kept as "Still need: …" made Mani ask again."""
     schema = Draft.model_json_schema()
-    core = schema["$defs"]["Route"]["properties"]["core"]["description"]
-    assert "plain from their words" in core and "want" not in core
     notes = schema["properties"]["notes"]["description"]
     assert "what they have already told you" in notes and "never a list of things to ask" in notes
 

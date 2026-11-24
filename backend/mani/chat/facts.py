@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from mani.chat import reading
 from mani.chat import record as rec
 from mani.chat.decide import OFFER_FROM_MESSAGE
 from mani.chat.greeting import style_label
@@ -22,6 +23,9 @@ NEXT_STEP_CLOSING = ("This reply closes the next step: settle the step in a sent
 # How any conversation closes while no set runs (muhammad, 2026-11-23: with or without a set).
 CLOSING = ("When they are done, or the conversation has reached its end, settle it in a sentence, ask nothing, and set "
            "action to finish: the closing buttons follow. Never set finish on a reply that asks something.")
+# What both agents are told when their last reply was not understood.
+CONFUSED_FACT = ("They didn't understand your last reply. Ask the same thing again in plain words about their situation, "
+                 "in one short sentence, with no apology and no comment on your wording.")
 # What the overseer is told once the line on how to reach help went out for the worry open now.
 HELP_LINE_SAID_FACT = "The help line has been said for this worry; don't give `safety_line` again."
 OVERSEER_PROMPT = "overseer"
@@ -98,13 +102,14 @@ def _facts(
     ctx: TurnContext, config: cache.Config, *, overseer: bool, record: dict, style: str, running: TechniqueState | None,
     open_offer: TechniqueState | None, event: str | None, wants_title: bool, return_check: ReturnCheck | None,
     answering_return: str | None, end_check_asked: bool, holding: bool, person_messages: int,
-    walking_through: bool = False, next_step_closing: bool = False,
+    walking_through: bool = False, next_step_closing: bool = False, confused: bool = False,
 ) -> str:
     safety = ctx.thread.safety
     lines = [f"Their style: {style_label(style)}."]
+    readings = reading.kept(record)
     if running is not None and (framework := config.registry.get(running.framework_id)):
         lines.append(_running_line(framework, running.phase, held=holding, flow=flow_of(style),
-                                   route=rec.route(record)))
+                                   belief=reading.settled_belief(readings)))
         if holding and overseer:
             lines.append(HELD_FOR_SAFETY)
         if next_step_closing and not holding:
@@ -141,12 +146,16 @@ def _facts(
                      f"and {then}.")
     if event:
         lines.append(event)
+    if confused:
+        lines.append(CONFUSED_FACT)
     if wants_title:
         lines.append("Give this conversation a title.")
     if (points := rec.disagreed(record)) and running is None:
         lines.append(disagreed_line(points))
     if moved_off := rec.redirected(record):
         lines.append(redirected_line(moved_off))
+    if line := readings_line(readings, with_ids=overseer):
+        lines.append(line)
     if rejected := rec.rejected(record):
         lines.append(rejected_line(rejected))
     return facts_block(lines)
@@ -167,21 +176,37 @@ def memory(record: dict) -> str | None:
 
 
 def route_line(route: dict) -> str:
-    """What the last reply noted of the belief underneath and of what they came for, or "" when it noted neither. The
-    belief is a guess until they confirmed it; what is not yet seen is left out, so nothing reads as a gap to ask about."""
-    parts = []
-    if core := route.get("core"):
-        parts.append(f"What is underneath, which they confirmed: {core}." if route.get("core_confirmed")
-                     else f"Your guess at what is underneath: {core} (they have not confirmed it).")
+    """What the last reply noted of what they came for, or "" when it noted nothing. What is not yet seen is left out, so
+    nothing reads as a gap to ask about."""
     if came_for := route.get("came_for"):
-        parts.append(f"They came for: {came_for}{_WHEN.get(route.get('came_for_when'), '')}.")
-    return " ".join(parts)
+        return f"They came for: {came_for}{_WHEN.get(route.get('came_for_when'), '')}."
+    return ""
 
 
 # Whether what they came for is behind them or still to come: asked about as past when it was ahead (the client,
 # 2026-11-23).
 _WHEN = {"past": " (it has already happened)", "now": " (it is happening now)",
          "ahead": " (still ahead: it has not happened yet)"}
+
+
+def readings_line(readings: list[dict], *, with_ids: bool) -> str | None:
+    """The readings kept of what is underneath: what they took as theirs, the guesses not yet said back, and the ones said
+    back once and not taken up. The overseer sees each id, to answer it."""
+    def text(entry: dict) -> str:
+        return f"{entry['text']} ({entry['id']})" if with_ids else entry["text"]
+
+    fits = [f"the belief that {text(e)}" if e["kind"] == "belief" else text(e) for e in readings if e["status"] == "fits"]
+    fresh = [e for e in readings if e["status"] == "guessed" and not e["said_back_once"]]
+    said = [text(e) for e in readings if e["status"] == "guessed" and e["said_back_once"]]
+    if not (fits or fresh or said):
+        return None
+    parts = ["What's underneath, kept from earlier replies:"]
+    parts += [f"they took this as theirs: {item}." for item in fits]
+    parts += [f'A guess not yet said back: {text(e)} (it rests on their words: "{e["quote"]}").' for e in fresh]
+    parts += [f"Said back once, not taken up: {item}." for item in said]
+    parts.append("A guess is said back once, tentatively, with no yes-or-no question, and never built on until it fits; "
+                 "build on one their latest message clearly takes up as theirs. Their reasons stay as they gave them.")
+    return " ".join(parts)
 
 
 def redirected_line(left: list[dict]) -> str:
@@ -223,12 +248,12 @@ def _offer_line(framework, phase: str | None) -> str:
             "its buttons show again. Anything else: answer them; the offer lapses.")
 
 
-def _holds_confirmed_core(stage: dict, route: dict | None) -> bool:
-    """Whether this stage's answer is the belief Mani noted and they confirmed."""
-    return bool(stage.get("holds_core") and route and route.get("core_confirmed") and route.get("core"))
+def _holds_confirmed_core(stage: dict, belief: str | None) -> bool:
+    """Whether this stage's answer is a belief they took as theirs."""
+    return bool(stage.get("holds_core") and belief)
 
 
-def _running_line(framework, phase: str | None, *, held: bool, flow: Flow, route: dict | None = None) -> str:
+def _running_line(framework, phase: str | None, *, held: bool, flow: Flow, belief: str | None = None) -> str:
     if phase == FEELINGS and held:
         return (f"{framework.name} is done and you asked how they feel now. The set stays open in this reply: follow "
                 "what they say, and don't close the conversation.")
@@ -268,9 +293,9 @@ def _running_line(framework, phase: str | None, *, held: bool, flow: Flow, route
     if held:
         return (f"{opening} The set stays on stage `{stages[at]}` in this reply: don't say the next stage's line, close "
                 "it or stop it.")
-    if _holds_confirmed_core(stage, route):
+    if _holds_confirmed_core(stage, belief):
         # The live Reflective chat of 2026-11-23: B asked "what were you telling yourself?" after they had said it.
-        opening += (f" They already told you this stage's answer: the belief, as you noted it: \"{route['core']}\". Say it "
+        opening += (f" They already told you this stage's answer: the belief, as they took it: \"{belief}\". Say it "
                     "back in one short line and ask only for what is missing; never ask what they tell themselves "
                     "again.")
     conversation = (" When the chat already holds what this stage needs, say it in one short line in your own words "
@@ -283,8 +308,8 @@ def _running_line(framework, phase: str | None, *, held: bool, flow: Flow, route
         # The live Directive chat of 2026-11-23: the reply that moved into B re-asked the belief, since the note above
         # rode only on the stage they were already on.
         ahead = ""
-        if _holds_confirmed_core(framework.stages.get(stages[at + 1]) or {}, route):
-            ahead = (f" That stage's answer is already held: the belief, as you noted it: \"{route['core']}\". When you "
+        if _holds_confirmed_core(framework.stages.get(stages[at + 1]) or {}, belief):
+            ahead = (f" That stage's answer is already held: the belief, as they took it: \"{belief}\". When you "
                      "move there, say it back in one short line and ask only for what is missing; never ask what they "
                      "tell themselves again.")
         return (f"{opening}{conversation} When its purpose is met, move to `{stages[at + 1]}` and say its line: "
