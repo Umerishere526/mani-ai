@@ -7,10 +7,11 @@
     .venv/bin/python scripts/latency_report.py --since 2026-11-03  # from a date (UTC)
     .venv/bin/python scripts/latency_report.py --thread <uuid>     # one conversation, call by call
 
-The client saw a turn take about 9 seconds (2026-11-03). Every chat turn is one model call, plus one retry when the
-reply does not fit its shape, and both are logged. The report answers which of these the time follows: the reply's
-length (output tokens), the model's thinking (reasoning tokens, part of output), the prompt (input tokens, and how much
-of it was cached), or retries.
+The client saw a turn take about 9 seconds (2026-11-03). Every chat turn is the writer's draft and the overseer's review,
+plus the writer's redraft when the review sends the draft back, each with one retry when its answer does not fit its
+shape, and all are logged. The report counts them all, and each agent apart, and answers which of these the time
+follows: the reply's length (output tokens), the model's thinking (reasoning tokens, part of output), the prompt (input
+tokens, and how much of it was cached), or retries.
 """
 
 from __future__ import annotations
@@ -26,6 +27,7 @@ import uuid
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 
 from mani.db import pool  # noqa: E402
+from mani.db.llm_calls import CHAT_PURPOSES  # noqa: E402
 
 def pool_database() -> str:
     """The host and database name the report reads, never the password."""
@@ -38,12 +40,12 @@ def pool_database() -> str:
 
 
 QUERY = """
-select c.created_at, c.thread_id, c.message_id, c.model, c.outcome::text as outcome, c.latency_ms,
-       c.input_tokens, c.cached_input_tokens, c.output_tokens, c.reasoning_tokens,
+select c.created_at, c.thread_id, c.message_id, c.model, c.purpose::text as purpose, c.outcome::text as outcome,
+       c.latency_ms, c.input_tokens, c.cached_input_tokens, c.output_tokens, c.reasoning_tokens,
        coalesce(t.conversation_style, '-') as style
 from admin.llm_calls c
 left join public.threads t on t.id = c.thread_id
-where c.purpose = 'chat' and c.created_at >= $1 and ($2::uuid is null or c.thread_id = $2)
+where c.purpose::text = any($3::text[]) and c.created_at >= $1 and ($2::uuid is null or c.thread_id = $2)
 order by c.created_at
 """
 # Output size buckets, in tokens, for latency by how much the reply wrote (thinking included).
@@ -84,6 +86,8 @@ def report(rows: list[dict], *, slowest: int) -> list[str]:
     failed = [r for r in rows if r["outcome"] != "ok"]
     lines = [f"{len(rows)} chat call(s): {len(ok)} ok, {len(failed)} failed and retried or given up", ""]
     lines += _summary("all ok calls", ok)
+    for purpose in sorted({r["purpose"] for r in ok}):
+        lines += _summary(purpose, [r for r in ok if r["purpose"] == purpose])
     for style in sorted({r["style"] for r in ok}):
         lines += _summary(style, [r for r in ok if r["style"] == style])
     lines += ["", "  time by how much the reply wrote (thinking included):"]
@@ -103,7 +107,7 @@ def report(rows: list[dict], *, slowest: int) -> list[str]:
     lines += ["", f"  the {slowest} slowest ok calls:"]
     for r in sorted(ok, key=lambda r: r["latency_ms"], reverse=True)[:slowest]:
         lines.append(
-            f"    {r['latency_ms'] / 1000:5.1f} s  {r['style']:<10} in {r['input_tokens']:>6} "
+            f"    {r['latency_ms'] / 1000:5.1f} s  {r['purpose']:<13} {r['style']:<10} in {r['input_tokens']:>6} "
             f"({r['cached_input_tokens']:>6} cached)  out {r['output_tokens']:>5} ({r['reasoning_tokens']:>5} thinking)  "
             f"{r['created_at']:%Y-%m-%d %H:%M} thread {str(r['thread_id'])[:8]}"
         )
@@ -123,11 +127,13 @@ async def main() -> int:
     await pool.open_pool()
     try:
         async with pool.as_admin() as conn:
-            rows = [dict(r) for r in await conn.fetch(QUERY, since, args.thread)]
+            purposes = sorted(purpose.value for purpose in CHAT_PURPOSES)
+            rows = [dict(r) for r in await conn.fetch(QUERY, since, args.thread, purposes)]
             # With nothing in range, say where the calls are: a wrong date, or another database (the deployed app's
             # calls are stored in its own database, not a local one).
             latest = None if rows else await conn.fetchrow(
-                "select max(created_at) as at, count(*) as n from admin.llm_calls where purpose = 'chat'"
+                "select max(created_at) as at, count(*) as n from admin.llm_calls where purpose::text = any($1::text[])",
+                purposes,
             )
     finally:
         await pool.close_pool()
