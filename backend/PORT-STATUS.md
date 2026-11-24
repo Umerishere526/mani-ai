@@ -922,8 +922,9 @@ the same change as the work.**
   target (2026-10-09); why the other four are paused: reason unknown, muhammad to confirm. Each stage opens with its line, the client's letter line (see "Inside a set the set starts at its first
   stage"). The five steps are the client's sequence
   document's list in the person's style with its ready question, word for word (`stages.offering.explain`). Of each
-  stage the turn reads its `purpose`, `ready_when` and `question_bank`, and Show me how its `title`; `intro` is kept in
-  the file as the client's specification and read by nothing; the other stage fields are unread (Open decisions).
+  stage the turn reads its `purpose`, `ready_when` and `question_bank`, and Show me how its `title`; `intro`, the
+  stage's line, goes to the model in the facts (`techniques.line_of`), and `holds_core` marks the stage whose answer the
+  belief Mani noted already is; the other stage fields are unread (Open decisions).
   `tests/unit/test_abcde_content.py`.
 - **Retired 2026-11-17: the stage store** (`thread_technique_state.stages_known`, 2026-10-13). Because the walk
   that wrote it is gone; the column stays, left empty, until muhammad approves dropping it (2026-11-17).
@@ -1069,10 +1070,9 @@ I recommend:
   yourself, call your local emergency number now, or find a helpline in your country at findahelpline.com."
   (`crisis.IN_DANGER`), since nothing reads it for danger first.
   Recommended: confirm.
-- The framework files' stage fields no turn reads (`intro`, `explore`, `reach`, `listen_for`, `if_unclear`,
+- The framework files' stage fields no turn reads (`explore`, `reach`, `listen_for`, `if_unclear`,
   `picture`, `new_view`, `first_gap`, `carries_case`, `confirm`, `missing`). Recommended: delete them from the
-  files, except `intro`, which is kept as the client's specification; the client's documents in `docs/client/` stay
-  the source.
+  files; the client's documents in `docs/client/` stay the source.
 - `thread_techniques_offered` and `thread_technique_state.physical_response`, `conversation_effect` and
   `stages_known` are no longer written. Recommended: a migration dropping them, with the chat-tester's read of the two
   outcome columns removed in the same change.
