@@ -18,7 +18,8 @@ def reply(**fields) -> TurnReply:
 
 def decided(answer: TurnReply, **given):
     base = dict(thread_id=THREAD, running=None, open_offer=None, tap=TapEvent(), record={}, guarded=False,
-                count_after=8, end_check_due=False, end_check_asked=False, person_messages=5, closing_shown=False)
+                count_after=8, end_check_due=False, end_check_asked=False, person_messages=5, closing_shown=False,
+                style="directive")
     return decide(answer, REGISTRY, **{**base, **given})
 
 
@@ -341,3 +342,31 @@ def test_a_finishing_reply_in_a_conversation_with_no_set_brings_the_closing_butt
 
 def test_a_guarded_finishing_reply_after_a_set_shows_no_buttons():
     assert decided(reply(action="finish"), record={"finished": ["abcde"]}, guarded=True).prompts == []
+
+
+MAIN_FEELINGS = ["Stronger", "More focused", "Still a bit tired"]
+
+
+def test_in_supportive_and_reflective_the_new_belief_is_followed_by_how_they_feel_as_on_main():
+    """Supportive and Reflective keep main's flow after the set (muhammad, 2026-11-23)."""
+    for style in ("supportive", "reflective"):
+        d = decided(reply(action="finish", stage="effective"), running=running("abcde", "effective"), style=style)
+        assert d.technique.phase == "feelings_check" and labels(d) == MAIN_FEELINGS and d.finished == []
+
+
+def test_in_supportive_and_reflective_their_answer_finishes_the_set_with_the_closing_buttons():
+    for style in ("supportive", "reflective"):
+        d = decided(reply(), running=running("abcde", "feelings_check"), style=style)
+        assert d.finished == ["abcde"] and d.retire_technique
+        assert labels(d) == ["Keep Chatting", "Go to Library", "Finish for Now"]
+
+
+def test_in_supportive_and_reflective_stopping_a_set_declines_it_as_on_main():
+    for style in ("supportive", "reflective"):
+        d = decided(reply(action="stop"), running=running("abcde", "belief"), style=style)
+        assert d.declined == ["abcde"] and d.left == [] and d.technique.outcome is TechniqueOutcome.DECLINED
+
+
+def test_asking_how_they_feel_shows_the_buttons_of_their_style():
+    assert labels(decided(reply(action="feelings"), style="supportive")) == MAIN_FEELINGS
+    assert labels(decided(reply(action="feelings"), style="directive"))[0] == "Better"

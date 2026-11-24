@@ -22,7 +22,7 @@ from mani.chat.greeting import (
 )
 from mani.chat.repairs import clean_title, without_dashes
 from mani.chat.reply import TurnReply
-from mani.chat.styles import prompt_name
+from mani.chat.styles import flow_of, prompt_name
 from mani.chat.techniques import NEXT_STEP, OFFERING, STEPS
 from mani.config import get_settings
 from mani.text import copies_last_reply
@@ -201,7 +201,8 @@ async def _turn(
         thread_id=ctx.thread.id, prompt_version_id=None,
         # The stock-phrase edit: never on a held turn, or on a tapped button other than the start of a set (an
         # explanation or a walk-through is written for their situation on purpose).
-        check_phrases=not holding and (tapped is None or tap.starting is not None),
+        check_phrases=(flow_of(style_name).stock_edit and not holding
+                       and (tapped is None or tap.starting is not None)),
         # What a failure says when it is raised instead of answered (an edit): while a worry is open, how to reach help.
         failure_message=crisis.CRISIS_REPLY if holding else None,
     )
@@ -235,7 +236,7 @@ async def _apply(
         count_after=ctx.thread.message_count + 2,
         end_check_due=bool(record.get(rec.DANGER_REACHED)) and rec.end_check(record) != rec.END_CHECK_DONE,
         end_check_asked=end_check_asked, person_messages=person_messages,
-        closing_shown=closing_shown,
+        closing_shown=closing_shown, style=style,
     )
     text = (crisis.pause_reply(judgment.about, settings.crisis_pause_minutes) if judgment.pausing
             else crisis.END_CHECK if decision.end_check else reply.text)

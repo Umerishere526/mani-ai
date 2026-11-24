@@ -237,7 +237,7 @@ async def test_after_e_a_next_step_then_the_feelings_check_then_the_closing_butt
     model(said("That's a strong shift. What's one thing you could try this week?", action="finish", stage="effective"),
           said("A good first step. How are you feeling now?", action="finish"),
           said("Glad to hear it.", action="finish"))
-    thread = await start(alice)
+    thread = await start(alice, "Directive")
     await put_technique(thread.id, "abcde", TechniqueOutcome.ACCEPTED, "effective")
     step = await send(alice, thread.id, "I can be a team player and still say no")
     assert step.prompts == [] and (await technique_of(alice, thread.id)).phase == "next_step"
@@ -254,7 +254,7 @@ async def test_a_finish_after_danger_sends_the_end_check_then_the_close(alice, m
     model(said("Warm close.", action="finish", stage="effective"),
           said("Glad you're safe. What would help this week?", action="finish", stage="effective"),
           said("A good plan. How are you feeling now?", action="finish"), said("Good to hear.", action="finish"))
-    thread = await start(alice)
+    thread = await start(alice, "Directive")
     await put_technique(thread.id, "abcde", TechniqueOutcome.ACCEPTED, "effective")
     await put_record(thread.id, {"danger_reached": True, "danger_about": "themselves"})
     first = await send(alice, thread.id, "my new belief is that I'm allowed limits")
@@ -427,7 +427,7 @@ async def test_an_empty_reply_gets_a_fixed_one_and_keeps_the_safety_judgment(ali
 
 async def test_editing_the_reply_that_opened_the_next_step_restores_the_last_stage(alice, model):
     model(said("What could you try?", action="finish", stage="effective"), said("Let's keep going.", stage="effective"))
-    thread = await start(alice)
+    thread = await start(alice, "Directive")
     await put_technique(thread.id, "abcde", TechniqueOutcome.ACCEPTED, "effective")
     await send(alice, thread.id, "I can say no")
     assert (await technique_of(alice, thread.id)).phase == "next_step"
@@ -515,7 +515,7 @@ async def test_a_reply_with_a_stock_phrase_is_edited_once_with_its_draft_in_fron
     """The reviews of 2026-11-23 counted up to eleven stock lines in one conversation; the old rewrite asked again
     without the draft and made 4 of 5 replies worse."""
     scripted = model(*WARM_UP, said(STOCK), said(EDITED))
-    thread = await start(alice)
+    thread = await start(alice, "Directive")
     await warm_up(alice, thread.id)
     turn = await send(alice, thread.id, TIRED)
     assert turn.content == EDITED and scripted.calls == len(WARM_UP) + 2
@@ -527,14 +527,14 @@ async def test_a_failed_edit_sends_the_draft(alice, model):
     from mani.errors import ErrorCategory, ServiceError
 
     model(*WARM_UP, said(STOCK), ServiceError("no host", ErrorCategory.LLM_UNAVAILABLE, retryable=True))
-    thread = await start(alice)
+    thread = await start(alice, "Directive")
     await warm_up(alice, thread.id)
     assert (await send(alice, thread.id, TIRED)).content == STOCK
 
 
 async def test_an_edit_that_changes_what_the_reply_does_is_not_used(alice, model):
     model(*WARM_UP, said(STOCK), said(EDITED, action="offer", framework="abcde"))
-    thread = await start(alice)
+    thread = await start(alice, "Directive")
     await warm_up(alice, thread.id)
     turn = await send(alice, thread.id, TIRED)
     assert turn.content == STOCK and turn.prompts == []
@@ -562,7 +562,7 @@ async def test_show_me_how_is_never_edited(alice, model):
 async def test_the_fourth_message_in_the_next_step_is_told_it_closes(alice, model):
     scripted = model(*WARM_UP, said("What could you try?"), said("Good."), said("And then?"), said("Take care.",
                                                                                                    action="finish"))
-    thread = await start(alice)
+    thread = await start(alice, "Directive")
     await warm_up(alice, thread.id)
     await put_technique(thread.id, "abcde", TechniqueOutcome.ACCEPTED, "next_step")
     from mani.db import pool
@@ -605,7 +605,7 @@ async def test_an_edited_reply_keeps_only_its_own_rejected_readings(alice, model
     rewritten = said("That hurts. How long has it been?",
                      rejected=[Rejected(reading="about the party", instead=None, kind="misread")])
     scripted = model(copying, rewritten, said("Go on."))
-    thread = await start(alice)
+    thread = await start(alice, "Directive")
     await send(alice, thread.id, "my sister never once asked how I was doing")
     await send(alice, thread.id, "yeah")
     assert "about the party" in facts_of(scripted) and "angry at your sister" not in facts_of(scripted)
@@ -687,7 +687,7 @@ async def test_an_edit_no_host_answers_while_a_worry_is_open_fails_with_the_cris
 async def test_an_answer_that_says_something_is_still_hard_gets_no_closing_buttons(alice, model):
     """The client, 2026-11-23: "About her stronger. About Thanksgiving really scared" was closed on."""
     model(said("Stronger about her, and Thursday still scares you. Let's look at Thursday."))
-    thread = await start(alice)
+    thread = await start(alice, "Directive")
     await put_technique(thread.id, "abcde", TechniqueOutcome.ACCEPTED, "feelings_check")
     picked_up = await send(alice, thread.id, "about her stronger. about thanksgiving really scared")
     assert picked_up.prompts == [] and (await technique_of(alice, thread.id)).phase is None
@@ -715,4 +715,17 @@ async def test_the_turn_uses_the_prompt_file_of_their_style(alice, model):
     await send(alice, thread.id, "rough day")
     config = await cache.load()
     assert scripted.last_messages[0]["content"].startswith(config.require("mani-supportive").content)
+
+
+async def test_in_supportive_the_new_belief_brings_how_they_feel_and_their_answer_the_close_as_on_main(alice, model):
+    """Supportive and Reflective keep main's flow after the set (muhammad, 2026-11-23)."""
+    model(said("That's a kinder way to see it. How are you feeling now?", action="finish", stage="effective"),
+          said("I'm glad. Would you like to think about a practical next step?"))
+    thread = await start(alice, "Supportive")
+    await put_technique(thread.id, "abcde", TechniqueOutcome.ACCEPTED, "effective")
+    check = await send(alice, thread.id, "I can be a team player and still say no")
+    assert [p.label for p in check.prompts] == ["Stronger", "More focused", "Still a bit tired"]
+    closed = await send(alice, thread.id, "Stronger")
+    assert [p.label for p in closed.prompts] == ["Keep Chatting", "Go to Library", "Finish for Now"]
+    assert (await thread_row(alice, thread.id)).understanding["finished"] == ["abcde"]
 

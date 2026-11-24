@@ -30,7 +30,7 @@ def ctx(safety: str = "clear") -> TurnContext:
 
 
 def facts_for(context: TurnContext, **given) -> str:
-    base = dict(record={}, style="supportive", running=None, open_offer=None, event=None, wants_title=False,
+    base = dict(record={}, style="directive", running=None, open_offer=None, event=None, wants_title=False,
                 return_check=None, answering_return=None, end_check_asked=False, holding=False, person_messages=5)
     return facts(context, CONFIG, **{**base, **given})
 
@@ -293,3 +293,12 @@ def test_a_set_left_is_told_as_left_and_never_offered_again():
 def test_the_feelings_question_once_asked_is_never_asked_again():
     assert "You have asked how they feel now in this conversation; never ask it again." in facts_for(
         ctx(), record={"feelings_asked": True})
+
+
+def test_in_supportive_the_last_stage_asks_how_they_feel_as_on_main():
+    last = facts_for(ctx(), style="supportive", running=running("abcde", "effective"))
+    assert "ask how they feel now, and set action to finish" in last and "next step" not in last
+    answer = facts_for(ctx(), style="supportive", running=running("abcde", "feelings_check"))
+    assert "Then ask whether they'd like to think about a practical next step" in answer
+    assert "code closes the set and shows the closing buttons" in answer
+

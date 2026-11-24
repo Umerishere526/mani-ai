@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import re
 
-from mani.chat.greeting import EXAMPLE_LABEL, FEELINGS_LABELS, LEAD_IN_LABELS, TALK_MORE_FIRST_LABEL, start_label
+from mani.chat.greeting import EXAMPLE_LABEL, LEAD_IN_LABELS, TALK_MORE_FIRST_LABEL, start_label
 from mani.llm.schema import SmartPrompt
 from mani.models.rows import Framework
 
@@ -66,9 +66,9 @@ def lead_in_buttons() -> list[SmartPrompt]:
     return [SmartPrompt(label=label) for label in LEAD_IN_LABELS]
 
 
-def feelings_buttons() -> list[SmartPrompt]:
-    """The answers offered to how they feel once the set and its next step are done."""
-    return [SmartPrompt(label=label) for label in FEELINGS_LABELS]
+def feelings_buttons(labels: tuple[str, ...]) -> list[SmartPrompt]:
+    """The answers offered to how they feel after a set, in the person's style."""
+    return [SmartPrompt(label=label) for label in labels]
 
 
 def start_buttons(framework: Framework, *, with_example: bool) -> list[SmartPrompt]:
