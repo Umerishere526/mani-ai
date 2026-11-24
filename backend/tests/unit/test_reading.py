@@ -71,6 +71,14 @@ def test_a_corrected_reading_leaves_the_list_and_is_handed_to_the_rejected_list(
         {"reading": "t", "kind": "misread", "instead": "it's just the hours I work"}]
 
 
+def test_a_correction_is_kept_even_when_its_quote_is_not_in_their_messages():
+    entry = Underneath(kind="other", text="you feel abandoned", quote="not something they said", answer="corrected",
+                       instead="I'm just tired")
+    applied = apply({}, reading(entry), their_messages=THEIRS, last_reply=LAST)
+    assert applied.readings == [] and applied.trace == [{"text": "you feel abandoned", "outcome": "corrected"}]
+    assert applied.corrected == [{"reading": "you feel abandoned", "kind": "misread", "instead": "I'm just tired"}]
+
+
 def test_a_guess_matching_a_rejected_reading_is_dropped():
     record = {"rejected": [{"reading": "You feel abandoned.", "instead": None}]}
     applied = apply(record, reading(Underneath(kind="other", text="you feel ABANDONED", quote="haven't talked in months")),

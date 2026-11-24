@@ -67,7 +67,7 @@ def _drop_for_cap(readings: list[dict], trace: list[dict]) -> None:
 
 def apply(record: dict, reading: Reading, *, their_messages: Sequence[str], last_reply: str | None) -> Applied:
     """The record's readings with this turn's entries applied. A new guess rests on a quote of theirs, and is dropped
-    when the quote is not in their messages or the guess was rejected before. A guess settles only when the words that
+    when the quote is not in their messages or the guess was rejected before; a correction is never dropped. A guess settles only when the words that
     said it back are in Mani's last reply."""
     readings = kept(record)
     refused = {normalize(entry["reading"]) for entry in thread_record.rejected(record)}
@@ -99,12 +99,12 @@ def apply(record: dict, reading: Reading, *, their_messages: Sequence[str], last
                 trace.append({"text": stored["text"], "outcome": "unanswered"})
             else:
                 trace.append({"text": stored["text"], "outcome": "kept"})
+        elif entry.answer == "corrected":
+            correct(entry, entry.text)
         elif not quoted(entry.quote, their_messages):
             trace.append({"text": entry.text, "outcome": "dropped_quote"})
         elif normalize(entry.text) in refused:
             trace.append({"text": entry.text, "outcome": "dropped_rejected"})
-        elif entry.answer == "corrected":
-            correct(entry, entry.text)
         else:
             settled = (entry.answer == "fits" and said_back(entry)) or (entry.kind == "belief" and entry.in_their_words)
             latest += 1
