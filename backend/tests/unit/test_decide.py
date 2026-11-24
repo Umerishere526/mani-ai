@@ -19,7 +19,7 @@ def reply(**fields) -> TurnReply:
 def decided(answer: TurnReply, **given):
     base = dict(thread_id=THREAD, running=None, open_offer=None, tap=TapEvent(), record={}, guarded=False,
                 count_after=8, end_check_due=False, end_check_asked=False, person_messages=5, closing_shown=False,
-                style="directive")
+                style="directive", belief_settled=True)
     return decide(answer, REGISTRY, **{**base, **given})
 
 
@@ -51,6 +51,16 @@ def test_a_clear_offer_is_the_lead_in_with_the_clients_three_buttons():
     d = decided(reply(action="offer", framework="abcde"))
     assert labels(d) == ["Not sure", "Show me how", "Give me a tool"]
     assert d.technique.outcome is TechniqueOutcome.OFFERED and d.technique.phase == "offering"
+
+
+def test_an_offer_with_no_belief_that_fits_is_refused():
+    d = decided(reply(action="offer", framework="abcde"), belief_settled=False)
+    assert d.refused == "offer" and d.technique is None and d.prompts == []
+
+
+def test_an_offer_with_a_belief_that_fits_is_the_lead_in():
+    d = decided(reply(action="offer", framework="thought_reframe"), belief_settled=True)
+    assert d.refused is None and labels(d) == ["Not sure", "Show me how", "Give me a tool"]
 
 
 def test_a_stage_two_ahead_is_held_to_the_next_one():

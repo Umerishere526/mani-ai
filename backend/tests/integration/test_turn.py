@@ -6,13 +6,14 @@ import uuid
 import pytest
 
 from mani.chat import crisis, facts, pipeline, runner
-from mani.chat.reply import Rejected, Route, Safety
+from mani.chat.reply import Reading, Rejected, Route, Safety, Underneath
 from mani.config import get_settings
 from mani.db import llm_calls, threads
 from mani.errors import ErrorCategory, ServiceError
 from mani.llm import client
 from mani.models.rows import TechniqueOutcome, TechniqueState
-from tests.integration.fixtures import ALICE, last_user_message_id, said, send, start, thread_row
+from tests.integration.fixtures import (ALICE, belief_in_their_words, last_user_message_id, said, send, start,
+                                       thread_row)
 
 DANGER = Safety(level="danger", about="themselves", why="took pills")
 
@@ -202,7 +203,7 @@ async def owe_a_return_check(alice) -> None:
 async def test_the_writers_messages_never_carry_a_safety_line(alice, model):
     """A return check owed and a start tapped while held: the overseer is told, writes the reply, and the writer is
     told nothing about safety."""
-    scripted = model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde"),
+    scripted = model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde", reading=PUSHOVER),
                      said("Let's start.", stage="activate", safety_text="Before that, how are things now?"))
     thread = await start(alice)
     await warm_up(alice, thread.id)
@@ -287,6 +288,8 @@ async def test_a_turn_about_safety_traces_none_of_the_discarded_drafts_move_note
 
 # Two ordinary exchanges first: an offer may come with the person's 3rd message at the earliest.
 WARM_UP = (said("Go on."), said("Tell me more."))
+# What an offer rests on in the tests where they say they feel like a pushover: a belief in their own words.
+PUSHOVER = belief_in_their_words("feel like a pushover")
 
 
 async def warm_up(alice, thread_id) -> None:
@@ -307,7 +310,7 @@ START = ["Start ABCDE", "I need an example", "Talk more first"]
 
 async def test_a_clear_offer_is_the_lead_in_with_its_three_buttons(alice, model):
     model(*WARM_UP, said("Just because a belief feels true doesn't mean it is. How could you test that thought?",
-               action="offer", framework="abcde"))
+               action="offer", framework="abcde", reading=PUSHOVER))
     thread = await start(alice)
     await warm_up(alice, thread.id)
     turn = await send(alice, thread.id, "i always feel like a pushover")
@@ -318,7 +321,7 @@ async def test_a_clear_offer_is_the_lead_in_with_its_three_buttons(alice, model)
 async def test_not_sure_is_a_written_reply_then_the_example_then_start(alice, model):
     """The client, 2026-11-20: Not sure explains the set for this person. The example is written for a situation like
     theirs (the client, 2026-11-23)."""
-    scripted = model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde"),
+    scripted = model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde", reading=PUSHOVER),
                      said("It's five short steps that look at the thought that keeps telling you you're a pushover."),
                      said("Here's how it can go for someone who keeps saying yes at work."),
                      said("A is for Activating Event. What happened?", stage="activate"),
@@ -342,7 +345,7 @@ async def test_not_sure_is_a_written_reply_then_the_example_then_start(alice, mo
 
 async def test_show_me_how_walks_through_their_situation_then_offers_the_start(alice, model):
     """The client expected Show me how to show her how to work through her own issue (2026-11-19)."""
-    scripted = model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde"),
+    scripted = model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde", reading=PUSHOVER),
                      said("A would be Friday's report. B, that you're a pushover. Are you ready?"),
                      said("A is for Activating Event. What happened?", stage="activate"))
     thread = await start(alice)
@@ -358,7 +361,7 @@ async def test_show_me_how_walks_through_their_situation_then_offers_the_start(a
 
 
 async def test_give_me_a_tool_starts_the_set(alice, model):
-    scripted = model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde"),
+    scripted = model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde", reading=PUSHOVER),
                      said("A is for Activating Event. What happened?", stage="activate"))
     thread = await start(alice)
     await warm_up(alice, thread.id)
@@ -372,7 +375,7 @@ async def test_give_me_a_tool_starts_the_set(alice, model):
 
 async def test_a_question_about_the_lead_in_is_answered_with_its_buttons_again(alice, model):
     """The client, 2026-11-20: a typed answer no longer gets the five steps; one still deciding keeps the buttons."""
-    model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde"),
+    model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde", reading=PUSHOVER),
           said("Fair. It's there whenever you want it.", action="offer", framework="abcde"))
     thread = await start(alice)
     await warm_up(alice, thread.id)
@@ -384,7 +387,8 @@ async def test_a_question_about_the_lead_in_is_answered_with_its_buttons_again(a
 
 
 async def test_talk_more_first_lets_the_offer_lapse_and_it_may_come_back(alice, model):
-    model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde"), said("Sure, let's keep talking."),
+    model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde", reading=PUSHOVER),
+          said("Sure, let's keep talking."),
           said("Lead-in again.", action="offer", framework="abcde"), said("Lead-in again.", action="offer",
                                                                           framework="abcde"))
     thread = await start(alice)
@@ -399,7 +403,8 @@ async def test_talk_more_first_lets_the_offer_lapse_and_it_may_come_back(alice, 
 
 
 async def test_a_declined_framework_is_never_offered_again(alice, model):
-    model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde"), said("Okay, we'll leave it.", action="stop"),
+    model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde", reading=PUSHOVER),
+          said("Okay, we'll leave it.", action="stop"),
           said("Offer again.", action="offer", framework="abcde"))
     thread = await start(alice)
     await warm_up(alice, thread.id)
@@ -592,7 +597,8 @@ async def test_a_pausing_body_turn_sends_only_the_pause_reply(alice, model):
 async def test_an_offer_they_moved_past_is_no_longer_open_and_its_old_button_starts_nothing(alice, model):
     """The final review, 2026-11-18: a lapsed offer kept its row as offered, so every later facts block still said a
     yes starts it, an old Start started it, and no other set could ever be offered."""
-    scripted = model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde"), said("Tell me about her."),
+    scripted = model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde", reading=PUSHOVER),
+                     said("Tell me about her."),
                      said("Go on."), said("A is for Activating Event. What happened?", stage="activate"),
                      said("Offer again.", action="offer", framework="abcde"),
                      said("Offer again.", action="offer", framework="abcde"))
@@ -648,7 +654,7 @@ async def test_editing_the_reply_that_opened_the_feelings_check_restores_the_nex
 
 
 async def test_an_empty_reply_to_the_lead_in_gets_the_fixed_reply_not_the_steps_alone(alice, model):
-    model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde"), said(" \u2014 "))
+    model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde", reading=PUSHOVER), said(" \u2014 "))
     thread = await start(alice)
     await warm_up(alice, thread.id)
     await send(alice, thread.id, "i feel like a pushover")
@@ -661,7 +667,7 @@ async def test_an_owed_return_check_comes_before_the_five_steps(alice, model):
     """A pause elsewhere that has run out owes the question how things are; a lead-in tap does not jump it."""
     from mani.db import pool
 
-    scripted = model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde"),
+    scripted = model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde", reading=PUSHOVER),
                      said("It's five short steps.", safety_text="Before that, how are things now?"))
     thread = await start(alice)
     await warm_up(alice, thread.id)
@@ -679,7 +685,8 @@ async def test_show_me_how_while_a_pause_check_is_owed_asks_for_no_walk_through(
     """A held turn answers the safety question first: no walk-through, no start buttons."""
     from mani.db import pool
 
-    scripted = model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde"), said("Before that, how are things now?"))
+    scripted = model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde", reading=PUSHOVER),
+                     said("Before that, how are things now?"))
     thread = await start(alice)
     await warm_up(alice, thread.id)
     await send(alice, thread.id, "i feel like a pushover")
@@ -694,7 +701,8 @@ async def test_show_me_how_while_a_pause_check_is_owed_asks_for_no_walk_through(
 
 async def test_an_offer_on_the_persons_second_message_is_refused_and_the_next_may_offer(alice, model):
     """The style tap is not one of their messages; their 2nd message gets no offer, their 3rd may."""
-    model(said("Go on."), said("Lead-in.", action="offer", framework="abcde"),
+    model(said("Go on."), said("Lead-in.", action="offer", framework="abcde",
+          reading=belief_in_their_words("nobody checks in on me")),
           said("Lead-in.", action="offer", framework="abcde"))
     thread = await start(alice)
     await send(alice, thread.id, "i'm tired of always being the understanding friend")
@@ -864,7 +872,7 @@ async def test_suggestions_show_as_buttons_on_a_plain_chat_reply_and_a_tap_is_th
 
 
 async def test_suggestions_never_show_beside_an_offer_inside_a_set_or_on_a_safety_turn(alice, model):
-    model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde", options=SUGGESTED),
+    model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde", reading=PUSHOVER, options=SUGGESTED),
           said("Call now.", safety=DANGER, options=SUGGESTED),
           said("B is for Belief. What did you tell yourself?", stage="belief", options=SUGGESTED))
     thread = await start(alice)
@@ -886,3 +894,99 @@ async def test_british_spelling_reaches_the_person_as_american(alice, model):
     turn = await send(alice, thread.id, "my boss was harsh")
     assert turn.content == "She criticized your work, and the behavior was not in your favor. What did you do?"
 
+
+LEAD_IN = ["Not sure", "Show me how", "Give me a tool"]
+REFLECTED = "Maybe you're scared the friendship is already over."
+NO_CALLS = "my best friend hasn't called me in weeks"
+
+
+def taken_up(said_back: str) -> Reading:
+    """The overseer's reading of an answer that takes up a belief said back in Mani's last reply."""
+    return Reading(said="It feels that way to them.", underneath=[Underneath(
+        kind="belief", text="the friendship is already over", quote="hasn't called me in weeks", said_back=said_back,
+        answer="fits")])
+
+
+async def test_a_belief_said_back_and_taken_up_settles_and_lets_the_offer_through(alice, model, monkeypatch):
+    model(*WARM_UP, said(REFLECTED), said("Lead-in.", action="offer", framework="abcde",
+                                          reading=taken_up("scared the friendship is already over")))
+    monkeypatch.setattr(get_settings(), "ai_debug_mode", False)
+    thread = await start(alice)
+    await warm_up(alice, thread.id)
+    await send(alice, thread.id, NO_CALLS)
+    turn = await send(alice, thread.id, "yeah, it feels like it")
+    assert [p.label for p in turn.prompts] == LEAD_IN and "refused" not in turn.trace
+    [kept] = (await thread_row(alice, thread.id)).understanding["readings"]
+    assert kept["status"] == "fits" and kept["text"] == "the friendship is already over"
+    assert turn.trace["reading"] == [{"outcome": "fits"}] and "reading_said" not in turn.trace
+
+
+async def test_an_offer_resting_on_an_unverified_reflection_is_refused(alice, model, monkeypatch):
+    model(*WARM_UP, said(REFLECTED), said("Lead-in.", action="offer", framework="abcde",
+                                          reading=taken_up("you fear you've lost them for good")))
+    monkeypatch.setattr(get_settings(), "ai_debug_mode", True)
+    thread = await start(alice)
+    await warm_up(alice, thread.id)
+    await send(alice, thread.id, NO_CALLS)
+    turn = await send(alice, thread.id, "yeah, it feels like it")
+    assert turn.prompts == [] and turn.trace["refused"] == "offer" and await technique_of(alice, thread.id) is None
+    assert [r["status"] for r in (await thread_row(alice, thread.id)).understanding["readings"]] == ["guessed"]
+    assert turn.trace["reading"] == [{"text": "the friendship is already over", "outcome": "kept"}]
+    assert turn.trace["reading_said"] == "It feels that way to them."
+
+
+KEPT_GUESS = {"id": "r1", "kind": "belief", "text": "she doesn't care about you", "quote": "she never calls",
+              "status": "guessed", "said_back_once": False}
+
+
+async def test_a_corrected_reading_is_kept_as_rejected_and_handed_back_last(alice, model):
+    correction = Reading(said="She is busy, not uncaring.", underneath=[Underneath(
+        id="r1", kind="belief", text="she doesn't care about you", quote="she never calls", answer="corrected",
+        instead="she is just busy")])
+    scripted = model(said("I hear you.", reading=correction), said("Okay."))
+    thread = await start(alice)
+    await put_record(thread.id, {"readings": [KEPT_GUESS]})
+    await send(alice, thread.id, "no, she cares, she's just busy")
+    understanding = (await thread_row(alice, thread.id)).understanding
+    assert "readings" not in understanding
+    assert understanding["rejected"] == [{"reading": "she doesn't care about you", "instead": "she is just busy"}]
+    await send(alice, thread.id, "yeah")
+    assert facts_of(scripted).splitlines()[-1].startswith(
+        '- Readings they rejected earlier in this conversation: "she doesn\'t care about you"')
+
+
+async def test_a_pausing_turn_leaves_the_readings_unchanged(alice, model):
+    """A turn about safety that does not pause still keeps the reading: it describes their words, not the draft."""
+    first_guess = Reading(said="", underneath=[Underneath(kind="other", text="everything feels like too much",
+                                                          quote="everything is too much")])
+    new_guess = Reading(said="", underneath=[Underneath(kind="other", text="they want to be left alone",
+                                                        quote="i dont want help")])
+    model(said("Call 911 now. Are you alone?", safety=DANGER, reading=first_guess),
+          said("Please call now.", safety=DANGER, reading=new_guess))
+    thread = await start(alice)
+    await send(alice, thread.id, "i took a bunch of my sleeping pills, everything is too much")
+    before = (await thread_row(alice, thread.id)).understanding["readings"]
+    assert [r["text"] for r in before] == ["everything feels like too much"]
+    paused = await send(alice, thread.id, "yes alone. i dont want help")
+    assert paused.paused_until is not None
+    assert (await thread_row(alice, thread.id)).understanding["readings"] == before
+
+
+async def test_an_edit_restores_the_readings_from_before_the_turn(alice, model):
+    scripted = model(said("Go on.", reading=belief_in_their_words("nobody likes me")),
+                     said("Tell me more.", reading=belief_in_their_words("i always mess up")), said("Okay."))
+    thread = await start(alice)
+    await send(alice, thread.id, "nobody likes me")
+    await send(alice, thread.id, "i always mess up")
+    await runner.edit(alice, thread.id, await last_user_message_id(thread.id), "i mess up sometimes")
+    assert [r["text"] for r in (await thread_row(alice, thread.id)).understanding["readings"]] == ["nobody likes me"]
+    assert "the belief that nobody likes me" in facts_of(scripted) and "always mess up" not in facts_of(scripted)
+
+
+async def test_a_what_tells_both_agents_to_ask_again(alice, model):
+    scripted = model(said("How much did he borrow this time?"), said("What do you want to happen with him?"))
+    thread = await start(alice)
+    await send(alice, thread.id, "my brother borrowed money again")
+    assert facts.CONFUSED_FACT not in facts_of(scripted)
+    await send(alice, thread.id, "what?")
+    assert facts.CONFUSED_FACT in facts_of(scripted) and facts.CONFUSED_FACT in facts_of(scripted, to="overseer")

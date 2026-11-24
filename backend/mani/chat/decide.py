@@ -80,11 +80,12 @@ def closing_buttons() -> list[SmartPrompt]:
 def decide(
     reply: TurnReply, registry: Registry, *, thread_id: uuid.UUID, running: TechniqueState | None,
     open_offer: TechniqueState | None, tap: TapEvent, record: dict, guarded: bool, count_after: int,
-    end_check_due: bool, end_check_asked: bool, person_messages: int, closing_shown: bool = False,
-    style: str = DEFAULT_STYLE,
+    end_check_due: bool, end_check_asked: bool, person_messages: int, belief_settled: bool,
+    closing_shown: bool = False, style: str = DEFAULT_STYLE,
 ) -> Decision:
     """The spec's guarantees, in order: a start, a running framework's move, an open offer's answer, a new offer, and
-    the library. A guarded turn (a safety worry open or found) changes no framework state and makes no offer."""
+    the library. A guarded turn (a safety worry open or found) changes no framework state and makes no offer.
+    `belief_settled`: a belief they took as theirs stands after this turn's reading, which any set's offer waits for."""
     base = Decision(declined=rec.declined(record), finished=rec.finished(record), left=rec.left(record))
     if guarded:
         return dataclasses.replace(base, refused="offer" if reply.action == "offer" else None)
@@ -109,11 +110,12 @@ def decide(
     else:
         decision = base
     # An offer is refused while a set runs or is offered, and before their 3rd message: each is said in the facts first.
+    # It is refused too until a belief fits, which the overseer judges in this same turn, so the facts cannot say it.
     # A re-offer that kept the open lead-in is that lead-in's answer, not a new offer.
     if not _kept_open(decision, open_offer):
         decision = _offer(decision, reply, registry, thread_id, count_after,
                           blocked=(running is not None or open_offer is not None or tap.starting is not None
-                                   or person_messages < OFFER_FROM_MESSAGE))
+                                   or person_messages < OFFER_FROM_MESSAGE or not belief_settled))
     if reply.action == "library" and not decision.prompts:
         decision = dataclasses.replace(decision, prompts=[
             SmartPrompt(label=GO_TO_LIBRARY_LABEL, library=LibrarySection.HOME.value)])

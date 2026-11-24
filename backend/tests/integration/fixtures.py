@@ -10,7 +10,7 @@ import asyncpg
 
 from mani.auth.jwt import Claims
 from mani.chat import runner
-from mani.chat.reply import Checks, Draft, Reading, Review, Safety
+from mani.chat.reply import Checks, Draft, Reading, Review, Safety, Underneath
 from mani.config import get_settings
 from mani.db import llm_calls, profiles, threads
 from mani.llm import client
@@ -39,6 +39,12 @@ def said(text: str, *, level: str = "none", notes: str = "", **fields) -> tuple[
     review = Review(**{"safety": safety, "safety_text": text if safety.level != "none" else None, "checks": CHECKS,
                        "reading": Reading(said=""), "verdict": "pass", "rejected": [], **reviewed})
     return draft, review
+
+
+def belief_in_their_words(quote: str, text: str | None = None) -> Reading:
+    """A reading of one belief their own words state, so it fits at once; `text` is the quote unless given."""
+    return Reading(said="", underneath=[Underneath(kind="belief", text=quote if text is None else text, quote=quote,
+                                                   in_their_words=True)])
 
 
 class ScriptedModel:

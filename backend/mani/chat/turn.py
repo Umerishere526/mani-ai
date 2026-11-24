@@ -16,8 +16,8 @@ from typing import Protocol
 import asyncpg
 
 from mani.auth.jwt import Claims
-from mani.chat import (crisis, decide as decide_mod, facts, judged as judged_mod, pause, pipeline, record as rec,
-                       rewind, safety, taps)
+from mani.chat import (crisis, decide as decide_mod, facts, judged as judged_mod, pause, pipeline, reading,
+                       record as rec, rewind, safety, taps)
 from mani.chat.check import americanize
 from mani.chat.greeting import (
     COPIED_BACK, FINISH_LABEL, STYLE_OPTIONS, greeting, openers, resolve_style,
@@ -195,6 +195,7 @@ async def _turn(
         return_check=check, answering_return=answering, end_check_asked=end_check_asked, holding=held,
         person_messages=person_messages, walking_through=(tap.walk_through is not None or tap.example is not None) and not held,
         next_step_closing=decide_mod.next_step_closing(running, ctx.thread.message_count + 2),
+        confused=reading.confused(content),
     )
     summary_due = bool(window.dropped)
     noted = facts.memory(record)
@@ -234,7 +235,8 @@ async def _turn(
                         wants_title=wants_title, end_check_asked=end_check_asked, window=window, config=config,
                         client_message_id=client_message_id, settings=settings, answer_failure=answer_failure,
                         closing_shown=_closing_shown(history), style=style_name,
-                        person_messages=person_messages)
+                        person_messages=person_messages, last_reply=last_reply,
+                        their_messages=[*(m.content for m in history if m.role is MessageRole.USER), content])
 
 
 def _call_settings(config: cache.Config, prompt: str, claims: Claims, ctx: threads.TurnContext) -> dict:
@@ -250,11 +252,19 @@ def _call_settings(config: cache.Config, prompt: str, claims: Claims, ctx: threa
 async def _apply(
     conn, ctx: threads.TurnContext, outcome: pipeline.Outcome, *, content, tapped, tap, record, running, open_offer,
     check, answering, before, holding, wants_title, end_check_asked, window, config, client_message_id, settings,
-    answer_failure, person_messages, closing_shown=False, style: str,
+    answer_failure, person_messages, closing_shown=False, style: str, last_reply: str | None, their_messages: list[str],
 ) -> Turn:
-    """What the reply decides, written in this transaction."""
+    """What the reply decides, written in this transaction. `their_messages`: the texts of theirs a reading's quote is
+    checked against, this one last; `last_reply`: Mani's reply before it, which a guess said back is checked against."""
     reply = outcome.reply()
     judgment = judged_mod.judge(before, reply.safety, record, return_check=check, answering_return=answering)
+    # The overseer's reading of their message is kept before the move is decided, so a belief this message takes up
+    # counts for this turn's offer. It describes their words, so a turn about safety keeps it too; one that pauses does
+    # not.
+    applied = (reading.apply(record, reply.reading, their_messages=their_messages, last_reply=last_reply)
+               if reply.reading is not None and not judgment.pausing else None)
+    readings_after = applied.readings if applied is not None else reading.kept(record)
+    belief_settled = reading.settled_belief(readings_after) is not None
     # A worry open on the thread or found in this message comes before anything the reply asks for, except the
     # answer that settles the safety question after a framework's last stage: that one carries the close.
     settles_end_check = end_check_asked and judgment.state_after is safety.State.CLEAR
@@ -264,7 +274,7 @@ async def _apply(
         record=record, guarded=guarded,
         count_after=ctx.thread.message_count + 2,
         end_check_due=bool(record.get(rec.DANGER_REACHED)) and rec.end_check(record) != rec.END_CHECK_DONE,
-        end_check_asked=end_check_asked, person_messages=person_messages,
+        end_check_asked=end_check_asked, person_messages=person_messages, belief_settled=belief_settled,
         closing_shown=closing_shown, style=style,
     )
     text = (crisis.pause_reply(judgment.about, settings.crisis_pause_minutes) if judgment.pausing
@@ -302,7 +312,7 @@ async def _apply(
                  and not judgment.pausing)
     if suggested:
         prompts = suggestion_buttons(reply.options)
-    updates, after = _updates(ctx, reply, decision, judgment, record=record, check=check, answering=answering,
+    updates, after = _updates(ctx, reply, decision, judgment, applied, record=record, check=check, answering=answering,
                               end_check_asked=end_check_asked, wants_title=wants_title,
                               safety_subject=outcome.safety_subject, help_line_said=bool(help_line))
     pair = await messages_db.create_pair(
@@ -320,6 +330,10 @@ async def _apply(
         "body_emergency": (judgment.body_emergency and not judgment.pausing) or None,
         "buttons": [p.label for p in prompts], "suggested": (suggested and bool(prompts)) or None,
         "refused": decision.refused, **outcome.trace(settings.ai_debug_mode),
+        # What code did with each entry of the reading; the guesses and their words are traced only in debug mode.
+        "reading": (None if applied is None else
+                    applied.trace if settings.ai_debug_mode else [{"outcome": e["outcome"]} for e in applied.trace]),
+        "reading_said": reply.reading.said if settings.ai_debug_mode and applied is not None else None,
         "prompts": {"writer": version_of(config.require(prompt_name(style)).content),
                     "overseer": version_of(config.require(facts.OVERSEER_PROMPT).content)},
         "frameworks": version_of(json.dumps([f.model_dump(mode="json") for f in
@@ -340,15 +354,19 @@ async def _apply(
     )
 
 
-def _updates(ctx, reply: TurnReply, decision, judgment, *, record, check, answering, end_check_asked,
-             wants_title, safety_subject: bool, help_line_said: bool) -> tuple[threads.ThreadUpdates, dict]:
+def _updates(ctx, reply: TurnReply, decision, judgment, applied: reading.Applied | None, *, record, check, answering,
+             end_check_asked, wants_title, safety_subject: bool,
+             help_line_said: bool) -> tuple[threads.ThreadUpdates, dict]:
     """The thread's changes and its record after this turn. On a turn about safety the notes and the route stay as they
-    were: the draft's describe a reply that never went out."""
+    were: the draft's describe a reply that never went out. The readings are `applied`'s, and the readings it corrected
+    join the rejected ones; with nothing applied they stay as they were."""
     after = rec.with_outcomes(record, notes=None if safety_subject else reply.notes,
                               route=None if safety_subject else reply.route.model_dump(mode="json"),
                               declined=decision.declined, finished=decision.finished, left=decision.left,
                               feelings_asked=decision.feelings_asked,
-                              newly_rejected=[r.model_dump(mode="json") for r in reply.rejected])
+                              newly_rejected=[*(r.model_dump(mode="json") for r in reply.rejected),
+                                              *(applied.corrected if applied is not None else [])],
+                              readings=applied.readings if applied is not None else None)
     if help_line_said:
         after[rec.HELP_LINE_SAID] = True
     after = judged_mod.safety_record(after, return_check=check, answering_return=answering, judged=judgment,
