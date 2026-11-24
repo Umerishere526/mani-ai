@@ -58,11 +58,12 @@ def test_directive_works_out_a_next_step_before_how_they_feel():
         assert "Stronger, More focused and Still a bit tired" in PROMPTS[style]["content"]
 
 
-def test_the_chat_runs_on_one_host_with_no_fallback():
+def test_the_chat_tries_crusoe_first_and_deepinfra_only_when_it_fails():
     """Live runs of 2026-11-23: 9 conversations went to Crusoe and 2 to Together, which were sent about 2,000 fewer
     tokens, so runs of the same opening differed by host (muhammad: one host, 2026-11-23)."""
     for prompt in PROMPTS.values():
-        assert prompt["routing"]["only"] == ["crusoe"] and prompt["routing"]["allow_fallbacks"] is False
+        routing = prompt["routing"]
+        assert routing["only"] == routing["order"] == ["crusoe", "deepinfra"] and routing["allow_fallbacks"] is False
 
 
 DIRECTIVE = PROMPTS["directive"]["content"]

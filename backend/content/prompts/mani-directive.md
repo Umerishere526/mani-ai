@@ -16,7 +16,10 @@ model_parameters:
   temperature: 0.3
 
 routing:
-  only: [crusoe]
+  # Crusoe first, DeepInfra only when Crusoe fails (muhammad, 2026-11-24, after a Crusoe outage sent every turn the
+  # fixed reply). With fallbacks off and no order OpenRouter keeps only its top-ranked endpoint, so the order is named.
+  only: [crusoe, deepinfra]
+  order: [crusoe, deepinfra]
   allow_fallbacks: false
   zdr: true
 

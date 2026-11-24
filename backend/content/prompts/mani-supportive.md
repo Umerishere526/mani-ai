@@ -10,10 +10,10 @@ model_parameters:
   # Lower than the default so the same opening gets the same kind of reply from run to run (muhammad, 2026-11-18).
   temperature: 0.3
 routing:
-  # One host, so runs of the same opening differ only by the conversation (muhammad, 2026-11-23): on 2026-11-23 nine
-  # live runs went to Crusoe and two to Together, which were sent about 2,000 fewer tokens. No fallback: when Crusoe
-  # is down the person gets the fixed reply.
-  only: [crusoe]
+  # Crusoe first, DeepInfra only when Crusoe fails (muhammad, 2026-11-24, after a Crusoe outage sent every turn the
+  # fixed reply). With fallbacks off and no order OpenRouter keeps only its top-ranked endpoint, so the order is named.
+  only: [crusoe, deepinfra]
+  order: [crusoe, deepinfra]
   allow_fallbacks: false
   zdr: true
 ---
