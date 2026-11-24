@@ -61,3 +61,44 @@ def test_the_chat_runs_on_one_host_with_no_fallback():
     tokens, so runs of the same opening differed by host (muhammad: one host, 2026-11-23)."""
     for prompt in PROMPTS.values():
         assert prompt["routing"]["only"] == ["crusoe"] and prompt["routing"]["allow_fallbacks"] is False
+
+
+SUPPORTIVE = PROMPTS["supportive"]["content"]
+REFLECTIVE = PROMPTS["reflective"]["content"]
+
+
+def test_the_formula_that_opened_every_reply_of_the_live_chat_is_gone_from_both_files():
+    """The files taught "I'd like to understand…" as a rule and an example, and the model used it in every reply."""
+    for text in (SUPPORTIVE, REFLECTIVE):
+        assert "I'd like to understand" not in text and "what you'd like to understand" not in text
+
+
+def test_a_possibility_question_is_about_meaning_and_never_ranks_feelings():
+    for text in (SUPPORTIVE, REFLECTIVE):
+        assert "what do you feel most strongly" not in text and "what do you feel first" not in text
+        assert "Never ask which feeling hurt most, hardest or most strongly" in text
+
+
+def test_the_lead_in_ties_to_what_they_said_and_asks_whether_to_go_through_it_together():
+    """Lolly, 2026-11-23: "how could you test it" confused her, and the live chat's person said "test it how?"."""
+    for text in (SUPPORTIVE, REFLECTIVE):
+        assert "ask whether they would like to go through it together" in text
+        assert 'Never ask "how could you test it"' in text
+        assert "How might you test that belief" not in text and "How could you test that thought" not in text
+
+
+def test_both_files_carry_the_rules_the_live_chat_broke():
+    for text in (SUPPORTIVE, REFLECTIVE):
+        for rule in ("Answer all of their latest message", "never assume who someone is",
+                     "Never turn to the other person's side", "Never mark what they say",
+                     "Never say a line that could be said to anyone", "Write American spelling",
+                     "no writing task", "Not before you understand what happened"):
+            assert rule in text, rule
+
+
+def test_supportive_and_reflective_differ_in_nature():
+    """The two were the same text but for one paragraph (found 2026-11-23); each now has its own section."""
+    assert "Acknowledge what they are going through once" in SUPPORTIVE and "Acknowledge what they are going through once" not in REFLECTIVE
+    assert "The finding is theirs" in REFLECTIVE and "The finding is theirs" not in SUPPORTIVE
+    assert "offer a perspective gently" in SUPPORTIVE and "Never explain what it means for them" in REFLECTIVE
+
