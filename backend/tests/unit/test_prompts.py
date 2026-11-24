@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import get_args
 
 from mani.chat.pipeline import NOTE_HEADING
-from mani.chat.reply import Checks, Rejected, Review
+from mani.chat.reply import Checks, Reading, Rejected, Review, Underneath
 from scripts.seed import PROMPTS_DIR, parse_prompt
 
 STYLES = ("directive", "supportive", "reflective")
@@ -243,6 +243,7 @@ STOCK_PHRASES = (
     "you got there yourself", "that costs something", "good place to land", "the doubt is fair",
     "you're right", "you're absolutely right",
     "where does that leave", "both sides are on the table", "its own kind of", "took the trouble",
+    "that was a clumsy way", "i truly empathize", "don't worry",
 )
 HABITUAL_FIGURES = ("lands", "sits on top of something", "comes out sideways", "comes down hard", "has nowhere to go",
                     "closes a door", "leaves no room")
@@ -262,10 +263,32 @@ def test_the_overseer_prompt_names_every_field_and_value_of_the_review():
     fields = section(OVERSEER["content"], "# What you fill in")
     choices = [Checks.model_fields[name].annotation for name in Checks.model_fields]
     choices += [Review.model_fields["verdict"].annotation, Rejected.model_fields["kind"].annotation]
-    named = [*Review.model_fields, *Checks.model_fields, *Rejected.model_fields]
+    choices += [Underneath.model_fields["kind"].annotation, get_args(Underneath.model_fields["answer"].annotation)[0]]
+    named = [*Review.model_fields, *Checks.model_fields, *Rejected.model_fields, *Reading.model_fields,
+             *Underneath.model_fields]
     named += [value for choice in choices for value in get_args(choice)]
     for name in named:
         assert f"`{name}`" in fields, name
+
+
+def test_the_overseer_reads_two_layers_and_settles_a_guess_without_a_yes():
+    reading = section(OVERSEER["content"], "# The reading")
+    assert "No yes is needed" in reading and "copied exactly" in reading and "counts for this reply" in reading
+
+
+def test_the_overseer_sends_back_a_rewritten_reason_and_a_line_that_needs_a_what():
+    checks = section(OVERSEER["content"], "# Faithful and plain")
+    assert "`rewrote`" in checks and "`unclear`" in checks
+    assert "where does that leave you" in checks.lower()
+
+
+def test_the_overseer_reads_blame_and_early_advice_as_labels():
+    labels = section(OVERSEER["content"], "# Style")
+    assert "perspective" in labels and "unasked advice" in labels
+
+
+def test_the_overseer_prompt_has_no_imran():
+    assert not any(word in OVERSEER["content"].lower() for word in ("work late", "disturb them", "drifted apart"))
 
 
 def test_the_overseer_runs_on_the_reflective_writer_s_model_and_hosts_at_high_effort():
