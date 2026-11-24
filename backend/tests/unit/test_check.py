@@ -37,12 +37,14 @@ def test_the_stock_lines_of_the_reflective_chat_are_found():
                   "Stronger is a good place to land.",
                   "The doubt is fair too.",
                   "Taking it and saying nothing is its own kind of effort.",
+                  "Taking that on alone. That costs something.",
                   "A colleague took the trouble to message you."):
         assert stock_phrase(reply), reply
 
 
 def test_ordinary_agreement_and_plain_praise_are_left_alone():
     for reply in ("You're welcome to say no to that.", "That's a fair question. Let me answer it.",
+                  "Saying no was a big step.", "That was the first start you've made on it.",
                   "It sounds like a good plan for Monday.", "What is the right word for it?"):
         assert stock_phrase(reply) is None, reply
 
@@ -66,6 +68,10 @@ def test_british_spellings_become_american_with_their_case_kept():
         "She criticized your work, in her favor. Behavior you'd recognize.")
     assert americanize("Criticised. I realise it. A neighbour's colour. Judgement.") == (
         "Criticized. I realize it. A neighbor's color. Judgment.")
+
+
+def test_a_users_own_word_and_a_past_tense_are_not_damaged():
+    assert americanize("You said your mum was centred on the family.") == "You said your mum was centered on the family."
 
 
 def test_words_that_only_look_british_are_left_alone():

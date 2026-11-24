@@ -100,5 +100,16 @@ def test_supportive_and_reflective_differ_in_nature():
     """The two were the same text but for one paragraph (found 2026-11-23); each now has its own section."""
     assert "Acknowledge what they are going through once" in SUPPORTIVE and "Acknowledge what they are going through once" not in REFLECTIVE
     assert "The finding is theirs" in REFLECTIVE and "The finding is theirs" not in SUPPORTIVE
-    assert "offer a perspective gently" in SUPPORTIVE and "Never explain what it means for them" in REFLECTIVE
+    assert "offer a perspective gently" in SUPPORTIVE and "never as an explanation of them" in REFLECTIVE
+
+
+def test_no_example_shows_what_a_rule_of_the_same_file_forbids():
+    """Opus's review, 2026-11-23: the Reflective example drew a conclusion its own rule forbade, and the model copies
+    examples."""
+    for text in (SUPPORTIVE, REFLECTIVE):
+        for line in ("Being a good sister doesn't mean saying yes every time. You can care about her and still have limits.",
+                     "Her needing help is one thing.", "That's understandable.", "running on empty",
+                     "pulled in different directions", "Thank you for telling me", "as long as you need"):
+            assert line not in text.replace("Being a good sister doesn't mean saying yes every time. What happens", ""), line
+        assert "you want some time back" in text or "what you want is some time back" in text
 

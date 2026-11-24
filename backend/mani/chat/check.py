@@ -16,8 +16,9 @@ STOCK = [re.compile(pattern, re.IGNORECASE) for pattern in (
     r"\b(?:would|could) (?:get|wear|weigh|hang over|leave) anyone\b[^.?!]*",
     r"\bput that in your mouth\b",
     # Marking what they said, and the opener that acknowledges without changing anything.
-    r"\bthat'?s a (?:real|good|big|great|fair) (?:shift|place|start|step|point|answer|reading|cost|thing to want)\b[^.?!]*",
+    r"\bthat'?s a (?:real|good|big|great|fair) (?:shift|place|point|answer|reading|cost|thing to want)\b[^.?!]*",
     r"\byou got there yourself\b",
+    r"\bthat costs something\b",
     r"\bgood place to land\b",
     r"\bthe doubt is fair\b",
     r"^\s*you'?re (?:absolutely )?right\b[^.?!]*",
@@ -73,7 +74,7 @@ _AMERICAN = {
     "minimise": "minimize", "maximise": "maximize", "apologise": "apologize", "summarise": "summarize",
     "emphasise": "emphasize", "prioritise": "prioritize", "analyse": "analyze", "favour": "favor",
     "behaviour": "behavior", "colour": "color", "honour": "honor", "neighbour": "neighbor", "labour": "labor",
-    "judgement": "judgment", "centre": "center", "grey": "gray", "mum": "mom",
+    "judgement": "judgment", "centre": "center", "centred": "centered", "grey": "gray",
 }
 _BRITISH = re.compile(
     r"\b(" + "|".join(sorted(_AMERICAN, key=len, reverse=True)) + r")(s|d|r|ing|ed|ite|ites|al|ly)?\b", re.IGNORECASE)
