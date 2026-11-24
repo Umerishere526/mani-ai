@@ -16,7 +16,6 @@ from mani.chat.greeting import style_label
 from mani.db import pool, threads
 from mani.db import messages as messages_db
 from mani.errors import ErrorCategory, ServiceError
-from mani.llm import client
 from mani.models.rows import SupportStyle, Thread
 from mani.one_at_a_time import one_at_a_time
 from mani.prompts import cache
@@ -111,8 +110,7 @@ async def run(
     except _ModelNeeded as needed:
         request = needed.request
     try:
-        # Looked up at the call, not bound when pipeline.py was imported.
-        outcome = await pipeline.run(request.requests, complete=client.complete)
+        outcome = await pipeline.run(request.requests)
     except ServiceError as failure:
         if not answer_failure:
             if request.failure_message:

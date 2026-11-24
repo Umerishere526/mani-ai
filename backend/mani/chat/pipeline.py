@@ -93,12 +93,13 @@ def draft_message(draft: Draft) -> dict:
 
 
 async def run(
-    requests: Requests, *, complete=client.complete, clock: Callable[[], float] = time.perf_counter,
+    requests: Requests, *, complete=None, clock: Callable[[], float] = time.perf_counter,
     settings: Settings | None = None,
 ) -> Outcome:
     """The writer drafts, the overseer reviews, and a draft sent back with a note is redrafted once, without a second
     review, while enough of the chat budget is left. A failed writer or overseer is raised; a redraft that fails or
     comes back empty leaves the first draft, already judged, to go out."""
+    complete = complete or client.complete
     budget = (settings or get_settings()).chat_budget_seconds
     began = clock()
     draft = await complete(requests.writer, Draft, **requests.writer_settings, purpose=llm_calls.Purpose.CHAT,

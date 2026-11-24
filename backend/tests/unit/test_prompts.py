@@ -27,8 +27,7 @@ def test_the_safety_section_is_kept_word_for_word_in_every_style():
 
 def test_every_style_describes_the_reply_s_fields():
     for prompt in PROMPTS.values():
-        for field in ("situation", "core", "core_confirmed", "wants", "came_for", "on_now", "options", "rejected",
-                      "feelings"):
+        for field in ("core", "core_confirmed", "came_for", "options", "rejected", "feelings"):
             assert f"`{field}`" in prompt["content"] or f"### {field}" in prompt["content"], field
 
 

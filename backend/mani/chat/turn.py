@@ -32,7 +32,7 @@ from mani.db import llm_calls, messages as messages_db, pauses, profiles, thread
 from mani.errors import ErrorCategory, ServiceError
 from mani.llm import client
 from mani.llm.schema import SmartPrompt
-from mani.models.rows import Framework, Message, MessageRole, SupportStyle, TechniqueOutcome, Thread
+from mani.models.rows import Message, MessageRole, SupportStyle, TechniqueOutcome, Thread
 from mani.prompts import cache, composer
 
 logger = logging.getLogger(__name__)

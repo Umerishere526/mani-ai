@@ -125,7 +125,7 @@ def test_a_redirection_is_handed_back_before_every_reply():
 def test_a_stored_route_with_no_belief_and_nothing_they_came_for_gives_no_route_line():
     """A stored route with neither a belief nor what they came for hands back nothing, whatever else it holds."""
     assert memory({"route": {"goal": "x", "tried": [], "next": "stay"}}) is None
-    assert memory({"route": {"situation": "understand", "core": None, "core_confirmed": False, "wants": "rest"}}) is None
+    assert memory({"route": {"core": None, "core_confirmed": False, "came_for": None}}) is None
 
 
 DISAGREED_LINE = ('Points they disagreed with: "she meant well". Don\'t make the same point again in other words; come '
