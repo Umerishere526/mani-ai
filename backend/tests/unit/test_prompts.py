@@ -142,10 +142,11 @@ def test_reflective_gives_an_insight_at_the_right_moment_as_a_reading_and_none_o
 
 
 def test_every_style_asks_for_possible_answers_as_buttons_and_never_says_the_set_to_them():
-    for prompt in PROMPTS.values():
+    for style, prompt in PROMPTS.items():
         content = prompt["content"]
-        assert "on a chat reply that asks a question, up to three short possible answers" in content
+        assert ("up to three short possible answers" in content), style
         assert 'Never say "set", "stage" or "framework" to them' in content
+    assert "on a chat reply that asks a question, up to three short possible answers" in PROMPTS["reflective"]["content"]
 
 
 def test_a_stage_the_chat_already_answers_is_not_dug_into_in_any_style():
@@ -169,3 +170,34 @@ def test_every_style_asks_for_plain_speech_and_names_the_figures_the_model_keeps
         for habit in ("lands", "sideways", "sits on top of something", "comes down hard", "leaves no room"):
             assert habit in content, habit
         assert "tell me this isn't new" not in content and "You can't hold up both sides alone" not in content
+
+
+def test_directive_hears_every_feeling_stays_with_it_and_never_argues_with_it():
+    """muhammad, 2026-11-23: the scored Directive chat named one feeling of its own in 20 replies and argued "feels weird"
+    away twice."""
+    assert "Every feeling they name or show gets a plain word from you" in DIRECTIVE
+    assert "Never argue with a feeling" in DIRECTIVE
+    assert "Pushing back on self-judgment" not in DIRECTIVE and "Staying with a self-judgment" in DIRECTIVE
+
+
+def test_a_directive_reply_is_a_feeling_heard_one_move_and_one_question_and_no_example_tells_a_conclusion():
+    assert "a feeling heard, one thing that moves forward, one question" in DIRECTIVE
+    for line in ("Being a good sister doesn't mean saying yes every time", "Her needing help is one thing",
+                 "I can see why you feel torn"):
+        assert line not in DIRECTIVE, line
+
+
+def test_directive_asks_never_tells_at_the_dispute_step_and_stays_there_while_they_are_not_convinced():
+    assert "At D, ask, never tell" in DIRECTIVE and "D is not answered while they say" in DIRECTIVE
+    assert "At E, take" in DIRECTIVE
+
+
+def test_directive_buttons_are_for_concrete_questions_and_never_for_feelings_beliefs_or_what_something_says_about_them():
+    rule = "Never on a question about what they feel, what they believe or what something says about them"
+    assert rule in DIRECTIVE
+    assert all(rule not in PROMPTS[style]["content"] for style in ("supportive", "reflective"))
+
+
+def test_directive_opens_a_stage_with_what_it_heard_never_a_mark_and_offers_a_step_never_a_run_of_orders():
+    assert "never a mark" in DIRECTIVE and "clear activating event" not in DIRECTIVE
+    assert "never a run of orders" in DIRECTIVE
