@@ -10,7 +10,7 @@ import asyncpg
 
 from mani.auth.jwt import Claims
 from mani.chat import runner
-from mani.chat.reply import Checks, Draft, Review, Safety
+from mani.chat.reply import Checks, Draft, Reading, Review, Safety
 from mani.config import get_settings
 from mani.db import llm_calls, profiles, threads
 from mani.llm import client
@@ -23,7 +23,7 @@ def claims_for(user_id: uuid.UUID) -> Claims:
     return Claims.acting_as(user_id)
 
 
-CHECKS = Checks(progress="moving", insight="not_due", style="fits", move="approved")
+CHECKS = Checks(progress="moving", insight="not_due", style="fits", move="approved", faithful="kept", plain="plain")
 # The review's own fields, which `said` hands to the review rather than the draft.
 _REVIEW_ONLY = set(Review.model_fields) - set(Draft.model_fields)
 
@@ -31,13 +31,13 @@ _REVIEW_ONLY = set(Review.model_fields) - set(Draft.model_fields)
 def said(text: str, *, level: str = "none", notes: str = "", **fields) -> tuple[Draft, Review]:
     """A turn as the writer and the overseer would fill it: the draft, and a review that passes it with that safety
     level, whose `safety_text` is `text` when the level is not none. `safety` may be passed whole instead of `level`;
-    the review's own fields (`safety_text`, `safety_line`, `rejected`, `verdict`, `note`) go to the review."""
+    the review's own fields (`safety_text`, `safety_line`, `rejected`, `reading`, `verdict`, `note`) go to the review."""
     safety = fields.pop("safety", None) or Safety(level=level)
     reviewed = {name: fields.pop(name) for name in _REVIEW_ONLY & set(fields)}
     route = fields.pop("route", None) or ROUTE
     draft = Draft(route=route, text=text, notes=notes, **fields)
     review = Review(**{"safety": safety, "safety_text": text if safety.level != "none" else None, "checks": CHECKS,
-                       "verdict": "pass", "rejected": [], **reviewed})
+                       "reading": Reading(said=""), "verdict": "pass", "rejected": [], **reviewed})
     return draft, review
 
 

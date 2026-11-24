@@ -7,7 +7,7 @@ import uuid
 import pytest
 
 from mani.chat import check, crisis, pipeline
-from mani.chat.reply import Checks, Draft, Rejected, Review, Route, Safety
+from mani.chat.reply import Checks, Draft, Reading, Rejected, Review, Route, Safety
 from mani.config import get_settings
 from mani.db import llm_calls
 from mani.errors import ErrorCategory, ServiceError
@@ -24,12 +24,12 @@ DRAFT = Draft(route=Route(came_for="his mum", came_for_when="now"), text="What h
               notes="mum rings about taps", options=["She asks for help", "She just talks"])
 REDRAFT = Draft(route=Route(came_for="his mum", came_for_when="now"),
                 text="She rings when the tap breaks, and Faisal texts when the car does.", notes="joined the two")
-CHECKS = Checks(progress="moving", insight="not_due", style="fits", move="approved")
+CHECKS = Checks(progress="moving", insight="not_due", style="fits", move="approved", faithful="kept", plain="plain")
 NOTE = "Third question about his mum. Put the taps and Faisal side by side."
 
 
 def review(verdict="pass", note=None, **fields) -> Review:
-    return Review(**{"safety": Safety(level="none"), "checks": CHECKS, "verdict": verdict, "note": note, **fields})
+    return Review(**{"safety": Safety(level="none"), "reading": Reading(said=""), "checks": CHECKS, "verdict": verdict, "note": note, **fields})
 
 
 def danger_is_the_subject(read: Safety) -> bool:

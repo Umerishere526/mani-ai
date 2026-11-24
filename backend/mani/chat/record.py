@@ -12,6 +12,8 @@ FINISHED = "finished"
 REJECTED = "rejected"
 DISAGREED = "disagreed"
 REDIRECTED = "redirected"
+# What the overseer read underneath what they said, kept until it is corrected (see reading.py).
+READINGS = "readings"
 # Sets Mani left part-way because they did not fit, and whether it has asked how they feel (a code review,
 # 2026-11-23: a set left was recorded as declined, and the feelings question was asked again).
 LEFT = "left"
@@ -93,10 +95,11 @@ def route(record: dict) -> dict | None:
 
 def with_outcomes(record: dict, *, notes: str | None, route: dict | None, declined: list[str],
                   finished: list[str], newly_rejected: Sequence[dict] = (), left: list[str] | None = None,
-                  feelings_asked: bool = False) -> dict:
+                  feelings_asked: bool = False, readings: list[dict] | None = None) -> dict:
     """The record with this turn's outcomes; `notes=None` and `route=None` keep what is already stored. A newly rejected
     reading is added when it is a misread and not already kept; none is ever removed. A point they disagreed with is
-    kept apart, once, and only the latest DISAGREED_KEPT. A subject they told Mani to leave is kept apart too, once."""
+    kept apart, once, and only the latest DISAGREED_KEPT. A subject they told Mani to leave is kept apart too, once. `readings=None` keeps the stored readings, a list replaces them,
+    and an empty list removes them."""
     after = {**record, DECLINED: declined, FINISHED: finished}
     if left:
         after[LEFT] = left
@@ -124,4 +127,8 @@ def with_outcomes(record: dict, *, notes: str | None, route: dict | None, declin
         after[NOTES] = notes
     if route is not None:
         after[ROUTE] = route
+    if readings is not None:
+        after.pop(READINGS, None)
+        if readings:
+            after[READINGS] = readings
     return after

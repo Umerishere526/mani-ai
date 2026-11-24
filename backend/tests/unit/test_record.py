@@ -92,3 +92,11 @@ def test_a_set_left_and_the_feelings_question_are_kept_for_the_conversation():
     assert left(after) == ["abcde"] and feelings_asked(after)
     kept = with_outcomes(after, notes=None, route=None, declined=[], finished=[])
     assert left(kept) == ["abcde"] and feelings_asked(kept)
+
+
+def test_readings_are_stored_kept_when_none_and_removed_when_empty():
+    entry = {"id": "r1", "kind": "belief", "text": "t", "quote": "q", "status": "guessed", "said_back_once": False}
+    stored = with_outcomes({}, notes=None, route=None, declined=[], finished=[], readings=[entry])
+    assert stored["readings"] == [entry]
+    assert with_outcomes(stored, notes=None, route=None, declined=[], finished=[])["readings"] == [entry]
+    assert "readings" not in with_outcomes(stored, notes=None, route=None, declined=[], finished=[], readings=[])

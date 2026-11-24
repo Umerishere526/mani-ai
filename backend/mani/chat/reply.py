@@ -52,6 +52,37 @@ class Route(BaseModel):
         "Whether what they came for has already happened, is happening now, or is still ahead."))
 
 
+class Underneath(BaseModel):
+    """A guess about what lies under what they said, or an answer to one Mani said back last turn."""
+
+    id: str | None = Field(default=None, description=(
+        "The id from the facts for a reading already kept that their latest message answers; null for a new guess."))
+    kind: Literal["belief", "other"] = Field(description=(
+        "`belief`: what they have come to believe or fear, or the troubling thought underneath. `other`: a want, a "
+        "cost or a meaning."))
+    text: str = Field(description="The guess, in plain words, briefly.")
+    quote: str = Field(description="Their words it rests on, copied exactly from one of their messages.")
+    in_their_words: bool = Field(default=False, description=(
+        "Only for a belief: true when the words you quote already state it themselves, so there is nothing to confirm; "
+        "false when their words only hint at it."))
+    said_back: str | None = Field(default=None, description=(
+        "The words in Mani's last reply that said this guess back, copied exactly; null if they did not."))
+    answer: Literal["fits", "corrected", "unanswered"] | None = Field(default=None, description=(
+        "Only with said_back. `fits`: their latest message takes it as theirs, by building on it, giving more of the "
+        "same or answering inside it. `corrected`: they say it is wrong or say what is true instead. `unanswered`: "
+        "they moved elsewhere."))
+    instead: str | None = Field(default=None, description="With corrected: what they said is true instead, briefly.")
+
+
+class Reading(BaseModel):
+    """The overseer's reading of the person: what they said, and what may lie under it."""
+
+    said: str = Field(description=(
+        "Their latest message in plain words, with their own reasons; nothing added."))
+    underneath: list[Underneath] = Field(default_factory=list, description=(
+        "Only new guesses and readings their latest message answers; usually none, one or two."))
+
+
 class Draft(BaseModel):
     """The writer's reply and the move it proposes, before the overseer reads it."""
 
@@ -90,6 +121,12 @@ class Checks(BaseModel):
     style: Literal["fits", "drifted"] = Field(description="Whether the draft is in its style.")
     move: Literal["approved", "refused"] = Field(description=(
         "Whether the cadence allows the draft's proposed action and stage."))
+    faithful: Literal["kept", "rewrote"] = Field(description=(
+        "`rewrote`: the draft changes a reason they gave or puts its own cause in place of theirs, adds a cause, motive "
+        "or meaning they never said, or treats as settled a guess the facts do not list as fitting. `kept` otherwise."))
+    plain: Literal["plain", "unclear"] = Field(description=(
+        "`unclear`: the person would likely need to ask what it means, because the draft asks about an idea or a "
+        "stance instead of something in their life, or has a sentence no friend would say out loud. `plain` otherwise."))
 
 
 class Review(BaseModel):
@@ -103,6 +140,7 @@ class Review(BaseModel):
         "One line on how to reach help, when a worry is open or this message settles one and the line has not been "
         "said for this worry, whether or not you wrote safety_text. Otherwise null."))
     rejected: list[Rejected] = Field(default_factory=list, description=REJECTED_DESCRIPTION)
+    reading: Reading = Field(description="Your reading of them: see The reading in your instructions.")
     checks: Checks = Field(description="Your one-word reading of each check.")
     verdict: Literal["pass", "send_back"] = Field(description=(
         "`pass` sends the draft as it is; `send_back` returns it to the writer once, with your note."))
@@ -118,3 +156,4 @@ class TurnReply(Draft):
     safety: Safety
     rejected: list[Rejected] = Field(default_factory=list, description=REJECTED_DESCRIPTION)
     safety_line: str | None = Field(default=None, description="Leave null.")
+    reading: Reading | None = Field(default=None, description="Leave null.")

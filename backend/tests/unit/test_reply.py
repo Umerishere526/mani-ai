@@ -12,10 +12,10 @@ def test_the_draft_the_review_and_the_reply_are_accepted_as_strict_json_schemas(
     assert set(to_strict_json_schema(Draft)["properties"]) == {"route", "text", "action", "framework", "stage", "notes",
                                                                "title", "options"}
     assert set(to_strict_json_schema(Review)["properties"]) == {"safety", "safety_text", "safety_line", "rejected",
-                                                                "checks", "verdict", "note"}
+                                                                "reading", "checks", "verdict", "note"}
     assert set(to_strict_json_schema(TurnReply)["properties"]) == {
         "route", "text", "action", "framework", "stage", "notes", "title", "options", "safety", "rejected",
-        "safety_line"}
+        "safety_line", "reading"}
 
 
 def test_the_route_comes_before_the_text():
@@ -55,9 +55,18 @@ def test_the_review_s_checks_are_one_word_readings():
     checks = to_strict_json_schema(Review)["$defs"]["Checks"]["properties"]
     assert {name: set(field["enum"]) for name, field in checks.items()} == {
         "progress": {"moving", "circling"}, "insight": {"not_due", "given", "due_missing", "forced"},
-        "style": {"fits", "drifted"}, "move": {"approved", "refused"}}
+        "style": {"fits", "drifted"}, "move": {"approved", "refused"}, "faithful": {"kept", "rewrote"},
+        "plain": {"plain", "unclear"}}
 
 
 def test_the_writer_s_schema_says_nothing_about_safety():
     """The writers are told nothing about safety: the overseer owns it (the design of 2026-11-24)."""
     assert "safety" not in json.dumps(Draft.model_json_schema()).lower()
+
+
+def test_the_review_requires_the_reading_and_the_checks_require_faithful_and_plain():
+    schema = to_strict_json_schema(Review)
+    assert "reading" in schema["required"]
+    assert schema["properties"]["reading"] and list(schema["properties"]).index("reading") < list(
+        schema["properties"]).index("checks")
+    assert {"faithful", "plain"} <= set(schema["$defs"]["Checks"]["required"])

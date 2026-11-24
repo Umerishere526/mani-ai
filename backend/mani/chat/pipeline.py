@@ -64,7 +64,7 @@ class Outcome:
         final = (self.redraft or self.draft).value
         review = self.review.value
         composed = {**final.model_dump(), "safety": review.safety, "rejected": review.rejected,
-                    "safety_line": review.safety_line}
+                    "safety_line": review.safety_line, "reading": review.reading}
         if self.safety_subject:
             composed |= {"text": (review.safety_text or "").strip() or crisis.CRISIS_REPLY, "options": [],
                          "safety_line": None, "action": "none", "framework": None, "stage": None}
