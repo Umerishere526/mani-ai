@@ -5,6 +5,7 @@ import asyncpg
 import pytest
 
 from mani.config import get_settings
+from mani.prompts.cache import REQUIRED_PROMPTS
 from scripts.seed import seed
 from tests.integration.fixtures import reachable
 
@@ -30,3 +31,15 @@ async def test_seeding_switches_on_every_prompt_with_a_file_and_retires_stage_2s
     assert {"mani-directive", "mani-supportive", "mani-reflective", "summarization"} <= active
     assert "mani" not in active
     assert not active & {"planner", "writer"}
+
+
+async def test_the_overseer_prompt_is_seeded_and_required():
+    if not await reachable():
+        pytest.skip("the local database is not running")
+    conn = await asyncpg.connect(get_settings().database_url)
+    try:
+        await seed()
+        active = await _active(conn)
+    finally:
+        await conn.close()
+    assert "overseer" in active and "overseer" in REQUIRED_PROMPTS

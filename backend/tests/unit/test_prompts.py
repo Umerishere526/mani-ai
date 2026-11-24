@@ -1,8 +1,10 @@
-# ABOUTME: What each style's prompt file must hold for the code it works with: the safety section word for word, the
-# ABOUTME: reply's fields, one host. Read from the files, no model.
+# ABOUTME: What each style's prompt file and the overseer's must hold for the code they work with: the safety section
+# ABOUTME: word for word, the reply's and the review's fields, the stock lines, one host. Read from the files, no model.
 
 from pathlib import Path
+from typing import get_args
 
+from mani.chat.reply import Checks, Rejected, Review
 from scripts.seed import PROMPTS_DIR, parse_prompt
 
 STYLES = ("directive", "supportive", "reflective")
@@ -176,3 +178,51 @@ def test_directive_finds_contradictory_evidence_at_d_and_offers_buttons_only_on_
     assert "Do not declare D complete simply because the person has given one contradictory example." in DIRECTIVE
     assert "On chat replies that ask about something concrete" in DIRECTIVE
     assert "Never introduce an unsupported belief, feeling, or event." in DIRECTIVE
+
+
+OVERSEER = parse_prompt(PROMPTS_DIR / "overseer.md")
+
+# The lines code used to cut from a reply before it was sent, as a person would say them: each one, and for a line
+# with many forms, the words it is built from.
+STOCK_PHRASES = (
+    "that's a hard one", "hard, heavy, rough, tough, lonely, frustrating, difficult or painful",
+    "one, thing, pair, place, spot, way, combination, stretch or road",
+    "a lot to carry", "a lot, heavy, too much, a heavy thing or a hard thing",
+    "to carry, to hold, to sit with or to be holding",
+    "a big thing to carry", "heavy, hard or big thing", "a hard thing to call",
+    "would wear anyone down", "get, wear, weigh, hang over or leave",
+    "put that in your mouth",
+    "that's a real shift", "real, good, big, great or fair",
+    "shift, place, point, answer, reading, cost or thing to want",
+    "you got there yourself", "that costs something", "good place to land", "the doubt is fair",
+    "you're right", "you're absolutely right",
+    "where does that leave", "both sides are on the table", "its own kind of", "took the trouble",
+)
+HABITUAL_FIGURES = ("lands", "sits on top of something", "comes out sideways", "comes down hard", "has nowhere to go",
+                    "closes a door", "leaves no room")
+
+
+def test_the_overseer_prompt_holds_the_safety_section_word_for_word():
+    assert section(OVERSEER["content"], "# Safety") == (FIXTURES / "safety_section.md").read_text().strip()
+
+
+def test_the_overseer_prompt_names_every_stock_pattern():
+    habits = section(OVERSEER["content"], "# Habits").lower()
+    for phrase in STOCK_PHRASES + HABITUAL_FIGURES:
+        assert phrase in habits, phrase
+
+
+def test_the_overseer_prompt_names_every_field_and_value_of_the_review():
+    fields = section(OVERSEER["content"], "# What you fill in")
+    choices = [Checks.model_fields[name].annotation for name in Checks.model_fields]
+    choices += [Review.model_fields["verdict"].annotation, Rejected.model_fields["kind"].annotation]
+    named = [*Review.model_fields, *Checks.model_fields, *Rejected.model_fields]
+    named += [value for choice in choices for value in get_args(choice)]
+    for name in named:
+        assert f"`{name}`" in fields, name
+
+
+def test_the_overseer_runs_on_the_reflective_writer_s_model_and_hosts_at_high_effort():
+    reflective = PROMPTS["reflective"]
+    assert OVERSEER["model_id"] == reflective["model_id"] and OVERSEER["routing"] == reflective["routing"]
+    assert OVERSEER["model_parameters"] == {"reasoning_effort": "high", "temperature": 0.3}
