@@ -180,7 +180,7 @@ async def _turn(
     end_check_asked = rec.end_check(record) == rec.END_CHECK_ASKED
     # The question after a framework's last stage holds the turn too, but its answer may close the set.
     held = holding and not end_check_asked
-    told = facts.facts(
+    told = facts.overseer_facts(
         ctx, config, record=record, style=style_name, running=running if held or not tap.starting else None,
         open_offer=None if (tap.starting and not held) or (open_offer is not None and not decide_mod.offer_current(
             open_offer, ctx.thread.message_count)) else open_offer, event=_event(tap, held=held, style=style_name), wants_title=wants_title,

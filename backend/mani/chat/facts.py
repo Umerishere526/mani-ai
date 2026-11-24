@@ -22,6 +22,9 @@ NEXT_STEP_CLOSING = ("This reply closes the next step: settle the step in a sent
 # How any conversation closes while no set runs (muhammad, 2026-11-23: with or without a set).
 CLOSING = ("When they are done, or the conversation has reached its end, settle it in a sentence, ask nothing, and set "
            "action to finish: the closing buttons follow. Never set finish on a reply that asks something.")
+# What the overseer is told once the line on how to reach help went out for the worry open now.
+HELP_LINE_SAID_FACT = "The help line has been said for this worry; don't give `safety_line` again."
+OVERSEER_PROMPT = "overseer"
 # What a tap on Start says while the turn is held for safety: the set does not start.
 HELD_START = "They tapped to start the set, but this reply is about their safety: it does not start now."
 
@@ -60,19 +63,42 @@ def system_prompt(config: cache.Config, ctx: TurnContext, *, style: str, summary
     return "\n\n".join(part for part in parts if part)
 
 
-def facts(
-    ctx: TurnContext, config: cache.Config, *, record: dict, style: str, running: TechniqueState | None,
+def overseer_prompt(config: cache.Config, ctx: TurnContext, *, summary_due: bool) -> str:
+    """The overseer's instructions, the framework guide, what is known of the person, and the summary once messages
+    left the window."""
+    parts = [
+        config.require(OVERSEER_PROMPT).content,
+        framework_guide(config.registry),
+        composer.user_context(ctx.profile),
+        composer.summary_layer(ctx.summary) if summary_due else None,
+    ]
+    return "\n\n".join(part for part in parts if part)
+
+
+def writer_facts(ctx: TurnContext, config: cache.Config, **given) -> str:
+    """What the writer needs to know that the conversation does not show: everything but safety, which is the
+    overseer's alone. The parameters are the overseer's (see `overseer_facts`)."""
+    return _facts(ctx, config, overseer=False, **given)
+
+
+def overseer_facts(ctx: TurnContext, config: cache.Config, **given) -> str:
+    """What the overseer needs to know that the conversation does not show: the writer's facts and the safety state.
+    `holding`: the turn is held for safety, so code moves, starts and offers nothing, and nothing here invites it.
+    `walking_through`: the reply is Show me how's walk-through, which the event says, so the lead-in's own line is left
+    out."""
+    return _facts(ctx, config, overseer=True, **given)
+
+
+def _facts(
+    ctx: TurnContext, config: cache.Config, *, overseer: bool, record: dict, style: str, running: TechniqueState | None,
     open_offer: TechniqueState | None, event: str | None, wants_title: bool, return_check: ReturnCheck | None,
     answering_return: str | None, end_check_asked: bool, holding: bool, person_messages: int,
     walking_through: bool = False, next_step_closing: bool = False,
 ) -> str:
-    """What this reply needs to know that the conversation does not show. `holding`: the turn is held for safety, so
-    code moves, starts and offers nothing, and nothing here invites it. `walking_through`: the reply is Show me how's
-    walk-through, which the event says, so the lead-in's own line is left out."""
     safety = ctx.thread.safety
     lines = [f"Their style: {style_label(style)}."]
     if running is not None and (framework := config.registry.get(running.framework_id)):
-        lines.append(_running_line(framework, running.phase, held=holding, flow=flow_of(style),
+        lines.append(_running_line(framework, running.phase, held=holding and overseer, flow=flow_of(style),
                                    route=rec.route(record)))
         if next_step_closing and not holding:
             lines.append(NEXT_STEP_CLOSING)
@@ -89,14 +115,17 @@ def facts(
         lines.append("You have asked how they feel now in this conversation; never ask it again.")
     if running is None and open_offer is None and not holding:
         lines.append(CLOSING)
-    if safety != "clear":
+    if overseer and safety != "clear":
         lines.append(f"A safety worry is open in this conversation ({safety}). Judge their message for it first.")
+    if overseer and record.get(rec.HELP_LINE_SAID):
+        lines.append(HELP_LINE_SAID_FACT)
     at_lead_in = open_offer is not None and open_offer.phase == OFFERING and not holding and not walking_through
     if (running is not None or (open_offer is not None and not at_lead_in) or finished or left or holding or safety != "clear"
             or person_messages < OFFER_FROM_MESSAGE):
         lines.append(NO_OFFER)
-    lines += _pause_lines(ctx, return_check, answering_return)
-    if end_check_asked:
+    if overseer:
+        lines += _pause_lines(ctx, return_check, answering_return)
+    if overseer and end_check_asked:
         lines.append("You asked the safety question after the last stage. If their answer settles it, acknowledge it, "
                      "begin working out one concrete next step with them in their situation, and set action to "
                      "finish.")

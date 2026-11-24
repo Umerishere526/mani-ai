@@ -1,11 +1,14 @@
 # ABOUTME: What one turn tells the model: the system prompt with the framework guide, and the facts block that says,
 # ABOUTME: before the reply is written, what code would refuse, so the reply never offers what the app will not show.
 
+import dataclasses
 import datetime as dt
 import time
 import uuid
 
-from mani.chat.facts import facts, framework_guide, memory, system_prompt
+from mani.chat.facts import framework_guide, memory, overseer_facts, overseer_prompt, system_prompt, writer_facts
+from mani.chat import record as rec
+from mani.chat.pause import ReturnCheck
 from mani.db.threads import TurnContext
 from mani.models.rows import Prompt, Thread
 from mani.prompts.cache import Config
@@ -17,9 +20,11 @@ from tests.unit.frameworks import REGISTRY, offered, running
 
 NOW = dt.datetime(2026, 11, 17, tzinfo=dt.UTC)
 MANI = parse_prompt(PROMPTS_DIR / "mani-supportive.md")
+OVERSEER = parse_prompt(PROMPTS_DIR / "overseer.md")
 CONFIG = Config(
-    prompts={name: Prompt(id=uuid.uuid4(), name=name, content=MANI["content"])
-             for name in ("mani-directive", "mani-supportive", "mani-reflective")},
+    prompts={**{name: Prompt(id=uuid.uuid4(), name=name, content=MANI["content"])
+                for name in ("mani-directive", "mani-supportive", "mani-reflective")},
+             "overseer": Prompt(id=uuid.uuid4(), name="overseer", content=OVERSEER["content"])},
     registry=REGISTRY, loaded_at=time.monotonic(),
 )
 
@@ -29,10 +34,10 @@ def ctx(safety: str = "clear") -> TurnContext:
     return TurnContext(thread=thread, profile=None, technique=None)
 
 
-def facts_for(context: TurnContext, **given) -> str:
+def facts_for(context: TurnContext, *, writer: bool = False, **given) -> str:
     base = dict(record={}, style="directive", running=None, open_offer=None, event=None, wants_title=False,
                 return_check=None, answering_return=None, end_check_asked=False, holding=False, person_messages=5)
-    return facts(context, CONFIG, **{**base, **given})
+    return (writer_facts if writer else overseer_facts)(context, CONFIG, **{**base, **given})
 
 
 def test_no_offer_is_allowed_while_a_safety_worry_is_open():
@@ -341,3 +346,37 @@ def test_other_stages_and_an_unconfirmed_belief_carry_nothing_of_the_kind():
     unconfirmed = {**route, "core_confirmed": False}
     assert "already told you this stage's answer" not in facts_for(ctx(), record={"route": unconfirmed},
                                                                      running=running("abcde", "belief"))
+
+
+def test_the_writer_is_told_nothing_about_safety():
+    """The overseer owns safety: a thread with a worry open, a return check owed, the end check asked, a held set and a
+    recent crisis gives the writer none of it."""
+    context = dataclasses.replace(ctx(safety="unsure"), recent_crisis=True)
+    given = dict(running=running("abcde", "activate"), holding=True, end_check_asked=True,
+                 return_check=ReturnCheck(pause_id=uuid.uuid4(), kind="paused_thread", reason="the pills"))
+    written = facts_for(context, writer=True, **given)
+    for word in ("safety", "paused", "Go gently"):
+        assert word not in written
+    assert "stay on this stage." not in written and "move to `belief`" in written
+    overseen = facts_for(context, **given)
+    assert "Their chat was paused earlier because of a safety worry (the pills)" in overseen
+    assert "This reply is about their safety: stay on this stage." in overseen
+
+
+def test_a_confirmed_belief_still_reaches_the_writers_stage_line():
+    route = {"core": "I'm not good enough for the role", "core_confirmed": True}
+    told = facts_for(ctx(), writer=True, record={"route": route}, running=running("abcde", "belief"))
+    assert "They already told you this stage's answer: the belief, as you noted it" in told
+
+
+def test_the_overseer_is_told_when_the_help_line_has_been_said_and_the_writer_never():
+    said = {rec.HELP_LINE_SAID: True}
+    line = "The help line has been said for this worry; don't give `safety_line` again."
+    assert line in facts_for(ctx(safety="unsure"), record=said)
+    assert line not in facts_for(ctx(safety="unsure"))
+    assert "help line" not in facts_for(ctx(safety="unsure"), writer=True, record=said)
+
+
+def test_the_overseer_prompt_is_its_instructions_then_the_guide_and_the_summary_only_when_due():
+    prompt = overseer_prompt(CONFIG, ctx(), summary_due=False)
+    assert prompt.startswith(OVERSEER["content"][:200]) and "Answered when:" in prompt
