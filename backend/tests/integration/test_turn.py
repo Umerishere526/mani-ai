@@ -91,7 +91,7 @@ async def test_a_sent_back_draft_is_redrafted_once_with_the_note_and_the_redraft
 
 
 async def test_a_refused_offer_is_redrafted_and_only_the_redrafts_move_is_applied(alice, model):
-    model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde", verdict="send_back",
+    model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde", reading=PUSHOVER, verdict="send_back",
                          note="Offering the set now is early: you have the belief but not what it costs him."),
           said("What does saying yes every time cost you?")[0])
     thread = await start(alice)

@@ -287,8 +287,8 @@ async def _apply(
                            user_message=crisis.CRISIS_REPLY if holding or judgment.state_after is not safety.State.CLEAR
                            else "Mani had trouble responding. Please try again.")
     if not text:
-        # An empty reply is answered like no reply at all, with the fixed words; its safety judgment still stands, and
-        # nothing else it asked for moves.
+        # An empty reply is answered like no reply at all, with the fixed words; its safety judgment and the reading of
+        # their message still stand, and nothing else it asked for moves.
         logger.warning("reply on thread %s was empty; sending the fixed reply", ctx.thread.id)
         text = (crisis.CRISIS_REPLY if holding or judgment.state_after is not safety.State.CLEAR
                 else crisis.TROUBLE_REPLY)
