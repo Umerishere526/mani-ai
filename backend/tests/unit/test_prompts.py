@@ -63,6 +63,7 @@ def test_the_chat_runs_on_one_host_with_no_fallback():
         assert prompt["routing"]["only"] == ["crusoe"] and prompt["routing"]["allow_fallbacks"] is False
 
 
+DIRECTIVE = PROMPTS["directive"]["content"]
 SUPPORTIVE = PROMPTS["supportive"]["content"]
 REFLECTIVE = PROMPTS["reflective"]["content"]
 
@@ -112,4 +113,20 @@ def test_no_example_shows_what_a_rule_of_the_same_file_forbids():
                      "pulled in different directions", "Thank you for telling me", "as long as you need"):
             assert line not in text.replace("Being a good sister doesn't mean saying yes every time. What happens", ""), line
         assert "you want some time back" in text or "what you want is some time back" in text
+
+
+def test_directive_carries_the_same_repairs_as_the_other_two_files():
+    """The live chats of 2026-11-23 showed these faults in every style; Lolly's "how could you test it" was Directive's."""
+    text = DIRECTIVE
+    assert "I'd like to understand" not in text and "what you'd like to understand" not in text
+    assert "ask whether they would like to go through it together" in text and 'Never ask "how could you test it"' in text
+    assert "How might you test that belief" not in text and "How could you test that thought" not in text
+    for rule in ("never assume who someone is", "Never turn to the other person's side", "Never mark what they say",
+                 "Never say a line that could be said to anyone", "Write American spelling", "no writing task",
+                 "Not before you understand what happened", "what you want is some time back",
+                 "Never ask which feeling hurt most, hardest or most strongly"):
+        assert rule in text, rule
+    for line in ("That's understandable.", "running on empty", "pulled in different directions", "as long as you need",
+                 "what do you feel most strongly", "what do you feel first"):
+        assert line not in text, line
 
