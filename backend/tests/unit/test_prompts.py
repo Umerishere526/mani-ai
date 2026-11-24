@@ -92,7 +92,7 @@ def test_both_files_carry_the_rules_the_live_chat_broke():
     for text in (SUPPORTIVE, REFLECTIVE):
         for rule in ("Answer all of their latest message", "never assume who someone is",
                      "Never turn to the other person's side", "Never mark what they say",
-                     "Never say a line that could be said to anyone", "Write American spelling",
+                     "could be said to anyone", "Write American spelling",
                      "no writing task", "Not before you understand what happened"):
             assert rule in text, rule
 
@@ -158,3 +158,12 @@ def test_supportive_and_reflective_end_with_yes_and_no_for_one_practical_thing_a
     for style in ("supportive", "reflective"):
         assert "The app shows Yes and No" in PROMPTS[style]["content"]
     assert "The app shows Yes and No" not in PROMPTS["directive"]["content"]
+
+
+def test_reflective_asks_for_plain_speech_and_names_the_figures_the_model_keeps_reaching_for():
+    """The replays of 2026-11-23: DeepSeek's own habits (a feeling that lands, comes out sideways, sits on top, leaves no room)
+    stayed whatever the setting; naming them and what to say instead cut them from 7 in six replies to 4."""
+    reflective = PROMPTS["reflective"]["content"]
+    assert "contractions" in reflective and "Describe what happens, not what it is like" in reflective
+    for habit in ("lands", "sideways", "sits on top of something", "comes down hard", "leaves no room"):
+        assert habit in reflective, habit
