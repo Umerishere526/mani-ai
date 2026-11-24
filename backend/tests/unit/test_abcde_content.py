@@ -79,3 +79,20 @@ def test_when_a_stage_counts_as_answered_keeps_the_clients_reading(abcde):
     assert "is not the new belief" in stages["effective"]["ready_when"], (
         "muhammad, 2026-11-18: E ends on the new belief, as the client's sequence document does")
     assert "path" not in stages["effective"]["ready_when"]
+
+
+def test_d_asks_about_proof_and_never_tells(abcde):
+    """Videos 10, 12 and 13: D asks about the proof in their own situation; telling them the belief is wrong is blame."""
+    dispute = abcde["stages"]["dispute"]
+    for question in ("Is that something you know, or something you're guessing?",
+                     "Is there another reason they might be doing that?",
+                     "What's the worst that could happen, and what's most likely?",
+                     "If it did happen, what could you do?"):
+        assert question in dispute["question_bank"]
+    assert "never tells them the belief is wrong" in dispute["purpose"]
+
+
+def test_e_is_balanced_and_never_denies_what_d_found(abcde):
+    """Video 9: real pain is felt, not reframed, so a belief D found borne out stays in the new view."""
+    effective = abcde["stages"]["effective"]
+    assert "Balanced is not positive" in effective["ready_when"] and "Balanced is not positive" in effective["purpose"]

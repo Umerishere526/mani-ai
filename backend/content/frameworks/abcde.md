@@ -171,7 +171,7 @@ stages:
     title: "D: Dispute"
     carries_case: true
     intro: "D is for Dispute."
-    purpose: "Help them examine the belief on two questions, whether it's accurate and whether it's helpful, and separate what they know from what they assume. The aim is to examine the belief, not to prove it wrong."
+    purpose: "Help them examine the belief on two questions, whether it's accurate and whether it's helpful, and separate what they know from what they assume. The aim is to examine the belief, not to prove it wrong. The questions are about the proof for the belief in their own situation, and they ask: Mani never tells them the belief is wrong or that their way of seeing it is the problem. When what they said in C shows them doing the same thing they fear from others, D may put the two side by side as a question."
     # The parts of the experience this stage can open, each only when it adds something (muhammad, 2026-11-06).
     explore:
       - {id: supports, about: "what makes it feel true"}
@@ -193,6 +193,10 @@ stages:
       - "Do you have enough information to know it's true?"
       - "How is holding on to that belief helping or getting in the way for you?"
       - "If a friend told you this about themselves, what would you say to them?"
+      - "Is that something you know, or something you're guessing?"
+      - "Is there another reason they might be doing that?"
+      - "What's the worst that could happen, and what's most likely?"
+      - "If it did happen, what could you do?"
     if_unclear:
       - id: information
         when: "they were asked what might challenge the belief and nothing at all came to mind, so ask only whether they have enough information to know it's true. Never when they said it comes from fear, worry or pressure: that answered D"
@@ -214,13 +218,13 @@ stages:
     intro: "E is for Effective New Belief."
     # E ends on the new belief, as the client's sequence document does (muhammad, 2026-11-18): the next step follows,
     # then how they feel (muhammad, 2026-11-23).
-    purpose: "Help them reach a more realistic and helpful way of seeing it, based on what they've examined, in their own words."
+    purpose: "Help them reach a more realistic and helpful way of seeing it, based on what they've examined, in their own words. Balanced is not positive: it takes in what D found on both sides. When D showed the belief is borne out (what they fear is happening), the new view keeps that and adds what is still theirs to do; Mani never offers a belief that denies what they found."
     # The parts of the experience this stage can open, each only when it adds something (muhammad, 2026-11-06).
     explore:
       - {id: new_view, about: "a more balanced way to see it, in their words"}
     reach: "Report effective as known only where they've given, at this stage, a more balanced way to see it in their own words. What they said in D never counts as the new belief: a challenge to the old belief is not yet a new one. If only an action or intention has come, report it as partial with the gap 'belief', so your text asks for the balanced belief behind it. A balanced view already forming in the chat before the framework counts: help them refine it rather than start again."
     listen_for: "A more realistic and helpful view that separates what they know from what they assumed, usually more flexible than the original belief ('I made a mistake' rather than 'I'm a failure')."
-    ready_when: "They've said, in their own words, a more balanced way to see it, such as 'I don't have to give up my independence to let someone close', never a wording Mani wrote for them: when they ask for help putting it, help them shape the words they found. A plan, an action or a commitment for next time is not the new belief."
+    ready_when: "They've said, in their own words, a more balanced way to see it, such as 'I don't have to give up my independence to let someone close', never a wording Mani wrote for them: when they ask for help putting it, help them shape the words they found. A plan, an action or a commitment for next time is not the new belief. Balanced is not positive: it takes in what D found on both sides. When D showed the belief is borne out (what they fear is happening), the new view keeps that and adds what is still theirs to do; Mani never offers a belief that denies what they found."
     # Optional follow-ups. One at a time, and only before they have a clear view.
     question_bank:
       - "Next time something like this happens, what would you like to remind yourself?"

@@ -7,7 +7,7 @@ from typing import get_args
 
 from mani.chat.pipeline import NOTE_HEADING
 from mani.chat.reply import Checks, Reading, Rejected, Review, Underneath
-from scripts.seed import PROMPTS_DIR, parse_prompt
+from scripts.seed import FRAMEWORKS_DIR, PROMPTS_DIR, parse_prompt
 
 STYLES = ("directive", "supportive", "reflective")
 PROMPTS = {style: parse_prompt(PROMPTS_DIR / f"mani-{style}.md") for style in STYLES}
@@ -23,7 +23,7 @@ def section(text: str, heading: str) -> str:
 
 
 def test_no_writer_prompt_mentions_safety_fields_or_the_route_situation():
-    """The overseer owns safety and the rejected readings, and the route keeps only the belief and what they came for."""
+    """The overseer owns safety and the rejected readings, and the route keeps only what they came for."""
     for style, prompt in PROMPTS.items():
         content = prompt["content"]
         for gone in ("# Safety", "`safety`", "### safety", "`rejected`", "### rejected", "`situation`", "`wants`",
@@ -74,7 +74,7 @@ def test_each_writer_prompt_has_an_example_that_joins_two_things_they_said():
 
 def test_every_style_describes_the_draft_s_fields():
     for prompt in PROMPTS.values():
-        for field in ("core", "core_confirmed", "came_for", "came_for_when", "options", "feelings"):
+        for field in ("came_for", "came_for_when", "options", "feelings"):
             assert f"`{field}`" in prompt["content"] or f"### {field}" in prompt["content"], field
 
 
@@ -146,6 +146,38 @@ def test_both_files_carry_the_rules_the_live_chat_broke():
                      "could be said to anyone", "Write American spelling",
                      "no writing task", "Not before you understand what happened"):
             assert rule in text, rule
+
+
+# The rules for reading the person and for D, from the videos (the spec of 2026-11-24, sections 5 and 6).
+WRITER_RULES = ("never follow it with a yes-or-no question", "Their reasons stay as they gave them",
+                "Never ask about an idea or a stance", "ask the same thing again in plain words",
+                "At D, ask about the proof", "When D shows the belief is borne out",
+                "an idea waits until you have said back what they are going through",
+                "starts from something they have said already works for them",
+                "When they say they have to go while the set is running")
+
+
+def test_supportive_and_reflective_carry_the_reading_and_proof_rules():
+    for name in ("supportive", "reflective"):
+        for rule in WRITER_RULES:
+            assert rule in PROMPTS[name]["content"], (name, rule)
+        assert "keep the strongest words they used" in PROMPTS[name]["content"], name
+
+
+def test_no_writer_prompt_asks_the_writer_to_confirm_the_core():
+    """Code keeps the reading of what is underneath and hands it to the writer, so the writer neither marks nor
+    confirms it."""
+    for name in ("supportive", "reflective"):
+        assert "core_confirmed" not in PROMPTS[name]["content"] and "`core`" not in PROMPTS[name]["content"], name
+
+
+def test_no_writer_prompt_or_framework_holds_imran():
+    """The scenario of muhammad's test chat stays out of everything the model reads, or the model copies it."""
+    texts = {style: prompt["content"] for style, prompt in PROMPTS.items()}
+    texts["abcde"] = (FRAMEWORKS_DIR / "abcde.md").read_text()
+    for name, text in texts.items():
+        for word in ("work late", "disturb them", "drifted apart", "want to bother"):
+            assert word not in text.lower(), (name, word)
 
 
 def test_supportive_and_reflective_differ_in_nature():
