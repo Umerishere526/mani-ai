@@ -324,6 +324,19 @@ def test_the_belief_stage_carries_the_belief_mani_already_holds():
                                                               running=running("thought_reframe", "thought"))
 
 
+def test_the_move_into_the_belief_stage_carries_the_belief_mani_already_holds():
+    """The live Directive chat, 2026-11-23: the reply that moved from A to B asked "what were you telling yourself?" after the
+    belief was in the chat and confirmed, because the note rode only on the stage they were already on."""
+    route = {"situation": "set", "core": "I'm not good enough for the role", "core_confirmed": True, "wants": None}
+    told = facts_for(ctx(), record={"route": route}, running=running("abcde", "activate"))
+    assert ("That stage's answer is already held: the belief, as you noted it: \"I'm not good enough for the role\". "
+            "When you move there, say it back in one short line and ask only for what is missing") in told
+    assert "That stage's answer is already held" not in facts_for(
+        ctx(), record={"route": {**route, "core_confirmed": False}}, running=running("abcde", "activate"))
+    assert "That stage's answer is already held" not in facts_for(ctx(), record={"route": route},
+                                                                  running=running("abcde", "belief"))
+
+
 def test_other_stages_and_an_unconfirmed_belief_carry_nothing_of_the_kind():
     route = {"situation": "set", "core": "x", "core_confirmed": True, "wants": None}
     assert "already told you this stage's answer" not in facts_for(ctx(), record={"route": route},

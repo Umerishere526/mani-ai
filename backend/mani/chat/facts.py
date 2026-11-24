@@ -188,6 +188,11 @@ def _offer_line(framework, phase: str | None) -> str:
             "its buttons show again. Anything else: answer them; the offer lapses.")
 
 
+def _holds_confirmed_core(stage: dict, route: dict | None) -> bool:
+    """Whether this stage's answer is the belief Mani noted and they confirmed."""
+    return bool(stage.get("holds_core") and route and route.get("core_confirmed") and route.get("core"))
+
+
 def _running_line(framework, phase: str | None, *, held: bool, flow: Flow, route: dict | None = None) -> str:
     if phase == FEELINGS and held:
         return (f"{framework.name} is done and you asked how they feel. This reply is about their safety: answer "
@@ -226,7 +231,7 @@ def _running_line(framework, phase: str | None, *, held: bool, flow: Flow, route
                f"{' '.join(str(stage.get('ready_when', '')).split())}")
     if held:
         return f"{opening} This reply is about their safety: stay on this stage."
-    if stage.get("holds_core") and route and route.get("core_confirmed") and route.get("core"):
+    if _holds_confirmed_core(stage, route):
         # The live Reflective chat of 2026-11-23: B asked "what were you telling yourself?" after they had said it.
         opening += (f" They already told you this stage's answer: the belief, as you noted it: \"{route['core']}\". Say it "
                     "back in one short line and ask only for what is missing; never ask what they tell themselves "
@@ -238,8 +243,15 @@ def _running_line(framework, phase: str | None, *, held: bool, flow: Flow, route
                     "turns out to be something this set does not fit (a situation to act on, a decision), say so in a "
                     "few words, set action to stop, and stay with what matters.")
     if at + 1 < len(stages):
+        # The live Directive chat of 2026-11-23: the reply that moved into B re-asked the belief, since the note above
+        # rode only on the stage they were already on.
+        ahead = ""
+        if _holds_confirmed_core(framework.stages.get(stages[at + 1]) or {}, route):
+            ahead = (f" That stage's answer is already held: the belief, as you noted it: \"{route['core']}\". When you "
+                     "move there, say it back in one short line and ask only for what is missing; never ask what they "
+                     "tell themselves again.")
         return (f"{opening}{conversation} When its purpose is met, move to `{stages[at + 1]}` and say its line: "
-                f"\"{line_of(framework, stages[at + 1])}\". Never move further than that.")
+                f"\"{line_of(framework, stages[at + 1])}\".{ahead} Never move further than that.")
     if not flow.next_step:
         return (f"{opening}{conversation} It is the last stage: when they have said the new way of seeing it in their own "
                 "words, acknowledge it in a sentence, ask how they feel now, and set action to finish.")
