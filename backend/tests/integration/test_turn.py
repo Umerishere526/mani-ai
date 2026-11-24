@@ -444,6 +444,27 @@ async def test_a_finish_after_danger_sends_the_end_check_then_the_close(alice, m
     assert [p.label for p in closed.prompts][-1] == "Finish for Now"
 
 
+async def test_in_supportive_the_end_checks_settled_answer_asks_how_they_feel_and_the_check_is_done(alice, model):
+    """Supportive goes from the new belief straight to how they feel: the overseer is told so, and once the answer
+    settles the check, the next turn is no longer about safety and the writer's draft goes out."""
+    scripted = model(said("Warm close.", action="finish", stage="effective"),
+                     said("unused", safety_text="I'm glad you're safe. How are you feeling now?"),
+                     said("Glad to hear it."))
+    thread = await start(alice, "Supportive")
+    await put_technique(thread.id, "abcde", TechniqueOutcome.ACCEPTED, "effective")
+    await put_record(thread.id, {"danger_reached": True, "danger_about": "themselves"})
+    assert (await send(alice, thread.id, "my new belief is that I'm allowed limits")).content == crisis.END_CHECK
+    check = await send(alice, thread.id, "i'm okay now, my sister is here")
+    told = facts_of(scripted, to="overseer")
+    assert "ask how they feel now" in told and "next step" not in told
+    assert check.content == "I'm glad you're safe. How are you feeling now?"
+    assert [p.label for p in check.prompts] == ["Stronger", "More focused", "Still a bit tired"]
+    assert (await thread_row(alice, thread.id)).understanding["safety_end_check"] == "done"
+    closed = await send(alice, thread.id, "Stronger")
+    assert closed.content == "Glad to hear it." and closed.trace["safety_subject"] is False
+    assert [p.label for p in closed.prompts][-1] == "Finish for Now"
+
+
 async def test_overdose_on_the_first_message_gets_manis_reply_and_the_next_message_pauses(alice, model):
     model(said("Call 911 now. Are you alone?", safety=DANGER), said("Please call now.", safety=DANGER))
     thread = await start(alice)

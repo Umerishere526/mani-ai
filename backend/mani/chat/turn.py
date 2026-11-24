@@ -25,7 +25,7 @@ from mani.chat.greeting import (
 from mani.chat.repairs import clean_title, suggestion_buttons, without_dashes
 from mani.chat.reply import Safety, TurnReply
 from mani.chat.styles import prompt_name
-from mani.chat.techniques import NEXT_STEP, OFFERING, STEPS
+from mani.chat.techniques import FEELINGS, NEXT_STEP, OFFERING, STEPS
 from mani.config import get_settings
 from mani.text import copies_last_reply
 from mani.db import llm_calls, messages as messages_db, pauses, profiles, threads
@@ -358,7 +358,8 @@ def _updates(ctx, reply: TurnReply, decision, judgment, *, record, check, answer
     if decision.end_check:
         after[rec.SAFETY_END_CHECK] = rec.END_CHECK_ASKED
         updates.safety = safety.State.UNSURE.value
-    elif end_check_asked and decision.technique is not None and decision.technique.phase == NEXT_STEP:
+    elif end_check_asked and decision.technique is not None and decision.technique.phase in (NEXT_STEP, FEELINGS):
+        # The settled answer opened what follows the set in their style: the next step, or how they feel.
         after[rec.SAFETY_END_CHECK] = rec.END_CHECK_DONE
     elif judgment.settled_now and rec.end_check(after) == rec.END_CHECK_DONE:
         after.pop(rec.SAFETY_END_CHECK)

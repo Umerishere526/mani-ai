@@ -135,8 +135,10 @@ def _facts(
     if overseer:
         lines += _pause_lines(ctx, return_check, answering_return)
     if overseer and end_check_asked:
-        lines.append("You asked the safety question after the last stage. If their answer settles it, acknowledge it "
-                     "and begin working out one concrete next step with them in their situation.")
+        then = ("begin working out one concrete next step with them in their situation" if flow_of(style).next_step
+                else "ask how they feel now; code shows the feeling buttons under it")
+        lines.append(f"You asked the safety question after the last stage. If their answer settles it, acknowledge it "
+                     f"and {then}.")
     if event:
         lines.append(event)
     if wants_title:
