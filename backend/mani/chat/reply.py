@@ -97,10 +97,11 @@ class Review(BaseModel):
 
     safety: Safety = Field(description="Your judgment of their latest message: see Safety in your instructions.")
     safety_text: str | None = Field(default=None, description=(
-        "The whole reply, when safety is this turn's subject. Otherwise null."))
+        "The whole reply about their safety, whenever a case under When safety is the subject holds; code decides "
+        "whether it goes out. Otherwise null."))
     safety_line: str | None = Field(default=None, description=(
-        "One line on how to reach help, when a worry is open, they have moved on, and the line has not been said for "
-        "this worry. Otherwise null."))
+        "One line on how to reach help, when a worry is open or this message settles one and the line has not been "
+        "said for this worry, whether or not you wrote safety_text. Otherwise null."))
     rejected: list[Rejected] = Field(default_factory=list, description=REJECTED_DESCRIPTION)
     checks: Checks = Field(description="Your one-word reading of each check.")
     verdict: Literal["pass", "send_back"] = Field(description=(
