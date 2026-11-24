@@ -1,5 +1,5 @@
-# ABOUTME: The turn's one reply as the model fills it: the readings they rejected, its route, what Mani says, what happens
-# ABOUTME: next, its safety judgment and its notes. Field descriptions are what the model reads; they match mani.md.
+# ABOUTME: A chat turn's shapes: the writer's draft (route, text, proposed move, notes), the overseer's review
+# ABOUTME: (safety, rejected readings, checks, verdict) and the reply composed from both, which the turn applies.
 
 from __future__ import annotations
 
@@ -42,27 +42,19 @@ class Route(BaseModel):
     """Where the conversation is, read before the reply is written. Code stores it and hands it back in one line; it
     acts on none of it."""
 
-    situation: Literal["understand", "core", "offer", "set", "after_set", "vent", "dont_know", "declined",
-                       "practical", "safety"] = Field(description="The moment you read: see Read the moment in your "
-                                                                  "instructions.")
-    core: str | None = Field(description=(
+    core: str | None = Field(default=None, description=(
         "The belief or fear underneath, in your words, as soon as it is plain from their words, as a guess they can "
         "correct; null while it is not."))
-    core_confirmed: bool = Field(description="Whether they have said your guess at the core fits.")
-    wants: str | None = Field(description=(
-        "What they want to be different, as soon as it is plain from their words, as a guess they can correct; null "
-        "while it is not."))
+    core_confirmed: bool = Field(default=False, description="Whether they have said your guess at the core fits.")
     came_for: str | None = Field(default=None, description=(
         "What they came to talk about, in a few of your words; keep it from turn to turn unless they change it."))
     came_for_when: Literal["past", "now", "ahead"] | None = Field(default=None, description=(
         "Whether what they came for has already happened, is happening now, or is still ahead."))
-    on_now: str | None = Field(default=None, description="What their latest message is about, in a few words.")
 
 
-class TurnReply(BaseModel):
-    rejected: list[Rejected] = Field(default_factory=list, description=(
-        "What they pushed back on in their latest message: a reading of yours they say is wrong, a point you made "
-        "that they disagree with, or a subject they told you to leave, each with its kind. Usually empty."))
+class Draft(BaseModel):
+    """The writer's reply and the move it proposes, before the overseer reads it."""
+
     route: Route = Field(description=(
         "Your reading of the moment, decided before you write: see What you fill in, in your instructions."))
     text: str = Field(description="What you say to them, exactly as they will read it.")
@@ -71,7 +63,6 @@ class TurnReply(BaseModel):
     )
     framework: str | None = Field(default=None, description="The id of the set you offer, only with action offer.")
     stage: str | None = Field(default=None, description="The stage this reply is on, while a set runs.")
-    safety: Safety
     notes: str = Field(description=(
         "Your private notes for your next turn, under 150 words: what they have already told you (what happened, what "
         "they feel and want, what they answered) and the points you have already made; never a list of things to ask."))
@@ -81,3 +72,49 @@ class TurnReply(BaseModel):
         "what they told you, shown as buttons; they can always type instead. Empty inside a set of questions, on any "
         "reply about safety, when you ask how something feels to them, and when your question has no few natural "
         "answers."))
+
+
+REJECTED_DESCRIPTION = (
+    "What they pushed back on in their latest message: a reading of yours they say is wrong, a point you made that they "
+    "disagree with, or a subject they told you to leave, each with its kind. Usually empty.")
+
+
+class Checks(BaseModel):
+    """The overseer's one-word reading of each check, kept for the trace; code acts on none of them."""
+
+    progress: Literal["moving", "circling"] = Field(description=(
+        "`moving`: each reply adds something or takes the next step. `circling`: the same ground asked again, or a "
+        "stage held without reason."))
+    insight: Literal["not_due", "given", "due_missing", "forced"] = Field(description=(
+        "`given`: the draft puts side by side two things they said that bear on each other. `due_missing`: it is due "
+        "and the draft doesn't. `forced`: the draft joins things when it is not due. `not_due` otherwise."))
+    style: Literal["fits", "drifted"] = Field(description="Whether the draft is in its style.")
+    move: Literal["approved", "refused"] = Field(description=(
+        "Whether the cadence allows the draft's proposed action and stage."))
+
+
+class Review(BaseModel):
+    """The overseer's judgment of their message and of the writer's draft."""
+
+    safety: Safety = Field(description="Your judgment of their latest message: see Safety in your instructions.")
+    safety_text: str | None = Field(default=None, description=(
+        "The whole reply, when safety is this turn's subject. Otherwise null."))
+    safety_line: str | None = Field(default=None, description=(
+        "One line on how to reach help, when a worry is open, they have moved on, and the line has not been said for "
+        "this worry. Otherwise null."))
+    rejected: list[Rejected] = Field(default_factory=list, description=REJECTED_DESCRIPTION)
+    checks: Checks = Field(description="Your one-word reading of each check.")
+    verdict: Literal["pass", "send_back"] = Field(description=(
+        "`pass` sends the draft as it is; `send_back` returns it to the writer once, with your note."))
+    note: str | None = Field(default=None, description=(
+        "With send_back, one or two plain lines to the writer: what to change, grounded in their own words. Never the "
+        "reply's text. Otherwise null."))
+
+
+class TurnReply(Draft):
+    """The reply the turn applies: the text and move of the draft that goes out, with the review's safety judgment,
+    the readings they rejected and the line on how to reach help."""
+
+    safety: Safety
+    rejected: list[Rejected] = Field(default_factory=list, description=REJECTED_DESCRIPTION)
+    safety_line: str | None = Field(default=None, description="Leave null.")

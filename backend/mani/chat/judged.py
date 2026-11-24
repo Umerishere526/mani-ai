@@ -55,12 +55,25 @@ def judge(
                   body_emergency=body_emergency)
 
 
+def is_safety_subject(
+    before: safety.State, judged: Judged, *, return_check: pause.ReturnCheck | None, answering_return: str | None,
+    end_check_asked: bool, held_start: bool,
+) -> bool:
+    """Whether safety is what this turn is about, so the overseer writes the whole reply: danger now, a worry raised
+    from a clear conversation, the check after a pause or its answer, the answer to the end check, and a start tapped
+    while held. An open worry they have moved on from is not (muhammad, 2026-11-24)."""
+    return (judged.state_after is safety.State.DANGER
+            or (before is safety.State.CLEAR and judged.state_after is not safety.State.CLEAR)
+            or return_check is not None or answering_return is not None or end_check_asked or held_start)
+
+
 def safety_record(
     record: dict, *, return_check: pause.ReturnCheck | None, answering_return: str | None, judged: Judged,
     read_about: str | None,
 ) -> dict:
     """The record with where the return check stands, whether this conversation reached danger and whose, whether a
-    worry settled, and whose danger an open question is about, kept only while the conversation is unsure."""
+    worry settled, and whose danger an open question is about, kept only while the conversation is unsure. A worry that
+    settles drops the mark that the line on how to reach help was said for it."""
     asked_about = (read_about or record.get(rec.ASKED_ABOUT)) if judged.state_after is safety.State.UNSURE else None
     after = {key: value for key, value in record.items() if key != rec.ASKED_ABOUT}
     if asked_about:
@@ -75,6 +88,7 @@ def safety_record(
             after[rec.DANGER_ABOUT] = judged.about
     if judged.settled_now:
         after[rec.SAFETY_SETTLED] = True
+        after.pop(rec.HELP_LINE_SAID, None)
     return after
 
 

@@ -84,33 +84,28 @@ def test_a_walk_through_turn_is_not_told_the_five_steps_follow_its_reply():
     assert "You cannot offer" in told
 
 
-def test_the_route_line_reads_the_moment_and_marks_guesses():
-    route = {"situation": "core", "core": "she's being replaced", "core_confirmed": False, "wants": None}
+def test_the_route_line_marks_an_unconfirmed_core_as_a_guess():
+    route = {"core": "she's being replaced", "core_confirmed": False}
     told = memory({"route": route})
-    assert ("You read the moment as core. Your guess at what is underneath: she's being replaced (they have not "
-            "confirmed it).") in told
-    assert "not clear yet" not in told and "not seen yet" not in told and "what they want" not in told
+    assert "Your guess at what is underneath: she's being replaced (they have not confirmed it)." in told
+    assert "not clear yet" not in told and "not seen yet" not in told and "They came for" not in told
     assert "Last turn you read" not in facts_for(ctx(), record={"route": route})
 
 
-def test_a_confirmed_core_and_a_want_are_said_as_such():
-    route = {"situation": "offer", "core": "nothing changes", "core_confirmed": True, "wants": "back in the team"}
-    told = memory({"route": route})
+def test_a_confirmed_core_is_said_as_such():
+    told = memory({"route": {"core": "nothing changes", "core_confirmed": True}})
     assert "What is underneath, which they confirmed: nothing changes." in told
-    assert "Your guess at what they want: back in the team." in told
 
 
-def test_the_route_line_hands_back_what_they_came_for_and_what_they_are_on_now():
-    """The client, 2026-11-23: Thanksgiving had not happened yet, and Mani went back to a subject they had left."""
-    route = {"situation": "understand", "core": None, "core_confirmed": False, "wants": None,
-             "came_for": "being alone on Thanksgiving", "came_for_when": "ahead", "on_now": "her friend"}
+def test_the_route_line_hands_back_what_they_came_for_and_when():
+    """The client, 2026-11-23: Thanksgiving had not happened yet."""
+    route = {"core": None, "core_confirmed": False, "came_for": "being alone on Thanksgiving", "came_for_when": "ahead"}
     told = memory({"route": route})
-    assert ("They came for: being alone on Thanksgiving (still ahead: it has not happened yet). "
-            "Before their latest message they were on: her friend.") in told
+    assert "They came for: being alone on Thanksgiving (still ahead: it has not happened yet)." in told
 
 
 def test_a_route_without_what_they_came_for_says_nothing_of_it():
-    route = {"situation": "core", "core": "x", "core_confirmed": False, "wants": None}
+    route = {"core": "x", "core_confirmed": False}
     assert "They came for" not in memory({"route": route})
 
 
@@ -122,8 +117,10 @@ def test_a_redirection_is_handed_back_before_every_reply():
                 "go back to it unless they bring it up themselves.") in told
 
 
-def test_a_stored_route_with_no_reading_of_the_moment_gives_no_route_line():
+def test_a_stored_route_with_no_belief_and_nothing_they_came_for_gives_no_route_line():
+    """A stored route with neither a belief nor what they came for hands back nothing, whatever else it holds."""
     assert memory({"route": {"goal": "x", "tried": [], "next": "stay"}}) is None
+    assert memory({"route": {"situation": "understand", "core": None, "core_confirmed": False, "wants": "rest"}}) is None
 
 
 DISAGREED_LINE = ('Points they disagreed with: "she meant well". Don\'t make the same point again in other words; come '
@@ -156,7 +153,8 @@ def test_no_rejected_readings_no_line():
 
 def test_a_record_with_no_route_hands_back_no_route_line():
     """A conversation stored before the route existed reads on: its next turn simply has no route line."""
-    assert "You read the moment" not in (memory({"notes": "boss"}) or "")
+    assert memory({"notes": "boss"}) == ("What you noted before their latest message (your own notes and guesses, not "
+                                         "facts):\nYour notes: boss")
 
 
 def test_a_settled_answer_to_the_check_after_a_framework_leads_to_the_next_step():
@@ -314,8 +312,7 @@ def test_the_answer_to_the_practical_question_is_read_for_yes_or_no_and_held_for
 
 def test_the_belief_stage_carries_the_belief_mani_already_holds():
     """The live Reflective chat, 2026-11-23: B asked "what were you telling yourself?" after they had said it."""
-    route = {"situation": "set", "core": "I'm not good at my job and everyone thinks so", "core_confirmed": True,
-             "wants": None}
+    route = {"core": "I'm not good at my job and everyone thinks so", "core_confirmed": True}
     told = facts_for(ctx(), record={"route": route}, running=running("abcde", "belief"))
     assert ("They already told you this stage's answer: the belief, as you noted it: "
             "\"I'm not good at my job and everyone thinks so\". Say it back in one short line and ask only for what is "
@@ -327,7 +324,7 @@ def test_the_belief_stage_carries_the_belief_mani_already_holds():
 def test_the_move_into_the_belief_stage_carries_the_belief_mani_already_holds():
     """The live Directive chat, 2026-11-23: the reply that moved from A to B asked "what were you telling yourself?" after the
     belief was in the chat and confirmed, because the note rode only on the stage they were already on."""
-    route = {"situation": "set", "core": "I'm not good enough for the role", "core_confirmed": True, "wants": None}
+    route = {"core": "I'm not good enough for the role", "core_confirmed": True}
     told = facts_for(ctx(), record={"route": route}, running=running("abcde", "activate"))
     assert ("That stage's answer is already held: the belief, as you noted it: \"I'm not good enough for the role\". "
             "When you move there, say it back in one short line and ask only for what is missing") in told
@@ -338,7 +335,7 @@ def test_the_move_into_the_belief_stage_carries_the_belief_mani_already_holds():
 
 
 def test_other_stages_and_an_unconfirmed_belief_carry_nothing_of_the_kind():
-    route = {"situation": "set", "core": "x", "core_confirmed": True, "wants": None}
+    route = {"core": "x", "core_confirmed": True}
     assert "already told you this stage's answer" not in facts_for(ctx(), record={"route": route},
                                                                      running=running("abcde", "consequence"))
     unconfirmed = {**route, "core_confirmed": False}

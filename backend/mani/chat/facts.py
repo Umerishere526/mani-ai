@@ -120,27 +120,23 @@ def memory(record: dict) -> str | None:
     lines = []
     if notes := record.get(rec.NOTES):
         lines.append(f"Your notes: {notes}")
-    if (last_route := rec.route(record)) and last_route.get("situation"):
-        lines.append(route_line(last_route))
+    if (last_route := rec.route(record)) and (line := route_line(last_route)):
+        lines.append(line)
     if not lines:
         return None
     return "\n".join(["What you noted before their latest message (your own notes and guesses, not facts):", *lines])
 
 
 def route_line(route: dict) -> str:
-    """Where the last reply read the conversation to be. What is underneath and what they want are guesses until they
-    confirmed them; what is not yet seen is left out, so nothing reads as a gap to ask about."""
-    line = f"You read the moment as {route.get('situation')}."
+    """What the last reply noted of the belief underneath and of what they came for, or "" when it noted neither. The
+    belief is a guess until they confirmed it; what is not yet seen is left out, so nothing reads as a gap to ask about."""
+    parts = []
     if core := route.get("core"):
-        line += (f" What is underneath, which they confirmed: {core}." if route.get("core_confirmed")
-                 else f" Your guess at what is underneath: {core} (they have not confirmed it).")
-    if wants := route.get("wants"):
-        line += f" Your guess at what they want: {wants}."
+        parts.append(f"What is underneath, which they confirmed: {core}." if route.get("core_confirmed")
+                     else f"Your guess at what is underneath: {core} (they have not confirmed it).")
     if came_for := route.get("came_for"):
-        line += f" They came for: {came_for}{_WHEN.get(route.get('came_for_when'), '')}."
-    if on_now := route.get("on_now"):
-        line += f" Before their latest message they were on: {on_now}."
-    return line
+        parts.append(f"They came for: {came_for}{_WHEN.get(route.get('came_for_when'), '')}.")
+    return " ".join(parts)
 
 
 # Whether what they came for is behind them or still to come: asked about as past when it was ahead (the client,

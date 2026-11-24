@@ -1,0 +1,190 @@
+# ABOUTME: The chat turn's pipeline: the writer drafts, the overseer reviews, and one redraft follows a send-back,
+# ABOUTME: run against a fake complete that answers each schema from its own queue and keeps what each call was sent.
+
+import logging
+import uuid
+
+import pytest
+
+from mani.chat import crisis, pipeline
+from mani.chat.reply import Checks, Draft, Rejected, Review, Route, Safety
+from mani.config import get_settings
+from mani.db import llm_calls
+from mani.errors import ErrorCategory, ServiceError
+from mani.llm import client
+
+SETTINGS = get_settings().model_copy(update={"chat_budget_seconds": 65.0})
+WRITER = [{"role": "system", "content": "Write as Mani."}, {"role": "user", "content": "my mum rings when the tap breaks"},
+          {"role": "system", "content": "Facts for the writer."}]
+OVERSEER = [{"role": "system", "content": "Review the draft."},
+            {"role": "user", "content": "my mum rings when the tap breaks"}]
+WRITER_SETTINGS = {"model": "writer/model", "temperature": 0.7}
+OVERSEER_SETTINGS = {"model": "overseer/model", "reasoning_effort": "high"}
+DRAFT = Draft(route=Route(came_for="his mum", came_for_when="now"), text="What happens when she rings?",
+              notes="mum rings about taps", options=["She asks for help", "She just talks"])
+REDRAFT = Draft(route=Route(came_for="his mum", came_for_when="now"),
+                text="She rings when the tap breaks, and Faisal texts when the car does.", notes="joined the two")
+CHECKS = Checks(progress="moving", insight="not_due", style="fits", move="approved")
+NOTE = "Third question about his mum. Put the taps and Faisal side by side."
+
+
+def review(verdict="pass", note=None, **fields) -> Review:
+    return Review(**{"safety": Safety(level="none"), "checks": CHECKS, "verdict": verdict, "note": note, **fields})
+
+
+def danger_is_the_subject(read: Safety) -> bool:
+    return read.level == "danger"
+
+
+def requests() -> pipeline.Requests:
+    return pipeline.Requests(writer=WRITER, overseer=OVERSEER, writer_settings=WRITER_SETTINGS,
+                             overseer_settings=OVERSEER_SETTINGS, safety_subject=danger_is_the_subject)
+
+
+class FakeComplete:
+    """client.complete's signature, answering each schema from its own queue in order. A queued exception is raised,
+    as a failed call would."""
+
+    def __init__(self, drafts, reviews) -> None:
+        self._queues = {Draft: list(drafts), Review: list(reviews)}
+        self.calls: list[dict] = []
+
+    async def __call__(self, messages, schema, *, model, purpose, budget_seconds=None, **kwargs):
+        self.calls.append({"messages": messages, "schema": schema, "model": model, "purpose": purpose,
+                           "budget_seconds": budget_seconds, **kwargs})
+        answer = self._queues[schema].pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return client.Call(value=answer, model=model, usage=llm_calls.Usage(input_tokens=10, output_tokens=5),
+                           latency_ms=100 * len(self.calls), call_id=uuid.uuid4())
+
+
+def clock(*readings: float):
+    """A clock that reads each of `readings` in turn."""
+    return iter(readings).__next__
+
+
+def failed() -> ServiceError:
+    return ServiceError("no host answered", ErrorCategory.LLM_UNAVAILABLE, retryable=True)
+
+
+async def run(complete, **given) -> pipeline.Outcome:
+    return await pipeline.run(requests(), complete=complete, settings=SETTINGS, **given)
+
+
+async def test_a_pass_sends_the_draft_and_the_overseer_saw_it():
+    offer = DRAFT.model_copy(update={"action": "offer", "framework": "abcde"})
+    complete = FakeComplete([offer], [review()])
+    outcome = await run(complete)
+    writer, overseer = complete.calls
+    assert writer["messages"] == WRITER and writer["model"] == "writer/model" and writer["temperature"] == 0.7
+    assert overseer["messages"] == OVERSEER + [pipeline.draft_message(offer)]
+    assert overseer["model"] == "overseer/model" and overseer["reasoning_effort"] == "high"
+    shown = overseer["messages"][-1]["content"]
+    assert overseer["messages"][-1]["role"] == "system"
+    assert all(part in shown for part in (offer.text, "offer", "abcde", "She asks for help", "She just talks"))
+    assert outcome.reply().text == offer.text and outcome.redraft is None
+    assert [call["purpose"] for call in complete.calls] == [llm_calls.Purpose.CHAT, llm_calls.Purpose.CHAT_OVERSEER]
+
+
+async def test_a_send_back_redrafts_once_with_the_draft_and_the_note():
+    complete = FakeComplete([DRAFT, REDRAFT], [review("send_back", NOTE)])
+    outcome = await run(complete)
+    assert len(complete.calls) == 3
+    redraft = complete.calls[2]
+    assert redraft["messages"] == WRITER + [{"role": "assistant", "content": DRAFT.text},
+                                            {"role": "system", "content": f"{pipeline.NOTE_HEADING}: {NOTE}"}]
+    assert redraft["purpose"] == llm_calls.Purpose.CHAT_REDRAFT and redraft["model"] == "writer/model"
+    assert outcome.reply().text == REDRAFT.text and outcome.final_call is outcome.redraft
+
+
+async def test_a_send_back_with_no_note_is_a_pass():
+    complete = FakeComplete([DRAFT, REDRAFT], [review("send_back", " ")])
+    outcome = await run(complete)
+    assert len(complete.calls) == 2 and outcome.reply().text == DRAFT.text
+
+
+async def test_safety_text_is_used_only_when_safety_is_the_subject():
+    unsure = review("send_back", NOTE, safety=Safety(level="unsure", about="themselves"), safety_text="Are you safe?")
+    outcome = await run(FakeComplete([DRAFT, REDRAFT], [unsure]))
+    assert outcome.safety_subject is False and outcome.reply().text == REDRAFT.text
+
+    danger = review("send_back", NOTE, safety=Safety(level="danger", about="themselves"), safety_text="Are you safe now?")
+    complete = FakeComplete([DRAFT, REDRAFT], [danger])
+    outcome = await run(complete)
+    assert outcome.safety_subject is True and outcome.reply().text == "Are you safe now?"
+    assert len(complete.calls) == 2 and outcome.redraft is None and outcome.final_call is outcome.review
+
+
+async def test_a_safety_subject_turn_with_no_safety_text_sends_the_crisis_reply():
+    for unwritten in (None, "  "):
+        danger = review(safety=Safety(level="danger", about="themselves"), safety_text=unwritten)
+        outcome = await run(FakeComplete([DRAFT], [danger]))
+        assert outcome.reply().text == crisis.CRISIS_REPLY
+
+
+async def test_a_redraft_that_fails_or_is_empty_sends_the_first_draft(caplog):
+    with caplog.at_level(logging.WARNING, logger="mani.chat.pipeline"):
+        outcome = await run(FakeComplete([DRAFT, failed()], [review("send_back", NOTE)]))
+    assert outcome.redraft is None and outcome.reply().text == DRAFT.text and outcome.final_call is outcome.draft
+    assert [record.getMessage() for record in caplog.records] == ["the redraft failed; the first draft is sent"]
+
+    empty = REDRAFT.model_copy(update={"text": " "})
+    outcome = await run(FakeComplete([DRAFT, empty], [review("send_back", NOTE)]))
+    assert outcome.redraft is None and outcome.reply().text == DRAFT.text
+
+
+async def test_the_writer_and_the_overseer_failures_are_raised():
+    with pytest.raises(ServiceError):
+        await run(FakeComplete([failed()], []))
+    with pytest.raises(ServiceError):
+        await run(FakeComplete([DRAFT], [failed()]))
+
+
+async def test_the_writer_has_its_budget_and_the_overseer_the_rest():
+    complete = FakeComplete([DRAFT], [review()])
+    await run(complete, clock=clock(0.0, 30.0, 40.0))
+    assert complete.calls[0]["budget_seconds"] == pipeline.WRITER_BUDGET_SECONDS == 30.0
+    assert complete.calls[1]["budget_seconds"] == 35.0
+
+    complete = FakeComplete([DRAFT], [review()])
+    await run(complete, clock=clock(0.0, 50.0, 60.0))
+    assert complete.calls[1]["budget_seconds"] == pipeline.OVERSEER_MIN_SECONDS == 25.0
+
+
+async def test_no_redraft_when_less_than_the_redraft_minimum_is_left():
+    complete = FakeComplete([DRAFT, REDRAFT], [review("send_back", NOTE)])
+    outcome = await run(complete, clock=clock(0.0, 30.0, 51.0))
+    assert len(complete.calls) == 2 and outcome.reply().text == DRAFT.text
+
+    complete = FakeComplete([DRAFT, REDRAFT], [review("send_back", NOTE)])
+    await run(complete, clock=clock(0.0, 30.0, 50.0))
+    assert len(complete.calls) == 3 and complete.calls[2]["budget_seconds"] == pipeline.REDRAFT_MIN_SECONDS == 15.0
+
+
+async def test_the_reply_carries_the_reviews_safety_rejected_and_help_line_and_the_final_drafts_move():
+    rejected = [Rejected(reading="she's lonely", kind="misread", instead="she's busy")]
+    unsure = Safety(level="unsure", about="themselves")
+    moved = REDRAFT.model_copy(update={"action": "offer", "framework": "abcde", "title": "Mum and the taps"})
+    sent_back = review("send_back", NOTE, safety=unsure, rejected=rejected, safety_line="If it gets worse, call 988.")
+    reply = (await run(FakeComplete([DRAFT, moved], [sent_back]))).reply()
+    assert (reply.safety, reply.rejected, reply.safety_line) == (unsure, rejected, "If it gets worse, call 988.")
+    assert (reply.action, reply.framework, reply.title, reply.notes, reply.route) == (
+        "offer", "abcde", "Mum and the taps", "joined the two", moved.route)
+
+    danger = review(safety=Safety(level="danger", about="themselves"), safety_text="Are you safe now?",
+                    safety_line="If it gets worse, call 988.")
+    reply = (await run(FakeComplete([DRAFT], [danger]))).reply()
+    assert reply.options == [] and reply.safety_line is None and reply.notes == DRAFT.notes
+
+
+async def test_the_trace_holds_the_checks_the_verdict_and_each_calls_latency_and_the_note_only_in_debug():
+    outcome = await run(FakeComplete([DRAFT, REDRAFT], [review("send_back", NOTE)]))
+    trace = outcome.trace(debug=False)
+    assert trace == {"overseer": {**CHECKS.model_dump(), "verdict": "send_back"}, "redrafted": True,
+                     "safety_subject": False, "latency_ms": {"writer": 100, "overseer": 200, "redraft": 300}}
+    debugged = outcome.trace(debug=True)
+    assert debugged["note"] == NOTE and debugged["first_draft"] == DRAFT.text
+
+    passed = (await run(FakeComplete([DRAFT], [review()]))).trace(debug=True)
+    assert passed["latency_ms"] == {"writer": 100, "overseer": 200} and "first_draft" not in passed

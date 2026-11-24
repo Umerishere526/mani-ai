@@ -78,8 +78,8 @@ async def test_notes_written_by_one_turn_come_back_before_the_conversation_and_t
     assert sent[-2] == {"role": "user", "content": "yeah"} and "boss piles work" not in facts_of(scripted)
 
 
-def route_to(wants: str) -> Route:
-    return Route(situation="understand", core=None, core_confirmed=False, wants=wants)
+def route_to(came_for: str) -> Route:
+    return Route(came_for=came_for)
 
 
 async def test_the_route_written_by_one_turn_reaches_the_next_turns_facts(alice, model):
@@ -87,7 +87,7 @@ async def test_the_route_written_by_one_turn_reaches_the_next_turns_facts(alice,
     thread = await start(alice)
     await send(alice, thread.id, "i keep replaying work at night")
     await send(alice, thread.id, "yeah")
-    assert "Your guess at what they want: sleep without replaying work" in noted_of(scripted)
+    assert "They came for: sleep without replaying work." in noted_of(scripted)
 
 
 async def test_an_edit_restores_the_route_from_before_the_turn(alice, model):
@@ -97,7 +97,7 @@ async def test_an_edit_restores_the_route_from_before_the_turn(alice, model):
     await send(alice, thread.id, "work is a lot")
     await send(alice, thread.id, "my boss")
     await runner.edit(alice, thread.id, await last_user_message_id(thread.id), "my team")
-    assert "Your guess at what they want: first goal" in noted_of(scripted) and "second goal" not in noted_of(scripted)
+    assert "They came for: first goal." in noted_of(scripted) and "second goal" not in noted_of(scripted)
 
 
 async def test_the_route_reaches_the_trace_only_in_debug_mode(alice, model, monkeypatch):
@@ -107,7 +107,7 @@ async def test_the_route_reaches_the_trace_only_in_debug_mode(alice, model, monk
     monkeypatch.setattr(get_settings(), "ai_debug_mode", False)
     assert "route" not in (await send(alice, thread.id, "tired")).trace
     monkeypatch.setattr(get_settings(), "ai_debug_mode", True)
-    assert (await send(alice, thread.id, "so tired")).trace["route"]["wants"] == "rest"
+    assert (await send(alice, thread.id, "so tired")).trace["route"]["came_for"] == "rest"
 
 
 # Two ordinary exchanges first: an offer may come with the person's 3rd message at the earliest.

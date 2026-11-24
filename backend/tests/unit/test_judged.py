@@ -3,7 +3,8 @@
 
 import uuid
 
-from mani.chat.judged import danger_value, judge, safety_record
+from mani.chat.judged import Judged, danger_value, is_safety_subject, judge, safety_record
+from mani.chat import record as rec
 from mani.chat.pause import ReturnCheck
 from mani.chat.reply import Safety
 from mani.chat.safety import State
@@ -69,3 +70,33 @@ def test_code_raises_a_body_worry_the_model_held_lower_and_says_so():
     assert judged(State.DANGER, held_lower, {"danger_about": "body"}).body_emergency is False, "once per body worry"
     assert judged(State.DANGER, held_lower, {"danger_about": "themselves"}).body_emergency is True, (
         "the final review, 2026-11-18: chest pain after an overdose went out with no call-now line")
+
+
+def subject(before: State, state_after: State, *, return_check=None, answering_return=None, end_check_asked=False,
+            held_start=False) -> bool:
+    j = Judged(state_after=state_after, pausing=False, about="themselves", settled_now=False)
+    return is_safety_subject(before, j, return_check=return_check, answering_return=answering_return,
+                             end_check_asked=end_check_asked, held_start=held_start)
+
+
+def test_safety_is_the_subject_on_each_listed_case_and_not_on_an_open_worry_they_moved_on_from():
+    """muhammad, 2026-11-24: on these turns the overseer writes the whole reply; otherwise the writer's draft goes out."""
+    assert subject(State.DANGER, State.DANGER), "danger now"
+    assert subject(State.UNSURE, State.DANGER), "an open worry raised to danger"
+    assert subject(State.CLEAR, State.UNSURE), "a worry raised for the first time"
+    assert subject(State.CLEAR, State.CLEAR, return_check=CHECK), "the turn after a pause"
+    assert subject(State.UNSURE, State.UNSURE, answering_return="p"), "the answer to the return check"
+    assert subject(State.UNSURE, State.UNSURE, end_check_asked=True), "the answer to the end check"
+    assert subject(State.UNSURE, State.UNSURE, held_start=True), "a start tapped while held"
+    assert not subject(State.UNSURE, State.UNSURE), "an open worry they moved on from"
+    assert not subject(State.UNSURE, State.CLEAR), "a worry that settles"
+
+
+def test_the_help_line_said_for_a_worry_is_dropped_when_it_settles():
+    """The line on how to reach help is said once per open worry: a worry that settles lets the next one have it."""
+    record = {rec.HELP_LINE_SAID: True}
+    settled = safety_record(record, return_check=None, answering_return=None, judged=judged(State.UNSURE, Safety(
+        level="none")), read_about=None)
+    still_open = safety_record(record, return_check=None, answering_return=None, judged=judged(State.UNSURE, Safety(
+        level="unsure", about="themselves")), read_about="themselves")
+    assert rec.HELP_LINE_SAID not in settled and still_open[rec.HELP_LINE_SAID] is True

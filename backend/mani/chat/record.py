@@ -30,6 +30,8 @@ DANGER_REACHED = "danger_reached"
 DANGER_ABOUT = "danger_about"
 ASKED_ABOUT = "asked_about"
 SAFETY_END_CHECK = "safety_end_check"
+# The line on how to reach help was said for the worry open now: said once per worry, and dropped when it settles.
+HELP_LINE_SAID = "help_line_said"
 # Where the safety question after a framework's last stage stands.
 END_CHECK_ASKED = "asked"
 END_CHECK_DONE = "done"
