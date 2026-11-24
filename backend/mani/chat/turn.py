@@ -324,8 +324,10 @@ async def _apply(
         "frameworks": version_of(json.dumps([f.model_dump(mode="json") for f in
                                              (config.registry.get(fid) for fid in config.registry.ids)],
                                             sort_keys=True)),
-        "notes": reply.notes if settings.ai_debug_mode else None,
-        "route": reply.route.model_dump(mode="json") if settings.ai_debug_mode else None,
+        # On a turn about safety the draft's notes and route describe a reply that never went out.
+        "notes": reply.notes if settings.ai_debug_mode and not outcome.safety_subject else None,
+        "route": (reply.route.model_dump(mode="json") if settings.ai_debug_mode and not outcome.safety_subject
+                  else None),
     }.items() if value not in (None, "", [], {})}
     return Turn(
         message_id=pair.mani_message_id, content=text, created_at=pair.created_at, prompts=prompts,

@@ -275,6 +275,16 @@ async def test_the_route_reaches_the_trace_only_in_debug_mode(alice, model, monk
     assert (await send(alice, thread.id, "so tired")).trace["route"]["came_for"] == "rest"
 
 
+async def test_a_turn_about_safety_traces_none_of_the_discarded_drafts_move_notes_or_route(alice, model, monkeypatch):
+    model(said("Want to try a set?", action="offer", framework="abcde", stage="activate", notes="never sent",
+               route=route_to("rest"), safety=WORRY, safety_text=ASKED))
+    monkeypatch.setattr(get_settings(), "ai_debug_mode", True)
+    thread = await start(alice)
+    trace = (await send(alice, thread.id, "honestly everyone would be better off without me")).trace
+    assert trace["safety_subject"] is True and trace["action"] == "none"
+    assert not {"framework", "stage", "notes", "route"} & set(trace)
+
+
 # Two ordinary exchanges first: an offer may come with the person's 3rd message at the earliest.
 WARM_UP = (said("Go on."), said("Tell me more."))
 

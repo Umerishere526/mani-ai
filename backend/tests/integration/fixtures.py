@@ -31,12 +31,9 @@ _REVIEW_ONLY = set(Review.model_fields) - set(Draft.model_fields)
 def said(text: str, *, level: str = "none", notes: str = "", **fields) -> tuple[Draft, Review]:
     """A turn as the writer and the overseer would fill it: the draft, and a review that passes it with that safety
     level, whose `safety_text` is `text` when the level is not none. `safety` may be passed whole instead of `level`;
-    the review's own fields (`safety_text`, `safety_line`, `rejected`, `verdict`, `note`) go to the review, and
-    `overseer_action` is the review's `action`."""
+    the review's own fields (`safety_text`, `safety_line`, `rejected`, `verdict`, `note`) go to the review."""
     safety = fields.pop("safety", None) or Safety(level=level)
     reviewed = {name: fields.pop(name) for name in _REVIEW_ONLY & set(fields)}
-    if "overseer_action" in fields:
-        reviewed["action"] = fields.pop("overseer_action")
     route = fields.pop("route", None) or ROUTE
     draft = Draft(route=route, text=text, notes=notes, **fields)
     review = Review(**{"safety": safety, "safety_text": text if safety.level != "none" else None, "checks": CHECKS,

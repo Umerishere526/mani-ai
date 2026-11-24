@@ -190,14 +190,11 @@ async def test_the_trace_holds_the_checks_the_verdict_and_each_calls_latency_and
     assert passed["latency_ms"] == {"writer": 100, "overseer": 200} and "first_draft" not in passed
 
 
-async def test_on_a_safety_turn_the_move_is_the_overseers_and_the_drafts_is_dropped():
-    """The writer never saw the end check, so the answer that settles it finishes only on the overseer's word."""
-    offering = DRAFT.model_copy(update={"action": "offer", "framework": "abcde"})
-    settled = review(safety_text="Glad you're safe. What would help this week?", action="finish")
-    reply = (await run(FakeComplete([offering], [settled]), safety_subject=lambda read: True)).reply()
-    assert (reply.text, reply.action) == ("Glad you're safe. What would help this week?", "finish")
-
+async def test_on_a_safety_turn_the_drafts_move_is_dropped_with_its_text():
+    moving = DRAFT.model_copy(update={"action": "offer", "framework": "abcde", "stage": "activate"})
     danger = review(safety=Safety(level="danger", about="themselves"), safety_text="Call now.")
-    assert (await run(FakeComplete([offering], [danger]))).reply().action == "none"
+    reply = (await run(FakeComplete([moving], [danger]))).reply()
+    assert (reply.text, reply.action, reply.framework, reply.stage) == ("Call now.", "none", None, None)
 
-    assert (await run(FakeComplete([offering], [review(action="finish")]))).reply().action == "offer"
+    reply = (await run(FakeComplete([moving], [review()]))).reply()
+    assert (reply.action, reply.framework, reply.stage) == ("offer", "abcde", "activate")
