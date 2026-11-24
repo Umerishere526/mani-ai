@@ -9,7 +9,7 @@ from mani.chat.reply import TurnReply
 def test_the_reply_schema_is_accepted_as_a_strict_json_schema():
     schema = to_strict_json_schema(TurnReply)
     assert set(schema["properties"]) == {"rejected", "route", "text", "action", "framework", "stage", "safety", "notes",
-                                         "title"}
+                                         "title", "options"}
 
 
 def test_rejected_readings_and_the_route_come_before_the_text():

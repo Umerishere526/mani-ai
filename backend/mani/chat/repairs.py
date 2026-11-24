@@ -5,7 +5,11 @@ from __future__ import annotations
 
 import re
 
-from mani.chat.greeting import EXAMPLE_LABEL, LEAD_IN_LABELS, TALK_MORE_FIRST_LABEL, start_label
+from mani.chat.greeting import (
+    CLOSING_KEEP_CHATTING_LABEL, EXAMPLE_LABEL, FINISH_LABEL, GO_TO_LIBRARY_LABEL, LEAD_IN_LABELS, STYLE_OPTIONS,
+    TALK_MORE_FIRST_LABEL, start_label,
+)
+from mani.chat.styles import FLOWS
 from mani.llm.schema import SmartPrompt
 from mani.models.rows import Framework
 
@@ -64,6 +68,32 @@ def clean_title(title: str | None) -> str | None:
 def lead_in_buttons() -> list[SmartPrompt]:
     """The client's three buttons under the lead-in, each a different way in (the client, 2026-11-20)."""
     return [SmartPrompt(label=label) for label in LEAD_IN_LABELS]
+
+
+# Every label code puts on a button; a suggestion from the model never takes one, since a tap is read by its label.
+CODE_LABELS = frozenset(label.lower() for label in (
+    *LEAD_IN_LABELS, EXAMPLE_LABEL, TALK_MORE_FIRST_LABEL, *(label for flow in FLOWS.values() for label in flow.feelings),
+    CLOSING_KEEP_CHATTING_LABEL, GO_TO_LIBRARY_LABEL, FINISH_LABEL, *(option["label"] for option in STYLE_OPTIONS),
+))
+# A suggestion longer than this does not fit on a button.
+MAX_SUGGESTION_LENGTH = 40
+
+
+def suggestion_buttons(options: list[str]) -> list[SmartPrompt]:
+    """The model's suggested answers as buttons (the client's sequence document, 2026-11-18; restored by muhammad,
+    2026-11-23): trimmed; blanks, repeats, ones too long for a button and ones named like a button of code's own
+    dropped; at most three."""
+    seen: set[str] = set()
+    buttons = []
+    for option in options:
+        label = option.strip()
+        key = label.lower()
+        if (not label or len(label) > MAX_SUGGESTION_LENGTH or key in seen or key in CODE_LABELS
+                or key.startswith("start ")):
+            continue
+        seen.add(key)
+        buttons.append(SmartPrompt(label=label))
+    return buttons[:3]
 
 
 def feelings_buttons(labels: tuple[str, ...]) -> list[SmartPrompt]:

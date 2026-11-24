@@ -76,3 +76,7 @@ class TurnReply(BaseModel):
         "Your private notes for your next turn, under 150 words: what they have already told you (what happened, what "
         "they feel and want, what they answered) and the points you have already made; never a list of things to ask."))
     title: str | None = Field(default=None, description="Only when the facts ask for a title.")
+    options: list[str] = Field(default_factory=list, description=(
+        "Up to three short answers they might give to your question, in their own terms, shown as buttons; they can "
+        "always type instead. Empty when your question has no few natural answers, inside a set of questions, and on "
+        "any reply about safety."))

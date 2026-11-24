@@ -20,7 +20,7 @@ from mani.chat import (crisis, decide as decide_mod, facts, judged as judged_mod
 from mani.chat.greeting import (
     COPIED_BACK, FINISH_LABEL, STYLE_OPTIONS, greeting, openers, resolve_style,
 )
-from mani.chat.repairs import clean_title, without_dashes
+from mani.chat.repairs import clean_title, suggestion_buttons, without_dashes
 from mani.chat.reply import TurnReply
 from mani.chat.styles import flow_of, prompt_name
 from mani.chat.techniques import NEXT_STEP, OFFERING, STEPS
@@ -259,6 +259,12 @@ async def _apply(
     if judgment.body_emergency and not judgment.pausing:
         text = f"{text}\n\n{crisis.BODY_EMERGENCY}"
     prompts = decision.prompts
+    # The model's suggested answers show only in the chat: never beside code's own buttons, inside a set or an offer, or
+    # on a turn held for safety.
+    suggested = (answered and not prompts and running is None and open_offer is None and not guarded
+                 and not judgment.pausing)
+    if suggested:
+        prompts = suggestion_buttons(reply.options)
     updates, after = _updates(ctx, reply, decision, judgment, record=record, check=check, answering=answering,
                               end_check_asked=end_check_asked, wants_title=wants_title)
     pair = await messages_db.create_pair(
@@ -274,7 +280,8 @@ async def _apply(
         "action": reply.action, "framework": reply.framework, "stage": reply.stage,
         "safety": judged_mod.traced(reply.safety), "paused": judgment.pausing or None,
         "body_emergency": (judgment.body_emergency and not judgment.pausing) or None,
-        "buttons": [p.label for p in prompts], "latency_ms": call.latency_ms, "refused": decision.refused,
+        "buttons": [p.label for p in prompts], "suggested": (suggested and bool(prompts)) or None,
+        "latency_ms": call.latency_ms, "refused": decision.refused,
         "stock_phrase": call.stock_phrase,
         "prompt": version_of(config.require(prompt_name(style)).content),
         "frameworks": version_of(json.dumps([f.model_dump(mode="json") for f in

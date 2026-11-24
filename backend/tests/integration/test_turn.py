@@ -729,3 +729,33 @@ async def test_in_supportive_the_new_belief_brings_how_they_feel_and_their_answe
     assert [p.label for p in closed.prompts] == ["Keep Chatting", "Go to Library", "Finish for Now"]
     assert (await thread_row(alice, thread.id)).understanding["finished"] == ["abcde"]
 
+
+SUGGESTED = ["Work", "Family", "Everything at once"]
+
+
+async def test_suggestions_show_as_buttons_on_a_plain_chat_reply_and_a_tap_is_their_answer(alice, model):
+    """Restored at muhammad's request (2026-11-23), as built on 2026-11-18."""
+    scripted = model(said("What's causing the pressure?", options=SUGGESTED), said("Tell me more."))
+    thread = await start(alice)
+    asked = await send(alice, thread.id, "i'm under so much pressure")
+    assert [p.label for p in asked.prompts] == SUGGESTED and asked.trace["suggested"] is True
+    await send(alice, thread.id, "Everything at once")
+    assert scripted.last_messages[-2] == {"role": "user", "content": "Everything at once"}
+
+
+async def test_suggestions_never_show_beside_an_offer_inside_a_set_or_on_a_safety_turn(alice, model):
+    model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde", options=SUGGESTED),
+          said("Call now.", safety=DANGER, options=SUGGESTED),
+          said("B is for Belief. What did you tell yourself?", stage="belief", options=SUGGESTED))
+    thread = await start(alice)
+    await warm_up(alice, thread.id)
+    offered = await send(alice, thread.id, "i feel like a pushover")
+    assert [p.label for p in offered.prompts] == ["Not sure", "Show me how", "Give me a tool"]
+    other = await start(alice)
+    danger = await send(alice, other.id, "i took a bunch of pills")
+    assert danger.prompts == []
+    running = await start(alice)
+    await put_technique(running.id, "abcde", TechniqueOutcome.ACCEPTED, "activate")
+    stage = await send(alice, running.id, "my boss moved the deadline")
+    assert stage.prompts == []
+
