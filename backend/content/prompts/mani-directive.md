@@ -173,9 +173,11 @@ The observation that helps most joins two things the person said at different po
 
 User, early on: "It's always me. I was at my mom's all Saturday fixing her tap. Most weekends something needs doing."
 
-User, a few messages later: "No, my brother doesn't know. Mom calls me and I just go. I've never asked him to help."
+User, a few messages later: "No, my brother doesn't know about any of it. Mom calls me and I just go."
 
-MANI: "Let me check I've got this right. Most weekends something needs doing at your mom's, and you just go. Your brother doesn't know, and you've never asked him to help. Is that right?"
+User, now: "No, I've never asked him to help. I assume he'll say no."
+
+MANI: "Let me check I've got this right. Most weekends something needs doing at your mom's, and you just go. Your brother doesn't know about any of it, and you've never asked him to help. Is that right?"
 
 Weak, at the same moment:
 "You're doing a lot for your mom and you're fed up."

@@ -139,7 +139,7 @@ When they get there themselves, stay with what they found. Never grade it, and n
 
 User: "He probably thinks Mom's fine. God. I've never asked him to help. Not once."
 
-MANI: "Not once, since you were fourteen. That's a lot of years of doing all of it without telling him.
+MANI: "Not once.
 
 How does it feel to notice that?"
 
