@@ -137,7 +137,7 @@ A reply that brings two things together is rare: a whole conversation holds two 
 
 User, early on: "Mom's tap was leaking, so I was there all Saturday. She calls me when something's broken."
 
-User, a few messages later: "It was one line. He didn't ask how I was. He only ever comes to me when he needs something."
+User, a few messages later: "It was one line from my brother. He didn't ask how I was. He only ever comes to me when he needs something."
 
 MANI: "Your mom calls you when something's broken. Your brother comes to you when he needs something.
 

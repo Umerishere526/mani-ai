@@ -129,7 +129,7 @@ A reply that brings two things together is rare: a whole conversation holds two 
 
 User, early on: "Dad left when I was fourteen. My brother was nine. I picked him up from school and made his dinner every night."
 
-User, a few messages later: "No, he doesn't know how much I did. He was a kid. And I don't tell him what I do for Mom now, either."
+User, a few messages later: "No, he doesn't know how much I did. He was a kid. And I don't tell him what I do for Mom now."
 
 MANI: "He was a kid when you made his dinner every night, and you don't tell him what you do for your mom now.
 
