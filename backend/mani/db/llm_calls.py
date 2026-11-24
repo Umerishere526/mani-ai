@@ -18,6 +18,12 @@ class Outcome(StrEnum):
 class Purpose(StrEnum):
     CHAT = "chat"
     SUMMARIZE = "summarize"
+    CHAT_OVERSEER = "chat_overseer"
+    CHAT_REDRAFT = "chat_redraft"
+
+
+# The calls a person waits on during a chat turn: they share the chat deadline and priority tier.
+CHAT_PURPOSES = frozenset({Purpose.CHAT, Purpose.CHAT_OVERSEER, Purpose.CHAT_REDRAFT})
 
 
 @dataclass(frozen=True)

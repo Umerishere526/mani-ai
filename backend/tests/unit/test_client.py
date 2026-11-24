@@ -482,6 +482,25 @@ async def test_the_silence_a_chat_call_may_keep_is_the_first_token_limit_and_a_b
     assert seen == [settings().chat_first_token_seconds, settings().llm_timeout_seconds]
 
 
+@pytest.mark.parametrize("purpose", ["CHAT", "CHAT_OVERSEER", "CHAT_REDRAFT"])
+async def test_every_chat_agent_call_gets_the_chat_deadline_and_priority(monkeypatch, recorded, purpose):
+    seen: list[dict] = []
+
+    def build(*args, chunk_timeout, priority, **kwargs):
+        seen.append({"chunk_timeout": chunk_timeout, "priority": priority})
+        return FakeRunnable(valid())
+
+    monkeypatch.setattr(client.chain, "build", build)
+    chat_settings = settings().model_copy(update={"openrouter_chat_service_tier": "priority"})
+    for each in (getattr(llm_calls.Purpose, purpose), llm_calls.Purpose.SUMMARIZE):
+        await client.complete([], Said, model="m", purpose=each, settings=chat_settings)
+
+    assert seen == [
+        {"chunk_timeout": chat_settings.chat_first_token_seconds, "priority": True},
+        {"chunk_timeout": chat_settings.llm_timeout_seconds, "priority": False},
+    ]
+
+
 @pytest.fixture
 def sent_headers() -> list[dict]:
     """The headers of each request that reached the fake OpenRouter, in the order sent_bodies keeps its bodies."""

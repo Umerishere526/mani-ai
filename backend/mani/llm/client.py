@@ -279,7 +279,7 @@ async def complete[T: BaseModel](
             user_message="Mani is not available right now.",
         )
 
-    chat = purpose is llm_calls.Purpose.CHAT
+    chat = purpose in llm_calls.CHAT_PURPOSES
     runnable = chain.build(
         schema,
         model=model,
