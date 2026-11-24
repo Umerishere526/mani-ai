@@ -140,7 +140,7 @@ async def test_a_retried_first_message_returns_the_same_thread(api, model):  # n
     assert again["thread"]["id"] == first["thread"]["id"]
     assert again["turn"]["was_duplicate"] is True
     assert again["turn"]["content"] == first["turn"]["content"]
-    assert scripted.calls == 1
+    assert scripted.drafts == 1
     assert await _threads_kept() == 1
 
 
@@ -158,7 +158,7 @@ async def test_a_retry_arriving_while_the_first_try_waits_on_the_model_gets_that
 
     assert (first.status_code, retry.status_code) == (201, 201)
     assert retry.json()["thread"]["id"] == first.json()["thread"]["id"]
-    assert scripted.calls == 1
+    assert scripted.drafts == 1
     assert await _threads_kept() == 1
 
 

@@ -26,7 +26,3 @@ def test_each_style_has_its_own_flow_after_the_set():
         assert not flow.next_step
         assert flow.feelings == ("Stronger", "More focused", "Still a bit tired")
 
-
-def test_every_style_has_the_stock_phrase_edit():
-    """A fault of every style in the live chats of 2026-11-23, not of Directive alone."""
-    assert all(flow_of(style).stock_edit for style in ("directive", "supportive", "reflective"))

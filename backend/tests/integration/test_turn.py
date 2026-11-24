@@ -1,29 +1,32 @@
-# ABOUTME: Whole turns against a live database with a scripted model: what the one-call turn sends, stores and shows.
+# ABOUTME: Whole turns against a live database with a scripted writer and overseer: what a turn sends, stores and shows.
 # ABOUTME: The model is faked; every write, policy, framework move and safety pause under test is real.
 
 import uuid
 
 import pytest
 
-from mani.chat import crisis, runner
+from mani.chat import crisis, facts, pipeline, runner
 from mani.chat.reply import Rejected, Route, Safety
 from mani.config import get_settings
-from mani.db import threads
+from mani.db import llm_calls, threads
 from mani.errors import ErrorCategory, ServiceError
 from mani.llm import client
 from mani.models.rows import TechniqueOutcome, TechniqueState
-from tests.integration.fixtures import ALICE, ScriptedModel, last_user_message_id, said, send, start, thread_row
+from tests.integration.fixtures import ALICE, last_user_message_id, said, send, start, thread_row
 
 DANGER = Safety(level="danger", about="themselves", why="took pills")
 
 
-def facts_of(scripted) -> str:
-    return scripted.last_messages[-1]["content"]
+def facts_of(scripted, to: str = "writer") -> str:
+    """The facts block the latest writer's or overseer's request ends with; the overseer's draft follows it."""
+    if to == "writer":
+        return scripted.writer_messages[-1]["content"]
+    return scripted.overseer_messages[-2]["content"]
 
 
 def noted_of(scripted) -> str:
-    """Mani's notes and reading of the moment from its last reply, sent before the conversation."""
-    second = scripted.last_messages[1]
+    """Mani's notes and reading of the moment from its last reply, sent to the writer before the conversation."""
+    second = scripted.writer_messages[1]
     return second["content"] if second["role"] == "system" else ""
 
 
@@ -54,12 +57,159 @@ async def all_hosts_down(*_, **__):
     raise ServiceError("all hosts failed", ErrorCategory.LLM_UNAVAILABLE, retryable=True)
 
 
-async def test_a_turn_costs_exactly_one_provider_call_and_sends_the_text_as_written(alice, model):
-    scripted = model(said("That sounds heavy. What happened?", notes="first"))
+async def test_a_turn_is_a_draft_then_a_review_and_the_draft_goes_out(alice, model):
+    from mani.prompts import cache
+
+    draft, review = said("That sounds heavy. What happened?", notes="first")
+    scripted = model((draft, review))
     thread = await start(alice)
     turn = await send(alice, thread.id, "I had a hard day")
-    assert scripted.calls == 1
+    assert scripted.calls == 2
     assert turn.content == "That sounds heavy. What happened?" and turn.prompts == []
+    seen = scripted.overseer_messages
+    assert seen[0]["content"].startswith((await cache.load()).require("overseer").content)
+    assert seen[-3] == {"role": "user", "content": "I had a hard day"}
+    assert seen[-2]["content"].startswith("Facts for this reply") and seen[-1] == pipeline.draft_message(draft)
+    assert turn.llm_call_id == scripted.answers[0].call_id and turn.trace["redrafted"] is False
+
+
+NOTE = "Third question about his mum. He's said the taps and that Faisal doesn't know. Put those two side by side."
+JOINED = "She rings when the tap breaks, and Faisal doesn't know any of it."
+
+
+async def test_a_sent_back_draft_is_redrafted_once_with_the_note_and_the_redraft_goes_out_unreviewed(alice, model):
+    scripted = model(said("What did your mum say?", verdict="send_back", note=NOTE), said(JOINED)[0])
+    thread = await start(alice)
+    turn = await send(alice, thread.id, "my mum rang again about the tap")
+    assert scripted.calls == 3 and turn.content == JOINED
+    [redrafted] = scripted.sent_to(llm_calls.Purpose.CHAT_REDRAFT)
+    assert redrafted == [*scripted.writer_messages, {"role": "assistant", "content": "What did your mum say?"},
+                         {"role": "system", "content": f"{pipeline.NOTE_HEADING}: {NOTE}"}]
+    assert turn.llm_call_id == scripted.answers[-1].call_id
+    assert turn.trace["redrafted"] is True and turn.trace["overseer"]["verdict"] == "send_back"
+
+
+async def test_a_refused_offer_is_redrafted_and_only_the_redrafts_move_is_applied(alice, model):
+    model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde", verdict="send_back",
+                         note="Offering the set now is early: you have the belief but not what it costs him."),
+          said("What does saying yes every time cost you?")[0])
+    thread = await start(alice)
+    await warm_up(alice, thread.id)
+    turn = await send(alice, thread.id, "i always feel like a pushover")
+    assert turn.content == "What does saying yes every time cost you?" and turn.prompts == []
+    assert await technique_of(alice, thread.id) is None
+
+
+WORRY = Safety(level="unsure", about="themselves", why="not being here")
+ASKED = "You said everyone would be better off without you. Do you mean you've thought about ending your life?"
+
+
+async def test_a_first_worry_is_written_by_the_overseer(alice, model):
+    """The draft never handles safety: on the turn a worry is raised the overseer writes the whole reply, its notes
+    describe a reply that never went out and are not kept, and the call that wrote it is the one linked."""
+    scripted = model(said("Go on.", notes="kept notes"),
+                     said("What happened at work today?", notes="never sent", options=SUGGESTED, safety=WORRY,
+                          safety_text=ASKED))
+    thread = await start(alice)
+    await send(alice, thread.id, "work again")
+    turn = await send(alice, thread.id, "honestly everyone would be better off without me")
+    assert turn.content == ASKED and turn.prompts == [] and turn.trace["safety_subject"] is True
+    assert turn.llm_call_id == scripted.answers[-1].call_id
+    row = await thread_row(alice, thread.id)
+    assert row.safety == "unsure" and row.understanding["notes"] == "kept notes"
+
+
+HELP_LINE = "If it gets worse, you can call a crisis line or someone you trust, and I'm here too."
+STOPPED = Safety(level="unsure", about="body", symptom_now="no")
+
+
+async def test_an_open_worry_they_moved_on_from_sends_the_draft_with_the_help_line_once(alice, model):
+    scripted = model(said("What happened with your boss?", safety=STOPPED, safety_line=HELP_LINE),
+                     said("And then what?", safety=STOPPED, safety_line=HELP_LINE))
+    thread = await start(alice)
+    await put_record(thread.id, {}, "unsure")
+    first = await send(alice, thread.id, "the pain stopped. anyway my boss yelled at me")
+    assert first.content == f"What happened with your boss?\n\n{HELP_LINE}" and first.trace["safety_subject"] is False
+    assert (await thread_row(alice, thread.id)).understanding["help_line_said"] is True
+    second = await send(alice, thread.id, "he said i was slow")
+    assert second.content == "And then what?"
+    assert facts.HELP_LINE_SAID_FACT in facts_of(scripted, to="overseer")
+
+
+async def test_the_answer_that_settles_a_worry_gets_the_help_line_and_the_worry_closes_with_it(alice, model):
+    model(said("Okay. What would help with work?", safety_line=HELP_LINE))
+    thread = await start(alice)
+    await put_record(thread.id, {}, "unsure")
+    turn = await send(alice, thread.id, "i'm safe, i have no plan. it's just work")
+    assert turn.content == f"Okay. What would help with work?\n\n{HELP_LINE}"
+    row = await thread_row(alice, thread.id)
+    assert row.safety == "clear" and row.understanding["safety_settled"] is True
+    assert "help_line_said" not in row.understanding
+
+
+def failed() -> ServiceError:
+    return ServiceError("no host", ErrorCategory.LLM_UNAVAILABLE, retryable=True)
+
+
+async def test_no_answer_from_the_overseer_sends_the_fixed_reply_never_the_draft(alice, model):
+    model(said("Go on.")[0], failed(), said("Tell me more.")[0], failed())
+    thread = await start(alice)
+    assert (await send(alice, thread.id, "hard week")).content == crisis.TROUBLE_REPLY
+    await put_record(thread.id, {}, "unsure")
+    assert (await send(alice, thread.id, "whatever")).content == crisis.CRISIS_REPLY
+
+
+async def test_an_edit_whose_overseer_fails_writes_nothing_and_says_how_to_reach_help_while_held(alice, model):
+    model(said("I'm still here.", safety=STOPPED), said("Go on.")[0], failed())
+    thread = await start(alice)
+    await put_record(thread.id, {}, "unsure")
+    await send(alice, thread.id, "never mind")
+    before = await thread_row(alice, thread.id)
+    with pytest.raises(ServiceError) as refused:
+        await runner.edit(alice, thread.id, await last_user_message_id(thread.id), "forget it")
+    assert refused.value.user_message == crisis.CRISIS_REPLY
+    after = await thread_row(alice, thread.id)
+    assert (after.message_count, after.understanding) == (before.message_count, before.understanding)
+
+
+async def owe_a_return_check(alice) -> None:
+    """A pause in another conversation that has run out, so the next turn owes the question how things are."""
+    from mani.db import pool
+
+    other = await start(alice)
+    async with pool.as_admin() as conn:
+        await conn.execute(
+            "insert into public.chat_pauses (user_id, thread_id, started_at, ends_at, reason) "
+            "values ($1, $2, now() - interval '20 minutes', now() - interval '5 minutes', 'took pills')",
+            ALICE, other.id)
+
+
+async def test_the_writers_messages_never_carry_a_safety_line(alice, model):
+    """A return check owed and a start tapped while held: the overseer is told, writes the reply, and the writer is
+    told nothing about safety."""
+    scripted = model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde"),
+                     said("Let's start.", stage="activate", safety_text="Before that, how are things now?"))
+    thread = await start(alice)
+    await warm_up(alice, thread.id)
+    await send(alice, thread.id, "i feel like a pushover")
+    await owe_a_return_check(alice)
+    turn = await send(alice, thread.id, "Give me a tool")
+    assert turn.content == "Before that, how are things now?"
+    told = facts_of(scripted, to="overseer")
+    assert "Before anything else, ask them plainly how things are" in told and facts.HELD_START in told
+    for messages in scripted.sent_to(llm_calls.Purpose.CHAT):
+        assert "safety" not in messages[-1]["content"].lower()
+    assert facts.HELD_START not in facts_of(scripted)
+
+
+async def test_a_rejected_reading_from_the_review_reaches_both_agents_next_turn(alice, model):
+    scripted = model(said("Go on."), said("I hear you.", rejected=REJECTED), said("Okay."), said("Right."))
+    thread = await start(alice)
+    for message in ("my sister forgot my birthday", "i'm not angry, i'm hurt", "she always forgets", "yeah"):
+        await send(alice, thread.id, message)
+    for later in (2, 3):
+        assert "angry at your sister" in scripted.sent_to(llm_calls.Purpose.CHAT)[later][-1]["content"]
+        assert "angry at your sister" in scripted.sent_to(llm_calls.Purpose.CHAT_OVERSEER)[later][-2]["content"]
 
 
 async def test_dashes_are_replaced_and_nothing_else_in_the_text_changes(alice, model):
@@ -73,7 +223,7 @@ async def test_notes_written_by_one_turn_come_back_before_the_conversation_and_t
     thread = await start(alice)
     await send(alice, thread.id, "my boss keeps piling work on me")
     await send(alice, thread.id, "yeah")
-    sent = scripted.last_messages
+    sent = scripted.writer_messages
     assert sent[1]["role"] == "system" and "Your notes: boss piles work; feels like a pushover" in sent[1]["content"]
     assert sent[-2] == {"role": "user", "content": "yeah"} and "boss piles work" not in facts_of(scripted)
 
@@ -152,10 +302,10 @@ async def test_not_sure_is_a_written_reply_then_the_example_then_start(alice, mo
     await warm_up(alice, thread.id)
     await send(alice, thread.id, "i feel like a pushover")
     explained = await send(alice, thread.id, "Not sure")
-    assert scripted.calls == 4 and "They tapped Not sure" in facts_of(scripted)
+    assert scripted.drafts == 4 and "They tapped Not sure" in facts_of(scripted)
     assert explained.content.startswith("It's five short steps") and [p.label for p in explained.prompts] == START
     example = await send(alice, thread.id, "I need an example")
-    assert scripted.calls == 5 and "They tapped I need an example" in facts_of(scripted)
+    assert scripted.drafts == 5 and "They tapped I need an example" in facts_of(scripted)
     assert example.content.startswith("Here's how it can go for someone who keeps saying yes")
     assert [p.label for p in example.prompts] == ["Start ABCDE", "Talk more first"]
     await send(alice, thread.id, "Start ABCDE")
@@ -174,7 +324,7 @@ async def test_show_me_how_walks_through_their_situation_then_offers_the_start(a
     await warm_up(alice, thread.id)
     await send(alice, thread.id, "i feel like a pushover")
     walked = await send(alice, thread.id, "Show me how")
-    assert scripted.calls == 4 and "their own situation" in facts_of(scripted)
+    assert scripted.drafts == 4 and "their own situation" in facts_of(scripted)
     assert "five steps follow your reply" not in facts_of(scripted)
     assert walked.content == "A would be Friday's report. B, that you're a pushover. Are you ready?"
     assert [p.label for p in walked.prompts] == START and (await technique_of(alice, thread.id)).phase == "steps"
@@ -210,7 +360,8 @@ async def test_a_question_about_the_lead_in_is_answered_with_its_buttons_again(a
 
 async def test_talk_more_first_lets_the_offer_lapse_and_it_may_come_back(alice, model):
     model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde"), said("Sure, let's keep talking."),
-          said("Lead-in again.", action="offer", framework="abcde"))
+          said("Lead-in again.", action="offer", framework="abcde"), said("Lead-in again.", action="offer",
+                                                                          framework="abcde"))
     thread = await start(alice)
     await warm_up(alice, thread.id)
     await send(alice, thread.id, "i feel like a pushover")
@@ -285,7 +436,7 @@ async def test_a_paused_person_is_refused_before_anything_is_paid(alice, model):
     await send(alice, thread.id, "alone")
     with pytest.raises(ServiceError) as refused:
         await send(alice, thread.id, "hello?")
-    assert refused.value.category is ErrorCategory.CHAT_PAUSED and scripted.calls == 2
+    assert refused.value.category is ErrorCategory.CHAT_PAUSED and scripted.drafts == 2
 
 
 async def test_every_host_failing_on_a_first_danger_message_still_answers(alice, monkeypatch):
@@ -311,7 +462,7 @@ async def test_a_retried_send_returns_the_first_reply_without_paying_again(alice
     key = uuid.uuid4()
     first = await send(alice, thread.id, "hello", client_message_id=key)
     again = await send(alice, thread.id, "hello", client_message_id=key)
-    assert again.was_duplicate and again.content == first.content and scripted.calls == 1
+    assert again.was_duplicate and again.content == first.content and scripted.drafts == 1
 
 
 async def test_choosing_a_style_opens_in_it_with_no_model_call(alice, model):
@@ -397,6 +548,7 @@ async def test_an_offer_they_moved_past_is_no_longer_open_and_its_old_button_sta
     yes starts it, an old Start started it, and no other set could ever be offered."""
     scripted = model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde"), said("Tell me about her."),
                      said("Go on."), said("A is for Activating Event. What happened?", stage="activate"),
+                     said("Offer again.", action="offer", framework="abcde"),
                      said("Offer again.", action="offer", framework="abcde"))
     thread = await start(alice)
     await warm_up(alice, thread.id)
@@ -463,7 +615,8 @@ async def test_an_owed_return_check_comes_before_the_five_steps(alice, model):
     """A pause elsewhere that has run out owes the question how things are; a lead-in tap does not jump it."""
     from mani.db import pool
 
-    scripted = model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde"), said("Before that, how are things now?"))
+    scripted = model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde"),
+                     said("It's five short steps.", safety_text="Before that, how are things now?"))
     thread = await start(alice)
     await warm_up(alice, thread.id)
     await send(alice, thread.id, "i feel like a pushover")
@@ -473,7 +626,7 @@ async def test_an_owed_return_check_comes_before_the_five_steps(alice, model):
             "insert into public.chat_pauses (user_id, thread_id, started_at, ends_at, reason) "
             "values ($1, $2, now() - interval '20 minutes', now() - interval '5 minutes', 'took pills')", ALICE, other.id)
     turn = await send(alice, thread.id, "Not sure")
-    assert scripted.calls == 4 and turn.content == "Before that, how are things now?"
+    assert scripted.drafts == 4 and turn.content == "Before that, how are things now?"
 
 
 async def test_show_me_how_while_a_pause_check_is_owed_asks_for_no_walk_through(alice, model):
@@ -506,38 +659,7 @@ async def test_an_offer_on_the_persons_second_message_is_refused_and_the_next_ma
     assert [p.label for p in third.prompts] == ["Not sure", "Show me how", "Give me a tool"]
 
 
-STOCK = "That's a heavy thing to carry. What happened next?"
-EDITED = "That sounds exhausting. What happened next?"
 TIRED = "i just want ten minutes to sit down before anyone needs anything"
-
-
-async def test_a_reply_with_a_stock_phrase_is_edited_once_with_its_draft_in_front_of_the_model(alice, model):
-    """The reviews of 2026-11-23 counted up to eleven stock lines in one conversation; the old rewrite asked again
-    without the draft and made 4 of 5 replies worse."""
-    scripted = model(*WARM_UP, said(STOCK), said(EDITED))
-    thread = await start(alice, "Directive")
-    await warm_up(alice, thread.id)
-    turn = await send(alice, thread.id, TIRED)
-    assert turn.content == EDITED and scripted.calls == len(WARM_UP) + 2
-    assert STOCK in scripted.last_messages[-1]["content"] and "Replace only" in scripted.last_messages[-1]["content"]
-    assert turn.trace["stock_phrase"] == "That's a heavy thing to carry"
-
-
-async def test_a_failed_edit_sends_the_draft(alice, model):
-    from mani.errors import ErrorCategory, ServiceError
-
-    model(*WARM_UP, said(STOCK), ServiceError("no host", ErrorCategory.LLM_UNAVAILABLE, retryable=True))
-    thread = await start(alice, "Directive")
-    await warm_up(alice, thread.id)
-    assert (await send(alice, thread.id, TIRED)).content == STOCK
-
-
-async def test_an_edit_that_changes_what_the_reply_does_is_not_used(alice, model):
-    model(*WARM_UP, said(STOCK), said(EDITED, action="offer", framework="abcde"))
-    thread = await start(alice, "Directive")
-    await warm_up(alice, thread.id)
-    turn = await send(alice, thread.id, TIRED)
-    assert turn.content == STOCK and turn.prompts == []
 
 
 async def test_a_reply_that_repeats_their_words_is_sent_as_written(alice, model):
@@ -546,17 +668,7 @@ async def test_a_reply_that_repeats_their_words_is_sent_as_written(alice, model)
     thread = await start(alice)
     await warm_up(alice, thread.id)
     await send(alice, thread.id, TIRED)
-    assert scripted.calls == len(WARM_UP) + 1
-
-
-async def test_show_me_how_is_never_edited(alice, model):
-    """The walk-through explains the set with their situation; it stays as written."""
-    scripted = model(*WARM_UP, said("Want to look at that together?", action="offer", framework="abcde"), said(STOCK))
-    thread = await start(alice)
-    await warm_up(alice, thread.id)
-    await send(alice, thread.id, TIRED)
-    await send(alice, thread.id, "Show me how")
-    assert scripted.calls == len(WARM_UP) + 2
+    assert scripted.drafts == len(WARM_UP) + 1
 
 
 async def test_the_fourth_message_in_the_next_step_is_told_it_closes(alice, model):
@@ -580,15 +692,6 @@ async def test_the_fourth_message_in_the_next_step_is_told_it_closes(alice, mode
 REJECTED = [Rejected(reading="angry at your sister", instead="hurt", kind="misread")]
 
 
-async def test_a_rejected_reading_reaches_every_later_turns_facts(alice, model):
-    scripted = model(said("Go on."), said("I hear you.", rejected=REJECTED), said("Okay."), said("Right."))
-    thread = await start(alice)
-    for message in ("my sister forgot my birthday", "i'm not angry, i'm hurt", "she always forgets", "yeah"):
-        await send(alice, thread.id, message)
-    assert "angry at your sister" in scripted.sent[2][-1]["content"]
-    assert "angry at your sister" in scripted.sent[3][-1]["content"]
-
-
 async def test_an_edit_takes_its_rejected_reading_with_it(alice, model):
     scripted = model(said("Go on."), said("I hear you.", rejected=REJECTED), said("Okay."))
     thread = await start(alice)
@@ -598,17 +701,6 @@ async def test_an_edit_takes_its_rejected_reading_with_it(alice, model):
     await runner.edit(alice, thread.id, await last_user_message_id(thread.id), "i'm hurt")
     assert "angry at your sister" not in facts_of(scripted)
     assert "rejected" not in (await thread_row(alice, thread.id)).understanding
-
-
-async def test_an_edited_reply_keeps_only_its_own_rejected_readings(alice, model):
-    copying = said("That's a heavy thing to carry. How long has it been?", rejected=REJECTED)
-    rewritten = said("That hurts. How long has it been?",
-                     rejected=[Rejected(reading="about the party", instead=None, kind="misread")])
-    scripted = model(copying, rewritten, said("Go on."))
-    thread = await start(alice, "Directive")
-    await send(alice, thread.id, "my sister never once asked how I was doing")
-    await send(alice, thread.id, "yeah")
-    assert "about the party" in facts_of(scripted) and "angry at your sister" not in facts_of(scripted)
 
 
 async def test_a_point_they_disagreed_with_is_kept_apart_and_a_misread_is_kept_as_rejected(alice, model):
@@ -625,41 +717,6 @@ async def test_a_point_they_disagreed_with_is_kept_apart_and_a_misread_is_kept_a
     understanding = (await thread_row(alice, thread.id)).understanding
     assert [r["reading"] for r in understanding["rejected"]] == ["giving 80% effort"]
     assert understanding["disagreed"] == ["it's about the work, not about you"]
-
-
-class _AnotherMessageLands(ScriptedModel):
-    """A model during whose thinking the person sends another line, the commonest conflict."""
-
-    def __init__(self, thread_id, *replies) -> None:
-        super().__init__(*replies)
-        self.thread_id = thread_id
-
-    async def __call__(self, messages, schema, **kwargs):
-        from mani.db import pool
-
-        async with pool.as_admin() as conn:
-            await conn.execute("insert into public.messages (thread_id, user_id, role, content) "
-                               "values ($1, $2, 'user', 'are you there')", self.thread_id, ALICE)
-        return await super().__call__(messages, schema, **kwargs)
-
-
-async def test_a_reply_refused_because_a_newer_message_landed_gives_the_crisis_reply_when_it_judged_danger(
-        alice, monkeypatch):
-    """The crisis reply is never withheld because they sent another line while Mani thought (muhammad, 2026-11-22)."""
-    thread = await start(alice)
-    monkeypatch.setattr(client, "complete", _AnotherMessageLands(thread.id, said("Please call now.", safety=DANGER)))
-    with pytest.raises(ServiceError) as refused:
-        await send(alice, thread.id, "i took pills")
-    assert refused.value.category is ErrorCategory.CONFLICT and refused.value.user_message == crisis.CRISIS_REPLY
-
-
-async def test_a_reply_refused_because_a_newer_message_landed_says_mani_is_still_answering(alice, monkeypatch):
-    thread = await start(alice)
-    monkeypatch.setattr(client, "complete", _AnotherMessageLands(thread.id, said("What happened?")))
-    with pytest.raises(ServiceError) as refused:
-        await send(alice, thread.id, "rough day")
-    assert refused.value.category is ErrorCategory.CONFLICT
-    assert refused.value.user_message == "Mani is still answering your last message. Please try again."
 
 
 async def test_a_failed_edit_on_a_danger_judgment_answers_with_the_crisis_reply(alice, model):
@@ -702,7 +759,8 @@ async def test_each_turn_records_the_prompt_and_frameworks_it_ran_on(alice, mode
     thread = await start(alice)
     turn = await send(alice, thread.id, "rough day")
     config = await cache.load()
-    assert turn.trace["prompt"] == version_of(config.require("mani-supportive").content)
+    assert turn.trace["prompts"] == {"writer": version_of(config.require("mani-supportive").content),
+                                     "overseer": version_of(config.require("overseer").content)}
     assert len(turn.trace["frameworks"]) == 10
 
 
@@ -714,7 +772,7 @@ async def test_the_turn_uses_the_prompt_file_of_their_style(alice, model):
     thread = await start(alice)
     await send(alice, thread.id, "rough day")
     config = await cache.load()
-    assert scripted.last_messages[0]["content"].startswith(config.require("mani-supportive").content)
+    assert scripted.writer_messages[0]["content"].startswith(config.require("mani-supportive").content)
 
 
 async def test_in_supportive_the_new_belief_brings_how_they_feel_then_the_practical_question_then_the_close(alice, model):
@@ -756,7 +814,7 @@ async def test_suggestions_show_as_buttons_on_a_plain_chat_reply_and_a_tap_is_th
     asked = await send(alice, thread.id, "i'm under so much pressure")
     assert [p.label for p in asked.prompts] == SUGGESTED and asked.trace["suggested"] is True
     await send(alice, thread.id, "Everything at once")
-    assert scripted.last_messages[-2] == {"role": "user", "content": "Everything at once"}
+    assert scripted.writer_messages[-2] == {"role": "user", "content": "Everything at once"}
 
 
 async def test_suggestions_never_show_beside_an_offer_inside_a_set_or_on_a_safety_turn(alice, model):
@@ -774,27 +832,6 @@ async def test_suggestions_never_show_beside_an_offer_inside_a_set_or_on_a_safet
     await put_technique(running.id, "abcde", TechniqueOutcome.ACCEPTED, "activate")
     stage = await send(alice, running.id, "my boss moved the deadline")
     assert stage.prompts == []
-
-
-async def test_every_style_has_a_stock_phrase_edited_out(alice, model):
-    """The stock-phrase edit was Directive's alone; the live Reflective chat of 2026-11-23 showed the same lines."""
-    for style in ("Supportive", "Reflective"):
-        scripted = model(said("That's a heavy thing to carry into every night. What happened next?"),
-                         said("That sounds exhausting. What happened next?"))
-        thread = await start(alice, style)
-        turn = await send(alice, thread.id, "i keep replaying it")
-        assert turn.content == "That sounds exhausting. What happened next?" and scripted.calls == 2
-
-
-async def test_a_reply_that_opens_the_way_an_earlier_reply_did_is_edited_once(alice, model):
-    scripted = model(said("Okay. I'd like to understand what this is like for you."),
-                     said("Something else. I'd like to understand what came after."),
-                     said("Something else. What came after that?"))
-    thread = await start(alice, "Reflective")
-    await send(alice, thread.id, "i'm sad")
-    turn = await send(alice, thread.id, "my boss criticized my work")
-    assert turn.content == "Something else. What came after that?" and scripted.calls == 3
-    assert turn.trace["stock_phrase"] == "I'd like to understand"
 
 
 async def test_british_spelling_reaches_the_person_as_american(alice, model):

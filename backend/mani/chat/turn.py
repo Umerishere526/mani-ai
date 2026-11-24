@@ -1,5 +1,5 @@
-# ABOUTME: One user message from arrival to stored reply, with one model call that writes every word Mani says.
-# ABOUTME: Code adds only the client's fixed pieces, the buttons, the framework's order and the safety pause.
+# ABOUTME: One user message from arrival to stored reply: a style writer drafts every word Mani says and an overseer
+# ABOUTME: reviews it; code adds only the client's fixed pieces, buttons, the framework's order and the safety pause.
 
 from __future__ import annotations
 
@@ -11,19 +11,20 @@ import logging
 import uuid
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
+from typing import Protocol
 
 import asyncpg
 
 from mani.auth.jwt import Claims
-from mani.chat import (crisis, decide as decide_mod, facts, judged as judged_mod, pause, record as rec,
+from mani.chat import (crisis, decide as decide_mod, facts, judged as judged_mod, pause, pipeline, record as rec,
                        rewind, safety, taps)
 from mani.chat.check import americanize
 from mani.chat.greeting import (
     COPIED_BACK, FINISH_LABEL, STYLE_OPTIONS, greeting, openers, resolve_style,
 )
 from mani.chat.repairs import clean_title, suggestion_buttons, without_dashes
-from mani.chat.reply import TurnReply
-from mani.chat.styles import flow_of, prompt_name
+from mani.chat.reply import Safety, TurnReply
+from mani.chat.styles import prompt_name
 from mani.chat.techniques import NEXT_STEP, OFFERING, STEPS
 from mani.config import get_settings
 from mani.text import copies_last_reply
@@ -36,9 +37,16 @@ from mani.prompts import cache, composer
 
 logger = logging.getLogger(__name__)
 
-# The turn's one model call, with client.complete's signature. chat/runner.py supplies it, so no connection is held
-# while the model thinks; it gives back None when no host answered.
-Ask = Callable[..., Awaitable[client.Call | None]]
+
+class Ask(Protocol):
+    """The turn's replies: the writer's draft and the overseer's review of it (chat/pipeline.py). chat/runner.py
+    supplies it, so no connection is held while the model thinks; it gives back None when no host answered.
+    `failure_message`: what a failure says when it is raised instead of answered (an edit)."""
+
+    async def __call__(self, requests: pipeline.Requests, *, failure_message: str | None) -> pipeline.Outcome | None:
+        ...
+
+
 # A title is asked for once the thread has a real exchange behind it.
 TITLE_AFTER_MESSAGES = 3
 # What a refused turn says when no danger was judged; runner.py says it for a reply that a newer message overtook.
@@ -180,38 +188,47 @@ async def _turn(
     end_check_asked = rec.end_check(record) == rec.END_CHECK_ASKED
     # The question after a framework's last stage holds the turn too, but its answer may close the set.
     held = holding and not end_check_asked
-    told = facts.overseer_facts(
-        ctx, config, record=record, style=style_name, running=running if held or not tap.starting else None,
+    given = dict(
+        record=record, style=style_name, running=running if held or not tap.starting else None,
         open_offer=None if (tap.starting and not held) or (open_offer is not None and not decide_mod.offer_current(
-            open_offer, ctx.thread.message_count)) else open_offer, event=_event(tap, held=held, style=style_name), wants_title=wants_title,
+            open_offer, ctx.thread.message_count)) else open_offer, wants_title=wants_title,
         return_check=check, answering_return=answering, end_check_asked=end_check_asked, holding=held,
         person_messages=person_messages, walking_through=(tap.walk_through is not None or tap.example is not None) and not held,
         next_step_closing=decide_mod.next_step_closing(running, ctx.thread.message_count + 2),
     )
-    model, parameters, routing = composer.model_settings(config, prompt_name(style_name))
+    summary_due = bool(window.dropped)
     noted = facts.memory(record)
-    call = await ask(
-        [{"role": "system", "content": facts.system_prompt(config, ctx, style=style_name, summary_due=bool(window.dropped))}]
-        + ([{"role": "system", "content": noted}] if noted else [])
-        + conversation(history)
-        + [{"role": "user", "content": content}, {"role": "system", "content": told}],
-        TurnReply, model=model, purpose=llm_calls.Purpose.CHAT,
-        temperature=parameters.get("temperature", client.DEFAULT_TEMPERATURE),
-        max_tokens=parameters.get("maxTokens", client.DEFAULT_MAX_TOKENS),
-        reasoning_effort=parameters.get("reasoning_effort"), routing=routing, user_id=claims.user_id,
-        thread_id=ctx.thread.id, prompt_version_id=None,
-        # The stock-phrase edit: never on a held turn, or on a tapped button other than the start of a set (an
-        # explanation or a walk-through is written for their situation on purpose).
-        check_phrases=(flow_of(style_name).stock_edit and not holding
-                       and (tapped is None or tap.starting is not None)),
+    their_message = {"role": "user", "content": content}
+    writer_facts = facts.writer_facts(ctx, config, event=_event(tap, held=held, style=style_name, overseer=False),
+                                      **given)
+    overseer_facts = facts.overseer_facts(ctx, config, event=_event(tap, held=held, style=style_name, overseer=True),
+                                          **given)
+
+    def safety_subject(read: Safety) -> bool:
+        judged = judged_mod.judge(before, read, record, return_check=check, answering_return=answering)
+        return judged_mod.is_safety_subject(before, judged, return_check=check, answering_return=answering,
+                                            end_check_asked=end_check_asked, held_start=bool(holding and tap.starting))
+
+    outcome = await ask(
+        pipeline.Requests(
+            writer=[{"role": "system", "content": facts.system_prompt(config, ctx, style=style_name,
+                                                                      summary_due=summary_due)}]
+            + ([{"role": "system", "content": noted}] if noted else [])
+            + conversation(history) + [their_message, {"role": "system", "content": writer_facts}],
+            overseer=[{"role": "system", "content": facts.overseer_prompt(config, ctx, summary_due=summary_due)}]
+            + conversation(history) + [their_message, {"role": "system", "content": overseer_facts}],
+            writer_settings=_call_settings(config, prompt_name(style_name), claims, ctx),
+            overseer_settings=_call_settings(config, facts.OVERSEER_PROMPT, claims, ctx),
+            safety_subject=safety_subject,
+        ),
         # What a failure says when it is raised instead of answered (an edit): while a worry is open, how to reach help.
         failure_message=crisis.CRISIS_REPLY if holding else None,
     )
-    if call is None:
+    if outcome is None:
         return await _unanswered(conn, ctx, content, crisis.CRISIS_REPLY if holding else crisis.TROUBLE_REPLY,
                                  before=before, tapped=tapped, client_message_id=client_message_id,
                                  needs_summary=_summary_due(ctx, window))
-    return await _apply(conn, ctx, call, content=content, tapped=tapped, tap=tap, record=record, running=running,
+    return await _apply(conn, ctx, outcome, content=content, tapped=tapped, tap=tap, record=record, running=running,
                         open_offer=open_offer, check=check, answering=answering, before=before, holding=holding,
                         wants_title=wants_title, end_check_asked=end_check_asked, window=window, config=config,
                         client_message_id=client_message_id, settings=settings, answer_failure=answer_failure,
@@ -219,13 +236,23 @@ async def _turn(
                         person_messages=person_messages)
 
 
+def _call_settings(config: cache.Config, prompt: str, claims: Claims, ctx: threads.TurnContext) -> dict:
+    """client.complete's arguments for the agent whose prompt row is `prompt`, other than its messages, schema, purpose
+    and budget."""
+    model, parameters, routing = composer.model_settings(config, prompt)
+    return {"model": model, "temperature": parameters.get("temperature", client.DEFAULT_TEMPERATURE),
+            "max_tokens": parameters.get("maxTokens", client.DEFAULT_MAX_TOKENS),
+            "reasoning_effort": parameters.get("reasoning_effort"), "routing": routing, "user_id": claims.user_id,
+            "thread_id": ctx.thread.id, "prompt_version_id": None}
+
+
 async def _apply(
-    conn, ctx: threads.TurnContext, call: client.Call, *, content, tapped, tap, record, running, open_offer, check,
-    answering, before, holding, wants_title, end_check_asked, window, config, client_message_id, settings,
+    conn, ctx: threads.TurnContext, outcome: pipeline.Outcome, *, content, tapped, tap, record, running, open_offer,
+    check, answering, before, holding, wants_title, end_check_asked, window, config, client_message_id, settings,
     answer_failure, person_messages, closing_shown=False, style: str,
 ) -> Turn:
     """What the reply decides, written in this transaction."""
-    reply: TurnReply = call.value
+    reply = outcome.reply()
     judgment = judged_mod.judge(before, reply.safety, record, return_check=check, answering_return=answering)
     # A worry open on the thread or found in this message comes before anything the reply asks for, except the
     # answer that settles the safety question after a framework's last stage: that one carries the close.
@@ -256,6 +283,14 @@ async def _apply(
                 else crisis.TROUBLE_REPLY)
         decision = decide_mod.Decision(declined=rec.declined(record), finished=rec.finished(record),
                                        left=rec.left(record))
+    # The overseer's line on how to reach help follows the draft, once per open worry and on the answer that settles
+    # one; never on a reply about safety, which the overseer wrote whole.
+    help_line = (answered and not outcome.safety_subject and not judgment.pausing and not decision.end_check
+                 and (judgment.state_after is not safety.State.CLEAR or judgment.settled_now)
+                 and not record.get(rec.HELP_LINE_SAID)
+                 and americanize(without_dashes(reply.safety_line or "")).strip())
+    if help_line:
+        text = f"{text}\n\n{help_line}"
     # Code's own piece follows the reply only once it says something: the call-now line.
     if judgment.body_emergency and not judgment.pausing:
         text = f"{text}\n\n{crisis.BODY_EMERGENCY}"
@@ -267,7 +302,8 @@ async def _apply(
     if suggested:
         prompts = suggestion_buttons(reply.options)
     updates, after = _updates(ctx, reply, decision, judgment, record=record, check=check, answering=answering,
-                              end_check_asked=end_check_asked, wants_title=wants_title)
+                              end_check_asked=end_check_asked, wants_title=wants_title,
+                              safety_subject=outcome.safety_subject, help_line_said=bool(help_line))
     pair = await messages_db.create_pair(
         conn, ctx.thread.id, content, text, selected_prompt=tapped.label if tapped else None,
         prompt_options=[p.model_dump(mode="json", exclude_none=True) for p in prompts] or None,
@@ -282,9 +318,9 @@ async def _apply(
         "safety": judged_mod.traced(reply.safety), "paused": judgment.pausing or None,
         "body_emergency": (judgment.body_emergency and not judgment.pausing) or None,
         "buttons": [p.label for p in prompts], "suggested": (suggested and bool(prompts)) or None,
-        "latency_ms": call.latency_ms, "refused": decision.refused,
-        "stock_phrase": call.stock_phrase,
-        "prompt": version_of(config.require(prompt_name(style)).content),
+        "refused": decision.refused, **outcome.trace(settings.ai_debug_mode),
+        "prompts": {"writer": version_of(config.require(prompt_name(style)).content),
+                    "overseer": version_of(config.require(facts.OVERSEER_PROMPT).content)},
         "frameworks": version_of(json.dumps([f.model_dump(mode="json") for f in
                                              (config.registry.get(fid) for fid in config.registry.ids)],
                                             sort_keys=True)),
@@ -296,18 +332,22 @@ async def _apply(
         title=updates.title or ctx.thread.title, crisis_detected=flagged or judgment.state_after is safety.State.DANGER,
         paused_from=paused.started_at if paused else None, paused_until=paused.ends_at if paused else None,
         was_duplicate=pair.was_duplicate, needs_summary=_summary_due(ctx, window) and not judgment.pausing,
-        llm_call_id=call.call_id, understanding=after if settings.ai_debug_mode else None, trace=trace,
+        llm_call_id=outcome.final_call.call_id, understanding=after if settings.ai_debug_mode else None, trace=trace,
         raw_reply=reply.model_dump(mode="json") if settings.ai_debug_mode else None,
     )
 
 
 def _updates(ctx, reply: TurnReply, decision, judgment, *, record, check, answering, end_check_asked,
-             wants_title) -> tuple[threads.ThreadUpdates, dict]:
-    """The thread's changes and its record after this turn."""
-    after = rec.with_outcomes(record, notes=reply.notes, route=reply.route.model_dump(mode="json"),
+             wants_title, safety_subject: bool, help_line_said: bool) -> tuple[threads.ThreadUpdates, dict]:
+    """The thread's changes and its record after this turn. On a turn about safety the notes and the route stay as they
+    were: the draft's describe a reply that never went out."""
+    after = rec.with_outcomes(record, notes=None if safety_subject else reply.notes,
+                              route=None if safety_subject else reply.route.model_dump(mode="json"),
                               declined=decision.declined, finished=decision.finished, left=decision.left,
                               feelings_asked=decision.feelings_asked,
                               newly_rejected=[r.model_dump(mode="json") for r in reply.rejected])
+    if help_line_said:
+        after[rec.HELP_LINE_SAID] = True
     after = judged_mod.safety_record(after, return_check=check, answering_return=answering, judged=judgment,
                                      read_about=reply.safety.about)
     updates = threads.ThreadUpdates()
@@ -378,11 +418,12 @@ async def _arrival(conn, claims: Claims, thread_id, client_message_id) -> Turn |
     )
 
 
-def _event(tap: taps.TapEvent, *, held: bool, style: str) -> str | None:
-    """What the tap tells the reply. A held turn answers the safety question first: a start is said to wait, and
-    none of the walk-through, Not sure's explanation and the example is asked for."""
+def _event(tap: taps.TapEvent, *, held: bool, style: str, overseer: bool) -> str | None:
+    """What the tap tells the reply. A held turn answers the safety question first: a start is said to wait, to the
+    overseer alone, whose reply that is, and none of the walk-through, Not sure's explanation and the example is asked
+    for."""
     if held and tap.starting:
-        return facts.HELD_START
+        return facts.HELD_START if overseer else None
     if held and (tap.walk_through or tap.explain or tap.example or tap.practical is not None):
         return None
     if tap.explain:

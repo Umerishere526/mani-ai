@@ -49,7 +49,7 @@ def turn_lines(number: int, trace: dict) -> list[str]:
     stage = ""
     if trace.get("phase_before") or trace.get("phase_after"):
         stage = f" · {trace.get('phase_before') or '-'} -> {trace.get('phase_after') or '-'}"
-    took = f" ({trace['latency_ms'] / 1000:.1f} s)" if trace.get("latency_ms") else ""
+    took = f" ({_value(trace['latency_ms'])} ms)" if trace.get("latency_ms") else ""
     their = f"their message {trace['their_message']} · " if trace.get("their_message") else ""
     lines = [f"#{number}  {their}{moment}{stage}{took}"]
     for key, label in (

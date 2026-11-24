@@ -1,20 +1,17 @@
-# ABOUTME: Runs a turn as read, think, write: a short transaction, the model call holding no connection, a short one.
+# ABOUTME: Runs a turn as read, think, write: a short transaction, the model calls holding no connection, a short one.
 # ABOUTME: The turn's steps run once to learn what to ask, and again with the reply to write it, if nothing changed.
 
 from __future__ import annotations
 
 import logging
-import time
 import uuid
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass, field, replace
-from typing import Any
+from dataclasses import dataclass, field
 
 import asyncpg
 
 from mani.auth.jwt import Claims
-from mani.chat import check, crisis, rewind, turn as chat_turn
-from mani.config import get_settings
+from mani.chat import crisis, pipeline, rewind, turn as chat_turn
 from mani.chat.greeting import style_label
 from mani.db import pool, threads
 from mani.db import messages as messages_db
@@ -31,11 +28,11 @@ Steps = Callable[[asyncpg.Connection, "Model"], Awaitable[chat_turn.Turn]]
 
 @dataclass(frozen=True)
 class _Request:
-    """What the turn asked the model, and the thread as it stood when it asked."""
+    """What the turn asked of each agent, what a failure says when it is raised, and the thread as it stood when it
+    asked."""
 
-    messages: list[dict[str, str]]
-    schema: type
-    kwargs: dict[str, Any]
+    requests: pipeline.Requests
+    failure_message: str | None
     version: tuple
 
 
@@ -49,38 +46,36 @@ class _ModelNeeded(Exception):
 
 @dataclass
 class Model:
-    """What a turn calls in place of client.complete. On the read it records the request and stops the pass;
-    on the write it hands back the reply the model gave, once it has checked that the thread is as it was, or None
-    when no host answered."""
+    """What a turn calls for its replies (turn.Ask). On the read it records the requests and stops the pass; on the
+    write it hands back what the writer and the overseer gave, once it has checked that the thread is as it was, or
+    None when no host answered."""
 
     conn: asyncpg.Connection
     thread_id: uuid.UUID | str
     request: _Request | None = None
-    call: client.Call | None = None
+    outcome: pipeline.Outcome | None = None
     _answered: bool = field(default=False, init=False)
 
-    async def __call__(self, messages, schema, **kwargs) -> client.Call | None:
+    async def __call__(self, requests: pipeline.Requests, *, failure_message: str | None) -> pipeline.Outcome | None:
         version = await thread_version(self.conn, self.thread_id)
         if self.request is None:
-            raise _ModelNeeded(_Request(messages, schema, kwargs, version))
+            raise _ModelNeeded(_Request(requests, failure_message, version))
         if self._answered:
-            raise RuntimeError("a turn asked the model twice")
+            raise RuntimeError("a turn asked for its replies twice")
         self._answered = True
         # The thread is locked by now (threads.lock). A message that landed while the model
-        # thought, or a reply asked for in another shape, means this reply answers a conversation that has moved.
-        if version != self.request.version or schema.model_json_schema() != self.request.schema.model_json_schema():
-            # A reply that judged danger answers its refusal with the crisis reply, never withheld (muhammad,
+        # thought means this reply answers a conversation that has moved.
+        if version != self.request.version:
+            # A review that judged danger answers its refusal with the crisis reply, never withheld (muhammad,
             # 2026-11-22).
-            danger = self.call is not None and self.call.value.safety.level == "danger"
+            danger = self.outcome is not None and self.outcome.review.value.safety.level == "danger"
             raise ServiceError(
                 f"thread {self.thread_id} changed during the model call",
                 ErrorCategory.CONFLICT,
                 retryable=True,
                 user_message=crisis.CRISIS_REPLY if danger else chat_turn.STILL_ANSWERING,
             )
-        if self.call is None:
-            return None
-        return replace(self.call, value=schema.model_validate(self.call.value.model_dump()))
+        return self.outcome
 
 
 async def thread_version(conn: asyncpg.Connection, thread_id: uuid.UUID | str) -> tuple:
@@ -104,9 +99,10 @@ async def run(
     """Run a turn's steps with no connection held while the model thinks.
 
     Read: the steps run in a transaction up to the model call, which records what they ask and rolls back.
-    A turn that never asks (a style button, a lead-in button or the example, a duplicate) commits right there. Think: the model is
-    called holding nothing. Write: the steps run again in a fresh transaction under the thread's lock, and
-    are answered with that reply when the thread is unchanged; otherwise the turn is refused as a conflict.
+    A turn that never asks (a style button, a lead-in button or the example, a duplicate) commits right there. Think: the
+    writer drafts and the overseer reviews (chat/pipeline.py), holding nothing. Write: the steps run again in a fresh
+    transaction under the thread's lock, and are answered with that reply when the thread is unchanged; otherwise the
+    turn is refused as a conflict.
     `answer_failure`: when no host answers, the write still runs and the turn sends its fixed words; otherwise the
     failure is raised and nothing is written, and while a safety worry is open it says how to reach help."""
     try:
@@ -114,51 +110,18 @@ async def run(
             return await steps(conn, Model(conn, thread_id))
     except _ModelNeeded as needed:
         request = needed.request
-    kwargs = dict(request.kwargs)
-    checked = kwargs.pop("check_phrases", False)
-    failure_message = kwargs.pop("failure_message", None)
-    began = time.perf_counter()
     try:
-        call = await client.complete(request.messages, request.schema, **kwargs)
+        # Looked up at the call, not bound when pipeline.py was imported.
+        outcome = await pipeline.run(request.requests, complete=client.complete)
     except ServiceError as failure:
         if not answer_failure:
-            if failure_message:
-                failure.user_message = failure_message
+            if request.failure_message:
+                failure.user_message = request.failure_message
             raise
         logger.exception("model failed for thread %s; the turn sends its fixed words", thread_id)
-        call = None
-    if call is not None and checked:
-        call = await _without_stock_phrase(request, kwargs, call, time.perf_counter() - began)
+        outcome = None
     async with pool.as_user(claims) as conn:
-        return await steps(conn, Model(conn, thread_id, request=request, call=call))
-
-
-async def _without_stock_phrase(request: _Request, kwargs: dict, call: client.Call, spent: float) -> client.Call:
-    """The reply, once more with only a stock phrase replaced, asked with the draft in front of the model (the reviews of
-    2026-11-23: up to eleven stock lines in one conversation, which no prompt rule stopped; the earlier rewrite asked
-    again without the draft and made 4 of its 5 replies worse). The edit is used only when it says something and does
-    what the draft did; otherwise, or when less than a full attempt is left of the turn's budget, the draft is sent."""
-    draft = call.value
-    earlier = [m["content"] for m in request.messages if m.get("role") == "assistant"][-6:]
-    if not (phrase := check.stock_phrase(draft.text) or check.repeated_opening(draft.text, earlier)):
-        return call
-    settings = get_settings()
-    left = settings.chat_budget_seconds - spent
-    if left < settings.chat_deadline_seconds:
-        return call
-    try:
-        edited = await client.complete(
-            [*request.messages, {"role": "system", "content": check.edit_note(draft.text, phrase)}], request.schema,
-            **kwargs, budget_seconds=left)
-    except ServiceError:
-        logger.warning("the edit of a reply with a stock phrase failed; the draft is sent")
-        return call
-    value = edited.value
-    same = (value.action, value.stage, value.framework, value.safety.level) == (
-        draft.action, draft.stage, draft.framework, draft.safety.level)
-    if not value.text.strip() or not same:
-        return call
-    return replace(edited, stock_phrase=phrase)
+        return await steps(conn, Model(conn, thread_id, request=request, outcome=outcome))
 
 
 async def send(

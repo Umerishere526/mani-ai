@@ -33,7 +33,8 @@ def summary_due(monkeypatch):
     """A scripted chat, and a window so small that every turn leaves messages a summary must cover. `fails` makes
     the first summary call fail."""
     def install(fails: bool = False):
-        scripted = ScriptedModel(said("What has been the hardest part?"), said("What changed?"))
+        # The window is too small to hold the greeting's style buttons, so the style tap reaches the model too.
+        scripted = ScriptedModel(said("Go on."), said("What has been the hardest part?"), said("What changed?"))
         asked = []
 
         async def complete(messages, schema, **kwargs):

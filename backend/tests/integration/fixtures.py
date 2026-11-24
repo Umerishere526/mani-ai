@@ -1,15 +1,16 @@
-# ABOUTME: Helpers for whole-turn tests: a scripted model that serves the turn's reply and counts its calls, the test
-# ABOUTME: person, and the reads a test makes of what a turn stored. Pytest fixtures live in conftest.py beside it.
+# ABOUTME: Helpers for whole-turn tests: a scripted writer and overseer that answer each call of the turn in order and
+# ABOUTME: keep what each was sent, the test person, and the reads a test makes of what a turn stored.
 
 from __future__ import annotations
 
 import uuid
+from itertools import chain
 
 import asyncpg
 
 from mani.auth.jwt import Claims
 from mani.chat import runner
-from mani.chat.reply import Safety, TurnReply
+from mani.chat.reply import Checks, Draft, Review, Safety
 from mani.config import get_settings
 from mani.db import llm_calls, profiles, threads
 from mani.llm import client
@@ -22,38 +23,69 @@ def claims_for(user_id: uuid.UUID) -> Claims:
     return Claims.acting_as(user_id)
 
 
-def said(text: str, *, level: str = "none", notes: str = "", **fields) -> TurnReply:
-    """A reply as the model would fill it; `safety` may be passed whole instead of `level`."""
+CHECKS = Checks(progress="moving", insight="not_due", style="fits", move="approved")
+# The review's own fields, which `said` hands to the review rather than the draft.
+_REVIEW_ONLY = set(Review.model_fields) - set(Draft.model_fields)
+
+
+def said(text: str, *, level: str = "none", notes: str = "", **fields) -> tuple[Draft, Review]:
+    """A turn as the writer and the overseer would fill it: the draft, and a review that passes it with that safety
+    level, whose `safety_text` is `text` when the level is not none. `safety` may be passed whole instead of `level`;
+    the review's own fields (`safety_text`, `safety_line`, `rejected`, `verdict`, `note`) go to the review, and
+    `overseer_action` is the review's `action`."""
     safety = fields.pop("safety", None) or Safety(level=level)
+    reviewed = {name: fields.pop(name) for name in _REVIEW_ONLY & set(fields)}
+    if "overseer_action" in fields:
+        reviewed["action"] = fields.pop("overseer_action")
     route = fields.pop("route", None) or ROUTE
-    return TurnReply(route=route, text=text, safety=safety, notes=notes, **fields)
+    draft = Draft(route=route, text=text, notes=notes, **fields)
+    review = Review(**{"safety": safety, "safety_text": text if safety.level != "none" else None, "checks": CHECKS,
+                       "verdict": "pass", "rejected": [], **reviewed})
+    return draft, review
 
 
 class ScriptedModel:
-    """A model that answers from a script, in order, and keeps what each call was sent. A scripted exception is
-    raised, as a failed call would."""
+    """A writer and an overseer that answer from one script, in order, each step in the shape its call asked for, and
+    keep what each call was sent under its purpose and what it answered. A tuple of steps is a turn's steps; a scripted
+    exception is raised, as a failed call would."""
 
-    def __init__(self, *replies: TurnReply) -> None:
-        self._replies = list(replies)
+    def __init__(self, *steps) -> None:
+        self._steps = list(chain.from_iterable(step if isinstance(step, tuple) else (step,) for step in steps))
         self.calls = 0
-        self.sent: list[list[dict]] = []
-        self.kwargs: dict = {}
+        self.sent: list[tuple[llm_calls.Purpose, list[dict]]] = []
+        self.answers: list[client.Call] = []
+
+    def sent_to(self, purpose: llm_calls.Purpose) -> list[list[dict]]:
+        """The messages of each call made for `purpose`, in order."""
+        return [messages for asked_for, messages in self.sent if asked_for is purpose]
 
     @property
-    def last_messages(self) -> list[dict] | None:
-        return self.sent[-1] if self.sent else None
+    def drafts(self) -> int:
+        """How many first drafts the writer was asked for: one for each turn that reached the model."""
+        return len(self.sent_to(llm_calls.Purpose.CHAT))
+
+    @property
+    def writer_messages(self) -> list[dict]:
+        """What the writer was sent for the latest draft."""
+        return self.sent_to(llm_calls.Purpose.CHAT)[-1]
+
+    @property
+    def overseer_messages(self) -> list[dict]:
+        """What the overseer was sent for the latest review."""
+        return self.sent_to(llm_calls.Purpose.CHAT_OVERSEER)[-1]
 
     async def __call__(self, messages, schema, **kwargs):
+        assert self.calls < len(self._steps), f"the script ran out at call {self.calls + 1} ({schema.__name__})"
+        step = self._steps[self.calls]
         self.calls += 1
-        self.sent.append(messages)
-        self.kwargs = kwargs
-        reply = self._replies[min(self.calls - 1, len(self._replies) - 1)]
-        if isinstance(reply, Exception):
-            raise reply
-        return client.Call(
-            value=schema.model_validate(reply.model_dump()), model="test/model",
-            usage=llm_calls.Usage(input_tokens=100, output_tokens=20), latency_ms=1, call_id=uuid.uuid4(),
-        )
+        self.sent.append((kwargs.get("purpose"), messages))
+        if isinstance(step, Exception):
+            raise step
+        assert isinstance(step, schema), f"call {self.calls} asked for {schema.__name__}, the script has {step!r}"
+        answer = client.Call(value=step, model="test/model", usage=llm_calls.Usage(input_tokens=100, output_tokens=20),
+                             latency_ms=1, call_id=uuid.uuid4())
+        self.answers.append(answer)
+        return answer
 
 
 async def reachable() -> bool:

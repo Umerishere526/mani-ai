@@ -1,6 +1,7 @@
 # ABOUTME: What a tapped button means for the turn: which framework starts, when the explanation, the walk-through or
 # ABOUTME: the example are due, when an offer is set aside, and what the reply is told; a stale button means nothing.
 
+from mani.chat import facts
 from mani.chat.taps import TapEvent, explain_fact, tap_event
 from mani.chat.techniques import stages_of, steps_text
 from mani.chat.turn import _event
@@ -104,8 +105,16 @@ def test_not_sure_is_explained_for_them_from_the_clients_material():
 
 
 def test_not_sure_while_held_asks_for_no_explanation():
-    assert _event(TapEvent(explain=ABCDE), held=True, style="supportive") is None
-    assert _event(TapEvent(explain=ABCDE), held=False, style="supportive") == explain_fact(ABCDE, "supportive")
+    for overseer in (False, True):
+        assert _event(TapEvent(explain=ABCDE), held=True, style="supportive", overseer=overseer) is None
+        assert _event(TapEvent(explain=ABCDE), held=False, style="supportive", overseer=overseer) == explain_fact(
+            ABCDE, "supportive")
+
+
+def test_a_start_while_held_is_said_to_wait_to_the_overseer_alone():
+    """Safety is the overseer's: the writer is told nothing of a turn held for it."""
+    assert _event(TapEvent(starting=ABCDE), held=True, style="directive", overseer=True) == facts.HELD_START
+    assert _event(TapEvent(starting=ABCDE), held=True, style="directive", overseer=False) is None
 
 
 def test_show_me_how_puts_their_case_in_each_step_not_the_steps_names_alone():
@@ -143,5 +152,6 @@ def test_yes_and_no_after_the_practical_question_say_what_they_want_and_otherwis
 def test_a_held_turn_gets_no_practical_idea_for_a_yes():
     at = running("abcde", "practical_check")
     yes = tap_event(SmartPrompt(label="Yes"), REGISTRY, None, running=at)
-    assert _event(yes, held=False, style="reflective") == yes.fact
-    assert _event(yes, held=True, style="reflective") is None
+    for overseer in (False, True):
+        assert _event(yes, held=False, style="reflective", overseer=overseer) == yes.fact
+        assert _event(yes, held=True, style="reflective", overseer=overseer) is None

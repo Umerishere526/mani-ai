@@ -7,13 +7,14 @@ import uuid
 import pytest
 
 from mani.chat import crisis, runner, turn
-from mani.chat.reply import TurnReply
+from mani.chat.reply import Safety
 from mani.config import get_settings
 from mani.db import pool
 from mani.errors import ErrorCategory, ServiceError
 from mani.llm import client
 from mani.prompts import cache
 from tests.integration.fixtures import (
+    ALICE,
     ScriptedModel,
     last_user_message_id as _last_user_message_id,
     said,
@@ -33,8 +34,8 @@ def _checked_out() -> int:
 class _HoldsNothing(ScriptedModel):
     """A model that notes, each time it is asked, how many pool connections are held while it thinks."""
 
-    def __init__(self, *replies: TurnReply) -> None:
-        super().__init__(*replies)
+    def __init__(self, *steps) -> None:
+        super().__init__(*steps)
         self.held_while_thinking: list[int] = []
 
     async def __call__(self, messages, schema, **kwargs):
@@ -60,15 +61,17 @@ async def test_no_connection_is_held_while_the_model_thinks_on_a_send_or_an_edit
     await runner.send(alice, thread.id, "work has been hard lately")
     await runner.edit(alice, thread.id, await _last_user_message_id(thread.id), "work has been hard this year")
 
-    assert thinking.calls == 2
-    assert thinking.held_while_thinking == [0, 0]
+    assert thinking.drafts == 2
+    assert thinking.held_while_thinking == [0, 0, 0, 0]
     assert await _user_messages(thread.id) == ["Supportive", "work has been hard this year"]
 
 
 async def test_the_same_message_on_two_instances_at_once_stores_one_turn(alice, monkeypatch):
     """Two instances do not share the in-process wait on a message id, so both read before either writes and
     both pay. The second write finds the first's turn under the thread lock and returns it."""
-    slow = ScriptedModel(said("What has been the hardest part?"))
+    # Both instances draft before either is reviewed.
+    draft, review = said("What has been the hardest part?")
+    slow = ScriptedModel(draft, draft, review, review)
     real = slow.__call__
 
     async def thinking(*args, **kwargs):
@@ -91,7 +94,7 @@ async def test_the_same_message_on_two_instances_at_once_stores_one_turn(alice, 
 
     first, second = await asyncio.gather(on_its_own_instance(), on_its_own_instance())
 
-    assert slow.calls == 2
+    assert slow.drafts == 2
     assert first.message_id == second.message_id
     assert {first.was_duplicate, second.was_duplicate} == {False, True}
     assert await _user_messages(thread.id) == ["work was hard"]
@@ -134,7 +137,40 @@ async def test_past_the_minute_limit_a_turn_is_refused_with_where_to_get_help(al
     assert refused.value.category is ErrorCategory.RATE_LIMITED and refused.value.status_code == 429
     assert refused.value.retryable
     assert crisis.IN_DANGER in refused.value.user_message
-    assert scripted.calls == 2
+    assert scripted.drafts == 2
+
+
+class _AnotherMessageLands(ScriptedModel):
+    """A model during whose thinking the person sends another line, the commonest conflict."""
+
+    def __init__(self, thread_id, *steps) -> None:
+        super().__init__(*steps)
+        self.thread_id = thread_id
+
+    async def __call__(self, messages, schema, **kwargs):
+        async with pool.as_admin() as conn:
+            await conn.execute("insert into public.messages (thread_id, user_id, role, content) "
+                               "values ($1, $2, 'user', 'are you there')", self.thread_id, ALICE)
+        return await super().__call__(messages, schema, **kwargs)
+
+
+async def test_a_conflict_after_a_danger_review_says_how_to_reach_help(alice, monkeypatch):
+    """The crisis reply is never withheld because they sent another line while Mani thought (muhammad, 2026-11-22)."""
+    thread = await start(alice)
+    danger = Safety(level="danger", about="themselves", why="took pills")
+    monkeypatch.setattr(client, "complete", _AnotherMessageLands(thread.id, said("Please call now.", safety=danger)))
+    with pytest.raises(ServiceError) as refused:
+        await send(alice, thread.id, "i took pills")
+    assert refused.value.category is ErrorCategory.CONFLICT and refused.value.user_message == crisis.CRISIS_REPLY
+
+
+async def test_a_reply_refused_because_a_newer_message_landed_says_mani_is_still_answering(alice, monkeypatch):
+    thread = await start(alice)
+    monkeypatch.setattr(client, "complete", _AnotherMessageLands(thread.id, said("What happened?")))
+    with pytest.raises(ServiceError) as refused:
+        await send(alice, thread.id, "rough day")
+    assert refused.value.category is ErrorCategory.CONFLICT
+    assert refused.value.user_message == "Mani is still answering your last message. Please try again."
 
 
 async def test_an_empty_pool_refuses_quickly_as_busy_instead_of_hanging(alice, monkeypatch):
