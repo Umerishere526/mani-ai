@@ -12,7 +12,7 @@ from mani.chat.greeting import CLOSING_KEEP_CHATTING_LABEL, FINISH_LABEL, GO_TO_
 from mani.chat.repairs import feelings_buttons, lead_in_buttons, start_buttons
 from mani.chat.reply import TurnReply
 from mani.chat.taps import TapEvent
-from mani.chat.techniques import FEELINGS, NEXT_STEP, OFFERING, STEPS, Registry, skippable, stages_of
+from mani.chat.techniques import FEELINGS, NEXT_STEP, OFFERING, STEPS, Registry, stages_of
 from mani.llm.schema import LibrarySection, SmartPrompt
 from mani.models.rows import Framework, TechniqueOutcome, TechniqueState
 
@@ -41,20 +41,13 @@ class Decision:
 
 
 def stage_of(framework: Framework, reported: str | None, current: str | None) -> str | None:
-    """Where the set stands after this reply: the stage it reports, reached from the next stage (or, at the start, the
-    first) by passing only stages that may be passed; the first stage in the way that may not be passed stops it there.
-    Never back, and never further than the reply reports. A stage of another framework is None."""
+    """The stage the reply reports, held to one step past where the framework stood; the starting turn opens the first
+    stage only. No stage is ever skipped (muhammad, 2026-11-23). A stage of another framework is None."""
     stages = stages_of(framework)
     if reported not in stages:
         return None
-    start = stages.index(current) + 1 if current in stages else 0
-    target = stages.index(reported)
-    if target < start:
-        return current
-    for stage in stages[start:target]:
-        if not skippable(framework, stage):
-            return stage
-    return reported
+    furthest = stages.index(current) + 1 if current in stages else 0
+    return stages[min(stages.index(reported), furthest, len(stages) - 1)]
 
 
 def next_step_closing(running: TechniqueState | None, count_after: int) -> bool:
@@ -125,8 +118,8 @@ def decide(
 
 
 def _started(base: Decision, reply: TurnReply, framework: Framework, thread_id, count_after: int) -> Decision:
-    # The set opens at the first stage the chat does not already hold, passing only the stages that may be passed.
-    phase = stage_of(framework, reply.stage, None) or stages_of(framework)[0]
+    # The set always opens at its first stage; no stage is skipped (muhammad, 2026-11-23).
+    phase = stages_of(framework)[0]
     return dataclasses.replace(base, technique=TechniqueState(
         thread_id=thread_id, framework_id=framework.id, outcome=TechniqueOutcome.ACCEPTED, phase=phase,
         at_message_count=count_after))

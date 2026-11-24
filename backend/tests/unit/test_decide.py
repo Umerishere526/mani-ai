@@ -52,21 +52,10 @@ def test_a_clear_offer_is_the_lead_in_with_the_clients_three_buttons():
     assert d.technique.outcome is TechniqueOutcome.OFFERED and d.technique.phase == "offering"
 
 
-def test_a_reply_may_move_past_stages_the_chat_already_holds():
-    """A code review, 2026-11-23: one stage per reply made every set ask again for what they had said. The early
-    stages may be passed; the stages that do the work never are (design 2026-11-23-code-causes)."""
-    assert decided(reply(stage="consequence"), running=running("abcde", "activate")).technique.phase == "consequence"
-    assert decided(reply(stage="dispute"), running=running("abcde", "belief")).technique.phase == "dispute"
-
-
-def test_a_stage_that_does_the_work_is_never_passed():
-    assert decided(reply(stage="effective"), running=running("abcde", "activate")).technique.phase == "dispute"
-    assert decided(reply(stage="replacement"), running=running("thought_reframe", "thought")).technique.phase == "feels_true"
-
-
-def test_a_set_never_moves_back():
-    d = decided(reply(stage="activate"), running=running("abcde", "consequence"))
-    assert d.technique is None
+def test_a_stage_two_ahead_is_held_to_the_next_one():
+    """No stage is ever skipped (muhammad, 2026-11-23): one stage per reply, as on main."""
+    assert decided(reply(stage="consequence"), running=running("abcde", "activate")).technique.phase == "belief"
+    assert decided(reply(stage="effective"), running=running("abcde", "activate")).technique.phase == "belief"
 
 
 def test_a_stage_from_another_framework_leaves_the_phase_unchanged():
@@ -74,17 +63,16 @@ def test_a_stage_from_another_framework_leaves_the_phase_unchanged():
     assert d.technique is None and d.prompts == []
 
 
-def test_the_starting_turn_opens_at_the_first_stage_the_chat_does_not_hold():
-    """The early stages the chat already holds in their words are passed, never the stages that do the work."""
-    for stage, opened in (("belief", "belief"), ("dispute", "dispute"), ("effective", "dispute"), (None, "activate")):
+def test_the_starting_turn_opens_the_first_stage_whatever_it_reports():
+    for stage in ("belief", "effective", None):
         tapped = decided(reply(stage=stage), open_offer=offered("abcde", "steps"), tap=TapEvent(starting=ABCDE))
-        assert tapped.technique.phase == opened and tapped.technique.outcome is TechniqueOutcome.ACCEPTED
+        assert tapped.technique.phase == "activate" and tapped.technique.outcome is TechniqueOutcome.ACCEPTED
 
 
 def test_the_starting_turn_never_finishes():
     d = decided(reply(stage="effective", action="finish"), open_offer=offered("abcde", "steps"),
                 tap=TapEvent(starting=ABCDE))
-    assert d.technique.phase == "dispute" and d.finished == []
+    assert d.technique.phase == "activate" and d.finished == []
 
 
 def test_a_typed_yes_that_opens_the_first_stage_starts_the_framework():
@@ -236,12 +224,12 @@ def test_library_shows_the_go_to_library_button():
 def test_stage_of_reads_only_the_frameworks_own_stages():
     assert stage_of(ABCDE, "made_up", "activate") is None
     assert stage_of(ABCDE, "belief", "activate") == "belief"
-    assert stage_of(ABCDE, "consequence", None) == "consequence"
+    assert stage_of(ABCDE, "consequence", None) == "activate"
 
 
-def test_a_typed_yes_at_the_lead_in_starts_the_set_at_the_stage_it_reports_when_the_chat_holds_the_earlier_ones():
+def test_a_typed_yes_at_the_lead_in_starts_the_set_at_its_first_stage():
     d = decided(reply(stage="consequence"), open_offer=offered("abcde"), count_after=6)
-    assert d.technique.outcome is TechniqueOutcome.ACCEPTED and d.technique.phase == "consequence"
+    assert d.technique.outcome is TechniqueOutcome.ACCEPTED and d.technique.phase == "activate"
 
 
 def test_a_question_about_the_lead_in_shows_its_buttons_again():

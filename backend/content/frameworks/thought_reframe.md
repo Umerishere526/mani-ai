@@ -114,9 +114,6 @@ stages:
 
   thought:
     title: "Identify the Thought"
-    # Passed when the chat already holds it in their own words; the stages that do the work are never passed
-    # (a code review, 2026-11-23: one stage per reply made every set ask again for what they had said).
-    skippable: true
     intro: "Step 1 is Identify the Thought."
     # The part of Mani's picture that feeds this stage once it has passed: a new thought replaces its words.
     picture: thought
@@ -151,9 +148,6 @@ stages:
         reply: "What happened sounds serious, and I am not going to ask you to see it differently. What would be most helpful to talk through?"
   painful:
     title: "Name What Makes It Painful"
-    # Passed when the chat already holds it in their own words; the stages that do the work are never passed
-    # (a code review, 2026-11-23: one stage per reply made every set ask again for what they had said).
-    skippable: true
     carries_case: true
     intro: "Step 2 is Name What Makes It Painful."
     # The part of Mani's picture that feeds this stage once it has passed: a new feeling is added to its words.

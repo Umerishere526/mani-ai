@@ -79,9 +79,6 @@ stages:
 
   activate:
     title: "A: Activating Event"
-    # Passed when the chat already holds it in their own words; the stages that do the work are never passed
-    # (a code review, 2026-11-23: one stage per reply made every set ask again for what they had said).
-    skippable: true
     intro: "A is for Activating Event."
     # A described pattern or something still ahead is the situation; a recent time only when nothing specific was
     # described (muhammad, 2026-11-23, after a code review found every set opening by asking them to retell).
@@ -118,9 +115,6 @@ stages:
         reply: "What happened sounds serious, and I am not going to ask you to see it differently. What would be most helpful to talk through?"
   belief:
     title: "B: Belief"
-    # Passed when the chat already holds it in their own words; the stages that do the work are never passed
-    # (a code review, 2026-11-23: one stage per reply made every set ask again for what they had said).
-    skippable: true
     intro: "B is for Belief."
     # The part of Mani's picture that feeds this stage once it has passed: a new thought replaces its words.
     picture: thought
@@ -147,9 +141,6 @@ stages:
         reply: "Several thoughts came at once. Which one affected you most?"
   consequence:
     title: "C: Consequences"
-    # Passed when the chat already holds it in their own words; the stages that do the work are never passed
-    # (a code review, 2026-11-23: one stage per reply made every set ask again for what they had said).
-    skippable: true
     carries_case: true
     intro: "C is for Consequences."
     # The part of Mani's picture that feeds this stage once it has passed: a new feeling is added to its words.

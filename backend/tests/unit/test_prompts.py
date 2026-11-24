@@ -23,12 +23,6 @@ def test_the_safety_section_is_kept_word_for_word_in_every_style():
         assert section(prompt["content"], "# Safety") == (FIXTURES / "safety_section.md").read_text().strip()
 
 
-def test_the_prompt_never_names_a_stage_line():
-    """No stage's name, letter or number is said inside a set (muhammad, 2026-11-23)."""
-    for text in ("A is for", "B is for", "E is for Effective", "Step 1 is", "say its line"):
-        assert text not in MANI
-
-
 def test_the_prompt_describes_the_reading_of_the_moment():
     for field in ("situation", "core", "core_confirmed", "wants"):
         assert f"`{field}`" in MANI
