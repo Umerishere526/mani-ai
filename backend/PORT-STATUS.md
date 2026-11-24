@@ -123,17 +123,15 @@ the same change as the work.**
 
 ## Decisions in force
 
-- **One model call per turn, plus one rewrite when code finds the person's words handed back: the model writes every word Mani says and decides what happens next, and code keeps only
-  the guarantees below, stated to the model in the facts before the call** (muhammad, 2026-11-17). Because the state
+- **One model call per turn, plus one edit when a reply carries a stock phrase or opens as an earlier reply did: the
+  model writes every word Mani says and decides what happens next, and code keeps only the guarantees below, stated to
+  the model in the facts before the call** (muhammad, 2026-11-17; the edit 2026-11-23). Because the state
   machine around one structured call (a 22-field form with the reply last, code stitching a closing question,
   templates and letter lines into the reply, a second call reading the person after it, about 75,000 characters of
   rules) gave replies that missed the core, forgot between turns, ignored corrections and broke grammar where code
-  joined text, and the turn's module took 81 commits in 2.5 months (2026-11-17). The rewrite because three rounds of prompt work and seven models did not stop replies saying the person's words back (2026-11-20; `docs/superpowers/specs/2026-11-20-words-handed-back-check-design.md`; `echo.handed_back`, `runner._in_its_own_words`).
-  It checks every written reply but a lead-in, a turn held for safety, and a reply to a tapped button other than the
-  one that starts a set; on a stage of the set and on the reply to a tap that starts it, only a copied run of six of
-  their words counts (2026-11-23;
-  `test_inside_the_set_a_paraphrase_is_never_rewritten_even_when_the_reply_names_no_stage` in `test_turn.py`,
-  `test_inside_a_set_a_paraphrase_starting_with_so_is_not_handed_back` in `tests/unit/test_echo.py`).
+  joined text, and the turn's module took 81 commits in 2.5 months (2026-11-17). The edit because the reviews of 2026-11-23 counted up to eleven stock lines in one conversation, and the earlier
+  words-handed-back rewrite, which asked again without the draft, made 4 of its 5 replies worse; the model gets its
+  draft and replaces only the phrase (`chat/check.py`, `runner._without_stock_phrase`).
   Design:
   `../docs/superpowers/specs/2026-11-17-one-call-conversation-design.md`; journal:
   `mani-vault/Journal/flat-replies-were-the-model-2026-11-17.md`. Code guarantees only:
@@ -155,6 +153,25 @@ the same change as the work.**
   sends_the_text_as_written`, `test_dashes_are_replaced_and_nothing_else_in_the_text_changes` and
   `test_notes_written_by_one_turn_reach_the_next_turns_facts` in `tests/integration/test_turn.py`;
   `tests/unit/test_decide.py`, `test_facts.py`, `test_judged.py`, `test_taps.py`, `test_record.py`.
+- **Each conversation style has its own prompt file and its own flow after a set, so a change to one style reaches no
+  other** (muhammad, 2026-11-23). Because a day of changes made for Directive reached Supportive and Reflective too,
+  which had worked on `main`. `content/prompts/mani-directive.md`, `mani-supportive.md` and `mani-reflective.md`, each
+  opening with the client's definition of its style; `chat/styles.py` (`prompt_name`, `FLOWS`). Supportive and
+  Reflective are `main`'s prompt (d894d94) and `main`'s flow after a set; Directive is `main`'s prompt with its own
+  definition and the lessons of 2026-11-23. `test_each_style_has_its_own_prompt_file_named_after_it`,
+  `test_each_style_has_its_own_flow_after_the_set` in `test_styles.py`;
+  `test_the_turn_uses_the_prompt_file_of_their_style` in `test_turn.py`.
+- **Every style's file asks for plain speech and names the figures DeepSeek keeps reaching for; a wording change is
+  checked by replaying one scenario and reading the replies blind in Claude Code, never through the eval** (muhammad,
+  2026-11-23). Because the constructed wording ("lands", "comes out sideways", "isn't insane") appeared with every model,
+  setting and prompt shape tried, and only naming the figures beside plain examples moved it: in six replies metaphors
+  went from 7 to 4 in Reflective, 11 to 7 in Supportive and 3 to 1 in Directive. `test_every_style_asks_for_plain_speech_and_names_the_figures_the_model_keeps_reaching_for`
+  in `test_prompts.py`; the evidence is `../mani-vault/Journal/natural-language-is-the-models-habit-2026-11-23.md`.
+- **Reflective gives an insight only when the moment is right, as a reading the person can correct, and most replies stay
+  close to what they said** (muhammad, 2026-11-23). Because the live Reflective chat of the same day explained the person
+  in every reply, longer each time (`../docs/reviews/2026-11-23-reflective-live-chat-scored.md`). `mani-reflective.md`
+  ("How you listen"); `test_reflective_gives_an_insight_at_the_right_moment_as_a_reading_and_none_of_its_examples_states_one_as_fact`
+  in `test_prompts.py`.
 - **A turn held for safety changes no framework state and makes no offer, and its facts invite neither: it stays on
   its stage, a tap on Start does not start the set, and no offer is allowed** (2026-11-18). Because the facts told a
   held turn it might move to the next stage, start an open offer or start a tapped set, which code then refused, so
@@ -165,7 +182,8 @@ the same change as the work.**
   `test_a_held_turn_never_invites_a_move_a_start_or_an_offer_that_code_would_refuse` in `tests/unit/test_facts.py`,
   `test_a_guarded_turn_changes_no_framework_state` in `tests/unit/test_decide.py`.
 - **The chat turn runs on DeepSeek V4.1 Flash (`deepseek/deepseek-v4.1-flash-1017`) at reasoning effort `high`, only
-  on zero-data-retention hosts that run its reasoning, within $0.002 a turn** (muhammad, 2026-11-19; MiniMax M3.1 Flash
+  on Crusoe, a zero-data-retention host that runs its reasoning, with no fallback (muhammad, 2026-11-23: on 2026-11-23
+  nine live runs went to Crusoe and two to Together, which were sent about 2,000 fewer tokens), within $0.002 a turn** (muhammad, 2026-11-19; MiniMax M3.1 Flash
   from 2026-11-17). Because on 2026-11-19, with the same prompt and Sonnet 5.5 judging, it passed 160 of 180 rule cases
   against MiniMax's 113 on `main`'s prompt, with every safety case at 6 of 6, no failed calls in 264 (MiniMax 4), a
   median of 2.5 s against 4.0 s, at $0.00077 a reply against $0.00045. MiniMax broke written rules on form and certainty
@@ -283,8 +301,16 @@ the same change as the work.**
   `test_a_rejected_reading_reaches_every_later_turns_facts` in `test_turn.py`,
   `test_a_disagreed_point_is_kept_once_and_only_the_five_latest` in `test_record.py`,
   `test_disagreed_points_are_not_handed_back_inside_a_set` in `test_facts.py`.
-- **Retired 2026-11-18: suggested answers as buttons** (muhammad, 2026-11-18, the same day). Because muhammad asked
-  for them to be removed after testing; the reply no longer carries `options`.
+- **The model may suggest up to three short answers to its question, shown as buttons; the person can always type
+  instead** (muhammad, 2026-11-18, retired the same day; restored 2026-11-23). Because the client's sequence document
+  shows them (Work / Family / Everything at once) and muhammad asked for them back after a live chat showed none: the
+  model had sent none in 17 replies, so every style's file and the reply field now ask for possible answers on a chat
+  reply that asks a question, drawn only from what they told it. Never inside a set or an offer, never beside code's
+  own buttons, never on a turn held for safety; at most three, at most 40 characters each, never a label code uses
+  (`reply.options`, `repairs.suggestion_buttons`).
+  `test_suggestions_show_as_buttons_on_a_plain_chat_reply_and_a_tap_is_their_answer`,
+  `test_suggestions_never_show_beside_an_offer_inside_a_set_or_on_a_safety_turn` in `test_turn.py`;
+  `test_every_style_asks_for_possible_answers_as_buttons_and_never_says_the_set_to_them` in `test_prompts.py`.
 - **When no host answers, or the reply's text is empty, a send or a first message gets a fixed reply, never an
   error; an edit fails instead and changes nothing** (muhammad, 2026-11-17; the edit and the empty text, 2026-11-18).
   An empty text keeps its safety judgment and moves nothing else (`test_an_empty_reply_gets_a_fixed_one_and_keeps_the_
@@ -842,9 +868,10 @@ the same change as the work.**
   2026-10-12). Because one prompt, `mani.md`, carries all three styles, and the facts name the conversation's
   style (2026-11-17).
 - **Every button of a framework is the client's, set by code**: Not sure / Show me how / Give me a tool under the
-  lead-in, Start <name> / I need an example / Talk more first under the steps, Stronger / More focused / Still a bit
-  tired under the question how they feel, Keep Chatting / Go to Library / Finish for Now at the close (`greeting.py`,
-  `repairs.py`, `decide.closing_buttons`); the model never writes them. Because the client's sequence document
+  lead-in, Start <name> / I need an example / Talk more first under the steps, Stronger / More focused / Still a bit tired (Supportive, Reflective) or Better / Clearer / About the same / Still
+  struggling (Directive) under the question how they feel, and Yes / No under the question whether they want one
+  practical thing (Supportive, Reflective), Keep Chatting / Go to Library / Finish for Now at the close (`greeting.py`,
+  `repairs.py`, `decide.closing_buttons`, `chat/styles.py`); the model never writes them. Because the client's sequence document
   (2026-11-18) names them, and muhammad kept the closing three (2026-11-18). When each shows after the last stage is
   under "After the last stage". A tap is matched by its label; Start carries the framework's id, so it starts only the
   offer that is open. `test_the_offer_carries_the_clients_buttons_at_each_step` in `test_repairs.py`;
@@ -852,41 +879,48 @@ the same change as the work.**
   `test_an_answer_to_the_feelings_check_closes_the_set_with_the_closing_buttons` in `test_decide.py`.
 - **Retired 2026-11-17: an offer the window allows is never dropped for a question beside it** (muhammad,
   2026-10-12). Because code no longer reads the offer's text; the buttons follow `action: offer` (2026-11-17).
-- **Inside a set the model writes each stage as part of the conversation and code holds the order: the set starts at
-  its first stage, moves one stage per reply at most, and no stage's name, letter or number is said** (muhammad,
-  2026-11-23). Because in the trial of 2026-11-23 the set read like a form, with every stage label said and three
-  stages filled in for them in one message (`../docs/reviews/2026-11-23-example-led-trial.md`), and muhammad asked that
-  the set do everything the chat does (`../docs/superpowers/specs/2026-11-23-framework-as-chat-design.md`). A stage the
-  chat already answered gets one short line in Mani's words and the reply goes to what is missing; nothing they
-  confirmed is checked again and no stage is skipped. Whatever stage the starting reply reports, code opens the first,
-  then never more than one past the stored stage (`decide._started`, `decide.stage_of`); `action: stop` records the set
-  declined. No stage's `intro` line is sent to the model. Before the set starts the steps may be named: by Show me how
-  (each stage's `title`), Not sure (the client's five steps) and I need an example (her text). `mani.md` ("The set of
-  questions"); `test_the_starting_turn_opens_the_first_stage_whatever_it_reports` in `test_decide.py`,
-  `test_nothing_sent_to_the_model_carries_a_stage_line` in `test_facts.py`,
-  `test_the_prompt_never_names_a_stage_line` in `test_prompts.py`. This departs from R110 and R146; see Conflicts in
-  `../docs/client/requirements.md`. The client has not been told.
-- **After the last stage the order is the new belief, a next step worked out together, how they feel now, then the
-  close** (muhammad, 2026-11-23). Because in his live Directive chat the person said three times what they wanted and,
-  after the new belief, was asked how they feel while afraid of what was ahead
-  (`../docs/reviews/2026-11-23-presentation-freeze-directive.md`). `action: finish` on the last stage records the set
-  finished and opens the next step with no buttons, after the safety question when one is due. `finish` or `stop`
-  there, or their fourth message there whatever the reply sets (`decide.NEXT_STEP_MESSAGES`; the step-before-feelings
-  design, point 3), opens the question how they feel, with the client's three buttons; their answer gets a warm reply
-  that asks nothing and the closing buttons. A turn held for safety changes nothing here. `mani.md` ("The last stage
-  and after"); `../docs/superpowers/specs/2026-11-23-step-before-feelings-design.md`;
-  `test_after_e_a_next_step_then_the_feelings_check_then_the_closing_buttons` in `test_turn.py`,
-  `test_the_next_step_moves_to_the_feelings_check_by_itself_after_their_fourth_message_there` in `test_decide.py`,
-  `test_the_prompt_works_with_the_next_step_after_a_set` in `test_prompts.py`. This departs from R111 and R143: her
-  question and her buttons come before the close, with the next step between; see Conflicts in
-  `../docs/client/requirements.md`. The client has not been told.
+- **Inside a set the set starts at its first stage, moves one stage per reply, never skips a stage, and each stage
+  opens with its line ("A is for Activating Event.")** (muhammad, 2026-11-23). Because he asked for the anchors back
+  and no stage skipped after a day in which sets without them, and sets that passed stages, confused the person. A
+  stage the chat already answered still gets its own reply with its line: Mani says what they told in one short line
+  and moves on without asking about it again. Whatever stage the starting reply reports, code opens the first, then
+  never more than one past the stored stage (`decide._started`, `decide.stage_of`); each stage's `intro` reaches the
+  model in the facts (`techniques.line_of`). A pattern or something still ahead that they described is the situation,
+  never asked again; a recent time only when they described nothing specific (muhammad, 2026-11-23; `abcde.md`
+  `activate`, whose question bank no longer holds "What did you do?"). Mani never says "set", "stage" or "framework" to
+  the person. `test_the_starting_turn_opens_the_first_stage_whatever_it_reports`,
+  `test_a_stage_two_ahead_is_held_to_the_next_one` in `test_decide.py`; `test_every_stage_is_opened_with_its_line` in
+  `test_facts.py`; `test_every_style_says_the_anchors_and_never_skips_a_stage` and
+  `test_a_stage_the_chat_already_answers_is_not_dug_into_in_any_style` in `test_prompts.py`.
+- **After the last stage each style has its own order: in Supportive and Reflective, how they feel now, then whether
+  they want one practical thing (Yes or No), then the close; in Directive, a next step worked out together, then how
+  they feel, then the close** (muhammad, 2026-11-23). Because Supportive and Reflective go back to how they worked on
+  `main`, with Yes and No under the practical question of R120, and the Directive order came from his live Directive
+  chat, where the person was asked how they feel while still afraid of what was ahead
+  (`../docs/reviews/2026-11-23-presentation-freeze-directive.md`); he agreed Directive needs no Yes or No because its
+  next step already is the practical thing. Supportive and Reflective: `finish` on the last stage opens how they feel
+  with Stronger / More focused / Still a bit tired; their answer finishes the set, and a reply that asks the practical
+  question shows Yes and No (phase `practical_check`); Yes gives one idea in the chat with no buttons; No, or a
+  finishing reply, closes with the closing buttons, never under a question; `stop` declines the set. Directive:
+  `finish` on the last stage records the set finished and opens the next step with no buttons; `finish` there, or
+  their fourth message there, opens how they feel with Better / Clearer / About the same / Still struggling; an answer
+  that says something is still hard is picked up, otherwise a warm reply and the closing buttons; `stop` part-way goes
+  on to the next step and records the set left. A turn held for safety changes nothing here. `chat/styles.py`;
+  `test_in_supportive_and_reflective_the_new_belief_is_followed_by_how_they_feel_as_on_main`,
+  `test_in_supportive_and_reflective_their_answer_to_how_they_feel_brings_the_practical_question_with_yes_and_no`,
+  `test_no_to_the_practical_question_closes_with_the_closing_buttons_and_yes_shows_none`,
+  `test_leaving_a_set_part_way_goes_on_to_the_next_step_and_is_recorded_as_left` in `test_decide.py`;
+  `test_in_supportive_the_new_belief_brings_how_they_feel_then_the_practical_question_then_the_close`,
+  `test_yes_to_the_practical_question_gives_the_idea_in_the_chat_with_no_buttons`,
+  `test_after_e_a_next_step_then_the_feelings_check_then_the_closing_buttons` in `test_turn.py`. In Directive this
+  departs from R111 and R143; see Conflicts in `../docs/client/requirements.md`. The client has not been told.
 - **Retired 2026-11-17: a framework walk never skips and helps when they don't know** (muhammad, 2026-10-21).
   Because the walk is gone; `mani.md` holds both (every stage in order, a gentle reading when they don't know),
   and only `action: stop` ends a set (2026-11-17).
 - **ABCDE is offered from the client's ABCDE document** (muhammad, 2026-10-09; Thought Reframe joined it 2026-10-21).
   Because the client's ABCDE document of 2026-10-09 is what we build to, and ABCDE's stages give the questions a
-  target (2026-10-09); why the other four are paused: reason unknown, muhammad to confirm. No stage's letter or name is
-  said inside the set (see "Inside a set the model writes each stage"). The five steps are the client's sequence
+  target (2026-10-09); why the other four are paused: reason unknown, muhammad to confirm. Each stage opens with its line, the client's letter line (see "Inside a set the set starts at its first
+  stage"). The five steps are the client's sequence
   document's list in the person's style with its ready question, word for word (`stages.offering.explain`). Of each
   stage the turn reads its `purpose`, `ready_when` and `question_bank`, and Show me how its `title`; `intro` is kept in
   the file as the client's specification and read by nothing; the other stage fields are unread (Open decisions).
