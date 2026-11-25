@@ -21,7 +21,7 @@ The client asked for the same thing on 2026-11-23 (R127): the standards "hold re
 3. **Practical ideas are the same in every style.** One idea when they ask, or when Mani judges they need one, always offered as a possibility.
 4. **Styles differ only in wording:** how long a reply is, how warm it is, how a question is shaped.
 
-My call, following from decision 2: one set of feeling buttons for everyone, Directive's: Better, Clearer, About the same, Still struggling. muhammad chose them on 2026-11-23, after the client said the old three did not fit the question (R111).
+5. **One set of feeling buttons for everyone: Stronger, More focused, I'm not sure yet.** The client liked Stronger and More focused, and only wanted "Still a bit tired" changed to "I'm not sure yet" (muhammad, 2026-11-24). Better, Clearer, About the same and Still struggling are removed.
 
 ## Goals
 
@@ -66,7 +66,7 @@ My call, following from decision 2: one set of feeling buttons for everyone, Dir
 - **Code.**
   - `facts.system_prompt` joins the shared prompt and the style.
   - `decide` and `facts` lose every `flow.next_step` branch and the `PRACTICAL` phase; `taps` loses the Yes and No answer to it.
-  - The feeling buttons are one tuple.
+  - The feeling buttons are one tuple: Stronger, More focused, I'm not sure yet.
 - **Overseer prompt.** Its Style section becomes the three voices only. "Reflective: it gives advice" stops being drift. The cadence describes one order.
 - **Tests.**
   - `test_prompts` checks the shared prompt once and each style file for its definition and wording.
@@ -74,7 +74,7 @@ My call, following from decision 2: one set of feeling buttons for everyone, Dir
   - The flow tests for Supportive and Reflective after a set become one flow.
 - **Records, each for muhammad's approval before writing:**
   - **Decisions in force:** replace "Each conversation style has its own prompt file and its own flow after a set…" and "After the last stage each style has its own order…".
-  - **`docs/client/requirements.md`:** R120's and R111's notes (Supportive and Reflective's Yes and No and their buttons) get a line that all styles now share the next step and Directive's buttons.
+  - **`docs/client/requirements.md`:** R120's and R111's notes get a line: all styles now share the next step, and the feeling buttons are Stronger, More focused and I'm not sure yet (the client's wish, muhammad, 2026-11-24).
   - **Journal:** mark the notes that argued for the split "Superseded 2026-11-24 — see [[one-root-three-voices-2026-11-24]]".
 
 ## Order
