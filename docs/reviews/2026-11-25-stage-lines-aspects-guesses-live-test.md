@@ -35,5 +35,6 @@ Scores: friend Directive 6, friend Supportive 4, friend Reflective 4, brother Di
 
 ## Caveats
 
-- One strict reviewer and six chats: a direction, not a measurement. There is no baseline from the same reviewer on muhammad's two original chats.
+- One strict reviewer and six chats: a direction, not a measurement.
+- Baseline: the same blind reading of muhammad's two original Reflective chats ([2026-11-25-baseline-blind-reading.md](2026-11-25-baseline-blind-reading.md); transcripts `*-original.txt` beside the replays) scored friend 4, brother 5, against 4 and 4 here. In Reflective, re-asks fell from 7 to 1, step lines from three in one reply to none, readings stated as fact from about 12 to a few. The wrong belief taken through the set, E written by MANI and the "What do you make of X next to Y" formula were already in the originals.
 - The testers adapted 4 to 7 of his 16 messages per chat, and three of the seven "don't you already know" complaints were not MANI's fault.

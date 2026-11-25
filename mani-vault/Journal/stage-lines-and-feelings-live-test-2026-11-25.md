@@ -42,5 +42,9 @@ Design: `docs/superpowers/specs/2026-11-25-stage-lines-aspects-and-guesses-desig
 
 - The tester's script carries muhammad's reactions ("haven't I told u"); count only the ones the reviewer says MANI
   caused (4 of 7 here).
-- A baseline matters: no blind score exists for muhammad's original two chats, so 4 to 6 cannot be read as better or
-  worse than the morning.
+- A baseline matters. The same blind reading of muhammad's two original Reflective chats
+  (`docs/reviews/2026-11-25-baseline-blind-reading.md`) scored 4 and 5, against 4 and 4 for the replays in
+  Reflective. The counts moved where the fixes aimed: re-asks 7 to 1, step lines 3 in one reply to none, readings
+  stated as fact from about 12 to a few (now leaning toward too many tentative ones). The wrong belief, E written by
+  MANI and the "What do you make of X next to Y" formula were already in the originals: they are older than today's
+  work, and the score is held down by them.
