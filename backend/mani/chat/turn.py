@@ -23,7 +23,7 @@ from mani.chat.greeting import (
     COPIED_BACK, FINISH_LABEL, STYLE_OPTIONS, greeting, openers, resolve_style,
 )
 from mani.chat.repairs import FEELINGS_QUESTION, clean_title, suggestion_buttons, without_dashes
-from mani.chat.reply import Safety, TurnReply
+from mani.chat.reply import Draft, Review, Safety, TurnReply
 from mani.chat.techniques import FEELINGS, NEXT_STEP, OFFERING, STEPS
 from mani.config import get_settings
 from mani.text import copies_last_reply
@@ -214,6 +214,19 @@ async def _turn(
         return judged_mod.is_safety_subject(before, judged, return_check=check, answering_return=answering,
                                             end_check_asked=end_check_asked, held_start=bool(holding and tap.starting))
 
+    their_messages = [*(m.content for m in history if m.role is MessageRole.USER), content]
+
+    def offer_refused(draft: Draft, review: Review) -> bool:
+        applied = (reading.apply(record, review.reading, their_messages=their_messages, last_reply=last_reply)
+                   if review.reading is not None else None)
+        readings = applied.readings if applied is not None else reading.kept(record)
+        kept = (running is None and open_offer is not None and decide_mod.offer_current(open_offer, ctx.thread.message_count)
+                and decide_mod.keeps_lead_in(open_offer, draft.action, draft.framework, tap))
+        return not kept and decide_mod.offer_refused(
+            draft.action, draft.framework, config.registry, record, running=running, open_offer=open_offer,
+            starting=tap.starting is not None, person_messages=person_messages,
+            belief_settled=reading.settled_belief(readings) is not None)
+
     outcome = await ask(
         pipeline.Requests(
             writer=[{"role": "system", "content": facts.system_prompt(config, ctx, style=style_name,
@@ -227,6 +240,7 @@ async def _turn(
             safety_subject=safety_subject,
             stage_allowed=stage_allowed,
             earlier=earlier,
+            offer_refused=offer_refused,
         ),
         # What a failure says when it is raised instead of answered (an edit): while a worry is open, how to reach help.
         failure_message=crisis.CRISIS_REPLY if holding else None,
@@ -241,7 +255,7 @@ async def _turn(
                         client_message_id=client_message_id, settings=settings, answer_failure=answer_failure,
                         closing_shown=_closing_shown(history), style=style_name,
                         person_messages=person_messages, last_reply=last_reply,
-                        their_messages=[*(m.content for m in history if m.role is MessageRole.USER), content])
+                        their_messages=their_messages)
 
 
 def _call_settings(config: cache.Config, prompt: str, claims: Claims, ctx: threads.TurnContext) -> dict:

@@ -27,12 +27,19 @@ NOTE_HEADING = "Note from review"
 # What code found in a draft that sends it back whatever the review said, as Outcome.forced names it.
 STOCK_LINE = "stock_line"
 STAGE_WITHOUT_SET = "stage_without_set"
+OFFER_REFUSED = "offer_refused"
 # What the writer is told when its draft names a stage on a turn no set stands behind: in the live chat of 2026-11-24
 # the writer ran the whole set itself after an offer lapsed, untracked, and the overseer approved it.
 STAGE_WITHOUT_SET_NOTE = (
     "No set of questions is running, so this reply names no stage and says no stage's line. If they asked for the "
     "questions and the facts allow an offer, offer them: set `action` to `offer` with the set's id; the app shows its "
     "three buttons. Otherwise answer them in the chat.")
+# What the writer is told when its draft offers a set code would refuse: the reply would ask "would you like to try
+# them?" and then no offer follows.
+OFFER_REFUSED_NOTE = (
+    "No set of questions can be offered in this reply. If what they said holds a thought or belief, say it back in a "
+    "sentence and ask whether it fits; otherwise go on with the conversation. Never ask whether they would like to "
+    "try one, and set action to none.")
 
 
 @dataclass(frozen=True)
@@ -40,7 +47,8 @@ class Requests:
     """What the turn asks of each agent. The settings are client.complete's arguments other than the messages, the
     schema, the purpose and the budget; `safety_subject` says from the review's safety whether this turn is about it;
     `stage_allowed` says whether a stage may stand behind this reply: a set runs, an offer is open, or they tapped to
-    start one; `earlier` is Mani's earlier replies, oldest first."""
+    start one; `offer_refused` says whether code would refuse the offer a draft makes, given the review's reading;
+    `earlier` is Mani's earlier replies, oldest first."""
 
     writer: list[dict]
     overseer: list[dict]
@@ -49,6 +57,7 @@ class Requests:
     safety_subject: Callable[[Safety], bool]
     stage_allowed: bool
     earlier: tuple[str, ...] = ()
+    offer_refused: Callable[[Draft, Review], bool] = lambda draft, review: False
 
 
 @dataclass(frozen=True)
@@ -128,7 +137,7 @@ async def run(
     review = await complete([*requests.overseer, draft_message(draft.value)], Review, **requests.overseer_settings,
                             purpose=llm_calls.Purpose.CHAT_OVERSEER, budget_seconds=max(OVERSEER_MIN_SECONDS, left))
     subject = requests.safety_subject(review.value.safety)
-    forced = {} if subject else _found_by_code(draft.value, requests)
+    forced = {} if subject else _found_by_code(draft.value, requests, review.value)
     outcome = Outcome(draft=draft, review=review, redraft=None, safety_subject=subject, forced=forced)
     note = (review.value.note or "").strip() if review.value.verdict == "send_back" else ""
     note = " ".join(part for part in (note, *_codes_notes(forced)) if part)
@@ -147,26 +156,32 @@ async def run(
         return outcome
     if not redraft.value.text.strip():
         return outcome
-    still = _found_by_code(redraft.value, requests)
+    still = _found_by_code(redraft.value, requests, review.value)
     if STOCK_LINE in still:
         logger.warning("the redraft still holds a stock line; it is sent")
     if STAGE_WITHOUT_SET in still:
         logger.warning("the redraft still names a stage with no set running; it is sent")
+    if OFFER_REFUSED in still:
+        logger.warning("the redraft still offers a set code would refuse; it is sent")
     return Outcome(draft=draft, review=review, redraft=redraft, safety_subject=subject, forced=forced)
 
 
-def _found_by_code(draft: Draft, requests: Requests) -> dict[str, str]:
+def _found_by_code(draft: Draft, requests: Requests, review: Review) -> dict[str, str]:
     """What sends the draft back whatever the review said: a stock line or an opening said before, and a stage named
-    on a turn no set stands behind (decide.py ignores that stage, so the set would run as plain chat)."""
+    on a turn no set stands behind (decide.py ignores that stage, so the set would run as plain chat), and an offer
+    decide.py would refuse (the reply would ask to try a set that then never starts)."""
     found = {}
     if line := check.habit(draft.text, list(requests.earlier)):
         found[STOCK_LINE] = line
     if draft.stage and not requests.stage_allowed:
         found[STAGE_WITHOUT_SET] = draft.stage
+    if requests.offer_refused(draft, review):
+        found[OFFER_REFUSED] = draft.framework or ""
     return found
 
 
 def _codes_notes(forced: dict[str, str]) -> list[str]:
     """What the writer is told for each thing code found."""
     notes = [check.stock_note(forced[STOCK_LINE])] if STOCK_LINE in forced else []
-    return notes + ([STAGE_WITHOUT_SET_NOTE] if STAGE_WITHOUT_SET in forced else [])
+    notes += [STAGE_WITHOUT_SET_NOTE] if STAGE_WITHOUT_SET in forced else []
+    return notes + ([OFFER_REFUSED_NOTE] if OFFER_REFUSED in forced else [])

@@ -1,7 +1,7 @@
 # ABOUTME: What code does with the turn's reply: which offer is made or refused, how far a framework moves, when it
 # ABOUTME: finishes or is declined, and which buttons the person sees. The model's text is never touched here.
 
-from mani.chat.decide import decide, next_step_closing, stage_of
+from mani.chat.decide import decide, keeps_lead_in, next_step_closing, offer_refused, stage_of
 from mani.chat.reply import Rejected, Safety, TurnReply
 from mani.chat.taps import TapEvent
 from mani.models.rows import TechniqueOutcome
@@ -375,3 +375,44 @@ def test_a_set_stored_at_the_old_practical_phase_closes_calmly():
 def test_a_guarded_turn_leaves_a_set_stored_at_the_old_practical_phase_alone():
     d = decided(reply(), running=running("abcde", "practical_check"), guarded=True)
     assert d.technique is None and not d.retire_technique and d.prompts == []
+
+
+def refused(**given) -> bool:
+    base = dict(action="offer", framework="abcde", registry=REGISTRY, record={}, running=None, open_offer=None,
+                starting=False, person_messages=5, belief_settled=True)
+    given = {**base, **given}
+    return offer_refused(given.pop("action"), given.pop("framework"), given.pop("registry"), given.pop("record"), **given)
+
+
+def test_an_offer_waits_for_a_belief_that_fits():
+    assert refused(belief_settled=False)
+
+
+def test_an_offer_waits_for_the_third_message():
+    assert refused(person_messages=2) and not refused(person_messages=3)
+
+
+def test_an_offer_is_refused_while_a_set_runs_is_offered_or_starting():
+    assert refused(running=running("abcde", "belief"))
+    assert refused(open_offer=offered("abcde"))
+    assert refused(starting=True)
+
+
+def test_an_offer_is_refused_for_an_unknown_declined_finished_or_left_framework():
+    assert refused(framework="made_up")
+    assert refused(record={"declined": ["abcde"]})
+    assert refused(record={"finished": ["thought_reframe"]})
+    assert refused(record={"left": ["thought_reframe"]})
+
+
+def test_an_allowed_offer_is_not_refused_and_a_reply_that_offers_nothing_never_is():
+    assert not refused()
+    assert not refused(action="none", belief_settled=False)
+
+
+def test_offering_the_open_lead_in_again_answers_it_unless_a_tap_moved_them_on():
+    lead_in = offered("abcde")
+    assert keeps_lead_in(lead_in, "offer", "abcde", TapEvent())
+    assert not keeps_lead_in(lead_in, "offer", "thought_reframe", TapEvent())
+    assert not keeps_lead_in(lead_in, "offer", "abcde", TapEvent(set_aside=True))
+    assert not keeps_lead_in(offered("abcde", "steps"), "offer", "abcde", TapEvent())

@@ -1,6 +1,7 @@
 # ABOUTME: The chat turn's pipeline: the writer drafts, the overseer reviews, and one redraft follows a send-back,
 # ABOUTME: run against a fake complete that answers each schema from its own queue and keeps what each call was sent.
 
+import dataclasses
 import logging
 import uuid
 
@@ -317,3 +318,21 @@ async def test_the_overseer_sees_the_question_the_draft_asks():
     await run(complete)
     sent = complete.calls[1]["messages"][-1]["content"]
     assert 'This reply asks: "What happens when she rings?"' in sent
+
+
+async def test_an_offer_code_would_refuse_goes_back_with_its_note():
+    offer = DRAFT.model_copy(update={"action": "offer", "framework": "abcde"})
+    complete = FakeComplete([offer, REDRAFT], [review()])
+    outcome = await pipeline.run(dataclasses.replace(requests(), offer_refused=lambda d, r: True),
+                                 complete=complete, settings=SETTINGS)
+    assert outcome.forced == {pipeline.OFFER_REFUSED: "abcde"}
+    assert pipeline.OFFER_REFUSED_NOTE in complete.calls[2]["messages"][-1]["content"]
+    assert outcome.reply().text == REDRAFT.text
+
+
+async def test_a_refused_offer_on_a_turn_about_safety_forces_nothing():
+    offer = DRAFT.model_copy(update={"action": "offer", "framework": "abcde"})
+    complete = FakeComplete([offer], [review(safety=Safety(level="danger"))])
+    outcome = await pipeline.run(dataclasses.replace(requests(), offer_refused=lambda d, r: True),
+                                 complete=complete, settings=SETTINGS)
+    assert outcome.forced == {} and outcome.redraft is None

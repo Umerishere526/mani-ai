@@ -391,13 +391,15 @@ async def test_a_question_about_the_lead_in_is_answered_with_its_buttons_again(a
 async def test_talk_more_first_lets_the_offer_lapse_and_it_may_come_back(alice, model):
     model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde", reading=PUSHOVER),
           said("Sure, let's keep talking."),
-          said("Lead-in again.", action="offer", framework="abcde"), said("Lead-in again.", action="offer",
-                                                                          framework="abcde"))
+          (*said("Lead-in again.", action="offer", framework="abcde"),
+           said("Lead-in again.", action="offer", framework="abcde")[0]),
+          said("Lead-in again.", action="offer", framework="abcde"))
     thread = await start(alice)
     await warm_up(alice, thread.id)
     await send(alice, thread.id, "i feel like a pushover")
     await send(alice, thread.id, "Not sure")
-    await send(alice, thread.id, "Talk more first")
+    set_aside = await send(alice, thread.id, "Talk more first")
+    assert set_aside.trace["forced_by_code"] is True, "an offer after set aside goes back to the writer"
     technique = await technique_of(alice, thread.id)
     assert technique.outcome is TechniqueOutcome.OFFERED and technique.phase is None, "set aside, not declined"
     again = await send(alice, thread.id, "ok i think i'm ready now")
@@ -407,13 +409,14 @@ async def test_talk_more_first_lets_the_offer_lapse_and_it_may_come_back(alice, 
 async def test_a_declined_framework_is_never_offered_again(alice, model):
     model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde", reading=PUSHOVER),
           said("Okay, we'll leave it.", action="stop"),
-          said("Offer again.", action="offer", framework="abcde"))
+          (*said("Offer again.", action="offer", framework="abcde"),
+           said("Offer again.", action="offer", framework="abcde")[0]))
     thread = await start(alice)
     await warm_up(alice, thread.id)
     await send(alice, thread.id, "i feel like a pushover")
     await send(alice, thread.id, "no, i don't want to do any exercise")
     turn = await send(alice, thread.id, "still feel like a pushover")
-    assert turn.prompts == [] and turn.trace["refused"] == "offer"
+    assert turn.prompts == [] and turn.trace["refused"] == "offer" and turn.trace["forced_by_code"] is True
 
 
 async def test_after_e_a_next_step_then_the_feelings_check_then_the_closing_buttons(alice, model):
@@ -771,13 +774,15 @@ async def test_show_me_how_while_a_pause_check_is_owed_asks_for_no_walk_through(
 
 async def test_an_offer_on_the_persons_second_message_is_refused_and_the_next_may_offer(alice, model):
     """The style tap is not one of their messages; their 2nd message gets no offer, their 3rd may."""
-    model(said("Go on."), said("Lead-in.", action="offer", framework="abcde",
-          reading=belief_in_their_words("nobody checks in on me")),
+    model(said("Go on."),
+          (*said("Lead-in.", action="offer", framework="abcde",
+                 reading=belief_in_their_words("nobody checks in on me")),
+           said("Lead-in.", action="offer", framework="abcde")[0]),
           said("Lead-in.", action="offer", framework="abcde"))
     thread = await start(alice)
     await send(alice, thread.id, "i'm tired of always being the understanding friend")
     second = await send(alice, thread.id, "nobody checks in on me")
-    assert second.prompts == [] and second.trace["refused"] == "offer"
+    assert second.prompts == [] and second.trace["refused"] == "offer" and second.trace["forced_by_code"] is True
     assert await technique_of(alice, thread.id) is None
     third = await send(alice, thread.id, "i don't think they'd help")
     assert [p.label for p in third.prompts] == ["Not sure", "Show me how", "Give me a tool"]
@@ -993,14 +998,16 @@ async def test_a_belief_said_back_and_taken_up_settles_and_lets_the_offer_throug
 
 
 async def test_an_offer_resting_on_an_unverified_reflection_is_refused(alice, model, monkeypatch):
-    model(*WARM_UP, said(REFLECTED), said("Lead-in.", action="offer", framework="abcde",
-                                          reading=taken_up("you fear you've lost them for good")))
+    model(*WARM_UP, said(REFLECTED),
+          (*said("Lead-in.", action="offer", framework="abcde", reading=taken_up("you fear you've lost them for good")),
+           said("Lead-in.", action="offer", framework="abcde")[0]))
     monkeypatch.setattr(get_settings(), "ai_debug_mode", True)
     thread = await start(alice)
     await warm_up(alice, thread.id)
     await send(alice, thread.id, NO_CALLS)
     turn = await send(alice, thread.id, "yeah, it feels like it")
     assert turn.prompts == [] and turn.trace["refused"] == "offer" and await technique_of(alice, thread.id) is None
+    assert turn.trace["forced_by_code"] == {pipeline.OFFER_REFUSED: "abcde"}
     assert [r["status"] for r in (await thread_row(alice, thread.id)).understanding["readings"]] == ["guessed"]
     assert turn.trace["reading"] == [{"text": "the friendship is already over", "outcome": "kept"}]
     assert turn.trace["reading_said"] == "It feels that way to them."

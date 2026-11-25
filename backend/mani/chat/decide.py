@@ -112,9 +112,10 @@ def decide(
     # It is refused too until a belief fits, which the overseer judges in this same turn, so the facts cannot say it.
     # A re-offer that kept the open lead-in is that lead-in's answer, not a new offer.
     if not _kept_open(decision, open_offer):
-        decision = _offer(decision, reply, registry, thread_id, count_after,
-                          blocked=(running is not None or open_offer is not None or tap.starting is not None
-                                   or person_messages < OFFER_FROM_MESSAGE or not belief_settled))
+        refused = offer_refused(
+            reply.action, reply.framework, registry, record, running=running, open_offer=open_offer,
+            starting=tap.starting is not None, person_messages=person_messages, belief_settled=belief_settled)
+        decision = _offer(decision, reply, thread_id, count_after, refused=refused)
     if reply.action == "library" and not decision.prompts:
         decision = dataclasses.replace(decision, prompts=[
             SmartPrompt(label=GO_TO_LIBRARY_LABEL, library=LibrarySection.HOME.value)])
@@ -181,11 +182,17 @@ def _answered_offer(base: Decision, open_offer: TechniqueState, offered: Framewo
     if reply.action == "stop":
         return dataclasses.replace(base, declined=[*base.declined, open_offer.framework_id], technique=open_offer.model_copy(
             update={"outcome": TechniqueOutcome.DECLINED, "phase": None}))
-    if (offered is not None and open_offer.phase == OFFERING and not tap.set_aside and reply.action == "offer"
-            and reply.framework == offered.id):
+    if offered is not None and keeps_lead_in(open_offer, reply.action, reply.framework, tap):
         return dataclasses.replace(base, prompts=lead_in_buttons(),
                                    technique=open_offer.model_copy(update={"at_message_count": count_after}))
     return dataclasses.replace(base, retire_technique=True)
+
+
+def keeps_lead_in(open_offer: TechniqueState, action: str, framework: str | None, tap: TapEvent) -> bool:
+    """Whether a reply that offers the open lead-in's set again answers it rather than making an offer of its own: they
+    asked about it or are still deciding, and no tap moved them on."""
+    return (open_offer.phase == OFFERING and not tap.set_aside and action == "offer" and framework == open_offer.framework_id
+            and tap.walk_through is None and tap.explain is None and tap.example is None)
 
 
 def _kept_open(decision: Decision, open_offer: TechniqueState | None) -> bool:
@@ -194,13 +201,24 @@ def _kept_open(decision: Decision, open_offer: TechniqueState | None) -> bool:
             and decision.technique.outcome is TechniqueOutcome.OFFERED and decision.technique.phase == OFFERING)
 
 
-def _offer(decision: Decision, reply: TurnReply, registry: Registry, thread_id, count_after: int, *,
-           blocked: bool) -> Decision:
+def offer_refused(
+    action: str, framework: str | None, registry: Registry, record: dict, *, running: TechniqueState | None,
+    open_offer: TechniqueState | None, starting: bool, person_messages: int, belief_settled: bool,
+) -> bool:
+    """Whether code refuses a reply's offer: a set runs or is offered, or a tap starts one; fewer than
+    OFFER_FROM_MESSAGE of their messages; no belief that fits; or a framework that is not in the registry, declined,
+    finished or left. A reply that does not offer is never refused."""
+    if action != "offer":
+        return False
+    return (running is not None or open_offer is not None or starting or person_messages < OFFER_FROM_MESSAGE
+            or not belief_settled or framework not in registry or framework in rec.declined(record)
+            or bool(rec.finished(record)) or bool(rec.left(record)))
+
+
+def _offer(decision: Decision, reply: TurnReply, thread_id, count_after: int, *, refused: bool) -> Decision:
     if reply.action != "offer":
         return decision
-    allowed = (not blocked and reply.framework in registry and reply.framework not in decision.declined
-               and not decision.finished and not decision.left)
-    if not allowed:
+    if refused:
         return dataclasses.replace(decision, refused="offer")
     return dataclasses.replace(
         decision, prompts=lead_in_buttons(), retire_technique=False,
