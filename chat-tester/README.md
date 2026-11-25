@@ -12,7 +12,7 @@ endpoint (a conversation's first message through `POST /v1/threads`, which creat
 ## What it simulates versus what is real
 
 - **Real:** every chat turn, every capsule tap, style selection (tapping one of the greeting's
-  three style buttons), framework offers (the lead-in, the five steps and Start), the feelings check after the last stage, the crisis pause (the client's centred "Chat is temporary unavailable" pop-up with how long the pause runs, 988 and 911, Get help now and Go to library, and a live countdown at the bottom; the Library stays open). All of it
+  three style buttons), framework offers (the lead-in, the five steps and Start), the next step and the feelings check after the last stage, the crisis pause (the client's centred "Chat is temporary unavailable" pop-up with how long the pause runs, 988 and 911, Get help now and Go to library, and a live countdown at the bottom; the Library stays open). All of it
   goes over HTTP to the actual FastAPI app - nothing here calls the chat code directly.
 - **Real, too:** the library page (sidebar **Library**, or any **Go to Library** button). It lists
   every exercise from `GET /v1/exercises` on one page, grouped by topic, each playable from its
@@ -129,9 +129,9 @@ not running. Never point them at a hosted project.
 
 The three developer panels below only appear with `CHAT_TESTER_DEV_MODE=1` in `chat-tester/.env`
 **and** the sidebar's "Show developer details" toggle switched on. "What Mani remembers" shows without
-them. An offer shows the client's three steps: the lead-in's buttons (Not sure / Show me how / Give me a tool), the five
-steps with Start / I need an example / Talk more first, and after the last stage Stronger / More focused / Still a
-bit tired.
+them. An offer shows the client's three steps: the lead-in's buttons (Not sure / Show me how / Give me a tool), and the five
+steps with Start / I need an example / Talk more first. After the last stage, in every style, Mani works out a next step
+with them over as many replies as it takes, then asks how they feel with Stronger / More focused / I'm not sure yet.
 
 - **The sidebar's "Framework state" panel** - a direct read of `thread_technique_state`,
   refreshed on every interaction. Watch `phase` move through a framework's stages as the

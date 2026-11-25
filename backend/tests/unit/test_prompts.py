@@ -352,6 +352,19 @@ def test_the_overseer_reads_blame_and_early_advice_as_labels():
     assert "perspective" in labels and "unasked advice" in labels
 
 
+def test_no_labeling_passes_no_yes_or_no_and_holds_the_strongest_words_in_every_style():
+    labels = section(OVERSEER["content"], "# Style")
+    no_labeling = labels[labels.index("**No labeling, in every style.**"):]
+    assert "is that right?" not in labels and '"maybe", "I wonder if"' in no_labeling
+    assert "sums up their pain and leaves out the strongest words they used" in no_labeling
+    assert "Supportive and Reflective:" not in labels
+
+
+def test_the_overseer_reads_their_message_before_it_judges_the_draft():
+    steps = OVERSEER["content"][OVERSEER["content"].index("You do five things"):OVERSEER["content"].index("You never write")]
+    assert "two layers" in steps and "`reading`" in steps
+
+
 def test_the_overseer_runs_on_the_writer_s_model_and_hosts_at_high_effort():
     writer = PROMPTS[WRITER_PROMPT]
     assert OVERSEER["model_id"] == writer["model_id"] and OVERSEER["routing"] == writer["routing"]
