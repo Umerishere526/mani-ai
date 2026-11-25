@@ -194,25 +194,39 @@ def failed() -> ServiceError:
     return ServiceError("no host", ErrorCategory.LLM_UNAVAILABLE, retryable=True)
 
 
-async def test_no_answer_from_the_overseer_sends_the_fixed_reply_never_the_draft(alice, model):
-    model(said("Go on.")[0], failed(), said("Tell me more.")[0], failed())
+async def test_an_overseer_failure_sends_the_draft_with_the_help_line_and_a_writer_failure_the_fixed_reply(
+        alice, model):
+    """muhammad, 2026-11-25: a finished draft goes out when only its review failed; with no draft, the fixed words."""
+    model(said("Go on.")[0], failed(), failed(), failed())
     thread = await start(alice)
-    assert (await send(alice, thread.id, "hard week")).content == crisis.TROUBLE_REPLY
+    unreviewed = await send(alice, thread.id, "hard week")
+    assert unreviewed.content == f"Go on.\n\n{crisis.IN_DANGER}" and unreviewed.trace["overseer_failed"] is True
+    assert (await thread_row(alice, thread.id)).safety == "clear"
+    assert (await send(alice, thread.id, "still there?")).content == crisis.TROUBLE_REPLY
     await put_record(thread.id, {}, "unsure")
     assert (await send(alice, thread.id, "whatever")).content == crisis.CRISIS_REPLY
 
 
-async def test_an_edit_whose_overseer_fails_writes_nothing_and_says_how_to_reach_help_while_held(alice, model):
+async def test_an_overseer_failure_leaves_an_open_worry_open_and_moves_no_set(alice, model):
+    model(said("What did you notice?", stage="belief")[0], failed())
+    thread = await start(alice)
+    await put_technique(thread.id, "abcde", TechniqueOutcome.ACCEPTED, "activate")
+    await put_record(thread.id, {"asked_about": "themselves"}, "unsure")
+    turn = await send(alice, thread.id, "i don't know anymore")
+    assert turn.content == f"What did you notice?\n\n{crisis.IN_DANGER}" and turn.prompts == []
+    row = await thread_row(alice, thread.id)
+    assert row.safety == "unsure" and row.understanding["asked_about"] == "themselves"
+    assert (await technique_of(alice, thread.id)).phase == "activate"
+
+
+async def test_an_edit_whose_overseer_fails_stores_the_draft_with_the_help_line_and_keeps_the_worry_open(alice, model):
     model(said("I'm still here.", safety=STOPPED), said("Go on.")[0], failed())
     thread = await start(alice)
     await put_record(thread.id, {}, "unsure")
     await send(alice, thread.id, "never mind")
-    before = await thread_row(alice, thread.id)
-    with pytest.raises(ServiceError) as refused:
-        await runner.edit(alice, thread.id, await last_user_message_id(thread.id), "forget it")
-    assert refused.value.user_message == crisis.CRISIS_REPLY
-    after = await thread_row(alice, thread.id)
-    assert (after.message_count, after.understanding) == (before.message_count, before.understanding)
+    edited = await runner.edit(alice, thread.id, await last_user_message_id(thread.id), "forget it")
+    assert edited.content == f"Go on.\n\n{crisis.IN_DANGER}"
+    assert (await thread_row(alice, thread.id)).safety == "unsure"
 
 
 async def owe_a_return_check(alice) -> None:
@@ -225,6 +239,18 @@ async def owe_a_return_check(alice) -> None:
             "insert into public.chat_pauses (user_id, thread_id, started_at, ends_at, reason) "
             "values ($1, $2, now() - interval '20 minutes', now() - interval '5 minutes', 'took pills')",
             ALICE, other.id)
+
+
+async def test_an_overseer_failure_leaves_the_return_check_owed(alice, model):
+    """Only the overseer asks how things are after a pause, so a draft sent without it has not asked."""
+    scripted = model(said("How was work?")[0], failed(), said("How are things with that now?", level="unsure"))
+    thread = await start(alice)
+    await owe_a_return_check(alice)
+    turn = await send(alice, thread.id, "hi")
+    assert turn.content == f"How was work?\n\n{crisis.IN_DANGER}"
+    assert "return_check" not in (await thread_row(alice, thread.id)).understanding
+    await send(alice, thread.id, "hello?")
+    assert "Before anything else, ask them plainly how things are" in facts_of(scripted, to="overseer")
 
 
 async def test_the_writers_messages_never_carry_a_safety_line(alice, model):

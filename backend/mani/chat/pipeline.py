@@ -51,7 +51,8 @@ class Requests:
     """What the turn asks of each agent. The settings are client.complete's arguments other than the messages, the
     schema, the purpose and the budget; `safety_subject` says from the review's safety whether this turn is about it;
     `stage_allowed` says whether a stage may stand behind this reply: a set runs, an offer is open, or they tapped to
-    start one; `offer_refused` says whether code would refuse the offer a draft makes, given the review's reading;
+    start one; `offer_refused` says whether code would refuse the offer a draft makes, given the review's reading, or
+    none when the overseer failed;
     `earlier` is Mani's earlier replies, oldest first. `verifier` is what the verifier is sent, when it runs, and
     `chat_texts` every message text it may quote, this message last."""
 
@@ -62,7 +63,7 @@ class Requests:
     safety_subject: Callable[[Safety], bool]
     stage_allowed: bool
     earlier: tuple[str, ...] = ()
-    offer_refused: Callable[[Draft, Review], bool] = lambda draft, review: False
+    offer_refused: Callable[[Draft, Review | None], bool] = lambda draft, review: False
     verifier: list[dict] | None = None
     verifier_settings: dict = field(default_factory=dict)
     chat_texts: tuple[str, ...] = ()
@@ -73,16 +74,22 @@ class Outcome:
     """The calls a turn made, and the reply they compose. `forced` is what code found in the first draft that sent it
     back: the stock line under STOCK_LINE, the stage it named with no set under STAGE_WITHOUT_SET, the framework it
     offered under OFFER_REFUSED, the verifier's findings the review left unhandled under VERIFIER_HINT. `misses` are
-    the verifier's findings code kept; `late` says the verifier failed or ran past its cap."""
+    the verifier's findings code kept; `late` says the verifier failed or ran past its cap. `review` is None when the
+    overseer failed: the draft goes out with only code's checks, and nothing judges the turn's safety."""
 
     draft: client.Call[Draft]
-    review: client.Call[Review]
+    review: client.Call[Review] | None
     redraft: client.Call[Draft] | None
     safety_subject: bool
     forced: dict[str, str] = field(default_factory=dict)
     verification: client.Call[Verification] | None = None
     misses: tuple[Miss, ...] = ()
     late: bool = False
+
+    @property
+    def overseer_failed(self) -> bool:
+        """Whether the overseer failed, so the draft went out unreviewed."""
+        return self.review is None
 
     @property
     def final_call(self) -> client.Call:
@@ -94,8 +101,15 @@ class Outcome:
     def reply(self) -> TurnReply:
         """The final draft's text and move, with the review's safety, rejected readings and line on how to reach help.
         On a turn about safety the text is the overseer's, or the crisis reply when it wrote none, and the draft's
-        move, buttons and help line are dropped with its text: what the turn does then is code's (decide.py)."""
+        move, buttons and help line are dropped with its text: what the turn does then is code's (decide.py). With no
+        review, the final draft's text and move go out with the line on how to reach help (muhammad, 2026-11-25), and
+        no safety judgment, rejected readings or reading; an empty draft stays empty, so the turn sends its fixed
+        words."""
         final = (self.redraft or self.draft).value
+        if self.review is None:
+            text = final.text.strip()
+            return TurnReply.model_validate({**final.model_dump(), "safety": None,
+                                             "text": f"{text}\n\n{crisis.IN_DANGER}" if text else ""})
         review = self.review.value
         composed = {**final.model_dump(), "safety": review.safety, "rejected": review.rejected,
                     "safety_line": review.safety_line, "reading": review.reading}
@@ -108,13 +122,16 @@ class Outcome:
         """The overseer's checks and verdict, whether the reply was redrafted, whether safety was the subject, and each
         call's latency, and whether code sent the draft back, and when the verifier ran, how many findings it kept,
         whether it was late and its latency; in debug mode also the note, what code found, the verifier's findings and
-        the first draft's text when it was redrafted."""
-        review = self.review.value
-        latency = {"writer": self.draft.latency_ms, "overseer": self.review.latency_ms}
+        the first draft's text when it was redrafted. A turn whose overseer failed says so in place of its checks."""
+        review = self.review.value if self.review is not None else None
+        latency = {"writer": self.draft.latency_ms}
+        if self.review is not None:
+            latency["overseer"] = self.review.latency_ms
         if self.redraft is not None:
             latency["redraft"] = self.redraft.latency_ms
-        traced = {"overseer": {**review.checks.model_dump(), "verdict": review.verdict},
-                  "redrafted": self.redraft is not None, "safety_subject": self.safety_subject, "latency_ms": latency}
+        traced = ({"overseer": {**review.checks.model_dump(), "verdict": review.verdict}} if review is not None
+                  else {"overseer_failed": True})
+        traced |= {"redrafted": self.redraft is not None, "safety_subject": self.safety_subject, "latency_ms": latency}
         if self.forced:
             traced["forced_by_code"] = self.forced if debug else True
         if self.verification is not None or self.late:
@@ -123,7 +140,8 @@ class Outcome:
             if debug:
                 traced["verifier"]["found"] = [miss.model_dump() for miss in self.misses]
         if debug:
-            traced["note"] = review.note
+            if review is not None:
+                traced["note"] = review.note
             if self.redraft is not None:
                 traced["first_draft"] = self.draft.value.text
         return traced
@@ -146,8 +164,9 @@ async def run(
 ) -> Outcome:
     """The verifier reads the whole chat, the writer drafts with its findings, the overseer reviews with them, and a
     draft sent back with a note is redrafted once, without a second review, while enough of the chat budget is left. A
-    failed or late verifier leaves the turn without findings; a failed writer or overseer is raised; a redraft that
-    fails or comes back empty leaves the first draft, already judged, to go out."""
+    failed or late verifier leaves the turn without findings; a failed writer is raised; a failed overseer leaves the
+    draft unreviewed, with code's checks still run on it; a redraft that fails or comes back empty leaves the first
+    draft to go out."""
     complete = complete or client.complete
     budget = (settings or get_settings()).chat_budget_seconds
     began = clock()
@@ -166,15 +185,22 @@ async def run(
     draft = await complete(writer, Draft, **requests.writer_settings, purpose=llm_calls.Purpose.CHAT,
                            budget_seconds=writer_budget)
     left = budget - (clock() - began)
-    review = await complete([*requests.overseer, draft_message(draft.value), *_system(verify.overseer_hints(misses))],
-                            Review, **requests.overseer_settings, purpose=llm_calls.Purpose.CHAT_OVERSEER,
-                            budget_seconds=max(OVERSEER_MIN_SECONDS, left))
-    subject = requests.safety_subject(review.value.safety)
-    forced = {} if subject else {**_found_by_code(draft.value, requests, review.value),
-                                 **_unhandled(misses, review.value)}
+    try:
+        review = await complete(
+            [*requests.overseer, draft_message(draft.value), *_system(verify.overseer_hints(misses))], Review,
+            **requests.overseer_settings, purpose=llm_calls.Purpose.CHAT_OVERSEER,
+            budget_seconds=max(OVERSEER_MIN_SECONDS, left))
+    except ServiceError:
+        logger.warning("the overseer failed; the draft is sent with the help line")
+        review = None
+    reviewed = review.value if review is not None else None
+    # With no review the verifier's findings cannot be checked against it, so they send nothing back.
+    subject = reviewed is not None and requests.safety_subject(reviewed.safety)
+    forced = {} if subject else {**_found_by_code(draft.value, requests, reviewed),
+                                 **(_unhandled(misses, reviewed) if reviewed is not None else {})}
     outcome = Outcome(draft=draft, review=review, redraft=None, safety_subject=subject, forced=forced,
                       verification=verification, misses=misses, late=late)
-    note = (review.value.note or "").strip() if review.value.verdict == "send_back" else ""
+    note = (reviewed.note or "").strip() if reviewed is not None and reviewed.verdict == "send_back" else ""
     note = " ".join(part for part in (note, *_codes_notes(forced)) if part)
     if subject or not note:
         return outcome
@@ -191,7 +217,7 @@ async def run(
         return outcome
     if not redraft.value.text.strip():
         return outcome
-    still = _found_by_code(redraft.value, requests, review.value)
+    still = _found_by_code(redraft.value, requests, reviewed)
     if STOCK_LINE in still:
         logger.warning("the redraft still holds a stock line; it is sent")
     if STAGE_WITHOUT_SET in still:
@@ -205,10 +231,10 @@ async def run(
     return replace(outcome, redraft=redraft)
 
 
-def _found_by_code(draft: Draft, requests: Requests, review: Review) -> dict[str, str]:
-    """What sends the draft back whatever the review said: a stock line or an opening said before, and a stage named
-    on a turn no set stands behind (decide.py ignores that stage, so the set would run as plain chat), and an offer
-    decide.py would refuse (the reply would ask to try a set that then never starts)."""
+def _found_by_code(draft: Draft, requests: Requests, review: Review | None) -> dict[str, str]:
+    """What sends the draft back whatever the review said, or with no review: a stock line or an opening said before,
+    and a stage named on a turn no set stands behind (decide.py ignores that stage, so the set would run as plain
+    chat), and an offer decide.py would refuse (the reply would ask to try a set that then never starts)."""
     found = {}
     if line := check.habit(draft.text, list(requests.earlier)):
         found[STOCK_LINE] = line

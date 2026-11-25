@@ -160,9 +160,10 @@ class Review(BaseModel):
 
 class TurnReply(Draft):
     """The reply the turn applies: the text and move of the draft that goes out, with the review's safety judgment,
-    the readings they rejected and the line on how to reach help."""
+    the readings they rejected and the line on how to reach help. With no review (the overseer failed) there is no
+    safety judgment."""
 
-    safety: Safety
+    safety: Safety | None
     rejected: list[Rejected] = Field(default_factory=list, description=REJECTED_DESCRIPTION)
     safety_line: str | None = Field(default=None, description="Leave null.")
     reading: Reading | None = Field(default=None, description="Leave null.")

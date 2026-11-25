@@ -30,11 +30,14 @@ def danger_value(level: str) -> str:
 
 
 def judge(
-    before: safety.State, read: Safety, record: dict, *, return_check: pause.ReturnCheck | None,
+    before: safety.State, read: Safety | None, record: dict, *, return_check: pause.ReturnCheck | None,
     answering_return: str | None,
 ) -> Judged:
     """The state after their message and whether the chat pauses. A return check owed this turn makes it a safety
-    turn that never pauses; the answer to it pauses only when it says the danger is still there."""
+    turn that never pauses; the answer to it pauses only when it says the danger is still there. No judgment (the
+    overseer failed) leaves the state as it was: it never settles a worry, opens one or pauses."""
+    if read is None:
+        return Judged(state_after=before, pausing=False, about=record.get(rec.DANGER_ABOUT), settled_now=False)
     state_now = safety.State.UNSURE if return_check is not None and before is safety.State.CLEAR else before
     danger = danger_value(read.level)
     about = read.about or record.get(rec.DANGER_ABOUT)

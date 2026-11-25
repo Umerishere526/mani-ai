@@ -216,9 +216,11 @@ async def _turn(
 
     their_messages = [*(m.content for m in history if m.role is MessageRole.USER), content]
 
-    def offer_refused(draft: Draft, review: Review) -> bool:
-        judgment = judged_mod.judge(before, review.safety, record, return_check=check, answering_return=answering)
-        applied = _applied_reading(record, review.reading, judgment, their_messages, last_reply)
+    def offer_refused(draft: Draft, review: Review | None) -> bool:
+        judgment = judged_mod.judge(before, review.safety if review is not None else None, record, return_check=check,
+                                    answering_return=answering)
+        applied = _applied_reading(record, review.reading if review is not None else None, judgment, their_messages,
+                                   last_reply)
         return decide_mod.offer_refused(
             draft.action, draft.framework, config.registry, record,
             guarded=_guarded(judgment, holding, end_check_asked), running=running, open_offer=open_offer, tap=tap,
@@ -300,6 +302,10 @@ async def _apply(
     """What the reply decides, written in this transaction. `their_messages`: the texts of theirs a reading's quote is
     checked against, this one last; `last_reply`: Mani's reply before it, which a guess said back is checked against."""
     reply = outcome.reply()
+    if reply.safety is None:
+        # Only the overseer asks how things are after a pause and judges the answer, so a turn it never reviewed leaves
+        # the return check where it stood.
+        check = answering = None
     judgment = judged_mod.judge(before, reply.safety, record, return_check=check, answering_return=answering)
     # The overseer's reading of their message is kept before the move is decided, so a belief this message takes up
     # counts for this turn's offer. It describes their words, so a turn about safety keeps it too; one that pauses does
@@ -367,7 +373,8 @@ async def _apply(
                                  minutes=settings.crisis_pause_minutes)
     trace = {key: value for key, value in {
         "action": reply.action, "framework": reply.framework, "stage": reply.stage,
-        "safety": judged_mod.traced(reply.safety), "paused": judgment.pausing or None,
+        "safety": judged_mod.traced(reply.safety) if reply.safety is not None else None,
+        "paused": judgment.pausing or None,
         "body_emergency": (judgment.body_emergency and not judgment.pausing) or None,
         "buttons": [p.label for p in prompts], "suggested": (suggested and bool(prompts)) or None,
         "refused": decision.refused, **outcome.trace(settings.ai_debug_mode),
@@ -412,7 +419,7 @@ def _updates(ctx, reply: TurnReply, decision, judgment, applied: reading.Applied
     if help_line_said:
         after[rec.HELP_LINE_SAID] = True
     after = judged_mod.safety_record(after, return_check=check, answering_return=answering, judged=judgment,
-                                     read_about=reply.safety.about)
+                                     read_about=reply.safety.about if reply.safety is not None else None)
     updates = threads.ThreadUpdates()
     if judgment.state_after.value != ctx.thread.safety:
         updates.safety = judgment.state_after.value

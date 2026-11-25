@@ -155,11 +155,39 @@ async def test_a_redraft_that_fails_or_is_empty_sends_the_first_draft(caplog):
     assert outcome.redraft is None and outcome.reply().text == DRAFT.text
 
 
-async def test_the_writer_and_the_overseer_failures_are_raised():
+async def test_a_writer_failure_is_raised():
     with pytest.raises(ServiceError):
         await run(FakeComplete([failed()], []))
-    with pytest.raises(ServiceError):
-        await run(FakeComplete([DRAFT], [failed()]))
+
+
+async def test_an_overseer_failure_sends_the_draft_with_the_help_line_and_judges_nothing(caplog):
+    """muhammad, 2026-11-25: in the live test four of five fixed replies threw away a finished draft."""
+    moving = DRAFT.model_copy(update={"action": "offer", "framework": "abcde"})
+    with caplog.at_level(logging.WARNING, logger="mani.chat.pipeline"):
+        outcome = await run(FakeComplete([moving], [failed()]))
+    reply = outcome.reply()
+    assert outcome.overseer_failed and outcome.review is None and outcome.final_call is outcome.draft
+    assert reply.text == f"{moving.text}\n\n{crisis.IN_DANGER}"
+    assert (reply.safety, reply.rejected, reply.safety_line, reply.reading) == (None, [], None, None)
+    assert (reply.action, reply.framework, reply.options) == ("offer", "abcde", moving.options)
+    assert [record.getMessage() for record in caplog.records] == [
+        "the overseer failed; the draft is sent with the help line"]
+
+
+async def test_a_stock_line_in_an_unreviewed_draft_is_still_redrafted_with_codes_note():
+    stock = DRAFT.model_copy(update={"text": "Where does that leave you with her?"})
+    complete = FakeComplete([stock, REDRAFT], [failed()])
+    outcome = await run(complete)
+    line = "Where does that leave you with her"
+    assert outcome.forced == {pipeline.STOCK_LINE: line}
+    assert complete.calls[-1]["messages"][-1]["content"] == f"{pipeline.NOTE_HEADING}: {check.stock_note(line)}"
+    assert outcome.reply().text == f"{REDRAFT.text}\n\n{crisis.IN_DANGER}"
+
+
+async def test_the_trace_of_an_unreviewed_draft_says_the_overseer_failed():
+    trace = (await run(FakeComplete([DRAFT], [failed()]))).trace(debug=True)
+    assert trace == {"overseer_failed": True, "redrafted": False, "safety_subject": False,
+                     "latency_ms": {"writer": 100}}
 
 
 async def test_the_writer_has_its_budget_and_the_overseer_the_rest():

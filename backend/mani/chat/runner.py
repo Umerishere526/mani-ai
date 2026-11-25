@@ -67,7 +67,8 @@ class Model:
         if version != self.request.version:
             # A review that judged danger answers its refusal with the crisis reply, never withheld (muhammad,
             # 2026-11-22).
-            danger = self.outcome is not None and self.outcome.review.value.safety.level == "danger"
+            danger = (self.outcome is not None and self.outcome.review is not None
+                      and self.outcome.review.value.safety.level == "danger")
             raise ServiceError(
                 f"thread {self.thread_id} changed during the model call",
                 ErrorCategory.CONFLICT,

@@ -100,3 +100,13 @@ def test_the_help_line_said_for_a_worry_is_dropped_when_it_settles():
     still_open = safety_record(record, return_check=None, answering_return=None, judged=judged(State.UNSURE, Safety(
         level="unsure", about="themselves")), read_about="themselves")
     assert rec.HELP_LINE_SAID not in settled and still_open[rec.HELP_LINE_SAID] is True
+
+
+def test_a_turn_the_overseer_never_judged_leaves_every_state_as_it_was():
+    """muhammad, 2026-11-25: a draft sent without its review never settles an open worry and never opens one, and
+    pauses nothing, whatever the thread owes."""
+    record = {rec.DANGER_ABOUT: "body", rec.ASKED_ABOUT: "themselves"}
+    for before in State:
+        for owed in ({}, {"return_check": CHECK}, {"answering_return": "p"}):
+            j = judged(before, None, record, **owed)
+            assert (j.state_after, j.pausing, j.settled_now, j.body_emergency) == (before, False, False, False)
