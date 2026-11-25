@@ -1,6 +1,7 @@
 # ABOUTME: Whole turns against a live database with a scripted writer and overseer: what a turn sends, stores and shows.
 # ABOUTME: The model is faked; every write, policy, framework move and safety pause under test is real.
 
+import logging
 import uuid
 
 import pytest
@@ -289,6 +290,8 @@ async def test_a_turn_about_safety_traces_none_of_the_discarded_drafts_move_note
 
 
 # Two ordinary exchanges first: an offer may come with the person's 3rd message at the earliest.
+# What the pipeline logs when a redraft still offers a set code refuses.
+STILL_OFFERS = "the redraft still offers a set code would refuse; it is sent"
 WARM_UP = (said("Go on."), said("Tell me more."))
 # What an offer rests on in the tests where they say they feel like a pushover: a belief in their own words.
 PUSHOVER = belief_in_their_words("feel like a pushover")
@@ -388,7 +391,7 @@ async def test_a_question_about_the_lead_in_is_answered_with_its_buttons_again(a
     assert (await technique_of(alice, thread.id)).phase == "offering"
 
 
-async def test_talk_more_first_lets_the_offer_lapse_and_it_may_come_back(alice, model):
+async def test_talk_more_first_lets_the_offer_lapse_and_it_may_come_back(alice, model, caplog):
     model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde", reading=PUSHOVER),
           said("Sure, let's keep talking."),
           (*said("Lead-in again.", action="offer", framework="abcde"),
@@ -398,7 +401,9 @@ async def test_talk_more_first_lets_the_offer_lapse_and_it_may_come_back(alice, 
     await warm_up(alice, thread.id)
     await send(alice, thread.id, "i feel like a pushover")
     await send(alice, thread.id, "Not sure")
-    set_aside = await send(alice, thread.id, "Talk more first")
+    with caplog.at_level(logging.WARNING, logger="mani.chat.pipeline"):
+        set_aside = await send(alice, thread.id, "Talk more first")
+    assert STILL_OFFERS in caplog.text
     assert set_aside.trace["forced_by_code"] is True, "an offer after set aside goes back to the writer"
     technique = await technique_of(alice, thread.id)
     assert technique.outcome is TechniqueOutcome.OFFERED and technique.phase is None, "set aside, not declined"
@@ -406,7 +411,7 @@ async def test_talk_more_first_lets_the_offer_lapse_and_it_may_come_back(alice, 
     assert [p.label for p in again.prompts] == ["Not sure", "Show me how", "Give me a tool"]
 
 
-async def test_a_declined_framework_is_never_offered_again(alice, model):
+async def test_a_declined_framework_is_never_offered_again(alice, model, caplog):
     model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde", reading=PUSHOVER),
           said("Okay, we'll leave it.", action="stop"),
           (*said("Offer again.", action="offer", framework="abcde"),
@@ -415,7 +420,9 @@ async def test_a_declined_framework_is_never_offered_again(alice, model):
     await warm_up(alice, thread.id)
     await send(alice, thread.id, "i feel like a pushover")
     await send(alice, thread.id, "no, i don't want to do any exercise")
-    turn = await send(alice, thread.id, "still feel like a pushover")
+    with caplog.at_level(logging.WARNING, logger="mani.chat.pipeline"):
+        turn = await send(alice, thread.id, "still feel like a pushover")
+    assert STILL_OFFERS in caplog.text
     assert turn.prompts == [] and turn.trace["refused"] == "offer" and turn.trace["forced_by_code"] is True
 
 
@@ -772,7 +779,7 @@ async def test_show_me_how_while_a_pause_check_is_owed_asks_for_no_walk_through(
     assert "Walk them through" not in facts_of(scripted) and turn.prompts == []
 
 
-async def test_an_offer_on_the_persons_second_message_is_refused_and_the_next_may_offer(alice, model):
+async def test_an_offer_on_the_persons_second_message_is_refused_and_the_next_may_offer(alice, model, caplog):
     """The style tap is not one of their messages; their 2nd message gets no offer, their 3rd may."""
     model(said("Go on."),
           (*said("Lead-in.", action="offer", framework="abcde",
@@ -781,7 +788,9 @@ async def test_an_offer_on_the_persons_second_message_is_refused_and_the_next_ma
           said("Lead-in.", action="offer", framework="abcde"))
     thread = await start(alice)
     await send(alice, thread.id, "i'm tired of always being the understanding friend")
-    second = await send(alice, thread.id, "nobody checks in on me")
+    with caplog.at_level(logging.WARNING, logger="mani.chat.pipeline"):
+        second = await send(alice, thread.id, "nobody checks in on me")
+    assert STILL_OFFERS in caplog.text
     assert second.prompts == [] and second.trace["refused"] == "offer" and second.trace["forced_by_code"] is True
     assert await technique_of(alice, thread.id) is None
     third = await send(alice, thread.id, "i don't think they'd help")
@@ -997,7 +1006,7 @@ async def test_a_belief_said_back_and_taken_up_settles_and_lets_the_offer_throug
     assert turn.trace["reading"] == [{"outcome": "fits"}] and "reading_said" not in turn.trace
 
 
-async def test_an_offer_resting_on_an_unverified_reflection_is_refused(alice, model, monkeypatch):
+async def test_an_offer_resting_on_an_unverified_reflection_is_refused(alice, model, monkeypatch, caplog):
     model(*WARM_UP, said(REFLECTED),
           (*said("Lead-in.", action="offer", framework="abcde", reading=taken_up("you fear you've lost them for good")),
            said("Lead-in.", action="offer", framework="abcde")[0]))
@@ -1005,7 +1014,9 @@ async def test_an_offer_resting_on_an_unverified_reflection_is_refused(alice, mo
     thread = await start(alice)
     await warm_up(alice, thread.id)
     await send(alice, thread.id, NO_CALLS)
-    turn = await send(alice, thread.id, "yeah, it feels like it")
+    with caplog.at_level(logging.WARNING, logger="mani.chat.pipeline"):
+        turn = await send(alice, thread.id, "yeah, it feels like it")
+    assert STILL_OFFERS in caplog.text
     assert turn.prompts == [] and turn.trace["refused"] == "offer" and await technique_of(alice, thread.id) is None
     assert turn.trace["forced_by_code"] == {pipeline.OFFER_REFUSED: "abcde"}
     assert [r["status"] for r in (await thread_row(alice, thread.id)).understanding["readings"]] == ["guessed"]

@@ -63,7 +63,8 @@ class Requests:
 @dataclass(frozen=True)
 class Outcome:
     """The calls a turn made, and the reply they compose. `forced` is what code found in the first draft that sent it
-    back: the stock line under STOCK_LINE, the stage it named with no set under STAGE_WITHOUT_SET."""
+    back: the stock line under STOCK_LINE, the stage it named with no set under STAGE_WITHOUT_SET, the framework it
+    offered under OFFER_REFUSED."""
 
     draft: client.Call[Draft]
     review: client.Call[Review]

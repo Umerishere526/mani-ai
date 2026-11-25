@@ -336,3 +336,14 @@ async def test_a_refused_offer_on_a_turn_about_safety_forces_nothing():
     outcome = await pipeline.run(dataclasses.replace(requests(), offer_refused=lambda d, r: True),
                                  complete=complete, settings=SETTINGS)
     assert outcome.forced == {} and outcome.redraft is None
+
+
+async def test_a_redraft_that_still_offers_a_refused_set_goes_out_and_is_logged(caplog):
+    offer = DRAFT.model_copy(update={"action": "offer", "framework": "abcde"})
+    complete = FakeComplete([offer, offer], [review()])
+    with caplog.at_level(logging.WARNING, logger="mani.chat.pipeline"):
+        outcome = await pipeline.run(dataclasses.replace(requests(), offer_refused=lambda d, r: True),
+                                     complete=complete, settings=SETTINGS)
+    assert outcome.redraft is not None and len(complete.calls) == 3
+    assert [r.getMessage() for r in caplog.records] == [
+        "the redraft still offers a set code would refuse; it is sent"]

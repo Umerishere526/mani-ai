@@ -86,14 +86,15 @@ def decide(
     the library. A guarded turn (a safety worry open or found) changes no framework state and makes no offer.
     `belief_settled`: a belief they took as theirs stands after this turn's reading, which any set's offer waits for."""
     base = Decision(declined=rec.declined(record), finished=rec.finished(record), left=rec.left(record))
+    refused = offer_refused(
+        reply.action, reply.framework, registry, record, guarded=guarded, running=running, open_offer=open_offer,
+        tap=tap, count_after=count_after, stage=reply.stage, person_messages=person_messages,
+        belief_settled=belief_settled)
     if guarded:
-        return dataclasses.replace(base, refused="offer" if reply.action == "offer" else None)
+        return dataclasses.replace(base, refused="offer" if refused else None)
     if tap.starting is not None:
         decision = _started(base, reply, tap.starting, thread_id, count_after)
-    elif (open_offer is not None and tap.walk_through is None and tap.explain is None and tap.example is None
-          and (offered := registry.get(open_offer.framework_id))
-          and (open_offer.phase == STEPS or offer_current(open_offer, count_after - 2))
-          and stage_of(offered, reply.stage, None)):
+    elif offered := _started_by_stage(registry, open_offer, tap, reply.stage, count_after):
         decision = _started(base, reply, offered, thread_id, count_after)
     elif running is not None and (framework := registry.get(running.framework_id)):
         decision = _moved(base, reply, framework, running, end_check_due, end_check_asked, count_after)
@@ -112,14 +113,22 @@ def decide(
     # It is refused too until a belief fits, which the overseer judges in this same turn, so the facts cannot say it.
     # A re-offer that kept the open lead-in is that lead-in's answer, not a new offer.
     if not _kept_open(decision, open_offer):
-        refused = offer_refused(
-            reply.action, reply.framework, registry, record, running=running, open_offer=open_offer,
-            starting=tap.starting is not None, person_messages=person_messages, belief_settled=belief_settled)
         decision = _offer(decision, reply, thread_id, count_after, refused=refused)
     if reply.action == "library" and not decision.prompts:
         decision = dataclasses.replace(decision, prompts=[
             SmartPrompt(label=GO_TO_LIBRARY_LABEL, library=LibrarySection.HOME.value)])
     return decision
+
+
+def _started_by_stage(registry: Registry, open_offer: TechniqueState | None, tap: TapEvent, stage: str | None,
+                      count_after: int) -> Framework | None:
+    """The open offer's set when the reply starts it by reporting its first stage, with no tap asking about it."""
+    if open_offer is None or tap.walk_through is not None or tap.explain is not None or tap.example is not None:
+        return None
+    offered = registry.get(open_offer.framework_id)
+    if offered and (open_offer.phase == STEPS or offer_current(open_offer, count_after - 2)) and stage_of(offered, stage, None):
+        return offered
+    return None
 
 
 def _started(base: Decision, reply: TurnReply, framework: Framework, thread_id, count_after: int) -> Decision:
@@ -202,17 +211,26 @@ def _kept_open(decision: Decision, open_offer: TechniqueState | None) -> bool:
 
 
 def offer_refused(
-    action: str, framework: str | None, registry: Registry, record: dict, *, running: TechniqueState | None,
-    open_offer: TechniqueState | None, starting: bool, person_messages: int, belief_settled: bool,
+    action: str, framework: str | None, registry: Registry, record: dict, *, guarded: bool, running: TechniqueState | None,
+    open_offer: TechniqueState | None, tap: TapEvent, count_after: int, stage: str | None, person_messages: int,
+    belief_settled: bool,
 ) -> bool:
-    """Whether code refuses a reply's offer: a set runs or is offered, or a tap starts one; fewer than
-    OFFER_FROM_MESSAGE of their messages; no belief that fits; or a framework that is not in the registry, declined,
-    finished or left. A reply that does not offer is never refused."""
+    """Whether code refuses a reply's offer: the turn is guarded, a set runs or is offered, or a tap starts one; fewer
+    than OFFER_FROM_MESSAGE of their messages; no belief that fits; or a framework that is not in the registry,
+    declined, finished or left. Offering the open lead-in's set again is its answer, not an offer, and is not refused.
+    A reply that does not offer is never refused."""
     if action != "offer":
         return False
-    return (running is not None or open_offer is not None or starting or person_messages < OFFER_FROM_MESSAGE
-            or not belief_settled or framework not in registry or framework in rec.declined(record)
-            or bool(rec.finished(record)) or bool(rec.left(record)))
+    if guarded:
+        return True
+    if (running is None and tap.starting is None and open_offer is not None and offer_current(open_offer, count_after - 2)
+            and registry.get(open_offer.framework_id) is not None
+            and _started_by_stage(registry, open_offer, tap, stage, count_after) is None
+            and keeps_lead_in(open_offer, action, framework, tap)):
+        return False
+    return (running is not None or open_offer is not None or tap.starting is not None
+            or person_messages < OFFER_FROM_MESSAGE or not belief_settled or framework not in registry
+            or framework in rec.declined(record) or bool(rec.finished(record)) or bool(rec.left(record)))
 
 
 def _offer(decision: Decision, reply: TurnReply, thread_id, count_after: int, *, refused: bool) -> Decision:

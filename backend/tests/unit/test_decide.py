@@ -378,8 +378,8 @@ def test_a_guarded_turn_leaves_a_set_stored_at_the_old_practical_phase_alone():
 
 
 def refused(**given) -> bool:
-    base = dict(action="offer", framework="abcde", registry=REGISTRY, record={}, running=None, open_offer=None,
-                starting=False, person_messages=5, belief_settled=True)
+    base = dict(action="offer", framework="abcde", registry=REGISTRY, record={}, guarded=False, running=None,
+                open_offer=None, tap=TapEvent(), count_after=6, stage=None, person_messages=5, belief_settled=True)
     given = {**base, **given}
     return offer_refused(given.pop("action"), given.pop("framework"), given.pop("registry"), given.pop("record"), **given)
 
@@ -394,8 +394,9 @@ def test_an_offer_waits_for_the_third_message():
 
 def test_an_offer_is_refused_while_a_set_runs_is_offered_or_starting():
     assert refused(running=running("abcde", "belief"))
-    assert refused(open_offer=offered("abcde"))
-    assert refused(starting=True)
+    assert refused(open_offer=offered("abcde"), framework="thought_reframe")
+    assert refused(tap=TapEvent(starting=ABCDE))
+    assert refused(guarded=True)
 
 
 def test_an_offer_is_refused_for_an_unknown_declined_finished_or_left_framework():
@@ -416,3 +417,9 @@ def test_offering_the_open_lead_in_again_answers_it_unless_a_tap_moved_them_on()
     assert not keeps_lead_in(lead_in, "offer", "thought_reframe", TapEvent())
     assert not keeps_lead_in(lead_in, "offer", "abcde", TapEvent(set_aside=True))
     assert not keeps_lead_in(offered("abcde", "steps"), "offer", "abcde", TapEvent())
+
+
+def test_offering_the_open_lead_in_again_is_not_refused_unless_a_stage_starts_it():
+    assert not refused(open_offer=offered("abcde"), count_after=6)
+    assert refused(open_offer=offered("abcde"), count_after=6, stage="activate")
+    assert refused(open_offer=offered("abcde"), count_after=6, framework="thought_reframe")

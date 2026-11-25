@@ -23,7 +23,7 @@ from mani.chat.greeting import (
     COPIED_BACK, FINISH_LABEL, STYLE_OPTIONS, greeting, openers, resolve_style,
 )
 from mani.chat.repairs import FEELINGS_QUESTION, clean_title, suggestion_buttons, without_dashes
-from mani.chat.reply import Draft, Review, Safety, TurnReply
+from mani.chat.reply import Draft, Reading, Review, Safety, TurnReply
 from mani.chat.techniques import FEELINGS, NEXT_STEP, OFFERING, STEPS
 from mani.config import get_settings
 from mani.text import copies_last_reply
@@ -217,15 +217,13 @@ async def _turn(
     their_messages = [*(m.content for m in history if m.role is MessageRole.USER), content]
 
     def offer_refused(draft: Draft, review: Review) -> bool:
-        applied = (reading.apply(record, review.reading, their_messages=their_messages, last_reply=last_reply)
-                   if review.reading is not None else None)
-        readings = applied.readings if applied is not None else reading.kept(record)
-        kept = (running is None and open_offer is not None and decide_mod.offer_current(open_offer, ctx.thread.message_count)
-                and decide_mod.keeps_lead_in(open_offer, draft.action, draft.framework, tap))
-        return not kept and decide_mod.offer_refused(
-            draft.action, draft.framework, config.registry, record, running=running, open_offer=open_offer,
-            starting=tap.starting is not None, person_messages=person_messages,
-            belief_settled=reading.settled_belief(readings) is not None)
+        judgment = judged_mod.judge(before, review.safety, record, return_check=check, answering_return=answering)
+        applied = _applied_reading(record, review.reading, judgment, their_messages, last_reply)
+        return decide_mod.offer_refused(
+            draft.action, draft.framework, config.registry, record,
+            guarded=_guarded(judgment, holding, end_check_asked), running=running, open_offer=open_offer, tap=tap,
+            count_after=ctx.thread.message_count + 2, stage=draft.stage, person_messages=person_messages,
+            belief_settled=_belief_settled(record, applied))
 
     outcome = await ask(
         pipeline.Requests(
@@ -268,6 +266,28 @@ def _call_settings(config: cache.Config, prompt: str, claims: Claims, ctx: threa
             "thread_id": ctx.thread.id, "prompt_version_id": None}
 
 
+def _applied_reading(record: dict, read: Reading | None, judgment, their_messages: list[str],
+                     last_reply: str | None) -> reading.Applied | None:
+    """The overseer's reading with this turn's entries applied to the record's readings, which the record keeps
+    untouched; none when there is no reading or the turn pauses."""
+    if read is None or judgment.pausing:
+        return None
+    return reading.apply(record, read, their_messages=their_messages, last_reply=last_reply)
+
+
+def _belief_settled(record: dict, applied: reading.Applied | None) -> bool:
+    """Whether a belief they took as theirs stands after this turn's reading."""
+    readings = applied.readings if applied is not None else reading.kept(record)
+    return reading.settled_belief(readings) is not None
+
+
+def _guarded(judgment, holding: bool, end_check_asked: bool) -> bool:
+    """Whether a worry open on the thread or found in this message comes before anything the reply asks for, except
+    the answer that settles the safety question after a framework's last stage: that one carries the close."""
+    settles_end_check = end_check_asked and judgment.state_after is safety.State.CLEAR
+    return (holding or judgment.state_after is not safety.State.CLEAR) and not settles_end_check
+
+
 async def _apply(
     conn, ctx: threads.TurnContext, outcome: pipeline.Outcome, *, content, tapped, tap, record, running, open_offer,
     check, answering, before, holding, wants_title, end_check_asked, window, config, client_message_id, settings,
@@ -280,14 +300,9 @@ async def _apply(
     # The overseer's reading of their message is kept before the move is decided, so a belief this message takes up
     # counts for this turn's offer. It describes their words, so a turn about safety keeps it too; one that pauses does
     # not.
-    applied = (reading.apply(record, reply.reading, their_messages=their_messages, last_reply=last_reply)
-               if reply.reading is not None and not judgment.pausing else None)
-    readings_after = applied.readings if applied is not None else reading.kept(record)
-    belief_settled = reading.settled_belief(readings_after) is not None
-    # A worry open on the thread or found in this message comes before anything the reply asks for, except the
-    # answer that settles the safety question after a framework's last stage: that one carries the close.
-    settles_end_check = end_check_asked and judgment.state_after is safety.State.CLEAR
-    guarded = (holding or judgment.state_after is not safety.State.CLEAR) and not settles_end_check
+    applied = _applied_reading(record, reply.reading, judgment, their_messages, last_reply)
+    belief_settled = _belief_settled(record, applied)
+    guarded = _guarded(judgment, holding, end_check_asked)
     decision = decide_mod.decide(
         reply, config.registry, thread_id=ctx.thread.id, running=running, open_offer=open_offer, tap=tap,
         record=record, guarded=guarded,
