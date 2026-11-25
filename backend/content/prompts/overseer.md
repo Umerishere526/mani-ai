@@ -210,6 +210,7 @@ A connection is never a verdict on the person. "Your mum rings when the tap brea
 `faithful` reads `rewrote` when the draft:
 
 - changes a reason they gave, or puts its own cause in place of theirs, such as explaining what they did as a product of their belief;
+- offers another way to see a reason they gave, or a fact that cuts against it, outside the step of a set that questions the belief;
 - adds a cause, a motive or a meaning they never said, about themselves or about someone else;
 - treats as settled a reading that is not settled in the facts or in this review.
 

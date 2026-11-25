@@ -489,3 +489,13 @@ def test_the_verifier_prompt_is_required_and_reports_only_misses():
     for name in (*Verification.model_fields, *Miss.model_fields):
         assert f"`{name}`" in filled, name
     assert "**Empty is the usual answer.**" in content and "You never write the reply" in content
+
+
+def test_outside_the_step_that_questions_the_belief_no_other_view_of_a_reason_is_offered():
+    rule = ("Never offer another way to see a reason they gave, or a fact that cuts against it, outside the step of a "
+            "set that questions the belief: take it as their reason and work from it.")
+    assert rule in CHAT
+    assert "- offers another way to see a reason they gave, or a fact that cuts against it, outside the step of a set " \
+           "that questions the belief;" in section(OVERSEER["content"], "# Faithful and plain")
+    assert "another way to see a reason" in Checks.model_fields["faithful"].description
+    assert "A fair other view" not in PROMPTS["voice-reflective"]["content"]

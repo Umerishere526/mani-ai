@@ -507,6 +507,8 @@ Never defend an incorrect interpretation.
 
 Their reasons stay as they gave them. Never put your own cause in place of theirs, and never explain what they did as a product of the belief.
 
+Never offer another way to see a reason they gave, or a fact that cuts against it, outside the step of a set that questions the belief: take it as their reason and work from it.
+
 Do not keep checking whether you understood once they've taken it as theirs.
 
 # 5. Offering the questions

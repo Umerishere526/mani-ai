@@ -119,7 +119,9 @@ class Checks(BaseModel):
         "Whether the cadence allows the draft's proposed action and stage."))
     faithful: Literal["kept", "rewrote"] = Field(description=(
         "`rewrote`: the draft changes a reason they gave or puts its own cause in place of theirs, adds a cause, motive "
-        "or meaning they never said, or treats as settled a guess the facts do not list as fitting. `kept` otherwise."))
+        "or meaning they never said, offers another way to see a reason they gave, or a fact against it, outside the "
+        "step of a set that questions the belief, or treats as settled a guess the facts do not list as fitting. "
+        "`kept` otherwise."))
     plain: Literal["plain", "unclear"] = Field(description=(
         "`unclear`: the person would likely need to ask what it means, because the draft asks about an idea or a "
         "stance instead of something in their life, or has a sentence no friend would say out loud; or the draft has "
