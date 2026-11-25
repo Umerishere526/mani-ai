@@ -205,10 +205,12 @@ the same change as the work.**
   `test_safety_text_is_used_only_when_safety_is_the_subject` in `test_pipeline.py`;
   `test_a_conflict_after_a_danger_review_says_how_to_reach_help` in `test_read_think_write.py`.
 
-- **When their message only asks what Mani meant, the next reply asks the same thing again in plain words about their
-  situation, in one short sentence, with no apology and no comment on its wording** (muhammad, 2026-11-24). Because
+- **When their message only asks what Mani meant, the next reply asks again in one short plain sentence about their
+  situation, built from the details they gave, never a question they already answered, with no apology and no comment
+  on its wording** (muhammad, 2026-11-24; built from their details, 2026-11-25). Because
   in his test "Where does that leave you on the idea…" and "How is holding onto it working for you?" each got "what?"
-  back, and only after that did Mani ask plainly. Code recognises the message (see "No phrase lists judge the
+  back, and only after that did Mani ask plainly; and on 2026-11-25 the plain re-ask after "i didn't get that
+  question" was the client's D question nearly word for word and drew "haven't I told u". Code recognises the message (see "No phrase lists judge the
   conversation") and tells both agents; the overseer sends back a redraft that keeps the abstract words. Questions are
   about something in their life, never about an idea or a stance. `reading.confused`, the facts' confused line;
   `test_only_a_short_what_fires` in `test_reading.py`,
@@ -321,9 +323,11 @@ the same change as the work.**
   stands alone"). It takes whatever they bring, from work or the rest of their life, and a person torn over a choice
   is helped to think each side through, never told which to pick. `mani-chat.md` ("You are MANI");
   `../docs/superpowers/specs/2026-11-23-works-as-a-therapist-design.md`. No test holds this wording.
-- **In every style Mani understands the person before the situation: the first reply to a feeling is an open question
-  about what has been happening, then one layer per reply, and a feeling they name is answered before anything else**
-  (muhammad, 2026-11-23). Because in his live Directive chat "I feel overworked and underappreciated" was answered with
+- **In every style Mani understands the person before the situation: the first reply to a feeling acknowledges it in
+  their words and asks about what has been happening (in Directive it may be one direct question about it), then one
+  layer per reply, and a feeling they name is answered before anything else** (muhammad, 2026-11-23; the first reply,
+  2026-11-25). On 2026-11-25 he wrote the first replies for every style (the "First replies" in each `voice-*.md`);
+  some ask a direct, a yes-or-no or a choice question, and they stand as written. Because in his live Directive chat "I feel overworked and underappreciated" was answered with
   "Tell me what a typical week looks like" (`../docs/reviews/target-conversations/calibration-underappreciated-directive.md`),
   and in the next a feeling the person named was passed over
   (`../docs/reviews/2026-11-23-presentation-freeze-directive.md`). The layers: what has been happening, what bothers
@@ -332,6 +336,17 @@ the same change as the work.**
   feel, want or mean is a guess until they confirm it (see "Every reading is a possibility"). `mani-chat.md` (§3.1,
   §3.3);
   `../docs/superpowers/specs/2026-11-23-understand-before-the-offer-design.md`. No test holds this wording.
+- **Mani uses the feeling they named, in their word; offers a reading tentatively only when the feeling is unclear;
+  asks when nothing needs interpreting; tentative wording is not a formula** (muhammad, 2026-11-25). Because in his
+  Reflective chat of 2026-11-25 "Being stuck between options can wear you down…" put a feeling on him he never named,
+  and the shared prompt's example replies taught that shape ("can be discouraging, especially when…"). "That sounds [a
+  feeling they didn't name]" still names it, and a feeling they named is acknowledged plainly, never reread. A question
+  about something they already told comes from a different aspect or another person's point of view, built from their
+  details, never in the client's question wording (muhammad, 2026-11-25). `mani-chat.md` (§3.1, §6.1), `overseer.md`
+  (`plain` item 4, Circling), the voice files' examples;
+  `../docs/superpowers/specs/2026-11-25-stage-lines-aspects-and-guesses-design.md`;
+  `test_examples_name_back_the_feeling_they_named`, `test_no_example_states_a_feeling_they_did_not_name` and
+  `test_a_question_comes_from_another_aspect_or_another_persons_view` in `test_prompts.py`.
 - **Inside a set the belief is never argued with: before the step that questions it, nothing disputes it, and at
   that step Mani asks about the proof in their own situation and never tells them the belief is wrong; the new belief
   is balanced, not positive** (muhammad, 2026-11-18; asking, never telling, and a balanced new belief, 2026-11-24).
@@ -444,7 +459,12 @@ the same change as the work.**
   dead data (2026-11-18). `supabase/migrations/040_drop_unread_columns.sql`; `scripts/test_db.sh` passes. Still kept
   though nothing writes them: `thread_techniques_offered` and `thread_technique_state.physical_response`,
   `conversation_effect` and `stages_known` (Open decisions).
-- **A reply asks a question only when it helps, and never more than one** (muhammad, 2026-11-17). Because code that
+- **A reply asks a question only when it helps, and never more than one; in Directive, now and then, that one
+  question may come in two parts about one thing, the second following from the first, never two questions about
+  different things** (muhammad, 2026-11-17; the two-part question, 2026-11-25). His Directive first replies of
+  2026-11-25 ask "What happened this time? And what makes it feel like another failure?": a two-part question is not
+  two questions (`voice-directive.md` Questions, `mani-chat.md` §8.3, `overseer.md` Directive;
+  `test_directive_may_ask_a_two_part_question_about_one_thing`). Because code that
   held every reply to a closing question in a field of its own joined text the model did not write and broke grammar,
   and muhammad's 2026-11-17 comparisons wanted replies that give something before they ask; this replaces "every chat
   reply ends on one question" (muhammad, 2026-11-10), knowingly. `mani-chat.md` (§8.3, §8.4). The client has not been told.
@@ -998,8 +1018,13 @@ the same change as the work.**
 - **Inside a set the set starts at its first stage, moves one stage per reply, never skips a stage, and each stage
   opens with its line ("A is for Activating Event.")** (muhammad, 2026-11-23). Because he asked for the anchors back
   and no stage skipped after a day in which sets without them, and sets that passed stages, confused the person. A
-  stage the chat already answered still gets its own reply with its line: Mani says what they told in one short line
-  and moves on without asking about it again. Whatever stage the starting reply reports, code opens the first, then
+  reply says at most one stage's line, the line of the stage the set reaches, and code removes any other stage's line
+  and writes the reached one when the draft lacks it; a stage the chat already answered is said back in one short
+  line, never asked about again, and the reply may go on to what is still missing without a later stage's line, never
+  into the stage that questions the belief before its line (muhammad, 2026-11-25), because in his Reflective chat of
+  2026-11-25 the start of a set said A's, B's and C's lines while code held the set at A, and B's and C's came again
+  later (`check.one_stage_line`, `turn._apply`; `test_the_reply_that_starts_the_set_says_only_the_first_stage_line`
+  and `test_a_stage_move_inside_a_running_set_keeps_only_the_reached_line` in `test_turn.py`). Whatever stage the starting reply reports, code opens the first, then
   never more than one past the stored stage (`decide._started`, `decide.stage_of`); each stage's `intro` reaches the
   model in the facts (`techniques.line_of`). A pattern or something still ahead that they described is the situation,
   never asked again; a recent time only when they described nothing specific (muhammad, 2026-11-23; `abcde.md`
@@ -1072,7 +1097,7 @@ the same change as the work.**
   phrase matching cannot read a paraphrase, so its judgments were silently wrong whenever people worded things
   differently (2026-10-09). Code holds no list of what people say, of feeling words, of self-judgments or of pain
   words, with one exception: a message of at most eight words that only asks what Mani meant ("what?", "huh", "I
-  don't get it") tells both agents to ask the same thing again in plain words (`reading.confused`), because in
+  don't get it") tells both agents to ask again plainly, built from the details they gave (`reading.confused`), because in
   muhammad's test of 2026-11-24 "where does that leave you on the idea…" drew "what?" and the reply after it did not
   say it plainly; a miss costs one reply that is not reworded. Since 2026-11-17 the safety phrase screen is gone too,
   and safety is the overseer's judgment. The rules live in `mani-chat.md` and `overseer.md`, and the draft and the

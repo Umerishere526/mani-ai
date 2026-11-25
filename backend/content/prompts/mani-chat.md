@@ -923,7 +923,7 @@ How much a reply holds comes from the voice.
 
 **A specific acknowledgment**
 
-"Finding out that everyone else knew before you would feel embarrassing."
+"Everyone else knew before you did. What was it like finding that out?"
 
 **An observation**
 

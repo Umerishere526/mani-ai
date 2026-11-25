@@ -553,7 +553,8 @@ def test_no_example_states_a_feeling_they_did_not_name():
                      "clearly upset you", "Being turned down would sting", "I can see why you're frustrated",
                      "made it difficult to refuse", "That sounds tiring", "I can see why you feel torn",
                      "would the guilt still be there", "You're frustrated because",
-                     "You're worried about making the wrong decision", "the specific frustration"):
+                     "You're worried about making the wrong decision", "the specific frustration",
+                     "would feel embarrassing"):
             assert line not in text, (name, line)
 
 
@@ -562,6 +563,12 @@ def test_examples_name_back_the_feeling_they_named():
     assert 'MANI: "You\'re angry with him. What did he do?"' in CHAT
     assert '"You love helping her, you\'re exhausted, and saying no feels awful.' in VOICES["supportive"]
     assert "After they said they're fed up:" in VOICES["directive"]
+    assert '"Everyone else knew before you did. What was it like finding that out?"' in CHAT
+
+
+def test_a_supportive_first_reply_to_one_feeling_may_be_short():
+    """muhammad, 2026-11-25: his first replies run 7 to 20 words, under the 60-word floor for early replies."""
+    assert "A first reply to a single feeling can be as short as the examples." in VOICES["supportive"]
 
 
 def test_directive_may_ask_a_two_part_question_about_one_thing():
