@@ -71,33 +71,42 @@ def analysis_phrase(text: str) -> str | None:
 _SENTENCE = re.compile(r"[^.!?\n]+[.!?]*")
 _OPENING_WORDS = 4
 # A stage's line, said each time a set reaches that stage: "D is for Dispute." in ABCDE, "Step 3 is Explore What Makes
-# the Thought Feel True." in Thought Reframe.
-_STAGE_LINE = re.compile(r"^\s*(?:[A-Z] is for|Step \d+ is) [A-Z]")
-
-
-_STAGE_LINE_KEY = re.compile(r"^\s*([A-Z] is for|Step \d+ is)")
+# the Thought Feel True." in Thought Reframe. It stands at the start of the text, after a newline, or after a sentence
+# end with its closing quote; `key` is the letter or step number that names the stage.
+STAGE_LINE = re.compile(
+    r"""(?:^|(?<=\n)|(?<=[.!?]\s)|(?<=[.!?]["'\u201d\u2019]\s))(?P<key>[A-Z] is for|Step \d+ is) [A-Z][^.!?\n]*[.!?]*""")
 
 
 def one_stage_line(text: str, entered: str | None) -> str:
     """The text with every stage's line removed but the first one of the stage the set reaches this turn, `entered`
     (None when the set stays on its stage, which keeps none); a line is known by its letter or step number, not its
-    wording. When `entered` is given and the text never says it, it opens the reply as its own paragraph. The writer
-    said A's, B's and C's lines in one reply while the set stood at A (muhammad's brother chat, 2026-11-25)."""
-    key = _STAGE_LINE_KEY.match(entered)[1] if entered else None
+    wording. A line is deleted where it stands, with one adjacent space, and the rest of the text is left as written.
+    When `entered` is given and the text never says it, it opens the reply as its own paragraph. The writer said A's,
+    B's and C's lines in one reply while the set stood at A (muhammad's brother chat, 2026-11-25)."""
+    key = STAGE_LINE.match(entered)["key"] if entered else None
     kept = False
+
+    def without_lines(paragraph: str) -> str:
+        nonlocal kept
+        out, at = [], 0
+        for found in STAGE_LINE.finditer(paragraph):
+            if not kept and found["key"] == key:
+                kept = True
+                continue
+            out.append(paragraph[at:found.start()])
+            at = found.end()
+            if paragraph[at:at + 1] == " ":
+                at += 1
+        out.append(paragraph[at:])
+        return "".join(out).rstrip() if at == len(paragraph) and out[:-1] else "".join(out)
+
     paragraphs = []
     for paragraph in text.split("\n\n"):
-        sentences = []
-        for sentence in _SENTENCE.findall(paragraph):
-            if _STAGE_LINE.match(sentence) and (kept or _STAGE_LINE_KEY.match(sentence)[1] != key):
-                continue
-            kept = kept or _STAGE_LINE.match(sentence) is not None
-            sentences.append(sentence.strip())
-        if len(sentences) == len(_SENTENCE.findall(paragraph)):
-            paragraphs.append(paragraph)
-        elif sentences:
-            paragraphs.append(" ".join(sentences))
-    if entered and not kept:
+        stripped = without_lines(paragraph)
+        if stripped != paragraph and not stripped.strip():
+            continue
+        paragraphs.append(stripped)
+    if entered and key and not re.search(rf"\b{re.escape(key)}\b", text):
         paragraphs.insert(0, entered)
     return "\n\n".join(paragraphs)
 
@@ -106,7 +115,7 @@ def _statements(text: str) -> list[str]:
     """The sentences of the text that state something. A question is left out, since one may rightly be asked again
     (D's "What might make you question that?" for each thing they give in support), and so is a stage's line."""
     return [sentence for sentence in _SENTENCE.findall(text)
-            if "?" not in sentence and not _STAGE_LINE.match(sentence)]
+            if "?" not in sentence and not STAGE_LINE.match(sentence.lstrip())]
 
 
 def questions(text: str) -> list[str]:

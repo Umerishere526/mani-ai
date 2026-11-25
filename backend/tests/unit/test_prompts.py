@@ -173,9 +173,6 @@ def test_the_app_asks_how_they_feel_and_no_writer_text_asks_it():
     after = CHAT[CHAT.index("## 7.2 After the framework"):CHAT.index("## 7.3")]
     assert ("settle it in a sentence, ask nothing, and set `action` to `finish`. The app then asks how they feel now, "
             "with the buttons Stronger, More focused and I'm not sure yet. Never ask how they feel yourself.") in after
-    move = section(OVERSEER["content"], "# The move")
-    assert ("- Any move: refuse a draft that asks how they feel. The app asks it, with its buttons, after the reply "
-            "that settles the next step and after one whose move is `feelings`.") in move
 
 
 def test_the_chat_tries_crusoe_first_and_deepinfra_only_when_it_fails():
@@ -566,3 +563,17 @@ def test_directive_may_ask_a_two_part_question_about_one_thing():
 
 def test_the_overseer_reads_an_unnamed_feeling_as_stated():
     assert '"That sounds [a feeling they didn\'t name]"' in OVERSEER["content"]
+
+
+def test_the_overseer_refuses_the_feelings_check_but_not_a_feeling_about_one_thing():
+    """muhammad's approval, 2026-11-25."""
+    assert ("- Any move: refuse a draft that asks how they feel now, the question the app asks with its buttons after "
+            "the reply that settles the next step and after one whose move is `feelings`. A question about how they "
+            "feel about one thing they told you is not that question.") in OVERSEER["content"]
+    assert "refuse a draft that asks how they feel. The app asks it" not in OVERSEER["content"]
+
+
+def test_the_overseer_allows_a_later_stage_s_question_before_d():
+    assert ("and a draft whose question does D's or E's work before D's line is said (a question that belongs to a "
+            "later stage before D, asked without that stage's line, is allowed)") in OVERSEER["content"]
+    assert "belongs to another stage than the one it names" not in OVERSEER["content"]

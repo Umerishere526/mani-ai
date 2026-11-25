@@ -450,6 +450,21 @@ async def test_the_reply_that_starts_the_set_says_only_the_first_stage_line(alic
     assert (await technique_of(alice, thread.id)).phase == "activate"
 
 
+async def test_a_stage_move_inside_a_running_set_keeps_only_the_reached_line(alice, model):
+    model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde", reading=PUSHOVER),
+          said("A is for Activating Event. What happened?", stage="activate"),
+          said("You said it keeps happening. B is for Belief. C is for Consequences. What does it cost you?",
+               stage="belief"))
+    thread = await start(alice)
+    await warm_up(alice, thread.id)
+    await send(alice, thread.id, "i feel like a pushover")
+    await send(alice, thread.id, "Give me a tool")
+    assert (await technique_of(alice, thread.id)).phase == "activate"
+    turn = await send(alice, thread.id, "he dumped a report on me friday")
+    assert turn.content == "You said it keeps happening. B is for Belief. What does it cost you?"
+    assert (await technique_of(alice, thread.id)).phase == "belief"
+
+
 async def test_a_reply_with_no_set_keeps_its_text(alice, model):
     model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde", reading=PUSHOVER))
     thread = await start(alice)

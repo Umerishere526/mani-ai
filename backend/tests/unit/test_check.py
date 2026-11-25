@@ -4,8 +4,10 @@
 import pytest
 
 from mani.chat.check import (
-    americanize, analysis_phrase, habit, one_stage_line, questions, repeated_opening, repeated_question, stock_note,
-    stock_phrase)
+    americanize, analysis_phrase, habit, one_stage_line, questions, repeated_opening, repeated_question, STAGE_LINE,
+    stock_note, stock_phrase)
+from mani.chat.techniques import line_of, stages_of
+from tests.unit.frameworks import REGISTRY
 
 
 def test_the_stock_lines_of_the_reviews_are_found():
@@ -191,6 +193,38 @@ def test_the_entered_line_said_twice_is_kept_once():
 
 
 def test_thought_reframe_step_lines_are_stage_lines():
-    assert one_stage_line("Step 2 is Name the Thought. Step 3 is Explore What Makes the Thought Feel True. "
-                          "What makes it feel true?", "Step 2 is Name the Thought.") == (
-        "Step 2 is Name the Thought. What makes it feel true?")
+    assert one_stage_line("Step 2 is Name What Makes It Painful. Step 3 is Explore What Makes the Thought Feel True. "
+                          "What makes it feel true?", "Step 2 is Name What Makes It Painful.") == (
+        "Step 2 is Name What Makes It Painful. What makes it feel true?")
+
+
+def test_a_line_right_after_a_closing_quote_is_found():
+    said = 'You said "never again." C is for Consequences. What does it cost you?'
+    assert one_stage_line(said, "C is for Consequences.") == said
+    assert one_stage_line(said, "B is for Belief.") == (
+        'B is for Belief.\n\nYou said "never again." What does it cost you?')
+
+
+def test_removing_a_line_leaves_quotes_prices_and_abbreviations_as_written():
+    text = 'He said "no, e.g. never." C is for Consequences. It costs $2.50 each time, e.g. lunch.'
+    assert one_stage_line(text, None) == 'He said "no, e.g. never." It costs $2.50 each time, e.g. lunch.'
+    assert one_stage_line('He said "mine." C is for Consequences.', None) == 'He said "mine."'
+
+
+def test_a_line_that_is_a_whole_paragraph_leaves_no_empty_paragraph():
+    assert one_stage_line("It keeps happening.\n\nC is for Consequences.\n\nWhat does it cost you?", None) == (
+        "It keeps happening.\n\nWhat does it cost you?")
+
+
+def test_a_line_inside_a_sentence_counts_as_the_entered_line_being_said():
+    said = "Next, B is for Belief. What did you tell yourself?"
+    assert one_stage_line(said, "B is for Belief.") == said
+
+
+def test_every_stage_intro_of_every_framework_is_a_stage_line():
+    """A stage's line is kept or removed only when its intro is a line the pattern knows."""
+    for fid in REGISTRY.ids:
+        framework = REGISTRY.get(fid)
+        for stage in stages_of(framework):
+            intro = line_of(framework, stage)
+            assert STAGE_LINE.match(intro) and STAGE_LINE.match(intro)["key"], (fid, stage, intro)

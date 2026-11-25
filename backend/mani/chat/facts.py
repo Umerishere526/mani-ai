@@ -46,8 +46,8 @@ ASKED_FACT = ("You already asked them what they meant about this worry. If their
 
 def framework_guide(registry: Registry) -> str:
     """Each active framework: when it fits, when never to offer it, and each stage's purpose, when it is answered, and
-    the client's questions as examples, for only what the chat doesn't already hold. No stage's line: it is never
-    said."""
+    the questions written for that stage as examples of what it looks for, to be asked from this person's details and
+    only for what the chat doesn't already hold. A stage's line is not here: the facts name the line to say."""
     parts = ["# The sets of questions"]
     for framework in (registry.get(fid) for fid in registry.ids):
         fits = " ".join(((framework.activation or {}).get("central_indication") or "").split())
@@ -59,7 +59,7 @@ def framework_guide(registry: Registry) -> str:
             stage = framework.stages.get(stage_id) or {}
             line = f"- `{stage_id}`. Purpose: {stage.get('purpose', '')} Answered when: {stage.get('ready_when', '')}"
             if examples := stage.get("question_bank"):
-                line += (" What this stage looks for, in the client's questions (never ask in these words: ask from their "
+                line += (" What this stage looks for, in the questions written for this stage (never ask in these words: ask from their "
                          "details, from a different aspect or another person's point of view, and only for what the chat "
                          "doesn't hold): "
                          + " ".join(f'"{q}"' for q in examples))
