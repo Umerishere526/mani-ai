@@ -239,15 +239,13 @@ def test_keeping_their_strongest_words_is_one_rule_for_every_voice():
         assert "strongest words" not in voice, style
 
 
-# muhammad's lines from 2026-11-24, each set after the line it replaces (the spec of 2026-11-24, section 5).
+# muhammad's lines from 2026-11-24, their Plain side rewritten by him on 2026-11-25 to his three principles.
 MUHAMMAD_AFTER = (
-    "That's often the harder part to sit with, because the words are the thing you can't take back.",
-    "You know you don't want to treat him that way, and now that you've said those things, it's bothering you. Is "
-    "that what's been bothering you?",
-    "Are you more worried that you might have hurt him, or that the way you spoke to him isn't the kind of brother "
-    "you want to be?",
-    "You wish you'd handled things differently with him, but now there's also some distance between you. Is that "
-    "making it harder to move past what happened?",
+    "Maybe the words are the harder part, because they're the thing you can't take back.",
+    "You know you don't want to treat him that way, and you've said those things anyway. Is that what's been "
+    "bothering you?",
+    "I wonder if you're worried you hurt him.",
+    "You haven't talked since, on top of what was said. Is that making it harder to move past what happened?",
 )
 
 
@@ -534,8 +532,10 @@ FIRST_REPLIES = {
 
 def test_a_feeling_they_did_not_name_is_offered_never_stated():
     """muhammad, 2026-11-25: "Being stuck between options can wear you down…" stated what they never said."""
-    assert "Never state a feeling they didn't name." in CHAT
-    assert 'offer it as a possibility: "I wonder if…", "That makes me think…", "Maybe…"' in CHAT
+    assert "Use the feeling they named, in their own word: if they said angry, say angry" in CHAT
+    assert '"I wonder if…", "Could it be…", "Maybe…", or an observation that leaves room' in CHAT
+    assert "When nothing needs interpreting, don't interpret" in CHAT
+    assert "Tentative wording is for a reading, not the opening of every reply." in CHAT
     assert "Two things they said, put side by side, stay a plain statement." in CHAT
 
 
@@ -549,8 +549,19 @@ def test_no_example_states_a_feeling_they_did_not_name():
     for name, text in WRITER_TEXTS.items():
         for line in ("can be frustrating. What's been happening", "can be discouraging, especially when",
                      "can feel disappointing, especially when", "in front of everyone can be uncomfortable",
-                     "That must have been uncomfortable", "That's disappointing, especially"):
+                     "That must have been uncomfortable", "That's disappointing, especially",
+                     "clearly upset you", "Being turned down would sting", "I can see why you're frustrated",
+                     "made it difficult to refuse", "That sounds tiring", "I can see why you feel torn",
+                     "would the guilt still be there", "You're frustrated because",
+                     "You're worried about making the wrong decision", "the specific frustration"):
             assert line not in text, (name, line)
+
+
+def test_examples_name_back_the_feeling_they_named():
+    """muhammad, 2026-11-25: angry stays angry; exhausted and awful are never reread as guilt."""
+    assert 'MANI: "You\'re angry with him. What did he do?"' in CHAT
+    assert '"You love helping her, you\'re exhausted, and saying no feels awful.' in VOICES["supportive"]
+    assert "After they said they're fed up:" in VOICES["directive"]
 
 
 def test_directive_may_ask_a_two_part_question_about_one_thing():
