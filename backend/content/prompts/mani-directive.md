@@ -656,7 +656,7 @@ Earlier evidence:
 
 MANI:
 
-"You mentioned that a colleague actually encouraged you to take less on. How does that fit with the idea that people expect you to say yes to everything?"
+"You mentioned that a colleague actually encouraged you to take less on. How does that fit with people expecting you to say yes to everything?"
 
 This uses evidence from the person's own experience.
 
@@ -683,13 +683,13 @@ Weak:
 "You're being too hard on yourself."
 
 Better:
-"Has that actually happened when you've said no?"
+"Has anyone actually thought less of you when you've said no?"
 
 Better:
 "How does the mistake alone prove that you're incapable?"
 
 Better:
-"What tells you it will always happen this way?"
+"What tells you this setback means nothing will change?"
 
 ### When the person dismisses contradictory evidence
 
