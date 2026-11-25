@@ -25,7 +25,11 @@ These are the places where moving the text needed a judgment. Everything else mo
 8. **"Leave out words that only point at their words" now sits beside your examples that use them.** The rule (from the other two files, now chat §10) names "actually" and "you said". Your examples say "what's actually happened", "Has anyone actually thought less of you" and "You mentioned that…". The other two files had the same clash with their own lead-ins. The rule and your examples are both kept as they were, for you to decide.
 9. **One sentence was added to the top of the shared prompt** beside the one the plan asked for: the examples show what a reply does, and its length and sound come from the voice. Your examples are all in Directive's short voice and all three voices now read them.
 10. **voice-D's six moments repeat your own lines** for the person who says yes at work (§3.1, §4.4, §6.5, §7.2). The offer's lead-in moved to voice-D and is no longer in §5.1, so the other two voices never read a lead-in in Directive's words.
-11. **A facts line in code named a style** ("in a sentence or two (in Directive, one)"). The clause is out of `facts.py` and voice-D says it.
+11. **Your "…what feels hardest?" now sits under a lifted rule.** voice-D's job line ends "When you picture it staying this way, what feels hardest?". chat §8.3 now carries the other two files' rule: never ask which feeling hurt most, hardest or most strongly. Your line asks what part of a situation is hardest, not which feeling, but it is close. Both are kept as they were.
+12. **Two voice lines are close to rules about what Mani does.** voice-S: "Stay with a feeling for a reply before you move on… let it stand without a question when that is what they need". voice-R: "give an insight only when the moment is right… Most replies just stay with what they said". They were each style's own description of itself, so they are kept in the voice files as warmth and length. If you read them as behavior, they belong in the shared prompt.
+13. **Four small edits to your sentences, to take Directive's wording out of the shared prompt:** §4.4 "Be direct but tentative." reads "Be clear but tentative."; §13's "8. Conciseness and style." reads "8. Your voice's wording."; §2's "Afterwards, help them identify a practical next step when appropriate" gains ", then ask how they feel"; §11's `feelings` line gains "outside the questions", since after the questions that moment uses `finish` (§7.2).
+14. **Two Reflective lines were changed to keep the shared rules.** The first reply read "You said 'never' and 'so done'…"; it now opens "'Again'. So this has happened before.", because chat §10 bans "you said". "He might be quiet because he's tired, not because he doesn't care. Does that fit?" now ends "What do you make of that?", because a reading is not followed by a yes-or-no question.
+15. **A facts line in code named a style** ("in a sentence or two (in Directive, one)"). The clause is out of `facts.py` and voice-D says it.
 
 ## mani-directive.md
 
@@ -106,6 +110,7 @@ These are the places where moving the text needed a judgment. Everything else mo
 | S5 | What the conversation is for | The two parts | Merged into chat §2, Directive's wording |
 | S6 | What the conversation is for | "Afterwards they can keep chatting, go to the library, or finish for now." | chat §2 |
 | S7 | How you listen | Ask only what opens the conversation further; never ask for what their words already make plain | chat §3.2 |
+| S7a | How you listen | "A real conversation with a therapist: stay with them, follow where they go, and keep it moving." | Merged into chat §1 "Follow the person's direction" and "Move forward", Directive's wording. The sentence itself is in no file. |
 | S8 | How you listen | Read the whole conversation; the conversation wins over your notes | Merged into chat §3.2 and §11 notes, Directive's wording, plus "when they disagree, the conversation wins" |
 | S9 | How you listen | "Each reply gives them something they did not say themselves…" | Merged into chat §1 "Give something useful" and §3.4 "Do not simply repeat the person's words", Directive's wording |
 | S10 | How you listen | "In Supportive and Reflective, let it build…" | chat §3.3, without the style names: what is really at stake waits; judged from their words, never from the number of messages. The part about how much a reply gives early and later is in voice-S and voice-R, Length. |
@@ -132,6 +137,7 @@ These are the places where moving the text needed a judgment. Everything else mo
 | S31 | Whatever you give | Never say what caused something unless they said it | chat §3.3 |
 | S32 | Whatever you give | Idea timing; an idea starts from what works for them | Merged into chat §8.1 (the same sentences) |
 | S33 | Questions | Prefer concrete questions; the what-if | chat §8.3 |
+| S33a | Questions | The example "Have you ever told her directly that the short replies get to you?" | **Dropped**: chat §8.3 already has three concrete example questions of Directive's ("What happened when you tried to raise this with your manager?"). The what-if example beside it is kept. |
 | S34 | Questions | A question with possibilities, with its example | voice-S, Questions. Its bans (never rank feelings, never thin choices, never the same choices twice, never a question that only checks a fact, never more than one) are in chat §8.3. |
 | S35 | Questions | "In Directive, never use it" | Dropped: see call 2. voice-D says "one open question" in your words. |
 | S36 | Questions | Not every reply needs a question; leave the door open without asking | Merged into chat §8.4, Directive's wording, plus the "leave the door open" sentence |
@@ -144,6 +150,7 @@ These are the places where moving the text needed a judgment. Everything else mo
 | S43 | How a reply looks | The babysitting later reply | voice-S, second moment |
 | S44 | How a reply looks | "The same moment in Directive, whole" | Dropped: see calls 2 and 3 |
 | S45 | How a reply looks | Joining is rare; "In Supportive you ask gently, so that they can join the two themselves"; stay with what they found | The rule is merged into chat §3.4, Directive's wording. The Supportive manner is one line in voice-S, Questions. |
+| S45a | How a reply looks | "Never grade it, and never say it for them" (when they join the two themselves) | "Never grade it" is merged into chat §10 "Never mark what they say". "Never say it for them" is merged into chat §3.4: "What the two things mean together is for the person to say." |
 | S46 | How a reply looks | The joining example (Dad left; "Not once.") | **Dropped**: see call 4 |
 | S47 | Finding the core | The core; several thoughts lead to one belief | Merged into chat §4, Directive's table |
 | S48 | Finding the core | Their own words already point to a belief; a "should" about the feeling is a first layer | chat §4.2 |
@@ -231,7 +238,7 @@ Most of this file was the same text as Supportive's. Where a row says "as S…",
 
 Written for this change, because a voice file may not use another voice file's situation. Each follows the shape of the old line it replaces.
 
-- **voice-D:** the question how they feel, and "When they have told you how they feel at the end, one warm sentence" (from the facts line, call 11).
+- **voice-D:** the question how they feel, and "When they have told you how they feel at the end, one warm sentence" (from the facts line, call 15).
 - **voice-S** (the babysitting sister): the D question, the lead-in, the next step, the question how they feel.
 - **voice-R** (a partner who goes quiet): the first reply, the D question, the lead-in, the next step, the question how they feel.
 

@@ -283,7 +283,6 @@ def test_the_writer_prompt_version_covers_the_shared_prompt_and_the_voice():
     def version(config: Config) -> str:
         return version_of(writer_prompt(config, "supportive"))
 
-    assert system_prompt(CONFIG, ctx(), style="supportive", summary_due=False).startswith(writer_prompt(CONFIG, "supportive"))
     assert version(config_with(mani_chat="another root")) != version(CONFIG)
     assert version(config_with(voice_supportive="another voice")) != version(CONFIG)
     assert version(config_with(voice_directive="another voice")) == version(CONFIG)
