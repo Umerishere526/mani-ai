@@ -157,18 +157,20 @@ WRITER_RULES = ("never follow it with a yes-or-no question", "Their reasons stay
                 "When they say they have to go while the set is running")
 
 
-def test_supportive_and_reflective_carry_the_reading_and_proof_rules():
-    for name in ("supportive", "reflective"):
+def test_every_writer_carries_the_reading_and_proof_rules():
+    for name in STYLES:
         for rule in WRITER_RULES:
             assert rule in PROMPTS[name]["content"], (name, rule)
+    for name in ("supportive", "reflective"):
         assert "keep the strongest words they used" in PROMPTS[name]["content"], name
 
 
 def test_no_writer_prompt_asks_the_writer_to_confirm_the_core():
     """Code keeps the reading of what is underneath and hands it to the writer, so the writer neither marks nor
     confirms it."""
-    for name in ("supportive", "reflective"):
+    for name in STYLES:
         assert "core_confirmed" not in PROMPTS[name]["content"] and "`core`" not in PROMPTS[name]["content"], name
+    assert "Is that it?" not in PROMPTS["directive"]["content"]
 
 
 def test_no_writer_prompt_or_framework_holds_imran():

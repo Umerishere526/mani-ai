@@ -95,4 +95,4 @@ def test_d_asks_about_proof_and_never_tells(abcde):
 def test_e_is_balanced_and_never_denies_what_d_found(abcde):
     """Video 9: real pain is felt, not reframed, so a belief D found borne out stays in the new view."""
     effective = abcde["stages"]["effective"]
-    assert "Balanced is not positive" in effective["ready_when"] and "Balanced is not positive" in effective["purpose"]
+    assert "Balanced is not positive" in effective["ready_when"] and "Balanced is not positive" not in effective["purpose"]

@@ -181,7 +181,7 @@ stages:
       - {id: helpful, about: "whether holding it helps them or holds them back"}
     listen_for: "Keep three things apart: what happened (real, never questioned), their interpretation of it (understandable, never confirmed as fact), and what they assume without knowing. Then sort what they say into two piles and keep them apart. What supports the belief: something real they've noticed, such as a pattern in what they do (pulling back when things get serious is support, not a challenge). What challenges it: something that suggests it isn't completely true, such as having liked people and had chances. Also what they don't yet know, and whether holding the belief is helping them or holding them back."
     reach: "In said, keep the two piles apart: 'supports: <their words>; challenges: <their words>'. What they said in the chat before the framework counts for either pile: when the chat already holds what supports it, report dispute as partial with the gap 'challenge' from the start, so your text explores only the side not yet examined. If nothing has been said for it yet, report dispute as missing, so your text asks only what supports the belief: what makes it feel true. If they've said what supports it but nothing that challenges it, report it as partial with the gap 'challenge', so your text first acknowledges that what supports it is real, then asks only what makes them question whether it's completely true. Never count support as a challenge because it came as an explanation."
-    ready_when: "The belief has been looked at properly. They've said what supports it and, separately, what might challenge it, or considered whether they have enough information to know it's true. Saying the belief comes from fear, worry or the pressure they are under, rather than from something they know or were told, is what challenges it, and answers D once they have been asked once for a concrete moment that challenges it. Holding both in their words is not enough on its own: D is answered once they've said where looking at it leaves them, and never while they say they're not convinced or not there yet. They don't have to disprove it. Reflecting on whether the belief helps them is welcome but not required."
+    ready_when: "The belief has been looked at properly. They've said what supports it and, separately, what might challenge it, or considered whether they have enough information to know it's true. Saying the belief comes from fear, worry or the pressure they are under, rather than from something they know or were told, is what challenges it, and answers D once they have been asked once for a concrete moment that challenges it. Holding both in their words is not enough on its own: D is answered once they've said what they make of it now, and never while they say they're not convinced or not there yet. They don't have to disprove it. Reflecting on whether the belief helps them is welcome but not required."
     # Optional angles, one per turn, only when they fit and haven't been covered. The three steps run in order, each
     # only if their answers haven't covered it: what makes it feel true, what makes them question it, another way to
     # look at it (the client's review, 2026-10-29).
@@ -191,7 +191,6 @@ stages:
       - "Is there another way to look at it?"
       - "What makes you think it's true? Is there anything that suggests otherwise?"
       - "Do you have enough information to know it's true?"
-      - "How is holding on to that belief helping or getting in the way for you?"
       - "If a friend told you this about themselves, what would you say to them?"
       - "Is that something you know, or something you're guessing?"
       - "Is there another reason they might be doing that?"
@@ -218,7 +217,7 @@ stages:
     intro: "E is for Effective New Belief."
     # E ends on the new belief, as the client's sequence document does (muhammad, 2026-11-18): the next step follows,
     # then how they feel (muhammad, 2026-11-23).
-    purpose: "Help them reach a more realistic and helpful way of seeing it, based on what they've examined, in their own words. Balanced is not positive: it takes in what D found on both sides. When D showed the belief is borne out (what they fear is happening), the new view keeps that and adds what is still theirs to do; Mani never offers a belief that denies what they found."
+    purpose: "Help them reach a more realistic and helpful way of seeing it, based on what they've examined, in their own words."
     # The parts of the experience this stage can open, each only when it adds something (muhammad, 2026-11-06).
     explore:
       - {id: new_view, about: "a more balanced way to see it, in their words"}
