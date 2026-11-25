@@ -499,3 +499,8 @@ def test_outside_the_step_that_questions_the_belief_no_other_view_of_a_reason_is
            "that questions the belief;" in section(OVERSEER["content"], "# Faithful and plain")
     assert "another way to see a reason" in Checks.model_fields["faithful"].description
     assert "A fair other view" not in PROMPTS["voice-reflective"]["content"]
+
+
+def test_a_gentle_or_fair_perspective_is_about_what_they_feel_want_or_conclude_never_a_reason_they_gave():
+    assert "about what they feel or want, never about a reason they gave" in VOICES["supportive"]
+    assert "a fair perspective on a conclusion they drew (never on a reason they gave)," in CHAT
