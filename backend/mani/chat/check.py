@@ -50,7 +50,7 @@ def stock_phrase(text: str) -> str | None:
 # Wording that analyses the person instead of saying what they said.
 ANALYSIS = [re.compile(pattern, re.IGNORECASE) for pattern in (
     r"sitting (badly|with you|right)",
-    r"a gap between (you|the two of you)",
+    r"(?:a|this|that) gap between (?:you|the two of you)",
     r"conflict(ing)? (between|feelings)",
     r"(doesn't|don't) (align with|match (how|who|what) you)",
     r"a disconnect between",

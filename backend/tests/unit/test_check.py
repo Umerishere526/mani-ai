@@ -138,7 +138,7 @@ def test_a_plain_that_makes_sense_is_allowed():
     assert stock_phrase("That makes sense. What did he say?") is None
 
 
-@pytest.mark.parametrize("line", ["so it's sitting badly", "now there's a gap between you",
+@pytest.mark.parametrize("line", ["so it's sitting badly", "now there's this gap between you", "now there's a gap between you",
                                   "the names don't match how you want to treat him", "a disconnect between them"])
 def test_analysis_phrases_are_found(line):
     assert analysis_phrase(line) is not None
