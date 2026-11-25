@@ -4,7 +4,8 @@
 import pytest
 
 from mani.chat.check import (
-    americanize, analysis_phrase, habit, questions, repeated_opening, repeated_question, stock_note, stock_phrase)
+    americanize, analysis_phrase, habit, one_stage_line, questions, repeated_opening, repeated_question, stock_note,
+    stock_phrase)
 
 
 def test_the_stock_lines_of_the_reviews_are_found():
@@ -155,3 +156,41 @@ def test_an_exact_repeat_is_found_in_other_case_and_punctuation():
 
 def test_a_different_question_is_not_a_repeat():
     assert repeated_question("What did he say?", ["What did you say?"]) is None
+
+
+BROTHER_START = ("A is for Activating Event. He keeps asking and has never paid it back. That's the situation we're "
+                 "looking at.\n\nB is for Beliefs. You've already put it into words: if you keep giving, he'll never "
+                 "stand on his own.\n\nC is for Consequences. What does believing that do to you when he asks?")
+
+
+def test_only_the_entered_stage_line_is_kept():
+    assert one_stage_line(BROTHER_START, "A is for Activating Event.") == (
+        "A is for Activating Event. He keeps asking and has never paid it back. That's the situation we're looking "
+        "at.\n\nYou've already put it into words: if you keep giving, he'll never stand on his own.\n\nWhat does "
+        "believing that do to you when he asks?")
+
+
+def test_a_line_worded_differently_is_known_by_its_letter():
+    assert one_stage_line("B is for Beliefs. You said so. What happens next?", "B is for Belief.") == (
+        "B is for Beliefs. You said so. What happens next?")
+
+
+def test_staying_on_a_stage_keeps_no_line():
+    assert one_stage_line("So it's every week. A is for Activating Event. When did it start?", None) == (
+        "So it's every week. When did it start?")
+
+
+def test_a_later_line_goes_and_the_entered_line_opens_the_reply():
+    assert one_stage_line("You said it. C is for Consequences. What does it cost you?", "B is for Belief.") == (
+        "B is for Belief.\n\nYou said it. What does it cost you?")
+
+
+def test_the_entered_line_said_twice_is_kept_once():
+    assert one_stage_line("B is for Belief. You said it. B is for Belief. What next?", "B is for Belief.") == (
+        "B is for Belief. You said it. What next?")
+
+
+def test_thought_reframe_step_lines_are_stage_lines():
+    assert one_stage_line("Step 2 is Name the Thought. Step 3 is Explore What Makes the Thought Feel True. "
+                          "What makes it feel true?", "Step 2 is Name the Thought.") == (
+        "Step 2 is Name the Thought. What makes it feel true?")

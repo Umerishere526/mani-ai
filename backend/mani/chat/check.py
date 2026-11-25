@@ -75,6 +75,33 @@ _OPENING_WORDS = 4
 _STAGE_LINE = re.compile(r"^\s*(?:[A-Z] is for|Step \d+ is) [A-Z]")
 
 
+_STAGE_LINE_KEY = re.compile(r"^\s*([A-Z] is for|Step \d+ is)")
+
+
+def one_stage_line(text: str, entered: str | None) -> str:
+    """The text with every stage's line removed but the first one of the stage the set reaches this turn, `entered`
+    (None when the set stays on its stage, which keeps none); a line is known by its letter or step number, not its
+    wording. When `entered` is given and the text never says it, it opens the reply as its own paragraph. The writer
+    said A's, B's and C's lines in one reply while the set stood at A (muhammad's brother chat, 2026-11-25)."""
+    key = _STAGE_LINE_KEY.match(entered)[1] if entered else None
+    kept = False
+    paragraphs = []
+    for paragraph in text.split("\n\n"):
+        sentences = []
+        for sentence in _SENTENCE.findall(paragraph):
+            if _STAGE_LINE.match(sentence) and (kept or _STAGE_LINE_KEY.match(sentence)[1] != key):
+                continue
+            kept = kept or _STAGE_LINE.match(sentence) is not None
+            sentences.append(sentence.strip())
+        if len(sentences) == len(_SENTENCE.findall(paragraph)):
+            paragraphs.append(paragraph)
+        elif sentences:
+            paragraphs.append(" ".join(sentences))
+    if entered and not kept:
+        paragraphs.insert(0, entered)
+    return "\n\n".join(paragraphs)
+
+
 def _statements(text: str) -> list[str]:
     """The sentences of the text that state something. A question is left out, since one may rightly be asked again
     (D's "What might make you question that?" for each thing they give in support), and so is a stage's line."""

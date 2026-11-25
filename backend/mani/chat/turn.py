@@ -18,13 +18,13 @@ import asyncpg
 from mani.auth.jwt import Claims
 from mani.chat import (crisis, decide as decide_mod, facts, judged as judged_mod, pause, pipeline, reading,
                        record as rec, rewind, safety, taps)
-from mani.chat.check import americanize, questions
+from mani.chat.check import americanize, one_stage_line, questions
 from mani.chat.greeting import (
     COPIED_BACK, FINISH_LABEL, STYLE_OPTIONS, greeting, openers, resolve_style,
 )
 from mani.chat.repairs import FEELINGS_QUESTION, clean_title, suggestion_buttons, without_dashes
 from mani.chat.reply import Draft, Reading, Review, Safety, TurnReply
-from mani.chat.techniques import FEELINGS, NEXT_STEP, OFFERING, STEPS
+from mani.chat.techniques import FEELINGS, NEXT_STEP, OFFERING, STEPS, line_of, stages_of
 from mani.config import get_settings
 from mani.text import copies_last_reply
 from mani.db import llm_calls, messages as messages_db, pauses, profiles, threads
@@ -294,6 +294,20 @@ def _guarded(judgment, holding: bool, end_check_asked: bool) -> bool:
     return (holding or judgment.state_after is not safety.State.CLEAR) and not settles_end_check
 
 
+def _stage_line_of_the_move(text: str, decision, running, registry) -> str:
+    """The reply with only the line of the stage the set reaches this turn; a reply with no set running keeps its
+    text."""
+    started = decision.technique
+    if started is not None and started.outcome is not TechniqueOutcome.ACCEPTED:
+        started = None
+    if not text or (running is None and started is None):
+        return text
+    framework = registry.get((started or running).framework_id)
+    reached = started is not None and started.phase in stages_of(framework) and (
+        running is None or started.phase != running.phase)
+    return one_stage_line(text, line_of(framework, started.phase) if reached else None)
+
+
 async def _apply(
     conn, ctx: threads.TurnContext, outcome: pipeline.Outcome, *, content, tapped, tap, record, running, open_offer,
     check, answering, before, holding, wants_title, end_check_asked, window, config, client_message_id, settings,
@@ -324,6 +338,8 @@ async def _apply(
     text = (crisis.pause_reply(judgment.about, settings.crisis_pause_minutes) if judgment.pausing
             else crisis.END_CHECK if decision.end_check else reply.text)
     text = americanize(without_dashes(text)).strip()
+    if not (judgment.pausing or decision.end_check):
+        text = _stage_line_of_the_move(text, decision, running, config.registry)
     answered = bool(text)
     if not text and not answer_failure:
         # An edit fails rather than store the fixed words; on a turn that judged a worry, the failure still says it.

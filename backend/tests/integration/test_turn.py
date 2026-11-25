@@ -437,6 +437,27 @@ async def test_show_me_how_walks_through_their_situation_then_offers_the_start(a
     assert (await technique_of(alice, thread.id)).phase == "activate"
 
 
+async def test_the_reply_that_starts_the_set_says_only_the_first_stage_line(alice, model):
+    """muhammad's brother chat, 2026-11-25: the start said A's, B's and C's lines while the set stood at A."""
+    model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde", reading=PUSHOVER),
+          said("A is for Activating Event. It keeps happening. B is for Belief. You said it. "
+               "C is for Consequences. What does it do to you?", stage="consequence"))
+    thread = await start(alice)
+    await warm_up(alice, thread.id)
+    await send(alice, thread.id, "i feel like a pushover")
+    turn = await send(alice, thread.id, "Give me a tool")
+    assert turn.content == "A is for Activating Event. It keeps happening. You said it. What does it do to you?"
+    assert (await technique_of(alice, thread.id)).phase == "activate"
+
+
+async def test_a_reply_with_no_set_keeps_its_text(alice, model):
+    model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde", reading=PUSHOVER))
+    thread = await start(alice)
+    await warm_up(alice, thread.id)
+    turn = await send(alice, thread.id, "i feel like a pushover")
+    assert turn.content == "Lead-in."
+
+
 async def test_give_me_a_tool_starts_the_set(alice, model):
     scripted = model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde", reading=PUSHOVER),
                      said("A is for Activating Event. What happened?", stage="activate"))
