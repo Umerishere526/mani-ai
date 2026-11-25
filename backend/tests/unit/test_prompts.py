@@ -304,8 +304,8 @@ def test_d_finds_contradictory_evidence():
 
 OVERSEER = PROMPTS["overseer"]
 
-# The lines code used to cut from a reply before it was sent, as a person would say them: each one, and for a line
-# with many forms, the words it is built from.
+# The stock lines code sends a draft back for, as a person would say them: each one, and for a line with many forms,
+# the words it is built from.
 STOCK_PHRASES = (
     "that's a hard one", "hard, heavy, rough, tough, lonely, frustrating, difficult or painful",
     "one, thing, pair, place, spot, way, combination, stretch or road",
@@ -320,6 +320,8 @@ STOCK_PHRASES = (
     "you're right", "you're absolutely right",
     "where does that leave", "both sides are on the table", "its own kind of", "took the trouble",
     "that was a clumsy way", "i truly empathize", "don't worry",
+    "i hear you", "that makes complete sense", "complete, total or perfect", "i can imagine how",
+    "i can only imagine how", "it sounds like you're navigating",
 )
 HABITUAL_FIGURES = ("lands", "sits on top of something", "comes out sideways", "comes down hard", "has nowhere to go",
                     "closes a door", "leaves no room")
@@ -363,6 +365,26 @@ def test_the_overseer_sends_back_a_rewritten_reason_and_a_line_that_needs_a_what
     checks = section(OVERSEER["content"], "# Faithful and plain")
     assert "`rewrote`" in checks and "`unclear`" in checks
     assert "where does that leave you" in checks.lower()
+
+
+def test_the_overseer_judges_plain_by_the_five_triggers_and_the_table():
+    """67 of 68 live replies passed `plain` when it caught only a line they would have to ask about (2026-11-24)."""
+    checks = section(OVERSEER["content"], "# Faithful and plain")
+    for phrase in ("two ideas", "analysis phrase", "adds nothing", "stated as fact", "would do"):
+        assert phrase in checks and phrase in Checks.model_fields["plain"].description, phrase
+    assert '"it\'s bothering you"' in checks and '"things feel distant between you"' in checks
+
+
+def test_the_overseer_reads_a_stated_thought_as_a_belief_and_a_true_judgment_as_other():
+    reading = section(OVERSEER["content"], "# The reading")
+    kind = Underneath.model_fields["kind"].description
+    assert "prediction" in reading and "true judgment of what they did" in reading
+    assert "prediction" in kind and "true judgment of what they did" in kind
+
+
+def test_the_overseer_sends_back_a_question_already_asked():
+    sent = OVERSEER["content"][OVERSEER["content"].index("## What you are sent"):OVERSEER["content"].index("# Safety")]
+    assert "already asked" in section(OVERSEER["content"], "# The cadence") and "This reply asks" in sent
 
 
 def test_the_overseer_reads_blame_and_early_advice_as_labels():

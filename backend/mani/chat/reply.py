@@ -54,8 +54,8 @@ class Underneath(BaseModel):
     id: str | None = Field(default=None, description=(
         "The id of a reading the facts list, even when you restate it; null only for a reading that is new."))
     kind: Literal["belief", "other"] = Field(description=(
-        "`belief`: what they have come to believe or fear, or the troubling thought underneath. `other`: a want, a "
-        "cost or a meaning."))
+        "`belief`: what they have come to believe or fear, or the troubling thought underneath, including a thought or "
+        "a prediction they state. `other`: a want, a cost or a meaning; a true judgment of what they did is `other`."))
     text: str = Field(description="The guess, in plain words, briefly.")
     quote: str = Field(description="Their words it rests on, copied exactly from one of their messages.")
     in_their_words: bool = Field(default=False, description=(
@@ -122,7 +122,10 @@ class Checks(BaseModel):
         "or meaning they never said, or treats as settled a guess the facts do not list as fitting. `kept` otherwise."))
     plain: Literal["plain", "unclear"] = Field(description=(
         "`unclear`: the person would likely need to ask what it means, because the draft asks about an idea or a "
-        "stance instead of something in their life, or has a sentence no friend would say out loud. `plain` otherwise."))
+        "stance instead of something in their life, or has a sentence no friend would say out loud; or the draft has "
+        "one sentence carrying two ideas, an analysis phrase where an everyday one exists, a clause that adds nothing, "
+        "a guess about what is bothering them stated as fact, or a simple moment made deep where a plain question "
+        "would do. `plain` otherwise."))
 
 
 class Review(BaseModel):
