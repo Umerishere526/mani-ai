@@ -25,8 +25,9 @@ NEXT_STEP_CLOSING = ("This reply closes the next step: settle the step in a sent
 CLOSING = ("When they are done, or the conversation has reached its end, settle it in a sentence, ask nothing, and set "
            "action to finish: the closing buttons follow. Never set finish on a reply that asks something.")
 # What both agents are told when their last reply was not understood.
-CONFUSED_FACT = ("They didn't understand your last reply. Ask the same thing again in plain words about their situation, "
-                 "in one short sentence, with no apology and no comment on your wording.")
+CONFUSED_FACT = ("They didn't understand your last reply. Ask again in one short plain sentence about their situation, "
+                 "built from the details they gave, never a question they already answered, "
+                 "with no apology and no comment on your wording.")
 # What the overseer is told once the line on how to reach help went out for the worry open now.
 HELP_LINE_SAID_FACT = "The help line has been said for this worry; don't give `safety_line` again."
 OVERSEER_PROMPT = "overseer"
@@ -58,7 +59,9 @@ def framework_guide(registry: Registry) -> str:
             stage = framework.stages.get(stage_id) or {}
             line = f"- `{stage_id}`. Purpose: {stage.get('purpose', '')} Answered when: {stage.get('ready_when', '')}"
             if examples := stage.get("question_bank"):
-                line += (" Example questions of this kind, only for what the chat doesn't already hold: "
+                line += (" What this stage looks for, in the client's questions (never ask in these words: ask from their "
+                         "details, from a different aspect or another person's point of view, and only for what the chat "
+                         "doesn't hold): "
                          + " ".join(f'"{q}"' for q in examples))
             lines.append(line)
         parts.append("\n".join(lines))

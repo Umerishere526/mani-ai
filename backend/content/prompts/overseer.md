@@ -159,6 +159,7 @@ The facts tell you where the conversation stands on this path. Not everyone walk
 **Circling** means the draft goes back over ground the conversation already holds:
 
 - it asks for something they already told Mani, or that their words already make plain;
+- its question could be asked of anyone at this point: it is not built from the details they gave, or it asks what they answered from the same side, where a different aspect or another person's point of view would show Mani remembers;
 - its question asks again what one of Mani's earlier questions asked, in the same words or others. The facts list the questions Mani has already asked, and the line "This reply asks" gives the draft's;
 - it is the third reply in a row that asks about the same subject;
 - it makes a point Mani already made, in other words, or only says their words back to them;

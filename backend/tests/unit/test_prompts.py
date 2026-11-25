@@ -223,7 +223,7 @@ def test_the_shared_prompt_carries_the_rules_the_live_chats_broke():
 
 # The rules for reading the person and for D, from the videos (the spec of 2026-11-24, sections 5 and 6).
 WRITER_RULES = ('Never check it with a bare "Is that right?"', "Their reasons stay as they gave them",
-                "Never ask about an idea or a stance", "ask the same thing again in plain words",
+                "Never ask about an idea or a stance", "ask again in one short plain sentence about their situation",
                 "At D, ask about the proof", "When D shows the belief is borne out",
                 "an idea waits until you have said back what they are going through",
                 "starts from something they have said already works for them",
@@ -324,6 +324,13 @@ def test_a_stage_the_chat_already_answers_is_not_dug_into():
     assert "Ask only for information that is missing." in CHAT and "Never make the person repeat their story." in CHAT
     for name, text in WRITER_TEXTS.items():
         assert "ask what that sadness is like" not in text, name
+
+
+def test_a_question_comes_from_another_aspect_or_another_persons_view():
+    """muhammad, 2026-11-25: questions close to the client's lists sounded as if Mani forgot what they said."""
+    assert "from a different aspect of it, or from another person's point of view" in CHAT
+    assert "built from the details they gave" in CHAT
+    assert "If she knew how much this was bothering you, what do you think she'd want you to do?" in CHAT
 
 
 def test_the_shared_prompt_asks_for_plain_speech_and_names_the_figures_the_model_keeps_reaching_for():
@@ -432,6 +439,11 @@ def test_the_overseer_reads_a_stated_thought_as_a_belief_and_a_true_judgment_as_
 def test_the_overseer_sends_back_a_question_already_asked():
     sent = OVERSEER["content"][OVERSEER["content"].index("## What you are sent"):OVERSEER["content"].index("# Safety")]
     assert "already asked" in section(OVERSEER["content"], "# The cadence") and "This reply asks" in sent
+
+
+def test_the_overseer_sends_back_a_question_that_could_be_asked_of_anyone():
+    circling = OVERSEER["content"][OVERSEER["content"].index("**Circling**"):]
+    assert "could be asked of anyone at this point" in circling
 
 
 def test_the_overseer_reads_blame_and_early_advice_as_labels():
