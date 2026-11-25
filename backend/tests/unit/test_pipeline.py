@@ -347,3 +347,21 @@ async def test_a_redraft_that_still_offers_a_refused_set_goes_out_and_is_logged(
     assert outcome.redraft is not None and len(complete.calls) == 3
     assert [r.getMessage() for r in caplog.records] == [
         "the redraft still offers a set code would refuse; it is sent"]
+
+
+async def test_a_redraft_that_repeats_a_question_is_sent_and_logged(caplog):
+    repeat = REDRAFT.model_copy(update={"text": "What might make you question that?"})
+    complete = FakeComplete([DRAFT, repeat], [review("send_back", NOTE)])
+    with caplog.at_level(logging.WARNING, logger="mani.chat.pipeline"):
+        outcome = await run(complete, earlier=("What might make you question that?",))
+    assert outcome.reply().text == "What might make you question that?"
+    assert [r.getMessage() for r in caplog.records] == ["the redraft repeats a question; it is sent"]
+
+
+async def test_a_redraft_holding_an_analysis_phrase_is_sent_and_logged(caplog):
+    analysed = REDRAFT.model_copy(update={"text": "There is a disconnect between them."})
+    complete = FakeComplete([DRAFT, analysed], [review("send_back", NOTE)])
+    with caplog.at_level(logging.WARNING, logger="mani.chat.pipeline"):
+        outcome = await run(complete)
+    assert outcome.reply().text == "There is a disconnect between them."
+    assert [r.getMessage() for r in caplog.records] == ["the redraft holds an analysis phrase; it is sent"]

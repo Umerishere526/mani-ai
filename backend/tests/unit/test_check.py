@@ -1,7 +1,10 @@
 # ABOUTME: The stock lines and repeated openings code looks for in a reply, the note that asks for plain words in their
 # ABOUTME: place, and the British spellings made American with their case kept.
 
-from mani.chat.check import americanize, habit, questions, repeated_opening, stock_note, stock_phrase
+import pytest
+
+from mani.chat.check import (
+    americanize, analysis_phrase, habit, questions, repeated_opening, repeated_question, stock_note, stock_phrase)
 
 
 def test_the_stock_lines_of_the_reviews_are_found():
@@ -123,3 +126,32 @@ def test_questions_are_the_sentences_that_ask_in_order():
 
 def test_a_reply_that_asks_nothing_has_no_questions():
     assert questions("You know what you want to say to him now.") == []
+
+
+@pytest.mark.parametrize("line", ["I hear you, that was hard.", "That makes complete sense.",
+                                  "I can imagine how hard that was.", "It sounds like you're navigating a lot."])
+def test_the_avoid_phrases_are_stock_lines(line):
+    assert stock_phrase(line) is not None
+
+
+def test_a_plain_that_makes_sense_is_allowed():
+    assert stock_phrase("That makes sense. What did he say?") is None
+
+
+@pytest.mark.parametrize("line", ["so it's sitting badly", "now there's a gap between you",
+                                  "the names don't match how you want to treat him", "a disconnect between them"])
+def test_analysis_phrases_are_found(line):
+    assert analysis_phrase(line) is not None
+
+
+@pytest.mark.parametrize("line", ["He was sitting with his phone.", "The scores didn't match."])
+def test_near_misses_are_not_analysis_phrases(line):
+    assert analysis_phrase(line) is None
+
+
+def test_an_exact_repeat_is_found_in_other_case_and_punctuation():
+    assert repeated_question("OK. What did you say?", ["what did you say ?"]) == "what did you say"
+
+
+def test_a_different_question_is_not_a_repeat():
+    assert repeated_question("What did he say?", ["What did you say?"]) is None

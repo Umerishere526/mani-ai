@@ -164,6 +164,10 @@ async def run(
         logger.warning("the redraft still names a stage with no set running; it is sent")
     if OFFER_REFUSED in still:
         logger.warning("the redraft still offers a set code would refuse; it is sent")
+    if check.repeated_question(redraft.value.text, requests.earlier):
+        logger.warning("the redraft repeats a question; it is sent")
+    if check.analysis_phrase(redraft.value.text):
+        logger.warning("the redraft holds an analysis phrase; it is sent")
     return Outcome(draft=draft, review=review, redraft=redraft, safety_subject=subject, forced=forced)
 
 

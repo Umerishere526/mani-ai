@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 
 # Each pattern is a kind of line said to everyone, which means nothing to this person: "That's a heavy thing to
 # carry", "You're right", "That's a real shift". None is in a prompt file: they are the model's own habits, which the
@@ -30,6 +31,11 @@ STOCK = [re.compile(pattern, re.IGNORECASE) for pattern in (
     r"\bthat was a clumsy way\b[^.?!]*",
     r"\bI (?:truly |really |completely )?(?:empathi[sz]e|understand (?:exactly )?how you feel)\b[^.?!]*",
     r"\b(?:don'?t (?:you )?worry|there'?s a way out|you'?ll be (?:fine|okay|ok)|everything will be (?:fine|okay|ok))\b[^.?!]*",
+    # Phrases the prompt asks the writer to avoid. A plain "That makes sense" is ordinary speech and is not one.
+    r"\bI hear you\b[^.?!]*",
+    r"\bthat makes (?:complete|total|perfect) sense\b[^.?!]*",
+    r"\bI can (?:only )?imagine how\b[^.?!]*",
+    r"\bit sounds like you'?re navigating\b[^.?!]*",
 )]
 
 
@@ -38,6 +44,27 @@ def stock_phrase(text: str) -> str | None:
     for pattern in STOCK:
         if found := pattern.search(text):
             return found.group(0).strip()
+    return None
+
+
+# Wording that analyses the person instead of saying what they said.
+ANALYSIS = [re.compile(pattern, re.IGNORECASE) for pattern in (
+    r"sitting (badly|with you|right)",
+    r"a gap between (you|the two of you)",
+    r"conflict(ing)? (between|feelings)",
+    r"(doesn't|don't) (align with|match (how|who|what) you)",
+    r"a disconnect between",
+    r"carrying feelings of",
+    r"underlying concern",
+    r"struggling with the situation",
+)]
+
+
+def analysis_phrase(text: str) -> str | None:
+    """The first analysis phrase in the reply, as written there, or None."""
+    for pattern in ANALYSIS:
+        if found := pattern.search(text):
+            return found.group(0)
     return None
 
 
@@ -58,6 +85,20 @@ def _statements(text: str) -> list[str]:
 def questions(text: str) -> list[str]:
     """The sentences of the text that ask something, in order."""
     return [sentence.strip() for sentence in _SENTENCE.findall(text) if "?" in sentence]
+
+
+def _normalized(question: str) -> str:
+    return " ".join(re.sub(r"[^\w\s']", "", question.lower()).split())
+
+
+def repeated_question(text: str, earlier: Sequence[str]) -> str | None:
+    """A question of the reply, lowercased and without punctuation, that an earlier reply asked in the same words, or
+    None."""
+    asked = {_normalized(question) for reply in earlier for question in questions(reply)}
+    for question in questions(text):
+        if (key := _normalized(question)) in asked:
+            return key
+    return None
 
 
 def _opening(sentence: str) -> tuple[str, str] | None:
