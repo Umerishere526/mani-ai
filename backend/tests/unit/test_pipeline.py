@@ -160,14 +160,14 @@ async def test_a_writer_failure_is_raised():
         await run(FakeComplete([failed()], []))
 
 
-async def test_an_overseer_failure_sends_the_draft_with_the_help_line_and_judges_nothing(caplog):
+async def test_an_overseer_failure_sends_the_draft_and_judges_nothing(caplog):
     """muhammad, 2026-11-25: in the live test four of five fixed replies threw away a finished draft."""
     moving = DRAFT.model_copy(update={"action": "offer", "framework": "abcde"})
     with caplog.at_level(logging.WARNING, logger="mani.chat.pipeline"):
         outcome = await run(FakeComplete([moving], [failed()]))
     reply = outcome.reply()
     assert outcome.overseer_failed and outcome.review is None and outcome.final_call is outcome.draft
-    assert reply.text == f"{moving.text}\n\n{crisis.IN_DANGER}"
+    assert reply.text == moving.text
     assert (reply.safety, reply.rejected, reply.safety_line, reply.reading) == (None, [], None, None)
     assert (reply.action, reply.framework, reply.options) == ("offer", "abcde", moving.options)
     assert [record.getMessage() for record in caplog.records] == [
@@ -181,7 +181,7 @@ async def test_a_stock_line_in_an_unreviewed_draft_is_still_redrafted_with_codes
     line = "Where does that leave you with her"
     assert outcome.forced == {pipeline.STOCK_LINE: line}
     assert complete.calls[-1]["messages"][-1]["content"] == f"{pipeline.NOTE_HEADING}: {check.stock_note(line)}"
-    assert outcome.reply().text == f"{REDRAFT.text}\n\n{crisis.IN_DANGER}"
+    assert outcome.reply().text == REDRAFT.text
 
 
 async def test_the_trace_of_an_unreviewed_draft_says_the_overseer_failed():

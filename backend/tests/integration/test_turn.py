@@ -219,14 +219,36 @@ async def test_an_overseer_failure_leaves_an_open_worry_open_and_moves_no_set(al
     assert (await technique_of(alice, thread.id)).phase == "activate"
 
 
+@pytest.mark.parametrize("phase", ["practical_check", "feelings_check"])
+async def test_an_unreviewed_question_that_closes_a_set_gets_no_closing_buttons_under_it(alice, model, phase):
+    """The help line follows the draft, so the draft's own question is what decides the closing buttons."""
+    model(said("What will you try first?", action="finish")[0], failed())
+    thread = await start(alice, "Directive")
+    await put_technique(thread.id, "abcde", TechniqueOutcome.ACCEPTED, phase)
+    turn = await send(alice, thread.id, "stronger, i think")
+    assert turn.content == f"What will you try first?\n\n{crisis.IN_DANGER}" and turn.prompts == []
+
+
+async def test_an_unreviewed_offer_on_a_held_turn_is_sent_back_once_with_codes_note(alice, model):
+    scripted = model(said("Lead-in.", action="offer", framework="abcde")[0], failed(), said("What happened next?")[0])
+    thread = await start(alice)
+    await put_record(thread.id, {}, "unsure")
+    turn = await send(alice, thread.id, "i feel like a pushover")
+    [redrafted] = scripted.sent_to(llm_calls.Purpose.CHAT_REDRAFT)
+    assert redrafted[-1] == {"role": "system", "content": f"{pipeline.NOTE_HEADING}: {pipeline.OFFER_REFUSED_NOTE}"}
+    assert turn.content == f"What happened next?\n\n{crisis.IN_DANGER}" and turn.prompts == []
+    assert await technique_of(alice, thread.id) is None
+
+
 async def test_an_edit_whose_overseer_fails_stores_the_draft_with_the_help_line_and_keeps_the_worry_open(alice, model):
     model(said("I'm still here.", safety=STOPPED), said("Go on.")[0], failed())
     thread = await start(alice)
-    await put_record(thread.id, {}, "unsure")
+    await put_record(thread.id, {"asked_about": "themselves"}, "unsure")
     await send(alice, thread.id, "never mind")
     edited = await runner.edit(alice, thread.id, await last_user_message_id(thread.id), "forget it")
     assert edited.content == f"Go on.\n\n{crisis.IN_DANGER}"
-    assert (await thread_row(alice, thread.id)).safety == "unsure"
+    row = await thread_row(alice, thread.id)
+    assert row.safety == "unsure" and row.understanding["asked_about"] == "themselves"
 
 
 async def owe_a_return_check(alice) -> None:

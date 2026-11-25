@@ -75,7 +75,8 @@ class Outcome:
     back: the stock line under STOCK_LINE, the stage it named with no set under STAGE_WITHOUT_SET, the framework it
     offered under OFFER_REFUSED, the verifier's findings the review left unhandled under VERIFIER_HINT. `misses` are
     the verifier's findings code kept; `late` says the verifier failed or ran past its cap. `review` is None when the
-    overseer failed: the draft goes out with only code's checks, and nothing judges the turn's safety."""
+    overseer failed: the draft goes out with only code's checks and the line on how to reach help (turn.py), and
+    nothing judges the turn's safety."""
 
     draft: client.Call[Draft]
     review: client.Call[Review] | None
@@ -102,14 +103,10 @@ class Outcome:
         """The final draft's text and move, with the review's safety, rejected readings and line on how to reach help.
         On a turn about safety the text is the overseer's, or the crisis reply when it wrote none, and the draft's
         move, buttons and help line are dropped with its text: what the turn does then is code's (decide.py). With no
-        review, the final draft's text and move go out with the line on how to reach help (muhammad, 2026-11-25), and
-        no safety judgment, rejected readings or reading; an empty draft stays empty, so the turn sends its fixed
-        words."""
+        review, the final draft's text and move, with no safety judgment, rejected readings or reading."""
         final = (self.redraft or self.draft).value
         if self.review is None:
-            text = final.text.strip()
-            return TurnReply.model_validate({**final.model_dump(), "safety": None,
-                                             "text": f"{text}\n\n{crisis.IN_DANGER}" if text else ""})
+            return TurnReply.model_validate({**final.model_dump(), "safety": None})
         review = self.review.value
         composed = {**final.model_dump(), "safety": review.safety, "rejected": review.rejected,
                     "safety_line": review.safety_line, "reading": review.reading}

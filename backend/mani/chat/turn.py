@@ -346,6 +346,10 @@ async def _apply(
                  and americanize(without_dashes(reply.safety_line or "")).strip())
     if help_line:
         text = f"{text}\n\n{help_line}"
+    # A draft its overseer never reviewed goes out with where to get help, as the fixed reply would have carried
+    # (muhammad, 2026-11-25); the end check, a safety question of its own, goes out as it is.
+    if answered and outcome.overseer_failed and not decision.end_check:
+        text = f"{text}\n\n{crisis.IN_DANGER}"
     # Code's own piece follows the reply only once it says something: the call-now line.
     if judgment.body_emergency and not judgment.pausing:
         text = f"{text}\n\n{crisis.BODY_EMERGENCY}"
