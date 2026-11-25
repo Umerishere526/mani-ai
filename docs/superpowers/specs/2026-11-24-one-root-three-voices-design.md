@@ -1,6 +1,6 @@
 # One root, three voices
 
-2026-11-24. Builds on [2026-11-24-reading-and-reflection-design.md](2026-11-24-reading-and-reflection-design.md) (Tasks 1–7 built on branch `feat/overseer-and-style-writers`). Status: for muhammad's approval.
+2026-11-24. Builds on [2026-11-24-reading-and-reflection-design.md](2026-11-24-reading-and-reflection-design.md) (Tasks 1–7 built on branch `feat/overseer-and-style-writers`). Status: approved by muhammad 2026-11-24.
 
 ## Why
 
@@ -25,8 +25,8 @@ The client asked for the same thing on 2026-11-23 (R127): the standards "hold re
 
 ## Goals
 
-- **One shared writer prompt** (`content/prompts/mani.md`) that never names a style. Its backbone is muhammad's Directive rewrite, because it is the most complete. Every rule from Supportive and Reflective that isn't wording moves into it once. Directive-only wording moves out.
-- **Three style files** (`content/prompts/style-directive.md`, `style-supportive.md`, `style-reflective.md`), about 30–60 lines each, covering wording only:
+- **One shared writer prompt** (`content/prompts/mani-chat.md`, prompt row `mani-chat`; the names `mani` and `style_*` are retired rows the seed switches off) that never names a style. Its backbone is muhammad's Directive rewrite, because it is the most complete. Every rule from Supportive and Reflective that isn't wording moves into it once. Directive-only wording moves out.
+- **Three style files** (`content/prompts/voice-directive.md`, `voice-supportive.md`, `voice-reflective.md`), about 30–60 lines each, covering wording only:
   - the client's definition of the style (a test holds these);
   - reply length;
   - warmth;
@@ -59,7 +59,7 @@ The client asked for the same thing on 2026-11-23 (R127): the standards "hold re
 ## What changes
 
 - **Prompts.**
-  - New: `mani.md` (shared, prompt row `mani`) and the three `style-*.md` files (rows `style-directive` and so on, with content only).
+  - New: `mani-chat.md` (shared, prompt row `mani-chat`) and the three `voice-*.md` files (rows `voice-directive` and so on, with content only).
   - The three `mani-<style>.md` files are deleted. Their rows are switched off by the seed, which already does this for rows no turn reads.
   - `REQUIRED_PROMPTS` follows.
   - The prompt version in the trace covers the shared prompt and the style file.
@@ -89,6 +89,6 @@ This comes before the live test (Task 8 of the reading plan), so the live test r
 
 ## Left to the builder
 
-- The order of sections in `mani.md`.
+- The order of sections in `mani-chat.md`.
 - Which of two equivalent wordings survives, listed in the migration notes.
 - Whether `styles.py` survives as a one-function module or folds into `facts.py`.
