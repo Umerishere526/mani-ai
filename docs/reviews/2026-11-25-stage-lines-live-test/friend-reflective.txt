@@ -1,0 +1,141 @@
+USER: (reflective) I am confused and I cant make a decision.
+
+MANI: A decision you can't make yet. What's the decision about?
+
+USER: I work in a company, my friend from high school works with me in that company as well. He has gone against the company policy and I know I caught him doing that.
+
+MANI: So you know something about him that the company doesn't, and he's a friend from way back.
+
+What are you weighing up right now?
+
+USER: I have always been the person that keeps everyone in line, I am the equity and disipline director at my workplace and I know he did something wrong, so i should report it and take the necesssary steps that should be taken, but the friend I mentioned, he helped me from high school till now. I have lived on his couch and he never even asked for rent. So he has done a lot for me.
+
+MANI: You're the one who's supposed to hold the line at work. And the person who crossed it is the one who gave you a couch when you had nothing.
+
+That's not a small thing to hold at once.
+
+When you picture actually reporting it, what do you see happening to him?
+
+USER: he might lose his job. and that will create a lot of friction between us, even though I remember everything he did for me, but because my job ties my hands in this situation i am not sure what to do.
+
+MANI: He might lose his job, and the two of you might not come back from it. Those are real things to lose.
+
+You said your job ties your hands, as if the decision isn't yours to make. But you're still unsure, so I wonder whether the rule is the only thing pointing you toward reporting him.
+
+If there were no policy and no title, would you still be thinking about it?
+
+USER: i didnt get that question. its just that my job ties my hands, thats the whole problem
+
+MANI: Okay. Your job requires it, so that part isn't yours to decide. What's left is him, and what this does between the two of you.
+
+Does he know you're the one who'd have to report it?  [buttons: He doesn't know, He knows, I'm not sure]
+
+USER: I'm not sure
+
+MANI: Then he may not know it's you who'd have to do it. That's an odd place to stand, holding something he doesn't know you're holding.
+
+I wonder if part of what makes this hard is that you owe him. He gave you a place when you had none, and reporting him feels like turning your back on that.
+
+If you were the one to tell him, what would you want him to hear from you?
+
+USER: i dont know what id say. its my friend this time who is out of line so that history comes in the way of me making that decision.
+
+MANI: You don't know what you'd say to him. And it's the history that's in the way, the years he helped you.
+
+So the words aren't there yet. Maybe they're hard to find because there's no way to say it that doesn't land on him.
+
+If you did sit down and say it straight, what do you think he'd say back to you?
+
+USER: i feel that i am not doing my work completely and i have always done that. I find myself in that same confusing feeling since i caught him.
+
+MANI: There's more in that than the decision itself. You're saying you're not doing your work completely, and that you've always been like this.
+
+That's a bigger claim than one report. It sounds like this has become about what kind of director you are, not only about what happens to your friend.
+
+A few questions could help us look at that thought, that you don't do your job completely and never have, next to what's actually happened. Would you like to try them?  [buttons: Not sure, Show me how, Give me a tool]
+
+USER: Give me a tool
+
+MANI: A is for Activating Event.
+
+You caught your friend going against company policy. That's the situation we're looking at, and I don't need you to go over it again.
+
+What I don't have is what actually happened in that moment. What did you see, and what did you do when you realized what it was?
+
+USER: The company policy says that we have 30 mins per working day to our own selves, we can go around and talk to anyone and jsut relax but my friend, but once those 30 mins are over we have to be back on our desks and continue working and we cant leave our seat until it's a bathroom break. My friend doesn't respect that time frame, he is never on his seat and his work is always delayed due to that as well.
+
+MANI: So it's a pattern, not one moment. He's off his seat outside that half hour, his work runs late, and you're the one who's supposed to be keeping that line.
+
+B is for Belief.
+
+You've said it already, that you're not doing your work completely and that you've always been like this. I don't need you to say it again.
+
+What I'm not clear on is when that thought showed up. Was it there before you caught him, or did it start with his empty seat?
+
+USER: haven't I told u already? i find myself in that same confusing feeling since i caught him
+
+MANI: Okay, since you caught him. So the thought is that you're not doing your job completely, and that this is how you've always been.
+
+C is for Consequences.
+
+Since you caught him, what have you actually done about it? Have you said anything to him, written anything down, or has it stayed with you?
+
+USER: nothing yet, it stayed with me. knowing all this it takes a toll on my personal side of things, but professional side makes me want to report him. that's the confusion!!
+
+MANI: Nothing yet. It's stayed with you, and it's costing you on your own time while the professional side keeps pushing you to report him.
+
+D is for Dispute.
+
+You've said you're not doing your job completely, and that you've always been like this. What I want to look at is what that's built on. What's the evidence you'd point to, in this job, that you don't do it completely?
+
+USER: i dont have any really, i have always kept everyone in line. its only with him that i feel stuck
+
+MANI: So the record you'd point to is the opposite of the thought. You've kept everyone in line, and he's the one place you're stuck.
+
+E is for Effective New Belief.
+
+You've kept everyone in line, and he's the one person you're stuck on. What do you think that's really about?
+
+USER: both, what i know and what im afraid of
+
+MANI: So the fear is already named. He might lose his job, and there'd be friction between you two.
+
+What you know sits next to that. He was off his seat, his work ran late, and you've kept everyone else in line.
+
+Maybe doing your job completely doesn't mean it costs you nothing. It might mean doing it while it costs you something, and still being the friend who cares what happens to him.
+
+How would you put that in your own words?
+
+USER: yes it carries as much weight as the fact does. I dont know what to do and I want to know what can I do.
+
+MANI: Then the fear isn't something to talk yourself out of. It weighs what it weighs, and what he did is still what he did. Both can be true at once.
+
+You asked what you can do. One thing that might help is to talk to him before anything goes on record. Tell him what you saw, tell him it's your job to act on it, and let him hear it from you rather than find out later. It doesn't decide the outcome, but it means he isn't blindsided by a friend.
+
+Would you want him to hear it from you first?
+
+USER: yeah that I can do. though now I am confused about what kind of response would he give, if he gets defensive and then brings back the history, what will i do at that point?
+
+MANI: If he brings up the history, you don't have to argue with it. He did help you, and you can say so. Then say what you saw and what your job asks of you. The history is true, and what he did is still what he did.
+
+If he gets defensive, you don't have to win the conversation. You just have to be clear about what you're going to do next.
+
+So the step is to talk to him before anything goes on record, and let him hear it from you.
+
+USER: thats actually a very nice suggestion, i can do that for sure!
+
+MANI: Then that's the step. Talk to him before anything goes on record, say what you saw, and let him hear it from you. Whatever he does with it, you'll have done it as his friend and as the director.
+
+How are you feeling now?  [buttons: Stronger, More focused, I'm not sure yet]
+
+USER: More focused
+
+MANI: Focused is a good place to be with this. You came in with the rule on one side and the years he helped you on the other, and you've found a way to hold both: tell him yourself, before anything goes on record.
+
+That's not you setting the friendship aside. It's you being straight with him as the person who owes him something and the one who has to act.  [buttons: Keep Chatting, Go to Library, Finish for Now]
+
+USER: Finish for Now
+
+MANI: Take care, user3. You've got a clear way to start with him, and you can come back to this anytime.
+
+thread: b0aa1999-9eb8-49a1-b9df-cf920513e3fb

@@ -1,0 +1,75 @@
+USER: (directive) I am confused and I cant make a decision.
+
+MANI: What's the decision you're stuck on?
+
+USER: I work in a company, my friend from high school works with me in that company as well. He has gone against the company policy and I know I caught him doing that.
+
+MANI: You know he's broken the policy. What's making it hard to decide what to do about it?
+
+USER: I have always been the person that keeps everyone in line, I am the equity and disipline director at my workplace and I know he did something wrong, so i should report it and take the necesssary steps that should be taken, but the friend I mentioned, he helped me from high school till now. I have lived on his couch and he never even asked for rent. So he has done a lot for me.
+
+MANI: Your job says report it. He's also the person who gave you a couch when you needed one. What do you picture happening to him if you do report it?  [buttons: He'd lose his job, He'd never speak to me again, I don't know]
+
+USER: he might lose his job. and that will create a lot of friction between us, even though I remember everything he did for me, but because my job ties my hands in this situation i am not sure what to do.
+
+MANI: Reporting him would mean putting the rules ahead of the person who gave you a place to live. Is that what makes it feel like a betrayal?
+
+USER: exactly
+
+MANI: You're telling yourself that reporting him means betraying the man who gave you a couch and never asked for rent. Your job ties your hands, and that's the reason you're stuck. We can look at that belief against what's actually happened and see whether there's another way to hold both. Want to work through a few questions?  [buttons: Not sure, Show me how, Give me a tool]
+
+USER: Give me a tool
+
+MANI: A is for Activating Event. You caught him breaking company policy, and you're afraid he could lose his job and that things would turn sour between you. What did he actually do?
+
+USER: The company policy says that we have 30 mins per working day to our own selves, we can go around and talk to anyone and jsut relax but my friend, but once those 30 mins are over we have to be back on our desks and continue working and we cant leave our seat until it's a bathroom break. My friend doesn't respect that time frame, he is never on his seat and his work is always delayed due to that as well.
+
+MANI: He's off his seat past the 30 minutes, and his work is late because of it. That's the pattern. B is for Belief. You've said reporting him would be a betrayal of the man who housed you. What would it say about you if you did report him?
+
+USER: because as i said its my friend this time who is out of line. so that history comes in the way of me making that decision.
+
+MANI: The history with him is what's in the way. C is for Consequences. While you believe reporting him would be a betrayal, what has that been doing to you at work?
+
+USER: i feel that i am not doing my work completely and i have always done that. I find myself in that same confusing feeling since i caught him.
+
+MANI: So since you caught him, your own work hasn't been getting done properly. D is for Dispute. What makes reporting him a betrayal? Is that something you know, or something you're assuming about how he'd see it?
+
+USER: knowing all this it takes a toll on my personal side of things, but professional side makes me want to report him. thats the confusion!!
+
+MANI: The personal side is what's costing you, and the professional side is clear. Has he ever said what he'd expect from you if something like this came up?
+
+USER: not really, its both, what i know and what im afraid of
+
+MANI: Part of it is what you know, and part is what you're afraid of. Has there been a time you told him something he didn't want to hear, and the friendship came through it?
+
+USER: i dont know, the fear carries as much weight as the fact does. I dont know what to do and I want to know what can I do.
+
+MANI: One thing you can do this week is find out exactly what the policy requires of you here. If reporting is mandatory for your role, the decision is already made and the real question becomes how you tell him yourself. What does the policy say about who has to be told?
+
+USER: yeah that I can do. though now I am confused about what kind of response would he give, if he gets defensive and then brings back the history, what will i do at that point?
+
+MANI: If he brings up the couch, you can say plainly that you haven't forgotten it and that it isn't what's being decided here. What's being decided is the policy. You've said the fear weighs as much as the fact. Set the fear aside for a moment, and what's left that tells you reporting him is a betrayal?
+
+USER: thats actually a very nice suggestion, i can do that for sure!
+
+MANI: You've got the words for when he brings up the couch. E is for Effective New Belief. When you sit down with him, what would you want to be able to say to yourself about your job and about him?
+
+USER: that i can do my job and still remember everything he did for me
+
+MANI: That's it. You can do your job and still remember what he did for you. You already said you'd check what the policy requires. Once you know, would you want to tell him yourself before anything goes further?
+
+USER: yes i think so
+
+MANI: Then that's your next step. Check what the policy requires, and if it's on you to report it, tell him yourself first, with the couch off the table.
+
+How are you feeling now?  [buttons: Stronger, More focused, I'm not sure yet]
+
+USER: More focused
+
+MANI: Good. You've got a clear next step and the words for the hard part. Check the policy, then talk to him before anything goes further.  [buttons: Keep Chatting, Go to Library, Finish for Now]
+
+USER: Finish for Now
+
+MANI: Take care, user3. You can do your job and still remember what he did for you, and you've got the words for when he brings up the couch.
+
+thread: f20d42e8-ed08-41af-978f-ec1ee5ada6ce

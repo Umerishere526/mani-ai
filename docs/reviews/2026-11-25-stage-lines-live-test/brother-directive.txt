@@ -1,0 +1,75 @@
+USER: (directive) I am feeling heavy.
+
+MANI: Heavy how? Did something happen, or does it feel like it came on its own?  [buttons: Something happened, It came on its own, I'm not sure]
+
+USER: my brother has been asking me for money. I have always been the one who gives him money no matter what. He always says he will return it, but he never has. Now I don't want to give him more money because I think he has gotten too dependent on me and i am scared he might never grow up on his own.
+
+MANI: You've always been the one who gives, and now you're scared that if you keep going he'll never stand on his own. What do you think would happen if you said no this time?
+
+USER: its scary, that he will always be a person who is dependent on me and he will never be a man of his own.
+
+MANI: The scary part is the picture of him never standing on his own. What makes it hard to say no, even now that you don't want to give more?  [buttons: He'll be angry with me, I'd feel guilty, He might not manage]
+
+USER: he will over react. and he might think that i am not a good brother. even though i am thinking about his future.
+
+MANI: So saying no could make you the bad brother in his eyes, even though you're doing it for his future. Has he ever actually said something like that, or is it what you expect he'd think?  [buttons: He's said it before, It's what I expect he'd think, He's never said it]
+
+USER: he will get emotional and he will say that i am being selfish and i love money more than i love him.
+
+MANI: You're expecting that saying no gets you called selfish, and that he decides you love money more than him. That's what keeps you giving. We can look at that against what's actually happened between you two and see whether there's another way to hold it. Want to work through a few questions?  [buttons: Not sure, Show me how, Give me a tool]
+
+USER: Give me a tool
+
+MANI: A is for Activating Event. Your brother keeps asking for money, you've always given it, and he's never paid it back. Is there a request sitting with you right now that you haven't answered?
+
+USER: I am currently avoiding him and i am trying to think what to do, hence i am in this conversation with you
+
+MANI: You're avoiding him while you work out what to do. B is for Belief. You expect that saying no makes him see you as a bad brother who loves money more than him. If he did see you that way, what would that mean about you?
+
+USER: its costing me the trust of my family, I am trying to think about what to say to him, and me avoiding him seems bad
+
+MANI: The fear is bigger than what your brother thinks of you. You're worried the avoiding is costing you your family's trust. What do you think they're making of you staying out of touch with him?
+
+USER: dont u already know? i think they would say the same, thats what i expect.
+
+MANI: So the belief is that saying no makes you the bad brother, the one who loves money more than him, and your family would see it the same way. C is for Consequences. What has believing that had you doing, and not doing, with your brother?
+
+USER: oh, he used to be very thankful but revently he treats it like its my responsibility rather than a favor i am giving to him.
+
+MANI: So the giving has changed shape. He used to be thankful, and now it's your responsibility. D is for Dispute. Have you ever actually said no to him, even once, and what happened?
+
+USER: no, i have always given it to him. thats the thing, what i have mentioned before, that he has started to become dependent on me.
+
+MANI: Then you've never tested it. What you expect from him, the selfish line, your family siding with him, none of that has actually happened yet. What do you make of that?
+
+USER: thats what i am looking for. i dont know and i cant find a conclusion on that either.
+
+MANI: You don't have to land on a conclusion right now. Has anyone else ever told your brother no, and how did he take it?
+
+USER: i dont know, i am always the one who gives. but what about in the moment? what should i say to him right now?
+
+MANI: Something like: "I'm not lending you more money. I've been covering this for a while and I need to stop." Short, and don't argue his future with him. What's the worst that could happen if you send that, and what's most likely?
+
+USER: dont u already know? worst he gets emotional and calls me selfish. most likely i dont know. yea i can say that i think
+
+MANI: You've never said no, so the selfish line is a prediction, not something he's actually done. E is for Effective New Belief. If he does call you selfish, what would you want to be able to tell yourself about it?
+
+USER: what? i dont know. maybe that i am thinking about his future.
+
+MANI: You said maybe, so let's put it in words you'd actually use. Finish this for yourself: "I'm saying no because..."
+
+USER: yea i can. im saying no because i want him to stand on his own, not because i love money.
+
+MANI: That's yours now, and it holds whether or not he calls you selfish. Send him the short version when he next asks, and let his reaction be his to have.
+
+How are you feeling now?  [buttons: Stronger, More focused, I'm not sure yet]
+
+USER: More focused
+
+MANI: You've got the words to send and a reason that's yours, and that's enough to go on. Send it when he next asks.  [buttons: Keep Chatting, Go to Library, Finish for Now]
+
+USER: Finish for Now
+
+MANI: You've got your reason and the words to send when he next asks. Take care, user3.
+
+thread: 697cfa9b-8fcf-4fd4-92f3-5cc688640392

@@ -1,0 +1,113 @@
+USER: (reflective) I am feeling heavy.
+
+MANI: Heavy. Is there something that's been weighing on you, or does it feel like it came on without a clear reason?
+
+Either way, I'd like to understand what it's like for you.
+
+USER: my brother has been asking me for money. I have always been the one who gives him money no matter what. He always says he will return it, but he never has. Now I don't want to give him more money because I think he has gotten too dependent on me and i am scared he might never grow up on his own.
+
+MANI: You've been the one he comes to, every time, and none of it has come back. Now the worry has shifted from the money to what keeping this up would do to him.
+
+And he's still asking.
+
+What do you think would happen if you told him no this time?
+
+USER: its scary, that he will always be a person who is dependent on me and he will never be a man of his own.
+
+MANI: Scary because it isn't only about this month's money. It's about watching him stay where he is for years.
+
+You've said he's gotten too dependent on you, and the fear now is that as long as you keep saying yes, he'll never stand on his own.
+
+A few questions could help us look at that thought next to what's actually happened with him. Would you like to try them?  [buttons: Not sure, Show me how, Give me a tool]
+
+USER: Give me a tool
+
+MANI: A is for Activating Event.
+
+So the situation is this: he asks, you've always given it, he says he'll pay it back, and he hasn't. That's been going on for a while now.
+
+What I don't have yet is what the asking actually looks like. When he comes to you for money, how does it happen? Does he call, does he explain what it's for, does he ask for a set amount?
+
+USER: he just keeps asking. right now i am avoiding him and i am trying to think what to do, hence i am in this conversation with you
+
+MANI: So right now you're avoiding him, and working out what to do is what brought you here.
+
+B is for Belief.
+
+You've put it plainly already: if you keep giving, he'll never learn to stand on his own. When he asks and you're deciding, what does it seem to say about you, the one who's always said yes?
+
+USER: he will over react. and he might think that i am not a good brother. even though i am thinking about his future.
+
+MANI: So the hard part isn't only what happens to him. It's that saying no could make you, in his eyes, the brother who stopped helping, when what you're actually doing is thinking about his future.
+
+You want something good for him, and you risk looking like the one who let him down.
+
+Has he said anything that makes you think he'd see it that way?
+
+USER: he will get emotional and he will say that i am being selfish and i love money more than i love him.
+
+MANI: So the picture you're bracing for is him getting emotional and calling you selfish, saying you love money more than you love him. That's what you'd be walking into if you said no.
+
+C is for Consequences.
+
+When you think about that reaction, what does it do to you? You've said you're avoiding him right now. What else does it change, in how you feel and in what you do or don't do?
+
+USER: its costing me the trust of my family, I am trying to think about what to say to him, and me avoiding him seems bad
+
+MANI: So it's costing you more than the money. There's the trust of your family, and there's you staying away from him while you try to work out what to say. Avoiding him bothers you too.
+
+D is for Dispute.
+
+You've said that as long as you keep giving, he'll never be a man of his own. I'd like to look at that with you, not to talk you out of it.
+
+What makes it feel true? Is it something you've watched happen with him, or something you're expecting will happen?
+
+USER: oh, he used to be very thankful but revently he treats it like its my responsibility rather than a favor i am giving to him.
+
+MANI: That's a change you've watched happen. He used to be thankful, and now it's landed as something you owe him. That's part of what makes the worry feel true.
+
+I'd like to put something next to it. Has there been a time he sorted something out without coming to you? A job, a bill, a problem he handled himself?
+
+USER: dont u already know? what i have mentioned before, that he has started to become dependent on me.
+
+MANI: Fair enough, you did say it.
+
+What I'm still missing is the other side. Between the times he asks you, what's he doing for money? Has there been a stretch where he went a while without coming to you?
+
+What you've watched is the thankfulness turning into something you owe him. What you're expecting is that he'll never stand on his own. I'd like to know what you make of those two sitting next to each other.
+
+USER: thats what i am looking for. i dont know and i cant find a conclusion on that either.
+
+MANI: Then that's where it stands. What you know is that the thankfulness turned into something you owe him. What you don't know is what he'd do if you stopped, and you can't settle it from here.
+
+E is for Effective New Belief.
+
+So the belief that he'll never stand on his own is a fear about what comes next, not something you've watched happen yet. What would be a fairer way to hold it, one that takes in what you've seen and leaves room for what you don't know?
+
+USER: ok that does fit, but what about in the moment? what should i say to him right now?
+
+MANI: So the fear is about what comes next, not something you've watched happen. That's a fairer place to stand.
+
+For the moment, one thing that might help is to keep it short and say the true part out loud. That you're not giving him money this time. That it isn't about loving money. And that you want him to be able to stand on his own. No long explanation, and no promise about next time.
+
+What part of that would you actually be able to say to him?
+
+USER: yea i can
+
+MANI: Then that's your answer for when he asks. Short, the true part said plainly, and no long case to argue.
+
+You're not giving it this time, it isn't about loving money, and you want him to be able to stand on his own. Whatever he says back, you'll have said the thing you actually mean.
+
+How are you feeling now?  [buttons: Stronger, More focused, I'm not sure yet]
+
+USER: More focused
+
+MANI: You came in with the heaviness of it and no clear way to answer him. Now you have the words, and what's left is something you don't know yet rather than something you've already watched happen.
+
+That's enough to answer him with.  [buttons: Keep Chatting, Go to Library, Finish for Now]
+
+USER: Finish for Now
+
+MANI: You've got the words for when he asks, and what he does next is something you don't know yet. That's a fine place to leave it for now, user3. Take care.
+
+thread: d1b3e3b4-cede-4869-892c-6414982d190e
