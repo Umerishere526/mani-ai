@@ -352,7 +352,7 @@ git commit -m "The overseer sends back unplain wording on five triggers with the
 ```python
 MUHAMMAD_AFTER = (
     "That's often the harder part to sit with, because the words are the thing you can't take back.",
-    "You know you don't want to treat him that way, and now that you've said those things, it's bothering you. Is that what's been weighing on you?",
+    "You know you don't want to treat him that way, and now that you've said those things, it's bothering you. Is that what's been bothering you?",
     "Are you more worried that you might have hurt him, or that the way you spoke to him isn't the kind of brother you want to be?",
     "You wish you'd handled things differently with him, but now there's also some distance between you. Is that making it harder to move past what happened?",
 )
