@@ -639,6 +639,20 @@ async def test_asking_for_the_questions_after_an_offer_lapsed_sends_a_drafted_st
     assert turn.trace["forced_by_code"] == {pipeline.STAGE_WITHOUT_SET: "belief"}
 
 
+async def test_a_typed_yes_to_the_open_offer_carries_the_first_stage_with_no_send_back(alice, model):
+    """A clear yes typed under the lead-in starts the set from the draft's stage, so that stage has an offer behind it
+    and code never sends it back."""
+    scripted = model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde", reading=PUSHOVER),
+                     said("A is for Activating Event. What happened?", stage="activate"))
+    thread = await start(alice)
+    await warm_up(alice, thread.id)
+    await send(alice, thread.id, "i always feel like a pushover")
+    turn = await send(alice, thread.id, "yes, let's do it")
+    assert scripted.sent_to(llm_calls.Purpose.CHAT_REDRAFT) == [] and "forced_by_code" not in turn.trace
+    technique = await technique_of(alice, thread.id)
+    assert technique.outcome is TechniqueOutcome.ACCEPTED and technique.phase == "activate"
+
+
 async def test_an_empty_reply_gets_a_fixed_one_and_keeps_the_safety_judgment(alice, model):
     """The final review, 2026-11-18: an empty text raised an error, so a first danger message lost its reply, its
     danger record and, on a first message, the conversation itself."""

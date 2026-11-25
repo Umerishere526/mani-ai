@@ -43,8 +43,9 @@ def stock_phrase(text: str) -> str | None:
 
 _SENTENCE = re.compile(r"[^.!?\n]+[.!?]*")
 _OPENING_WORDS = 4
-# A stage's line, said each time a set reaches that stage: "D is for Dispute."
-_STAGE_LINE = re.compile(r"^\s*[A-Z] is for [A-Z]")
+# A stage's line, said each time a set reaches that stage: "D is for Dispute." in ABCDE, "Step 3 is Explore What Makes
+# the Thought Feel True." in Thought Reframe.
+_STAGE_LINE = re.compile(r"^\s*(?:[A-Z] is for|Step \d+ is) [A-Z]")
 
 
 def _statements(text: str) -> list[str]:

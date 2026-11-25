@@ -385,8 +385,11 @@ def test_a_stage_needs_a_set_behind_it_and_a_request_for_the_questions_is_an_off
     """The live chat of 2026-11-24: after an offer lapsed they asked for the questions, the writer ran the set itself
     with no set behind it, and the overseer approved the stage."""
     move = section(OVERSEER["content"], "# The move")
-    assert "When the facts show no set running, no offer open and no tap that starts one, `stage` is null" in move
+    assert ("When the facts show no set running, no offer open and no tap that starts one, `stage` is null: refuse a "
+            "draft that names a stage, says a stage's line or asks a stage's question; if they asked for the "
+            "questions, the move is `offer` when the facts allow one, and otherwise `none`, answering them in the "
+            "chat.") in move
     offering = section(CHAT, "# 5. Offering the questions")
-    assert ("When they ask for the questions and none is offered right now, offer them: set `action` to `offer` with "
-            "the set's id and say in a sentence what it would help with; the app shows the buttons. Never start the "
-            "questions yourself.") in offering
+    assert ("When they ask for the questions and none is offered right now, offer them when the facts allow one: set "
+            "`action` to `offer` with the set's id and say in a sentence what it would help with; the app shows the "
+            "buttons. Otherwise answer them in the chat. Never start the questions yourself.") in offering

@@ -71,6 +71,8 @@ def test_a_stage_line_said_again_is_not_a_repeated_opening():
     assert repeated_opening("D is for Dispute. Let's look at the other side.", earlier) is None
     assert repeated_opening("E is for Effective new belief. What would you say now?",
                             ["E is for Effective new belief."]) is None
+    reframe = "Step 3 is Explore What Makes the Thought Feel True."
+    assert repeated_opening(f"{reframe} Take your time.", [f"{reframe} What tells you it is true?"]) is None
 
 
 def test_british_spellings_become_american_with_their_case_kept():
