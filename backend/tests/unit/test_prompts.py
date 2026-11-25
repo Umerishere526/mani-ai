@@ -379,3 +379,14 @@ def test_the_overseer_reads_style_as_wording_only():
 def test_the_overseer_cadence_has_one_order_after_a_set():
     cadence = section(OVERSEER["content"], "# The cadence")
     assert "the style's own order" not in cadence and "next step" in cadence
+
+
+def test_a_stage_needs_a_set_behind_it_and_a_request_for_the_questions_is_an_offer():
+    """The live chat of 2026-11-24: after an offer lapsed they asked for the questions, the writer ran the set itself
+    with no set behind it, and the overseer approved the stage."""
+    move = section(OVERSEER["content"], "# The move")
+    assert "When the facts show no set running, no offer open and no tap that starts one, `stage` is null" in move
+    offering = section(CHAT, "# 5. Offering the questions")
+    assert ("When they ask for the questions and none is offered right now, offer them: set `action` to `offer` with "
+            "the set's id and say in a sentence what it would help with; the app shows the buttons. Never start the "
+            "questions yourself.") in offering

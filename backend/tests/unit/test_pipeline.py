@@ -36,9 +36,10 @@ def danger_is_the_subject(read: Safety) -> bool:
     return read.level == "danger"
 
 
-def requests(safety_subject=danger_is_the_subject, earlier=()) -> pipeline.Requests:
+def requests(safety_subject=danger_is_the_subject, earlier=(), stage_allowed=False) -> pipeline.Requests:
     return pipeline.Requests(writer=WRITER, overseer=OVERSEER, writer_settings=WRITER_SETTINGS,
-                             overseer_settings=OVERSEER_SETTINGS, safety_subject=safety_subject, earlier=earlier)
+                             overseer_settings=OVERSEER_SETTINGS, safety_subject=safety_subject,
+                             stage_allowed=stage_allowed, earlier=earlier)
 
 
 class FakeComplete:
@@ -68,8 +69,10 @@ def failed() -> ServiceError:
     return ServiceError("no host answered", ErrorCategory.LLM_UNAVAILABLE, retryable=True)
 
 
-async def run(complete, *, safety_subject=danger_is_the_subject, earlier=(), **given) -> pipeline.Outcome:
-    return await pipeline.run(requests(safety_subject, earlier), complete=complete, settings=SETTINGS, **given)
+async def run(complete, *, safety_subject=danger_is_the_subject, earlier=(), stage_allowed=False,
+              **given) -> pipeline.Outcome:
+    return await pipeline.run(requests(safety_subject, earlier, stage_allowed), complete=complete, settings=SETTINGS,
+                              **given)
 
 
 async def test_a_pass_sends_the_draft_and_the_overseer_saw_it():
@@ -196,7 +199,7 @@ async def test_on_a_safety_turn_the_drafts_move_is_dropped_with_its_text():
     reply = (await run(FakeComplete([moving], [danger]))).reply()
     assert (reply.text, reply.action, reply.framework, reply.stage) == ("Call now.", "none", None, None)
 
-    reply = (await run(FakeComplete([moving], [review()]))).reply()
+    reply = (await run(FakeComplete([moving], [review()]), stage_allowed=True)).reply()
     assert (reply.action, reply.framework, reply.stage) == ("offer", "abcde", "activate")
 
 
@@ -204,8 +207,9 @@ async def test_a_passed_draft_with_a_stock_line_is_sent_back_with_codes_note():
     stock = DRAFT.model_copy(update={"text": "Where does that leave you with her?"})
     complete = FakeComplete([stock, REDRAFT], [review()])
     outcome = await run(complete)
-    assert outcome.redraft is not None and outcome.forced == "Where does that leave you with her"
-    assert complete.calls[-1]["messages"][-1]["content"] == f"{pipeline.NOTE_HEADING}: {check.stock_note(outcome.forced)}"
+    line = "Where does that leave you with her"
+    assert outcome.redraft is not None and outcome.forced == {pipeline.STOCK_LINE: line}
+    assert complete.calls[-1]["messages"][-1]["content"] == f"{pipeline.NOTE_HEADING}: {check.stock_note(line)}"
 
 
 async def test_a_send_back_keeps_the_overseers_note_and_adds_codes():
@@ -220,7 +224,7 @@ async def test_a_sentence_opening_as_an_earlier_reply_did_is_sent_back():
     again = DRAFT.model_copy(update={"text": "I'd like to understand what she says."})
     complete = FakeComplete([again, REDRAFT], [review()])
     outcome = await run(complete, earlier=("I'd like to understand more about the taps.",))
-    assert outcome.forced == "I'd like to understand"
+    assert outcome.forced == {pipeline.STOCK_LINE: "I'd like to understand"}
 
 
 async def test_a_redraft_still_holding_a_stock_line_goes_out_without_a_second_redraft(caplog):
@@ -236,14 +240,14 @@ async def test_a_safety_turn_is_never_forced():
     stock = DRAFT.model_copy(update={"text": "That's a lot to carry."})
     complete = FakeComplete([stock], [review(safety=Safety(level="danger"), safety_text="Call now.")])
     outcome = await run(complete)
-    assert outcome.redraft is None and outcome.forced is None
+    assert outcome.redraft is None and outcome.forced == {}
 
 
 async def test_the_trace_names_a_forced_line_only_in_debug():
     stock = DRAFT.model_copy(update={"text": "That's a lot to carry."})
     forced = await run(FakeComplete([stock, REDRAFT], [review()]))
     assert forced.trace(debug=False)["forced_by_code"] is True
-    assert forced.trace(debug=True)["forced_by_code"] == "a lot to carry"
+    assert forced.trace(debug=True)["forced_by_code"] == {pipeline.STOCK_LINE: "a lot to carry"}
     clean = await run(FakeComplete([DRAFT], [review()]))
     assert "forced_by_code" not in clean.trace(debug=True)
 
@@ -257,5 +261,52 @@ async def test_a_stock_line_is_traced_as_forced_even_when_no_redraft_follows(cap
     emptied = await run(FakeComplete([stock, empty], [review()]))
     short = await run(FakeComplete([stock], [review()]), clock=clock(0.0, 30.0, 51.0))
     for outcome in (unanswered, emptied, short):
-        assert outcome.redraft is None and outcome.forced == "a lot to carry"
+        assert outcome.redraft is None and outcome.forced == {pipeline.STOCK_LINE: "a lot to carry"}
         assert outcome.trace(debug=False)["forced_by_code"] is True and outcome.trace(debug=False)["redrafted"] is False
+
+
+NAMES_A_STAGE = DRAFT.model_copy(update={"text": "A is for Activating Event. B is for Beliefs. What happened?",
+                                         "stage": "belief"})
+
+
+async def test_a_stage_with_no_set_running_is_sent_back_with_codes_note():
+    """The live chat of 2026-11-24: an offer had lapsed, they asked for the questions, and the writer ran the set
+    itself, reporting a stage no set stood behind; the overseer approved it, so the set ran as plain chat."""
+    complete = FakeComplete([NAMES_A_STAGE, REDRAFT], [review()])
+    outcome = await run(complete)
+    assert outcome.redraft is not None and outcome.forced == {pipeline.STAGE_WITHOUT_SET: "belief"}
+    assert complete.calls[-1]["messages"][-1]["content"] == (
+        f"{pipeline.NOTE_HEADING}: {pipeline.STAGE_WITHOUT_SET_NOTE}")
+    assert outcome.trace(debug=False)["forced_by_code"] is True
+    assert outcome.trace(debug=True)["forced_by_code"] == {pipeline.STAGE_WITHOUT_SET: "belief"}
+
+
+async def test_codes_stage_note_joins_the_overseers_note_and_the_stock_lines():
+    stock = NAMES_A_STAGE.model_copy(update={"text": "That's a lot to carry. A is for Activating Event."})
+    complete = FakeComplete([stock, REDRAFT], [review("send_back", NOTE)])
+    outcome = await run(complete)
+    sent = complete.calls[-1]["messages"][-1]["content"]
+    assert NOTE in sent and check.stock_note("a lot to carry") in sent and pipeline.STAGE_WITHOUT_SET_NOTE in sent
+    assert outcome.forced == {pipeline.STOCK_LINE: "a lot to carry", pipeline.STAGE_WITHOUT_SET: "belief"}
+
+
+async def test_a_stage_passes_when_the_turn_may_carry_one():
+    complete = FakeComplete([NAMES_A_STAGE], [review()])
+    outcome = await run(complete, stage_allowed=True)
+    assert len(complete.calls) == 2 and outcome.redraft is None and outcome.forced == {}
+    assert outcome.reply().stage == "belief"
+
+
+async def test_a_stage_on_a_safety_turn_is_never_forced():
+    complete = FakeComplete([NAMES_A_STAGE], [review(safety=Safety(level="danger"), safety_text="Call now.")])
+    outcome = await run(complete)
+    assert len(complete.calls) == 2 and outcome.redraft is None and outcome.forced == {}
+
+
+async def test_a_redraft_still_naming_a_stage_goes_out_with_a_log_line_holding_no_conversation_text(caplog):
+    complete = FakeComplete([NAMES_A_STAGE, NAMES_A_STAGE], [review()])
+    with caplog.at_level(logging.WARNING, logger="mani.chat.pipeline"):
+        outcome = await run(complete)
+    assert outcome.redraft is not None and len(complete.calls) == 3 and outcome.reply().stage == "belief"
+    assert [record.getMessage() for record in caplog.records] == [
+        "the redraft still names a stage with no set running; it is sent"]

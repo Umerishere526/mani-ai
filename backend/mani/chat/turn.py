@@ -196,6 +196,9 @@ async def _turn(
         next_step_closing=decide_mod.next_step_closing(running, ctx.thread.message_count + 2),
         confused=reading.confused(content),
     )
+    # A stage stands behind the reply only while a set runs or is offered, or on the tap that starts one; a draft that
+    # names one on any other turn goes back to the writer (pipeline.py).
+    stage_allowed = given["running"] is not None or given["open_offer"] is not None or tap.starting is not None
     summary_due = bool(window.dropped)
     noted = facts.memory(record)
     their_message = {"role": "user", "content": content}
@@ -220,6 +223,7 @@ async def _turn(
             writer_settings=_call_settings(config, facts.WRITER_PROMPT, claims, ctx),
             overseer_settings=_call_settings(config, facts.OVERSEER_PROMPT, claims, ctx),
             safety_subject=safety_subject,
+            stage_allowed=stage_allowed,
             earlier=tuple(m.content for m in history if m.role is MessageRole.MANI),
         ),
         # What a failure says when it is raised instead of answered (an edit): while a worry is open, how to reach help.

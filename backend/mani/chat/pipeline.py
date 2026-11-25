@@ -1,12 +1,12 @@
-# ABOUTME: A chat turn's model calls: the person's style writer drafts, the overseer reviews the draft, and a draft sent
-# ABOUTME: back, or holding a stock line, is redrafted once; on a turn about safety the overseer's own text goes out.
+# ABOUTME: A chat turn's model calls: the writer drafts, the overseer reviews, and a draft sent back, holding a stock
+# ABOUTME: line or naming a stage no set stands behind, is redrafted once; on safety the overseer's own text goes out.
 
 from __future__ import annotations
 
 import logging
 import time
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from mani.chat import check, crisis
 from mani.chat.reply import Draft, Review, Safety, TurnReply
@@ -24,31 +24,43 @@ OVERSEER_MIN_SECONDS = 25.0
 REDRAFT_MIN_SECONDS = 15.0
 # How the system line that carries the overseer's note to the writer begins.
 NOTE_HEADING = "Note from review"
+# What code found in a draft that sends it back whatever the review said, as Outcome.forced names it.
+STOCK_LINE = "stock_line"
+STAGE_WITHOUT_SET = "stage_without_set"
+# What the writer is told when its draft names a stage on a turn no set stands behind: in the live chat of 2026-11-24
+# the writer ran the whole set itself after an offer lapsed, untracked, and the overseer approved it.
+STAGE_WITHOUT_SET_NOTE = (
+    "No set of questions is running, so this reply names no stage and says no stage's line. If they asked for the "
+    "questions and the facts allow an offer, offer them: set `action` to `offer` with the set's id; the app shows its "
+    "three buttons. Otherwise answer them in the chat.")
 
 
 @dataclass(frozen=True)
 class Requests:
     """What the turn asks of each agent. The settings are client.complete's arguments other than the messages, the
     schema, the purpose and the budget; `safety_subject` says from the review's safety whether this turn is about it;
-    `earlier` is Mani's earlier replies, oldest first."""
+    `stage_allowed` says whether a stage may stand behind this reply: a set runs, an offer is open, or they tapped to
+    start one; `earlier` is Mani's earlier replies, oldest first."""
 
     writer: list[dict]
     overseer: list[dict]
     writer_settings: dict
     overseer_settings: dict
     safety_subject: Callable[[Safety], bool]
+    stage_allowed: bool
     earlier: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
 class Outcome:
-    """The calls a turn made, and the reply they compose."""
+    """The calls a turn made, and the reply they compose. `forced` is what code found in the first draft that sent it
+    back: the stock line under STOCK_LINE, the stage it named with no set under STAGE_WITHOUT_SET."""
 
     draft: client.Call[Draft]
     review: client.Call[Review]
     redraft: client.Call[Draft] | None
     safety_subject: bool
-    forced: str | None = None
+    forced: dict[str, str] = field(default_factory=dict)
 
     @property
     def final_call(self) -> client.Call:
@@ -72,15 +84,15 @@ class Outcome:
 
     def trace(self, debug: bool) -> dict:
         """The overseer's checks and verdict, whether the reply was redrafted, whether safety was the subject, and each
-        call's latency, and whether code found a stock line in the draft; in debug mode also the note, the line and
-        the first draft's text when it was redrafted."""
+        call's latency, and whether code sent the draft back; in debug mode also the note, what code found and the
+        first draft's text when it was redrafted."""
         review = self.review.value
         latency = {"writer": self.draft.latency_ms, "overseer": self.review.latency_ms}
         if self.redraft is not None:
             latency["redraft"] = self.redraft.latency_ms
         traced = {"overseer": {**review.checks.model_dump(), "verdict": review.verdict},
                   "redrafted": self.redraft is not None, "safety_subject": self.safety_subject, "latency_ms": latency}
-        if self.forced is not None:
+        if self.forced:
             traced["forced_by_code"] = self.forced if debug else True
         if debug:
             traced["note"] = review.note
@@ -114,11 +126,10 @@ async def run(
     review = await complete([*requests.overseer, draft_message(draft.value)], Review, **requests.overseer_settings,
                             purpose=llm_calls.Purpose.CHAT_OVERSEER, budget_seconds=max(OVERSEER_MIN_SECONDS, left))
     subject = requests.safety_subject(review.value.safety)
-    line = None if subject else check.habit(draft.value.text, list(requests.earlier))
-    outcome = Outcome(draft=draft, review=review, redraft=None, safety_subject=subject, forced=line)
+    forced = {} if subject else _found_by_code(draft.value, requests)
+    outcome = Outcome(draft=draft, review=review, redraft=None, safety_subject=subject, forced=forced)
     note = (review.value.note or "").strip() if review.value.verdict == "send_back" else ""
-    if line:
-        note = f"{note} {check.stock_note(line)}".strip()
+    note = " ".join(part for part in (note, *_codes_notes(forced)) if part)
     if subject or not note:
         return outcome
     left = budget - (clock() - began)
@@ -134,6 +145,26 @@ async def run(
         return outcome
     if not redraft.value.text.strip():
         return outcome
-    if check.habit(redraft.value.text, list(requests.earlier)):
+    still = _found_by_code(redraft.value, requests)
+    if STOCK_LINE in still:
         logger.warning("the redraft still holds a stock line; it is sent")
-    return Outcome(draft=draft, review=review, redraft=redraft, safety_subject=subject, forced=line)
+    if STAGE_WITHOUT_SET in still:
+        logger.warning("the redraft still names a stage with no set running; it is sent")
+    return Outcome(draft=draft, review=review, redraft=redraft, safety_subject=subject, forced=forced)
+
+
+def _found_by_code(draft: Draft, requests: Requests) -> dict[str, str]:
+    """What sends the draft back whatever the review said: a stock line or an opening said before, and a stage named
+    on a turn no set stands behind (decide.py ignores that stage, so the set would run as plain chat)."""
+    found = {}
+    if line := check.habit(draft.text, list(requests.earlier)):
+        found[STOCK_LINE] = line
+    if draft.stage and not requests.stage_allowed:
+        found[STAGE_WITHOUT_SET] = draft.stage
+    return found
+
+
+def _codes_notes(forced: dict[str, str]) -> list[str]:
+    """What the writer is told for each thing code found."""
+    notes = [check.stock_note(forced[STOCK_LINE])] if STOCK_LINE in forced else []
+    return notes + ([STAGE_WITHOUT_SET_NOTE] if STAGE_WITHOUT_SET in forced else [])

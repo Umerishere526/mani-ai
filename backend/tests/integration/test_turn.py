@@ -599,6 +599,7 @@ async def test_an_offer_they_moved_past_is_no_longer_open_and_its_old_button_sta
     scripted = model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde", reading=PUSHOVER),
                      said("Tell me about her."),
                      said("Go on."), said("A is for Activating Event. What happened?", stage="activate"),
+                     said("What about her is on your mind?")[0],
                      said("Offer again.", action="offer", framework="abcde"),
                      said("Offer again.", action="offer", framework="abcde"))
     thread = await start(alice)
@@ -613,6 +614,29 @@ async def test_an_offer_they_moved_past_is_no_longer_open_and_its_old_button_sta
     assert technique is None or technique.outcome is not TechniqueOutcome.ACCEPTED, "an old button starts nothing"
     offered = await send(alice, thread.id, "yes i think that would help")
     assert [p.label for p in offered.prompts] == ["Not sure", "Show me how", "Give me a tool"]
+
+
+async def test_asking_for_the_questions_after_an_offer_lapsed_sends_a_drafted_stage_back_and_the_offer_goes_out(
+        alice, model, monkeypatch):
+    """The live chat of 2026-11-24: the offer lapsed, they asked for "those questions", and the writer ran the set
+    itself with a stage no set stood behind; the overseer passed it and the whole set ran untracked."""
+    scripted = model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde", reading=PUSHOVER),
+                     said("Tell me about her."),
+                     said("A is for Activating Event. B is for Beliefs. What did you tell yourself?", stage="belief"),
+                     said("Lead-in again.", action="offer", framework="abcde")[0])
+    monkeypatch.setattr(get_settings(), "ai_debug_mode", True)
+    thread = await start(alice)
+    await warm_up(alice, thread.id)
+    await send(alice, thread.id, "i always feel like a pushover")
+    await send(alice, thread.id, "actually can we talk about my sister")
+    turn = await send(alice, thread.id, "can we do those questions you mentioned")
+    [redrafted] = scripted.sent_to(llm_calls.Purpose.CHAT_REDRAFT)
+    assert redrafted[-1] == {"role": "system",
+                             "content": f"{pipeline.NOTE_HEADING}: {pipeline.STAGE_WITHOUT_SET_NOTE}"}
+    assert turn.content == "Lead-in again." and [p.label for p in turn.prompts] == LEAD_IN
+    technique = await technique_of(alice, thread.id)
+    assert technique.outcome is TechniqueOutcome.OFFERED and technique.phase == "offering"
+    assert turn.trace["forced_by_code"] == {pipeline.STAGE_WITHOUT_SET: "belief"}
 
 
 async def test_an_empty_reply_gets_a_fixed_one_and_keeps_the_safety_judgment(alice, model):

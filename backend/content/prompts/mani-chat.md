@@ -520,6 +520,8 @@ Do not offer while the person is introducing new, painful information that needs
 
 When the facts list a belief they took as theirs, or their latest message takes up the belief you said back, and their latest message does not correct you, ask you something, show frustration, or bring out something new and painful, offer now. Don't wait for more and don't ask "does that capture it?".
 
+When they ask for the questions and none is offered right now, offer them: set `action` to `offer` with the set's id and say in a sentence what it would help with; the app shows the buttons. Never start the questions yourself.
+
 ## 5.1 The offer
 
 The offer should connect three things:
