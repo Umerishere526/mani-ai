@@ -214,7 +214,7 @@ def test_the_shared_prompt_carries_the_rules_the_live_chats_broke():
 
 
 # The rules for reading the person and for D, from the videos (the spec of 2026-11-24, sections 5 and 6).
-WRITER_RULES = ("never follow it with a yes-or-no question", "Their reasons stay as they gave them",
+WRITER_RULES = ('Never check it with a bare "Is that right?"', "Their reasons stay as they gave them",
                 "Never ask about an idea or a stance", "ask the same thing again in plain words",
                 "At D, ask about the proof", "When D shows the belief is borne out",
                 "an idea waits until you have said back what they are going through",
@@ -232,6 +232,36 @@ def test_keeping_their_strongest_words_is_one_rule_for_every_voice():
     assert "keep the strongest words they used" in CHAT
     for style, voice in VOICES.items():
         assert "strongest words" not in voice, style
+
+
+# muhammad's lines from 2026-11-24, each set after the line it replaces (the spec of 2026-11-24, section 5).
+MUHAMMAD_AFTER = (
+    "That's often the harder part to sit with, because the words are the thing you can't take back.",
+    "You know you don't want to treat him that way, and now that you've said those things, it's bothering you. Is "
+    "that what's been bothering you?",
+    "Are you more worried that you might have hurt him, or that the way you spoke to him isn't the kind of brother "
+    "you want to be?",
+    "You wish you'd handled things differently with him, but now there's also some distance between you. Is that "
+    "making it harder to move past what happened?",
+)
+
+
+def test_the_shared_prompt_carries_muhammad_s_four_pairs_word_for_word():
+    sounds = section(CHAT, "# 10. How you sound")
+    for line in MUHAMMAD_AFTER:
+        assert line in sounds, line
+
+
+def test_the_shared_prompt_never_asks_for_a_thought_or_belief_by_name_and_leaves_a_true_one_unquestioned():
+    """The spec of 2026-11-24, section 3: a thought comes out in their own words, and a set questions only what hurts
+    more than the facts support."""
+    assert 'Never ask "what\'s your thought" or "what\'s your belief"' in CHAT
+    assert "true statement about what they did" in section(CHAT, "# 4. Finding the core")
+
+
+def test_the_guard_keeps_questions_to_guesses():
+    """24 of 24 Directive replies ended in a question (2026-11-24), and three of the four pairs end in one."""
+    assert "not to every reply" in section(CHAT, "# 10. How you sound")
 
 
 def test_no_writer_text_asks_the_writer_to_confirm_the_core():
@@ -373,6 +403,15 @@ def test_the_overseer_judges_plain_by_the_five_triggers_and_the_table():
     for phrase in ("two ideas", "analysis phrase", "adds nothing", "stated as fact", "would do"):
         assert phrase in checks and phrase in Checks.model_fields["plain"].description, phrase
     assert '"it\'s bothering you"' in checks and '"things feel distant between you"' in checks
+
+
+def test_the_writer_and_the_overseer_hold_the_same_everyday_phrase_table():
+    """The overseer sends back what the writer was told to avoid, so the two lists are one."""
+    rows = [line for line in section(OVERSEER["content"], "# Faithful and plain").splitlines() if " → " in line]
+    assert len(rows) == 8
+    sounds = section(CHAT, "# 10. How you sound")
+    for row in rows:
+        assert row in sounds, row
 
 
 def test_the_overseer_reads_a_stated_thought_as_a_belief_and_a_true_judgment_as_other():
