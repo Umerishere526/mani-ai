@@ -217,59 +217,99 @@ assert "never ask in these words" in painful and "Example questions" not in pain
 
 - [ ] **Step 5: Commit** — `git add backend/content/prompts/mani-chat.md backend/content/prompts/overseer.md backend/mani/chat/facts.py backend/tests/unit/test_prompts.py backend/tests/unit/test_facts.py && git commit -m "Questions come from another aspect or another person's view, built from their details, never in the client's words"`
 
-### Task 4: A guess is offered as "I wonder…", and the examples stop stating guesses
+### Task 4: A feeling they didn't name is offered, never stated; each style gets muhammad's first replies; Directive's two-part question
 
 **Files:**
-- Modify: `backend/content/prompts/mani-chat.md` (3.1 rule after "acknowledge it specifically and ask what has been happening.", line 96; examples at 102, 106, 249, 253)
-- Modify: `backend/content/prompts/voice-directive.md:53`
-- Modify: `backend/content/prompts/overseer.md` (`plain` item 4, ~line 229)
+- Modify: `backend/content/prompts/mani-chat.md` (3.1: the rule after line 96, and the examples at lines 100-106; the emotional-impact examples at lines 245-253; line 1019)
+- Modify: `backend/content/prompts/voice-directive.md` (Questions, ~line 45; line 53; "How these moments sound")
+- Modify: `backend/content/prompts/voice-supportive.md`, `backend/content/prompts/voice-reflective.md` ("How these moments sound")
+- Modify: `backend/content/prompts/overseer.md` (`plain` item 4, ~line 229; the Directive line under "# Style", ~line 259)
 - Test: `backend/tests/unit/test_prompts.py`
 
-**The reworded example lines, for muhammad to read before they are written:**
+**Step 3 text, exactly (muhammad approved every example line on 2026-11-25):**
 
-| Where | Now | Becomes |
-|---|---|---|
-| `mani-chat.md:102` ("I feel overworked and underappreciated.") | "Feeling like you're putting in so much effort without getting much recognition can be frustrating. What's been happening at work?" | "Overworked, and not appreciated for it. What's been happening at work?" |
-| `mani-chat.md:106` ("I feel like I've failed again.") | "Having another setback can be discouraging, especially when you've been trying. What happened?" | "I wonder if this one feels worse because of the times before. What happened?" |
-| `mani-chat.md:249` ("My friend canceled our plans again.") | "Having it happen again can feel disappointing, especially when you were looking forward to seeing them. What bothers you most about it?" | "Canceled again. That makes me think it's happened a few times now. What bothers you most about it?" |
-| `mani-chat.md:253` ("I feel embarrassed about what happened in the meeting.") | "Being put in that position in front of everyone can be uncomfortable. What part of the meeting has stayed with you?" | "Embarrassed about the meeting. What part of it has stayed with you?" |
-| `voice-directive.md:53` (someone who keeps saying yes to everyone at work) | "Feeling like you're putting in so much effort without getting much recognition can be frustrating. What's been happening at work?" | "I wonder if you're doing a lot more than anyone sees. What's been happening at work?" |
+`mani-chat.md` 3.1, a new paragraph after "When someone opens with a feeling, acknowledge it specifically and ask what has been happening.":
+
+> Never state a feeling they didn't name. Say back what they told you plainly, and use their own word for a feeling when they gave one. Anything you add that they did not say, what it feels like for them, what it is like or why, offer it as a possibility: "I wonder if…", "That makes me think…", "Maybe…". "That sounds disappointing" still names a feeling for them. Vary the opening, and never use the same one twice running. Two things they said, put side by side, stay a plain statement.
+
+`mani-chat.md` 3.1 examples: remove the first two User/MANI pairs (overworked; failed again). Keep "I'm angry with my brother." and its reply. `mani-chat.md` emotional-impact examples: remove both pairs (canceled plans; meeting) and the "For example:" line before them; the sentences around them stay.
+
+`mani-chat.md` line 1019 becomes:
+
+> Ask one question at a time. A two-part question your voice allows counts as one.
+
+`voice-directive.md` Questions, a new bullet after "Focused without being interrogative…":
+
+> - When it makes sense, and not on every reply, a question can come in two parts about one thing, the second following from the first: "What happened this time? And what makes it feel like another failure?" That is still your one question. Never two questions about different things.
+
+`overseer.md` Directive style line becomes:
+
+> - Directive: it runs long, cushions every line, or asks one question after another without leading anywhere. A two-part question about one thing, now and then, is Directive's; two questions about different things, or two parts on every reply, are not.
+
+`overseer.md` `plain` item 4 becomes:
+
+> 4. a feeling they didn't name, or a guess about what something is like for them, stated where it should be offered as a possibility ("I wonder if…", "That makes me think…"), including "That sounds [a feeling they didn't name]" and a general line about what it is like for them;
+
+Each voice file, in "How these moments sound", a new block placed first, introduced as `First replies, for five different people:` with each person's message and the reply. In `voice-directive.md` this replaces the line-53 bullet ("A first reply to a feeling: …"); the rest of its "someone who keeps saying yes" bullets stay.
+
+| Their message | Directive | Supportive | Reflective |
+|---|---|---|---|
+| "I feel overworked and underappreciated." | "Are you being asked to do more than you can reasonably manage?" | "Putting in so much effort and not feeling appreciated for it. I wonder if it's been frustrating. What's been happening at work?" | "It sounds like you're putting a lot into your work but aren't seeing that effort recognized. Has something happened recently that's made you feel this way?" |
+| "I feel like I've failed again." | "What happened this time? And what makes it feel like another failure?" | "I'm sorry it feels like that again. What happened this time?" | "'Again.' I wonder if the previous setbacks are making this one harder to deal with. What happened?" |
+| "My friend canceled our plans again." | "What's bothering you most about it?" | "It keeps happening. How are you feeling about your friend canceling again?" | "The fact that it's happened again seems important here. Is it the canceled plans themselves, or what you feel it says about your friendship?" |
+| "I feel embarrassed about what happened in the meeting." | "Which part of the meeting are you finding hardest to get past?" | "That sounds embarrassing. What happened in the meeting?" | "Something about that meeting seems to have stayed with you. Is it something you said, how people reacted, or something else?" |
+| Someone who says yes to everyone at work: "I feel overworked and underappreciated." | "Are you taking on work even when you don't have the capacity? What's making it difficult to say no?" | "I wonder if you're worn out. Are you finding yourself taking on more work than you actually have time for?" | "I wonder if saying yes to everyone has left you doing more than people realize. Is that what's been happening?" |
+
+The voice files' closing line ("These lines are about someone else. Never reuse their words or their details…") stays. Do not add a test or note that forbids two voice files sharing a situation: muhammad dropped that rule.
 
 - [ ] **Step 1: Failing tests**
 
 ```python
-def test_a_guess_is_offered_as_a_possibility_and_their_own_words_stay_plain():
+FIRST_REPLIES = {
+    "directive": ("Are you being asked to do more than you can reasonably manage?",
+                  "What happened this time? And what makes it feel like another failure?"),
+    "supportive": ("I'm sorry it feels like that again. What happened this time?",
+                   "That sounds embarrassing. What happened in the meeting?"),
+    "reflective": ("'Again.' I wonder if the previous setbacks are making this one harder to deal with. What happened?",
+                   "Something about that meeting seems to have stayed with you."),
+}
+
+def test_a_feeling_they_did_not_name_is_offered_never_stated():
     """muhammad, 2026-11-25: "Being stuck between options can wear you down…" stated what they never said."""
+    assert "Never state a feeling they didn't name." in CHAT
     assert 'offer it as a possibility: "I wonder if…", "That makes me think…", "Maybe…"' in CHAT
     assert "Two things they said, put side by side, stay a plain statement." in CHAT
 
-def test_no_example_states_a_guess_as_fact():
+def test_each_voice_has_muhammads_first_replies():
+    for style, lines in FIRST_REPLIES.items():
+        for line in lines:
+            assert line in VOICES[style], (style, line)
+
+def test_no_example_states_a_feeling_they_did_not_name():
     for name, text in WRITER_TEXTS.items():
         for line in ("can be frustrating. What's been happening", "can be discouraging, especially when",
-                     "can feel disappointing, especially when", "in front of everyone can be uncomfortable"):
+                     "can feel disappointing, especially when", "in front of everyone can be uncomfortable",
+                     "That must have been uncomfortable", "That's disappointing, especially"):
             assert line not in text, (name, line)
 
-def test_the_overseer_reads_a_general_line_about_them_as_a_stated_guess():
-    assert "a general line about what it is like for them" in OVERSEER["content"]
+def test_directive_may_ask_a_two_part_question_about_one_thing():
+    """muhammad, 2026-11-25: a two-part question when it makes sense, not always; never two about different things."""
+    assert "not on every reply, a question can come in two parts about one thing" in VOICES["directive"]
+    assert "Never two questions about different things." in VOICES["directive"]
+    assert "A two-part question your voice allows counts as one." in CHAT
+    assert "two questions about different things, or two parts on every reply, are not" in OVERSEER["content"]
+
+def test_the_overseer_reads_an_unnamed_feeling_as_stated():
+    assert '"That sounds [a feeling they didn\'t name]"' in OVERSEER["content"]
 ```
 
-- [ ] **Step 2: Run, expect FAIL** — `cd backend && $PY -m pytest tests/unit/test_prompts.py -k "possibility or states_a_guess or general_line" -v`
+- [ ] **Step 2: Run, expect FAIL** — `cd backend && $PY -m pytest tests/unit/test_prompts.py -k "did_not_name or first_replies or two_part or unnamed_feeling" -v`
 
-- [ ] **Step 3: Edit, with this text exactly**
+- [ ] **Step 3: Edit with the text above.**
 
-`mani-chat.md` 3.1, after "When someone opens with a feeling, acknowledge it specifically and ask what has been happening.":
+- [ ] **Step 4: Run `tests/unit`, expect all PASS** — `cd backend && $PY -m pytest tests/unit -q`. The leak guard (the shared prompt names no style; no voice file holds a field, stage or action) must still pass: the shared prompt's new line says "your voice", never a style's name.
 
-> Say back what they told you plainly. Anything you add that they did not say, what it feels like for them, what it is like or why, offer it as a possibility: "I wonder if…", "That makes me think…", "Maybe…". Vary the opening, and never use the same one twice running. Two things they said, put side by side, stay a plain statement.
-
-The five example lines as in the table above.
-
-`overseer.md` `plain` item 4 becomes:
-
-> 4. a guess about what is bothering them or what something is like for them, stated as fact where it should be offered as a possibility ("I wonder if…", "That makes me think…"), including a general line about what it is like for them that they did not say;
-
-- [ ] **Step 4: Run `tests/unit`, expect all PASS** — `cd backend && $PY -m pytest tests/unit -q` (`test_no_example_shows_what_a_rule_forbids` and the voice leak guard included).
-
-- [ ] **Step 5: Commit** — `git add backend/content/prompts/mani-chat.md backend/content/prompts/voice-directive.md backend/content/prompts/overseer.md backend/tests/unit/test_prompts.py && git commit -m "A guess is offered as a possibility in every style, and the example replies stop stating guesses"`
+- [ ] **Step 5: Commit** — `git add backend/content/prompts/mani-chat.md backend/content/prompts/voice-directive.md backend/content/prompts/voice-supportive.md backend/content/prompts/voice-reflective.md backend/content/prompts/overseer.md backend/tests/unit/test_prompts.py && git commit -m "A feeling they didn't name is offered, never stated; each style has muhammad's first replies; Directive may ask a two-part question about one thing"`
 
 ### Task 5: Live replay in all three styles, records and journal
 

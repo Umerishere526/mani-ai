@@ -44,7 +44,17 @@ went wrong.
    "C is for Consequences."; B's and C's lines then come on turns 5 and 7, where they did. Claude's addition, accepted:
    the content may run ahead through A to C, never into D's work; nothing questions the belief before D's line.
 
-All three hold in every style: Directive, Supportive and Reflective (muhammad, 2026-11-25). Every fix goes into the
+4. Mani never states a feeling they didn't name. "That sounds disappointing" still names one and does not pass;
+   their own feeling word does ("That sounds embarrassing" after "I feel embarrassed"), and so does what happened.
+5. Directive may ask a two-part question when it makes sense, not always: two short questions about one thing, the
+   second following from the first. Two questions about different things stay ruled out, and every other style keeps
+   one question.
+
+The example replies are muhammad's, one per style for each of five first messages, with Claude's edits he accepted
+(a feeling they didn't name offered as "I wonder", the two-part question in two of five Directive lines, American
+spelling, "You said 'again'" shortened to "'Again.'"). They are listed in the plan, Task 4.
+
+All of this holds in every style: Directive, Supportive and Reflective (muhammad, 2026-11-25). Every fix goes into the
 shared prompt, the overseer or code, which every style reads; a voice file changes only where one of its examples
 contradicts a shared rule.
 
@@ -92,9 +102,12 @@ phrase lists judge the conversation").
   details, with an example from a situation other than the two test chats (examples get copied). The "what?" rule
   asks the plain question from their details the same way.
 - `mani-chat.md`: one rule on guesses with the "I wonder" forms, said to vary, and that joining two things they said
-  stays a statement. The four example replies that state a guess are reworded so that what they said is said back
-  plainly and anything added comes as a possibility; the same for the first-reply line in `voice-directive.md`.
-  muhammad sees each reworded line in the plan before it is written, since the examples are from his rewrite.
+  stays a statement. The four example replies that state a guess leave the shared prompt (it names no style); each
+  voice file gets muhammad's line for its style for all five first messages, replacing `voice-directive.md`'s line
+  53. The migration's rule that a voice file may not use another voice's situation is dropped: each style reads only
+  its own file, so nothing leaks.
+- `voice-directive.md` Questions: a two-part question about one thing, when it makes sense and not every reply, counts
+  as the one question; never two about different things. `overseer.md`'s Directive style line says the same.
 - `overseer.md`: circling gains "asks in the way they already answered, or in the client's list wording"; `plain`
   item 4 covers a general line about what it is like for them that they did not say.
 - Tests: the stage-line function (entered stage kept, others removed, no set left alone, staying on a stage keeps
