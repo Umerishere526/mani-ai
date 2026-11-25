@@ -1,13 +1,14 @@
-# ABOUTME: What the shared writer prompt, the three voice files and the overseer's prompt must hold for the code they
-# ABOUTME: work with: one root that names no style, voices that hold wording only, safety only in the overseer's.
+# ABOUTME: What the shared writer prompt, the voice files, the overseer's and the verifier's prompts must hold for the
+# ABOUTME: code they work with: a root naming no style, voices that hold wording only, safety only in the overseer's.
 
 import re
 from pathlib import Path
 from typing import get_args
 
-from mani.chat.facts import WRITER_PROMPT, voice_name
+from mani.chat.facts import VERIFIER_PROMPT, WRITER_PROMPT, voice_name
 from mani.chat.pipeline import NOTE_HEADING
-from mani.chat.reply import Checks, Reading, Rejected, Review, Underneath
+from mani.chat.reply import Checks, Hint, Reading, Rejected, Review, Underneath
+from mani.chat.verify import Miss, Verification
 from mani.models.rows import SupportStyle
 from mani.prompts.cache import REQUIRED_PROMPTS
 from scripts.seed import FRAMEWORKS_DIR, PROMPTS_DIR, RETIRED_PROMPTS, parse_prompt
@@ -373,7 +374,7 @@ def test_the_overseer_prompt_names_every_field_and_value_of_the_review():
     choices += [Review.model_fields["verdict"].annotation, Rejected.model_fields["kind"].annotation]
     choices += [Underneath.model_fields["kind"].annotation, get_args(Underneath.model_fields["answer"].annotation)[0]]
     named = [*Review.model_fields, *Checks.model_fields, *Rejected.model_fields, *Reading.model_fields,
-             *Underneath.model_fields]
+             *Underneath.model_fields, *Hint.model_fields]
     named += [value for choice in choices for value in get_args(choice)]
     for name in named:
         assert f"`{name}`" in fields, name
@@ -472,3 +473,19 @@ def test_a_stage_needs_a_set_behind_it_and_a_request_for_the_questions_is_an_off
     assert ("When they ask for the questions and none is offered right now, offer them when the facts allow one: set "
             "`action` to `offer` with the set's id and say in a sentence what it would help with; the app shows the "
             "buttons. Otherwise answer them in the chat. Never start the questions yourself.") in offering
+
+
+VERIFIER = PROMPTS[VERIFIER_PROMPT]
+
+
+def test_the_verifier_prompt_is_required_and_reports_only_misses():
+    content = VERIFIER["content"]
+    assert VERIFIER_PROMPT in REQUIRED_PROMPTS and VERIFIER["name"] == VERIFIER_PROMPT
+    for name in ("model_id", "model_parameters", "routing"):
+        assert VERIFIER[name] == OVERSEER[name], name
+    for kind in get_args(Miss.model_fields["kind"].annotation):
+        assert f"### `{kind}`" in content, kind
+    filled = section(content, "## What you fill in")
+    for name in (*Verification.model_fields, *Miss.model_fields):
+        assert f"`{name}`" in filled, name
+    assert "**Empty is the usual answer.**" in content and "You never write the reply" in content

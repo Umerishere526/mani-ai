@@ -7,8 +7,9 @@ import uuid
 
 import pytest
 
-from mani.chat import check, crisis, pipeline
-from mani.chat.reply import Checks, Draft, Reading, Rejected, Review, Route, Safety
+from mani.chat import check, crisis, pipeline, verify
+from mani.chat.reply import Checks, Draft, Hint, Reading, Rejected, Review, Route, Safety
+from mani.chat.verify import Miss, Verification
 from mani.config import get_settings
 from mani.db import llm_calls
 from mani.errors import ErrorCategory, ServiceError
@@ -27,6 +28,20 @@ REDRAFT = Draft(route=Route(came_for="his mum", came_for_when="now"),
                 text="She rings when the tap breaks, and Faisal texts when the car does.", notes="joined the two")
 CHECKS = Checks(progress="moving", insight="not_due", style="fits", move="approved", faithful="kept", plain="plain")
 NOTE = "Third question about his mum. Put the taps and Faisal side by side."
+# The verifier reads the whole chat: an earlier reply of Mani's and their answer, then their newest message.
+VERIFIER = [{"role": "system", "content": "Read the whole chat."},
+            {"role": "assistant", "content": "What does she ring about?"},
+            {"role": "user", "content": "the tap, and Faisal never rings"},
+            {"role": "user", "content": "my mum rings when the tap breaks"},
+            {"role": "system", "content": "Facts for this reply."}]
+VERIFIER_SETTINGS = {"model": "verifier/model", "reasoning_effort": "high"}
+CHAT_TEXTS = ("What does she ring about?", "the tap, and Faisal never rings", "my mum rings when the tap breaks")
+ASKED_AGAIN = Miss(kind="repeated_question", what="Mani asked again what she rings about.",
+                   quote="What does she ring about?", hint="Take the tap as the answer and go on.")
+FAISAL = Miss(kind="missed_thought", what="Nothing picked up that Faisal never rings.", quote="Faisal never rings",
+              hint="Ask what it is like that Faisal never rings.")
+UNFOUNDED = Miss(kind="misremembered", what="Mani said she rings every day.", quote="she rings every day",
+                 hint="Say what she rings about.")
 
 
 def review(verdict="pass", note=None, **fields) -> Review:
@@ -37,18 +52,20 @@ def danger_is_the_subject(read: Safety) -> bool:
     return read.level == "danger"
 
 
-def requests(safety_subject=danger_is_the_subject, earlier=(), stage_allowed=False) -> pipeline.Requests:
+def requests(safety_subject=danger_is_the_subject, earlier=(), stage_allowed=False,
+             verifier=False) -> pipeline.Requests:
+    read_whole_chat = {"verifier": VERIFIER, "verifier_settings": VERIFIER_SETTINGS, "chat_texts": CHAT_TEXTS}
     return pipeline.Requests(writer=WRITER, overseer=OVERSEER, writer_settings=WRITER_SETTINGS,
                              overseer_settings=OVERSEER_SETTINGS, safety_subject=safety_subject,
-                             stage_allowed=stage_allowed, earlier=earlier)
+                             stage_allowed=stage_allowed, earlier=earlier, **(read_whole_chat if verifier else {}))
 
 
 class FakeComplete:
     """client.complete's signature, answering each schema from its own queue in order. A queued exception is raised,
     as a failed call would."""
 
-    def __init__(self, drafts, reviews) -> None:
-        self._queues = {Draft: list(drafts), Review: list(reviews)}
+    def __init__(self, drafts, reviews, verifications=()) -> None:
+        self._queues = {Draft: list(drafts), Review: list(reviews), Verification: list(verifications)}
         self.calls: list[dict] = []
 
     async def __call__(self, messages, schema, *, model, purpose, budget_seconds=None, **kwargs):
@@ -70,10 +87,10 @@ def failed() -> ServiceError:
     return ServiceError("no host answered", ErrorCategory.LLM_UNAVAILABLE, retryable=True)
 
 
-async def run(complete, *, safety_subject=danger_is_the_subject, earlier=(), stage_allowed=False,
+async def run(complete, *, safety_subject=danger_is_the_subject, earlier=(), stage_allowed=False, verifier=False,
               **given) -> pipeline.Outcome:
-    return await pipeline.run(requests(safety_subject, earlier, stage_allowed), complete=complete, settings=SETTINGS,
-                              **given)
+    return await pipeline.run(requests(safety_subject, earlier, stage_allowed, verifier), complete=complete,
+                              settings=SETTINGS, **given)
 
 
 async def test_a_pass_sends_the_draft_and_the_overseer_saw_it():
@@ -365,3 +382,84 @@ async def test_a_redraft_holding_an_analysis_phrase_is_sent_and_logged(caplog):
         outcome = await run(complete)
     assert outcome.reply().text == "There is a disconnect between them."
     assert [r.getMessage() for r in caplog.records] == ["the redraft holds an analysis phrase; it is sent"]
+
+
+async def test_the_verifier_runs_first_and_its_hints_reach_the_writer_and_the_overseer():
+    complete = FakeComplete([DRAFT], [review(hints=[Hint(handled=True)])],
+                            [Verification(misses=[UNFOUNDED, ASKED_AGAIN])])
+    outcome = await run(complete, verifier=True)
+    verifier, writer, overseer = complete.calls
+    assert verifier["purpose"] == llm_calls.Purpose.CHAT_VERIFIER and verifier["messages"] == VERIFIER
+    assert verifier["schema"] is Verification and verifier["model"] == "verifier/model"
+    assert verifier["budget_seconds"] == pipeline.VERIFIER_BUDGET_SECONDS == 15.0
+    assert writer["messages"] == WRITER + [{"role": "system", "content": verify.writer_hints([ASKED_AGAIN])}]
+    assert overseer["messages"] == OVERSEER + [pipeline.draft_message(DRAFT),
+                                               {"role": "system", "content": verify.overseer_hints([ASKED_AGAIN])}]
+    assert outcome.misses == (ASKED_AGAIN,) and outcome.redraft is None and outcome.forced == {}
+    assert outcome.trace(debug=False)["verifier"] == {"misses": 1, "late": False, "latency_ms": 100}
+    assert outcome.trace(debug=True)["verifier"]["found"] == [ASKED_AGAIN.model_dump()]
+
+
+async def test_an_unhandled_hint_sends_the_draft_back_with_the_hint():
+    complete = FakeComplete([DRAFT, REDRAFT], [review(hints=[Hint(handled=True), Hint(handled=False)])],
+                            [Verification(misses=[ASKED_AGAIN, FAISAL])])
+    outcome = await run(complete, verifier=True)
+    assert outcome.reply().text == REDRAFT.text and set(outcome.forced) == {pipeline.VERIFIER_HINT}
+    note = complete.calls[-1]["messages"][-1]["content"]
+    assert note.startswith(pipeline.NOTE_HEADING) and FAISAL.hint in note and FAISAL.quote in note
+    assert ASKED_AGAIN.hint not in note
+    assert complete.calls[-1]["messages"][:len(WRITER) + 1] == complete.calls[1]["messages"]
+
+
+async def test_a_missing_hint_answer_counts_as_unhandled():
+    complete = FakeComplete([DRAFT, REDRAFT], [review(hints=[Hint(handled=True)])],
+                            [Verification(misses=[ASKED_AGAIN, FAISAL])])
+    outcome = await run(complete, verifier=True)
+    note = complete.calls[-1]["messages"][-1]["content"]
+    assert outcome.redraft is not None and FAISAL.hint in note and ASKED_AGAIN.hint not in note
+
+    complete = FakeComplete([DRAFT, REDRAFT], [review()], [Verification(misses=[ASKED_AGAIN, FAISAL])])
+    await run(complete, verifier=True)
+    note = complete.calls[-1]["messages"][-1]["content"]
+    assert FAISAL.hint in note and ASKED_AGAIN.hint in note
+
+
+async def test_a_failed_verifier_leaves_the_turn_as_today_and_says_late(caplog):
+    complete = FakeComplete([DRAFT], [review()], [failed()])
+    with caplog.at_level(logging.WARNING, logger="mani.chat.pipeline"):
+        outcome = await run(complete, verifier=True)
+    _, writer, overseer = complete.calls
+    assert writer["messages"] == WRITER and overseer["messages"] == OVERSEER + [pipeline.draft_message(DRAFT)]
+    assert outcome.late is True and outcome.misses == () and outcome.reply().text == DRAFT.text
+    assert outcome.trace(debug=False)["verifier"] == {"misses": 0, "late": True, "latency_ms": None}
+    assert [r.getMessage() for r in caplog.records] == ["the verifier failed or was late; the turn goes on without it"]
+
+
+async def test_the_verifier_on_the_first_message_runs_with_no_hints():
+    first = dataclasses.replace(requests(verifier=True), verifier=[VERIFIER[0], VERIFIER[3], VERIFIER[4]],
+                                chat_texts=("my mum rings when the tap breaks",))
+    complete = FakeComplete([DRAFT], [review()], [Verification()])
+    outcome = await pipeline.run(first, complete=complete, settings=SETTINGS)
+    verifier, writer, overseer = complete.calls
+    assert verifier["purpose"] == llm_calls.Purpose.CHAT_VERIFIER and writer["messages"] == WRITER
+    assert overseer["messages"] == OVERSEER + [pipeline.draft_message(DRAFT)]
+    assert outcome.trace(debug=False)["verifier"] == {"misses": 0, "late": False, "latency_ms": 100}
+
+
+async def test_an_unhandled_hint_on_a_turn_about_safety_forces_nothing():
+    danger = review(safety=Safety(level="danger", about="themselves"), safety_text="Are you safe now?")
+    complete = FakeComplete([DRAFT], [danger], [Verification(misses=[ASKED_AGAIN])])
+    outcome = await run(complete, verifier=True)
+    assert outcome.forced == {} and outcome.redraft is None and outcome.reply().text == "Are you safe now?"
+
+
+async def test_the_writer_budget_leaves_the_overseer_its_minimum():
+    complete = FakeComplete([DRAFT], [review()], [Verification()])
+    await run(complete, verifier=True, clock=clock(0.0, 15.0, 30.0))
+    least = 65.0 - pipeline.VERIFIER_BUDGET_SECONDS - pipeline.OVERSEER_MIN_SECONDS
+    assert complete.calls[1]["budget_seconds"] == least == 25.0
+    assert complete.calls[2]["budget_seconds"] == 35.0
+
+    complete = FakeComplete([DRAFT], [review()], [Verification()])
+    await run(complete, verifier=True, clock=clock(0.0, 3.0, 20.0))
+    assert complete.calls[1]["budget_seconds"] == pipeline.WRITER_BUDGET_SECONDS

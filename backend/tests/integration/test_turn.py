@@ -6,9 +6,10 @@ import uuid
 
 import pytest
 
-from mani.chat import crisis, facts, pipeline, runner
+from mani.chat import crisis, facts, pipeline, runner, verify
 from mani.chat.repairs import FEELINGS_QUESTION
-from mani.chat.reply import Reading, Rejected, Route, Safety, Underneath
+from mani.chat.reply import Hint, Reading, Rejected, Route, Safety, Underneath
+from mani.chat.verify import Miss, Verification
 from mani.config import get_settings
 from mani.db import llm_calls, threads
 from mani.errors import ErrorCategory, ServiceError
@@ -75,6 +76,29 @@ async def test_a_turn_is_a_draft_then_a_review_and_the_draft_goes_out(alice, mod
     assert seen[-3] == {"role": "user", "content": "I had a hard day"}
     assert seen[-2]["content"].startswith("Facts for this reply") and seen[-1] == pipeline.draft_message(draft)
     assert turn.llm_call_id == scripted.answers[0].call_id and turn.trace["redrafted"] is False
+
+
+async def test_the_verifier_reads_the_whole_chat_first_and_its_finding_reaches_both_agents(alice, model):
+    from mani.chat.turn import version_of
+    from mani.prompts import cache
+
+    asked = Miss(kind="repeated_question", what="Mani asks what happened again.", quote="What happened?",
+                 hint="Take the row with her mum as what happened.")
+    scripted = model(said("What happened?"),
+                     (Verification(misses=[asked]), *said("What was the row about?", hints=[Hint(handled=True)])))
+    thread = await start(alice)
+    await send(alice, thread.id, "rough day")
+    turn = await send(alice, thread.id, "a row with my mum")
+    verifier = (await cache.load()).require(facts.VERIFIER_PROMPT).content
+    [_, read] = scripted.sent_to(llm_calls.Purpose.CHAT_VERIFIER)
+    assert read[0] == {"role": "system", "content": verifier}
+    assert read[-2] == {"role": "user", "content": "a row with my mum"}
+    assert {"role": "assistant", "content": "What happened?"} in read and read[-1] == scripted.overseer_messages[-3]
+    assert scripted.writer_messages[-1] == {"role": "system", "content": verify.writer_hints([asked])}
+    assert scripted.overseer_messages[-1] == {"role": "system", "content": verify.overseer_hints([asked])}
+    assert turn.content == "What was the row about?" and turn.trace["redrafted"] is False
+    assert turn.trace["verifier"]["misses"] == 1 and turn.trace["verifier"]["late"] is False
+    assert turn.trace["prompts"]["verifier"] == version_of(verifier)
 
 
 NOTE = "Third question about his mum. He's said the taps and that Faisal doesn't know. Put those two side by side."
@@ -222,7 +246,7 @@ async def test_the_writers_messages_never_carry_a_safety_line(alice, model):
 
 
 async def test_a_rejected_reading_from_the_review_reaches_both_agents_next_turn(alice, model):
-    scripted = model(said("Go on."), said("I hear you.", rejected=REJECTED), said("Okay."), said("Right."))
+    scripted = model(said("Go on."), said("Tell me more.", rejected=REJECTED), said("Okay."), said("Right."))
     thread = await start(alice)
     for message in ("my sister forgot my birthday", "i'm not angry, i'm hurt", "she always forgets", "yeah"):
         await send(alice, thread.id, message)
@@ -238,7 +262,7 @@ async def test_dashes_are_replaced_and_nothing_else_in_the_text_changes(alice, m
 
 
 async def test_notes_written_by_one_turn_come_back_before_the_conversation_and_the_facts_stay_last(alice, model):
-    scripted = model(said("Go on.", notes="boss piles work; feels like a pushover"), said("I hear you."))
+    scripted = model(said("Go on.", notes="boss piles work; feels like a pushover"), said("Tell me more."))
     thread = await start(alice)
     await send(alice, thread.id, "my boss keeps piling work on me")
     await send(alice, thread.id, "yeah")
@@ -252,7 +276,7 @@ def route_to(came_for: str) -> Route:
 
 
 async def test_the_route_written_by_one_turn_reaches_the_next_turns_facts(alice, model):
-    scripted = model(said("Go on.", route=route_to("sleep without replaying work")), said("I hear you."))
+    scripted = model(said("Go on.", route=route_to("sleep without replaying work")), said("Tell me more."))
     thread = await start(alice)
     await send(alice, thread.id, "i keep replaying work at night")
     await send(alice, thread.id, "yeah")
@@ -832,7 +856,7 @@ REJECTED = [Rejected(reading="angry at your sister", instead="hurt", kind="misre
 
 
 async def test_an_edit_takes_its_rejected_reading_with_it(alice, model):
-    scripted = model(said("Go on."), said("I hear you.", rejected=REJECTED), said("Okay."))
+    scripted = model(said("Go on."), said("Tell me more.", rejected=REJECTED), said("Okay."))
     thread = await start(alice)
     await send(alice, thread.id, "my sister forgot my birthday")
     await send(alice, thread.id, "i'm not angry, i'm hurt")
@@ -899,7 +923,8 @@ async def test_each_turn_records_the_prompt_and_frameworks_it_ran_on(alice, mode
     turn = await send(alice, thread.id, "rough day")
     config = await cache.load()
     assert turn.trace["prompts"] == {"writer": version_of(facts.writer_prompt(config, "supportive")),
-                                     "overseer": version_of(config.require("overseer").content)}
+                                     "overseer": version_of(config.require("overseer").content),
+                                     "verifier": version_of(config.require("verifier").content)}
     assert len(turn.trace["frameworks"]) == 10
 
 
@@ -1032,7 +1057,7 @@ async def test_a_corrected_reading_is_kept_as_rejected_and_handed_back_last(alic
     correction = Reading(said="She is busy, not uncaring.", underneath=[Underneath(
         id="r1", kind="belief", text="she doesn't care about you", quote="she never calls", answer="corrected",
         instead="she is just busy")])
-    scripted = model(said("I hear you.", reading=correction), said("Okay."))
+    scripted = model(said("Tell me more.", reading=correction), said("Okay."))
     thread = await start(alice)
     await put_record(thread.id, {"readings": [KEPT_GUESS]})
     await send(alice, thread.id, "no, she cares, she's just busy")

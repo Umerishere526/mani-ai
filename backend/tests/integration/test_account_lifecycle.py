@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient
 
 from main import create_app
 from mani.chat.reply import Draft, Review
+from mani.chat.verify import Verification
 from mani.config import get_settings
 from mani.llm import client
 from tests.integration.fixtures import said
@@ -66,8 +67,8 @@ def model(monkeypatch):
         replies = ["How can I support you with that today?", "Tell me more about what happened there."]
         draft, review = said(replies[(scripted_calls["count"] - 1) % 2])
         return client_module.Call(
-            # In the shape the turn asked for: the writer's draft or the overseer's review of it.
-            value={Draft: draft, Review: review}[schema],
+            # In the shape the turn asked for: the verifier's findings, the writer's draft or the overseer's review.
+            value={Verification: Verification(), Draft: draft, Review: review}[schema],
             model="test/model",
             usage=llm_calls.Usage(input_tokens=100, output_tokens=20),
             latency_ms=1,

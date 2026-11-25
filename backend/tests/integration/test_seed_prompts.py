@@ -33,7 +33,7 @@ async def test_seeding_switches_on_every_prompt_with_a_file_and_retires_the_rows
     assert not active & {"planner", "writer", "mani-directive", "mani-supportive", "mani-reflective"}
 
 
-async def test_the_overseer_prompt_is_seeded_and_required():
+async def test_the_overseer_and_verifier_prompts_are_seeded_and_required():
     if not await reachable():
         pytest.skip("the local database is not running")
     conn = await asyncpg.connect(get_settings().database_url)
@@ -42,4 +42,5 @@ async def test_the_overseer_prompt_is_seeded_and_required():
         active = await _active(conn)
     finally:
         await conn.close()
-    assert "overseer" in active and "overseer" in REQUIRED_PROMPTS
+    for name in ("overseer", "verifier"):
+        assert name in active and name in REQUIRED_PROMPTS, name

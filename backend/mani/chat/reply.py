@@ -1,5 +1,5 @@
 # ABOUTME: A chat turn's shapes: the writer's draft (route, text, proposed move, notes), the overseer's review
-# ABOUTME: (safety, rejected readings, checks, verdict) and the reply composed from both, which the turn applies.
+# ABOUTME: (safety, rejected readings, checks, verdict, hints) and the reply composed from both, which the turn applies.
 
 from __future__ import annotations
 
@@ -128,6 +128,12 @@ class Checks(BaseModel):
         "would do. `plain` otherwise."))
 
 
+class Hint(BaseModel):
+    """The overseer's answer to one finding of the verifier, in the order the findings were given."""
+
+    handled: bool = Field(description="True when this draft fixes it or at least doesn't repeat it; false otherwise.")
+
+
 class Review(BaseModel):
     """The overseer's judgment of their message and of the writer's draft."""
 
@@ -146,6 +152,8 @@ class Review(BaseModel):
     note: str | None = Field(default=None, description=(
         "With send_back, one or two plain lines to the writer: what to change, grounded in their own words. Never the "
         "reply's text. Otherwise null."))
+    hints: list[Hint] = Field(default_factory=list, description=(
+        "One entry per numbered finding of the verifier, in its order. Empty when there were none."))
 
 
 class TurnReply(Draft):

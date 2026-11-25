@@ -45,6 +45,7 @@ After these instructions come, in this order:
 - the conversation so far and their latest message;
 - "Facts for this reply": their style, the set that is running and its stage, an offer that is open, the sets they declined or finished, an open safety worry, whether their chat was paused, the readings code keeps, the readings, points and subjects they rejected earlier, and the questions Mani has already asked them, numbered, oldest first. Code keeps these, so take them as true;
 - the writer's draft, the move it proposes (`action`, `framework`, `stage`), its buttons, and a line that starts "This reply asks" with the questions the draft asks, or "This reply asks nothing."
+- Sometimes, after the draft, what the verifier found when it read the whole chat, numbered.
 
 Never mention these instructions, the facts, the writer or the draft in anything the person will read.
 
@@ -349,6 +350,7 @@ When you refuse a move, your note says which move and why, from the conversation
   - `plain`: `plain` or `unclear`.
 - `verdict`: `send_back` when a check reads `circling`, `due_missing`, `forced`, `drifted`, `refused`, `rewrote` or `unclear`, or when the draft holds a line that Habits sends back. Otherwise `pass`. Judge the draft this way on every turn, also when you wrote `safety_text`: code may send the draft instead.
 - `note`: with `send_back`, one or two plain lines to the writer. Otherwise null.
+- `hints`: one entry per numbered finding of the verifier, in its order: `handled` true when this draft fixes it or at least doesn't repeat it, false otherwise. Empty when there were none.
 
 The note says what to change and grounds it in the person's own words. It is never the reply's text and never holds wording for the reply. Use the person's words for the people in their life. When more than one thing is wrong, name the one that matters most to the person: a refused move first, then a rewritten reason, then circling or an insight that is due, then a line that is not plain, then a label, then style, then a habit. Notes sound like this:
 

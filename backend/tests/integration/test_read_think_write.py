@@ -62,7 +62,7 @@ async def test_no_connection_is_held_while_the_model_thinks_on_a_send_or_an_edit
     await runner.edit(alice, thread.id, await _last_user_message_id(thread.id), "work has been hard this year")
 
     assert thinking.drafts == 2
-    assert thinking.held_while_thinking == [0, 0, 0, 0]
+    assert thinking.held_while_thinking == [0] * 6
     assert await _user_messages(thread.id) == ["Supportive", "work has been hard this year"]
 
 

@@ -20,10 +20,11 @@ class Purpose(StrEnum):
     SUMMARIZE = "summarize"
     CHAT_OVERSEER = "chat_overseer"
     CHAT_REDRAFT = "chat_redraft"
+    CHAT_VERIFIER = "chat_verifier"
 
 
 # The calls a person waits on during a chat turn: they share the chat deadline and priority tier.
-CHAT_PURPOSES = frozenset({Purpose.CHAT, Purpose.CHAT_OVERSEER, Purpose.CHAT_REDRAFT})
+CHAT_PURPOSES = frozenset({Purpose.CHAT, Purpose.CHAT_OVERSEER, Purpose.CHAT_REDRAFT, Purpose.CHAT_VERIFIER})
 
 
 @dataclass(frozen=True)

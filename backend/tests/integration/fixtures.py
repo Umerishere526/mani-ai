@@ -1,5 +1,5 @@
-# ABOUTME: Helpers for whole-turn tests: a scripted writer and overseer that answer each call of the turn in order and
-# ABOUTME: keep what each was sent, the test person, and the reads a test makes of what a turn stored.
+# ABOUTME: Helpers for whole-turn tests: a scripted verifier, writer and overseer that answer each call of the turn in
+# ABOUTME: order and keep what each was sent, the test person, and the reads a test makes of what a turn stored.
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ import asyncpg
 from mani.auth.jwt import Claims
 from mani.chat import runner
 from mani.chat.reply import Checks, Draft, Reading, Review, Safety, Underneath
+from mani.chat.verify import Verification
 from mani.config import get_settings
 from mani.db import llm_calls, profiles, threads
 from mani.llm import client
@@ -50,7 +51,8 @@ def belief_in_their_words(quote: str, text: str | None = None) -> Reading:
 class ScriptedModel:
     """A writer and an overseer that answer from one script, in order, each step in the shape its call asked for, and
     keep what each call was sent under its purpose and what it answered. A tuple of steps is a turn's steps; a scripted
-    exception is raised, as a failed call would."""
+    exception is raised, as a failed call would. The verifier that runs first on each turn finds nothing unless the
+    script's next step is a Verification; its calls are kept in `sent` but not counted in `calls` or `answers`."""
 
     def __init__(self, *steps) -> None:
         self._steps = list(chain.from_iterable(step if isinstance(step, tuple) else (step,) for step in steps))
@@ -78,6 +80,8 @@ class ScriptedModel:
         return self.sent_to(llm_calls.Purpose.CHAT_OVERSEER)[-1]
 
     async def __call__(self, messages, schema, **kwargs):
+        if schema is Verification:
+            return self._verify(messages, kwargs.get("purpose"))
         assert self.calls < len(self._steps), f"the script ran out at call {self.calls + 1} ({schema.__name__})"
         step = self._steps[self.calls]
         self.calls += 1
@@ -89,6 +93,13 @@ class ScriptedModel:
                              latency_ms=1, call_id=uuid.uuid4())
         self.answers.append(answer)
         return answer
+
+    def _verify(self, messages, purpose) -> client.Call[Verification]:
+        self.sent.append((purpose, messages))
+        scripted = self.calls < len(self._steps) and isinstance(self._steps[self.calls], Verification)
+        found = self._steps.pop(self.calls) if scripted else Verification()
+        return client.Call(value=found, model="test/model", usage=llm_calls.Usage(input_tokens=100, output_tokens=20),
+                           latency_ms=1, call_id=uuid.uuid4())
 
 
 async def reachable() -> bool:

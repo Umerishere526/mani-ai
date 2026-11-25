@@ -239,6 +239,10 @@ async def _turn(
             stage_allowed=stage_allowed,
             earlier=earlier,
             offer_refused=offer_refused,
+            verifier=[{"role": "system", "content": config.require(facts.VERIFIER_PROMPT).content}]
+            + conversation(history) + [their_message, {"role": "system", "content": overseer_facts}],
+            verifier_settings=_call_settings(config, facts.VERIFIER_PROMPT, claims, ctx),
+            chat_texts=(*(m.content for m in history), content),
         ),
         # What a failure says when it is raised instead of answered (an edit): while a worry is open, how to reach help.
         failure_message=crisis.CRISIS_REPLY if holding else None,
@@ -372,7 +376,8 @@ async def _apply(
                     applied.trace if settings.ai_debug_mode else [{"outcome": e["outcome"]} for e in applied.trace]),
         "reading_said": reply.reading.said if settings.ai_debug_mode and applied is not None else None,
         "prompts": {"writer": version_of(facts.writer_prompt(config, style)),
-                    "overseer": version_of(config.require(facts.OVERSEER_PROMPT).content)},
+                    "overseer": version_of(config.require(facts.OVERSEER_PROMPT).content),
+                    "verifier": version_of(config.require(facts.VERIFIER_PROMPT).content)},
         "frameworks": version_of(json.dumps([f.model_dump(mode="json") for f in
                                              (config.registry.get(fid) for fid in config.registry.ids)],
                                             sort_keys=True)),

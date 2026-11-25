@@ -24,7 +24,7 @@ logger = logging.getLogger(__name__)
 # wording only (muhammad, 2026-11-24). The overseer judges every reply the writer drafts, so no turn runs without it.
 # The framework catalogue is generated from the registry rather than stored as a prompt, so it is not listed here and
 # cannot go missing.
-REQUIRED_PROMPTS = ("mani-chat", "voice-directive", "voice-supportive", "voice-reflective", "overseer")
+REQUIRED_PROMPTS = ("mani-chat", "voice-directive", "voice-supportive", "voice-reflective", "overseer", "verifier")
 
 # Used by particular paths rather than every turn, but still misconfiguration if absent.
 EXPECTED_PROMPTS = REQUIRED_PROMPTS + ("summarization",)

@@ -30,6 +30,8 @@ CONFUSED_FACT = ("They didn't understand your last reply. Ask the same thing aga
 # What the overseer is told once the line on how to reach help went out for the worry open now.
 HELP_LINE_SAID_FACT = "The help line has been said for this worry; don't give `safety_line` again."
 OVERSEER_PROMPT = "overseer"
+# The prompt row of the verifier, who reads the whole chat before the writer drafts.
+VERIFIER_PROMPT = "verifier"
 # The prompt row every style's writer reads first, and whose model, effort and hosts the writer's call uses.
 WRITER_PROMPT = "mani-chat"
 # What a tap on Start says while the turn is held for safety: the set does not start.
