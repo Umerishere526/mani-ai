@@ -251,6 +251,7 @@ def test_the_guide_shows_each_stage_s_client_questions_as_examples():
     guide = framework_guide(REGISTRY)
     assert "If a friend told you this about themselves, what would you say to them?" in guide
     assert "only for what the chat doesn't hold" in guide
+    assert "never ask in these words" in guide
 
 
 def test_a_stage_without_example_questions_still_renders():
