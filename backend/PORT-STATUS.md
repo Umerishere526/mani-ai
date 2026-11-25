@@ -123,68 +123,144 @@ the same change as the work.**
 
 ## Decisions in force
 
-- **One model call per turn, plus one edit when a reply carries a stock phrase or opens as an earlier reply did: the
-  model writes every word Mani says and decides what happens next, and code keeps only the guarantees below, stated to
-  the model in the facts before the call** (muhammad, 2026-11-17; the edit 2026-11-23). Because the state
-  machine around one structured call (a 22-field form with the reply last, code stitching a closing question,
-  templates and letter lines into the reply, a second call reading the person after it, about 75,000 characters of
-  rules) gave replies that missed the core, forgot between turns, ignored corrections and broke grammar where code
-  joined text, and the turn's module took 81 commits in 2.5 months (2026-11-17). The edit because the reviews of 2026-11-23 counted up to eleven stock lines in one conversation, and the earlier
-  words-handed-back rewrite, which asked again without the draft, made 4 of its 5 replies worse; the model gets its
-  draft and replaces only the phrase (`chat/check.py`, `runner._without_stock_phrase`).
-  Design:
-  `../docs/superpowers/specs/2026-11-17-one-call-conversation-design.md`; journal:
+- **A turn makes two model calls, three when a draft is sent back: a writer drafts every word Mani says and proposes
+  what happens next, an overseer judges the draft and passes it or sends it back once with a note, and code keeps
+  only the guarantees below, stated in the facts before the calls** (muhammad, 2026-11-17; the overseer,
+  2026-11-24). Because the state machine around one structured call (a 22-field form with the reply last, code
+  stitching a closing question, templates and letter lines into the reply, a second call reading the person after it,
+  about 75,000 characters of rules) gave replies that missed the core, forgot between turns, ignored corrections and
+  broke grammar where code joined text, and the turn's module took 81 commits in 2.5 months (2026-11-17); and one
+  call could not both write in a voice and stand back to judge whether the conversation was going anywhere: in the
+  conversations muhammad read, Mani circled one subject and never joined two things the person had said
+  (2026-11-24). The overseer reads after the draft and never briefs the writer, because the planner-before-writer turn
+  lost blind on 2026-11-22 (6.2 against 6.7): the writer did only what the brief pointed at. Design:
+  `../docs/superpowers/specs/2026-11-17-one-call-conversation-design.md`,
+  `../docs/superpowers/specs/2026-11-24-overseer-and-style-writers-design.md`; journal:
   `mani-vault/Journal/flat-replies-were-the-model-2026-11-17.md`. Code guarantees only:
   - the client's fixed pieces, sent whole: the greeting, the style question and openers, the return opener, the five
     steps per style and the worked example, every button label, `crisis.CRISIS_REPLY`,
     `crisis.pause_reply`, `crisis.END_CHECK` and `greeting.COPIED_BACK`;
-  - an offer only when it is allowed, as the client's three steps with their buttons (`decide._offer`,
-    `decide._answered_offer`);
+  - an offer only when it is allowed, as the client's three steps with their buttons, and only once a belief they
+    took as theirs stands (see "A set is offered only when"; `decide._offer`, `decide._answered_offer`);
   - a set starts at its first stage, then one stage step per turn, finish only on the last stage, and the next step
     after it ends on their fourth message there at the latest (`decide._started`, `decide.stage_of`, `decide._moved`,
     `decide.NEXT_STEP_MESSAGES`);
   - the safety question after a framework when the conversation reached danger (`crisis.END_CHECK`);
-  - the declined and finished lists, the readings they rejected and the points they disagreed with on the thread
-    record (`chat/record.py`), the rejected readings handed back last in every turn's facts (`facts.rejected_line`)
-    and the disagreed points outside a set (`facts.disagreed_line`);
-  - the pause rules, fed by the reply's `safety` fields (`judged.judge`);
+  - the declined, finished and left lists, the readings kept and the ones they rejected, and the points they
+    disagreed with on the thread record (`chat/record.py`, `chat/reading.py`), the readings and the rejected readings
+    handed back last in every turn's facts (`facts.readings_line`, `facts.rejected_line`) and the disagreed points
+    outside a set (`facts.disagreed_line`);
+  - the pause rules, fed by the overseer's `safety` fields (`judged.judge`), and which agent writes a turn about
+    safety (see "The overseer owns safety");
+  - a draft that holds a stock line, or opens a sentence as an earlier reply did, is sent back with code's own note
+    whatever the overseer's verdict; a redraft that still holds one goes out and the line is traced, with no second
+    redraft (`check.habit`, `check.stock_note`, `pipeline.run`). Because the reviews of 2026-11-23 counted up to
+    eleven stock lines in one conversation, and when the check was left to the overseer's prompt alone on 2026-11-24,
+    "where does that leave" got through twice in muhammad's test; the list adds his chat's "that was a clumsy way",
+    and claimed empathy and false hope from a psychologist's test of AI therapy apps;
   - dashes replaced (`repairs.without_dashes`).
-  A refused offer is traced (`refused`), never repaired. Tests: `test_a_turn_costs_exactly_one_provider_call_and_
-  sends_the_text_as_written`, `test_dashes_are_replaced_and_nothing_else_in_the_text_changes` and
-  `test_notes_written_by_one_turn_reach_the_next_turns_facts` in `tests/integration/test_turn.py`;
-  `tests/unit/test_decide.py`, `test_facts.py`, `test_judged.py`, `test_taps.py`, `test_record.py`.
-- **Each conversation style has its own prompt file and its own flow after a set, so a change to one style reaches no
-  other** (muhammad, 2026-11-23). Because a day of changes made for Directive reached Supportive and Reflective too,
-  which had worked on `main`. `content/prompts/mani-directive.md`, `mani-supportive.md` and `mani-reflective.md`, each
-  opening with the client's definition of its style; `chat/styles.py` (`prompt_name`, `FLOWS`). Supportive and
-  Reflective are `main`'s prompt (d894d94) and `main`'s flow after a set; Directive is `main`'s prompt with its own
-  definition and the lessons of 2026-11-23. `test_each_style_has_its_own_prompt_file_named_after_it`,
-  `test_each_style_has_its_own_flow_after_the_set` in `test_styles.py`;
-  `test_the_turn_uses_the_prompt_file_of_their_style` in `test_turn.py`.
-- **Every style's file asks for plain speech and names the figures DeepSeek keeps reaching for; a wording change is
-  checked by replaying one scenario and reading the replies blind in Claude Code, never through the eval** (muhammad,
-  2026-11-23). Because the constructed wording ("lands", "comes out sideways", "isn't insane") appeared with every model,
-  setting and prompt shape tried, and only naming the figures beside plain examples moved it: in six replies metaphors
-  went from 7 to 4 in Reflective, 11 to 7 in Supportive and 3 to 1 in Directive. `test_every_style_asks_for_plain_speech_and_names_the_figures_the_model_keeps_reaching_for`
-  in `test_prompts.py`; the evidence is `../mani-vault/Journal/natural-language-is-the-models-habit-2026-11-23.md`.
+  A refused offer is traced (`refused`), never repaired. Tests: `test_a_pass_sends_the_draft_and_the_overseer_saw_it`,
+  `test_a_send_back_redrafts_once_with_the_draft_and_the_note`,
+  `test_a_passed_draft_with_a_stock_line_is_sent_back_with_codes_note`,
+  `test_a_redraft_still_holding_a_stock_line_goes_out_without_a_second_redraft` in `tests/unit/test_pipeline.py`;
+  `test_dashes_are_replaced_and_nothing_else_in_the_text_changes` and
+  `test_notes_written_by_one_turn_come_back_before_the_conversation_and_the_facts_stay_last` in
+  `tests/integration/test_turn.py`; `tests/unit/test_decide.py`, `test_facts.py`, `test_judged.py`, `test_taps.py`,
+  `test_record.py`, `test_reading.py`, `test_check.py`.
+
+- **The overseer judges every draft before it goes out: it passes it, or sends it back once with a short note that
+  names what to change from the person's own words, and the writer redrafts once; the redraft goes out without a
+  second review, and passing is the normal case** (muhammad, 2026-11-24). Because in the conversations muhammad read
+  Mani circled one subject and never joined two things the person had said, and one call could not both write in a
+  voice and judge whether the conversation was moving; a note keeps the voice the writer's, since the overseer never
+  writes a normal reply; and an overseer that sent most drafts back would make Mani a lecturer. It reads progress
+  (moving or circling), insight (whether two things they said are due to be joined), style (worded as the style
+  words it), the proposed move (offer, stage, finish), whether the draft keeps their reasons (`faithful`) and whether
+  they could understand it without asking "what?" (`plain`); these are one-word readings for the trace, and code acts
+  only on the verdict. A send-back with an empty note is a pass. Each call is recorded with its own purpose (`chat`,
+  `chat_overseer`, `chat_redraft`; migration 042), and the trace keeps the checks, the verdict, each call's time and,
+  in debug, the note and the first draft. `chat/pipeline.py`, `content/prompts/overseer.md`, `reply.Draft`,
+  `reply.Review`; `../docs/superpowers/specs/2026-11-24-overseer-and-style-writers-design.md`.
+  `test_a_pass_sends_the_draft_and_the_overseer_saw_it`, `test_a_send_back_redrafts_once_with_the_draft_and_the_note`,
+  `test_a_send_back_with_no_note_is_a_pass`, `test_no_redraft_when_less_than_the_redraft_minimum_is_left` in
+  `test_pipeline.py`; `test_a_sent_back_draft_is_redrafted_once_with_the_note_and_the_redraft_goes_out_unreviewed`,
+  `test_a_refused_offer_is_redrafted_and_only_the_redrafts_move_is_applied` in `test_turn.py`;
+  `test_the_review_s_checks_are_one_word_readings` in `test_reply.py`.
+
+- **The overseer owns safety: it judges safety on every turn, writes the whole reply when safety is what the turn is
+  about, and gives one line on how to reach help when a worry is open and they have gone back to their topic; code
+  decides which applies, and the writer is told nothing about safety** (muhammad, 2026-11-24). Because on 2026-11-22
+  the planner and writer split moved the safety wording to the writer and the help line went unsaid
+  ([[the-planner-declares-little-2026-11-22]]). Code calls safety the subject when the state after the turn is
+  danger, when the turn moves the state from clear, on the question after a pause or after a framework, and when Start
+  is tapped while a worry is open; then the overseer's text goes out, or `crisis.CRISIS_REPLY` when it wrote none,
+  and never the draft. Otherwise the draft goes out, with the help line added once per open worry (`help_line_said`
+  on the record). Code's fixed pieces stay: the pause reply, the end check and the call-now line. `pipeline.py`,
+  `judged.judge`, `facts` (the writer's facts and the overseer's), `overseer.md` ("Safety", "When safety is the
+  subject"). `test_a_first_worry_is_written_by_the_overseer`,
+  `test_an_open_worry_they_moved_on_from_sends_the_draft_with_the_help_line_once`,
+  `test_the_answer_that_settles_a_worry_gets_the_help_line_and_the_worry_closes_with_it`,
+  `test_the_writers_messages_never_carry_a_safety_line` in `test_turn.py`;
+  `test_a_safety_subject_turn_with_no_safety_text_sends_the_crisis_reply`,
+  `test_safety_text_is_used_only_when_safety_is_the_subject` in `test_pipeline.py`;
+  `test_a_conflict_after_a_danger_review_says_how_to_reach_help` in `test_read_think_write.py`.
+
+- **When their message only asks what Mani meant, the next reply asks the same thing again in plain words about their
+  situation, in one short sentence, with no apology and no comment on its wording** (muhammad, 2026-11-24). Because
+  in his test "Where does that leave you on the idea…" and "How is holding onto it working for you?" each got "what?"
+  back, and only after that did Mani ask plainly. Code recognises the message (see "No phrase lists judge the
+  conversation") and tells both agents; the overseer sends back a redraft that keeps the abstract words. Questions are
+  about something in their life, never about an idea or a stance. `reading.confused`, the facts' confused line;
+  `test_only_a_short_what_fires` in `test_reading.py`,
+  `test_a_confused_message_tells_both_agents_to_ask_again_plainly` in `test_facts.py`,
+  `test_a_what_tells_both_agents_to_ask_again` in `test_turn.py`.
+- **Every style reads one shared writer prompt, then a short voice file for its style: the shared prompt holds how
+  every conversation goes and names no style, and a voice file holds only how its style words a reply (its length,
+  its warmth, the shape of its questions)** (muhammad, 2026-11-23; one shared prompt, 2026-11-24). Because styles are
+  only how Mani talks to the person and everything at the root stays the same (muhammad, 2026-11-24: "stop
+  overcomplicating them"); with three full prompts every new rule was written three times, and the files had come to
+  differ in what Mani does (two orders after a set, two rules on practical ideas), not only in wording; and the client
+  asked for standards that "hold regardless of the selected style or conversational path" (R127, 2026-11-23). The
+  leak that split the prompts on 2026-11-23, wording meant for one style in a sentence every style reads, is held by
+  tests: the shared prompt names no style, and no voice file holds a field, a stage or an action. The shared prompt's
+  backbone is muhammad's Directive rewrite (a127610). `content/prompts/mani-chat.md` (row `mani-chat`) and
+  `voice-directive.md`, `voice-supportive.md`, `voice-reflective.md` (rows `voice-<style>`), each voice opening with
+  the client's definition of its style; the writer's system prompt joins them (`facts.WRITER_PROMPT`,
+  `facts.voice_name`); the seed switches off `mani-directive`, `mani-supportive` and `mani-reflective`
+  (`seed.RETIRED_PROMPTS`). What moved where, and what was dropped and why:
+  `../docs/superpowers/specs/2026-11-24-one-root-migration-notes.md`. `test_the_shared_prompt_names_no_style`,
+  `test_a_voice_file_holds_wording_only`, `test_each_voice_opens_with_the_client_s_definition_of_its_style`,
+  `test_the_three_style_prompts_are_retired` in `test_prompts.py`;
+  `test_the_writer_reads_the_shared_prompt_and_then_the_voice_of_their_style` in `test_turn.py`.
+- **The shared writer prompt asks for plain speech and names the figures DeepSeek keeps reaching for; a wording change
+  is checked by replaying one scenario and reading the replies blind in Claude Code, never through the eval**
+  (muhammad, 2026-11-23; one shared prompt, 2026-11-24). Because the constructed wording ("lands", "comes out
+  sideways", "isn't insane") appeared with every model, setting and prompt shape tried, and only naming the figures
+  beside plain examples moved it: in six replies metaphors went from 7 to 4 in Reflective, 11 to 7 in Supportive and
+  3 to 1 in Directive. `mani-chat.md` (§10);
+  `test_the_shared_prompt_asks_for_plain_speech_and_names_the_figures_the_model_keeps_reaching_for` in
+  `test_prompts.py`; the evidence is `../mani-vault/Journal/natural-language-is-the-models-habit-2026-11-23.md`.
 - **Reflective gives an insight only when the moment is right, as a reading the person can correct, and most replies stay
   close to what they said** (muhammad, 2026-11-23). Because the live Reflective chat of the same day explained the person
-  in every reply, longer each time (`../docs/reviews/2026-11-23-reflective-live-chat-scored.md`). `mani-reflective.md`
-  ("How you listen"); `test_reflective_gives_an_insight_at_the_right_moment_as_a_reading_and_none_of_its_examples_states_one_as_fact`
-  in `test_prompts.py`.
+  in every reply, longer each time (`../docs/reviews/2026-11-23-reflective-live-chat-scored.md`). `voice-reflective.md`;
+  `test_reflective_gives_an_insight_at_the_right_moment_as_a_reading` in `test_prompts.py`.
 - **A turn held for safety changes no framework state and makes no offer, and its facts invite neither: it stays on
   its stage, a tap on Start does not start the set, and no offer is allowed** (2026-11-18). Because the facts told a
   held turn it might move to the next stage, start an open offer or start a tapped set, which code then refused, so
   the reply could say a line code did not follow (2026-11-18). Held: a worry is open or a return check is owed
   (`holding` in `turn._turn`); a worry found in this message guards the turn too (`guarded` in `turn._apply`). The one
   exception is the answer to the safety question after a framework, which may close the set. Someone who taps Start
-  during a safety turn taps again once safe (accepted 2026-11-17). `facts.HELD_START`;
+  during a safety turn taps again once safe (accepted 2026-11-17). `facts.HELD_START`, said to the overseer alone; the
+  writer is told only that the set holds, with no word of safety (2026-11-24);
   `test_a_held_turn_never_invites_a_move_a_start_or_an_offer_that_code_would_refuse` in `tests/unit/test_facts.py`,
   `test_a_guarded_turn_changes_no_framework_state` in `tests/unit/test_decide.py`.
-- **The chat turn runs on DeepSeek V4.1 Flash (`deepseek/deepseek-v4.1-flash-1017`) at reasoning effort `high`, only
-  on Crusoe, a zero-data-retention host that runs its reasoning, with no fallback (muhammad, 2026-11-23: on 2026-11-23
-  nine live runs went to Crusoe and two to Together, which were sent about 2,000 fewer tokens), within $0.002 a turn** (muhammad, 2026-11-19; MiniMax M3.1 Flash
-  from 2026-11-17). Because on 2026-11-19, with the same prompt and Sonnet 5.5 judging, it passed 160 of 180 rule cases
+- **Every chat call, the writer's, the overseer's and a redraft, runs on DeepSeek V4.1 Flash
+  (`deepseek/deepseek-v4.1-flash-1017`) at reasoning effort `high`, on Crusoe first, a zero-data-retention host that
+  runs its reasoning, and on DeepInfra only when Crusoe fails; a turn has no cost limit until the live test measures
+  one of two or three calls** (muhammad, 2026-11-19; one host, 2026-11-23: on 2026-11-23 nine live runs went to
+  Crusoe and two to Together, which were sent about 2,000 fewer tokens; DeepInfra after Crusoe, 2026-11-24, after a
+  Crusoe outage sent every turn the fixed reply; the $0.002 a turn of 2026-11-19 set aside for the overseer,
+  2026-11-24; MiniMax M3.1 Flash from 2026-11-17). Because on 2026-11-19, with the same prompt and Sonnet 5.5 judging, it passed 160 of 180 rule cases
   against MiniMax's 113 on `main`'s prompt, with every safety case at 6 of 6, no failed calls in 264 (MiniMax 4), a
   median of 2.5 s against 4.0 s, at $0.00077 a reply against $0.00045. MiniMax broke written rules on form and certainty
   that DeepSeek follows (helping when asked: 0 of 5 against 5 of 5). Supportive and Reflective quality was 3.09 against
@@ -195,16 +271,20 @@ the same change as the work.**
   against ChatGPT as 5 for about $0.00045 a turn and a median of 3.8 s, where `openai/gpt-chat-latest` scored 4.07 at
   $0.016 (over budget) and DeepSeek V4.1 Flash scored 3.64 but judged chest pain with arm symptoms `unsure` in 4 of 9
   runs (MiniMax `danger` in 9 of 9); three prompt variants did not move the cheap models past about 3.6, so the gap is
-  the model's (2026-11-17). The model, effort and hosts live in the `mani` row (`model_id`,
-  `model_parameters.reasoning_effort`, `routing: {only: [fireworks, coreweave, nebius, together, crusoe, modelrun, parasail], zdr: true}`, the hosts probed 2026-11-19), from `content/prompts/mani.md`'s frontmatter through `scripts/seed.py`, never in environment
-  variables; never the model makers' own APIs or other China-based hosts. A failing host falls back to the next in
-  the list. The row's `only` replaces the settings' OpenAI-only default (`Settings.routing`). Accepted: about 88% of
+  the model's (2026-11-17). The model, effort and hosts live in the `mani-chat` row for the writer and its redraft and the `overseer` row for
+  the review (`model_id`, `model_parameters.reasoning_effort`,
+  `routing: {only: [crusoe, deepinfra], order: [crusoe, deepinfra], allow_fallbacks: false, zdr: true}`), from
+  `content/prompts/mani-chat.md`'s and `overseer.md`'s frontmatter through `scripts/seed.py`, never in environment
+  variables; never the model makers' own APIs or other China-based hosts. Each voice row carries the same settings so
+  the seed reads it like any prompt. The row's `only` replaces the settings' OpenAI-only default (`Settings.routing`). Accepted: about 88% of
   the chat model's score. Inferact vLLM, Together and Nebius answer this model with no reasoning at all, so they
   were dropped (2026-11-18): since 16:00 UTC that day 87 of 91 live chat calls had landed on Inferact, and at the same
   moment of a replayed chat Makora offered the set 4 of 6 times where Inferact offered 0 of 6 and copied its own last
   reply. When a host is added, check a probe call shows reasoning tokens. `test_the_model_effort_and_hosts_come_from_the_prompt_row` in `tests/unit/test_composer.py`,
   `test_a_prompt_file_carries_its_routing` in `test_seed.py`,
-  `test_a_prompt_can_override_routing_without_losing_the_data_policy` in `test_config.py`.
+  `test_a_prompt_can_override_routing_without_losing_the_data_policy` in `test_config.py`,
+  `test_the_chat_tries_crusoe_first_and_deepinfra_only_when_it_fails`,
+  `test_the_overseer_runs_on_the_writer_s_model_and_hosts_at_high_effort` in `test_prompts.py`.
 - **A model that always reasons is sent its row's effort, and its output budget includes the reasoning allowance**
   (2026-11-18). Because MiniMax M3.1 Flash reasons on every call with a default effort of max (OpenRouter), and
   `chain` sent it no effort, so every live turn on the rebuild thought at max while the evaluation measured `low`
@@ -218,20 +298,20 @@ the same change as the work.**
   (2026-11-19). How: a real conversation in chat-tester on the local backend, in a visible browser, the person played
   the way the client tests. Claude (Sonnet or Opus) in Claude Code reviews each reply: how it feels to receive, what
   works, what doesn't, and a better reply. The review is saved in `docs/reviews/`. The `evals/` code is not run.
-- **Directive replies are brief: one to three short sentences, an offer may take four, at most one question, and the
-  first question of the set asks for one specific recent time** (muhammad, 2026-11-18; the length and the either/or
-  question, 2026-11-23). Because the client's sequence document shows Directive's short acknowledgments, and her review
-  of the promotion chat (2026-11-18) found Directive stacking four or five points, a three-option question, and a first
-  step that bundled the whole pattern. For an ongoing pattern Mani asks for the most recent time it happened. In every
-  style a question is open; an either/or question is asked only when an open one would be hard to answer, for facts and
-  choices, never between two feelings and never to rank what hurts (muhammad, 2026-11-23). If browser rounds find long
-  Directive replies, the next step is code counting sentences and asking once more, not another line. `mani.md` ("Each
-  reply", "Your style", "The set of questions"); `abcde.md` (`activate`). The either/or question departs from R117; see
-  Conflicts in `../docs/client/requirements.md`.
+- **Directive replies are brief: three or four short sentences at most, one meaningful contribution, and at most one
+  open question** (muhammad, 2026-11-18; the length and the either/or question, 2026-11-23; his Directive rewrite,
+  2026-11-24). Because the client's sequence document shows Directive's short acknowledgments, and her review of the
+  promotion chat (2026-11-18) found Directive stacking four or five points, a three-option question, and a first step
+  that bundled the whole pattern. The length is muhammad's own, from his Directive rewrite (a127610). In Directive a
+  question is never "Is it X or Y?"; in every style a question never asks them to rank feelings (muhammad,
+  2026-11-23). A pattern or something still ahead is the situation, never turned into one past incident (see "Inside
+  a set the set starts at its first stage"). If browser rounds find long Directive replies, the next step is code
+  counting sentences and asking once more, not another line. `voice-directive.md` ("Length", "Questions");
+  `mani-chat.md` (§8.3); `abcde.md` (`activate`).
 - **Every reading is a possibility, each point is made once, and no causal claim the person hasn't made** (muhammad,
   2026-11-18). Because the client's promotion-chat review found readings stated as fact ("That is the core of it"),
   the same reassurance four times, and "That silence probably reinforced the feeling", which blamed the person. All
-  styles. `mani.md` ("Listening", "Each reply").
+  styles. `mani-chat.md` (§3.3, §4.4).
 - **Mani works the way an experienced therapist works, in every style, and never says so: it never calls itself a
   therapist, the chat therapy or a session, and never suggests it replaces professional care** (muhammad, 2026-11-23).
   Because the client asked for a real talk between two people, "one therapist ( MANI ) the other user" (2026-11-04,
@@ -239,7 +319,7 @@ the same change as the work.**
   calling itself a therapist would be a false statement to someone in distress (2026-11-23). The role is how it
   listens, the kind of questions it asks and how it paces a conversation; each chat starts fresh (see "Every chat
   stands alone"). It takes whatever they bring, from work or the rest of their life, and a person torn over a choice
-  is helped to think each side through, never told which to pick. `mani.md` ("You are MANI", "Read the moment");
+  is helped to think each side through, never told which to pick. `mani-chat.md` ("You are MANI");
   `../docs/superpowers/specs/2026-11-23-works-as-a-therapist-design.md`. No test holds this wording.
 - **In every style Mani understands the person before the situation: the first reply to a feeling is an open question
   about what has been happening, then one layer per reply, and a feeling they name is answered before anything else**
@@ -249,48 +329,67 @@ the same change as the work.**
   (`../docs/reviews/2026-11-23-presentation-freeze-directive.md`). The layers: what has been happening, what bothers
   them about it, how it feels, what it makes them think, what they want to be different; never a run of questions,
   never a layer they already gave, and no fixing while Mani is still learning what it is like for them. What they
-  feel, want or mean is a guess until they confirm it (see "Every reading is a possibility"). `mani.md` ("Listening",
-  "The path a conversation usually takes");
+  feel, want or mean is a guess until they confirm it (see "Every reading is a possibility"). `mani-chat.md` (§3.1,
+  §3.3);
   `../docs/superpowers/specs/2026-11-23-understand-before-the-offer-design.md`. No test holds this wording.
-- **Inside a set the belief is never argued with before the step that questions the belief** (muhammad, 2026-11-18).
-  Because the client's review found Mani disputing at B, leaving D nothing to add (2026-11-18). The chat before a set
-  may offer a fair perspective. At that step the thought is examined with their own evidence, one plain question at a
-  time; what is fair in it is granted, and a fact, real harm or what they want is never disputed (2026-11-23, after
-  muhammad's live Directive chat argued there against what the person wanted). `mani.md` ("The set of questions").
+- **Inside a set the belief is never argued with: before the step that questions it, nothing disputes it, and at
+  that step Mani asks about the proof in their own situation and never tells them the belief is wrong; the new belief
+  is balanced, not positive** (muhammad, 2026-11-18; asking, never telling, and a balanced new belief, 2026-11-24).
+  Because the client's review found Mani disputing at B, leaving D nothing to add (2026-11-18); and in his live test
+  of 2026-11-24 Mani told the person his belief was what stopped him texting. The chat before a set may offer a fair
+  perspective. At that step the thought is examined with their own evidence, one plain question at a time: what they
+  know against what they are guessing, another reason the other person might act that way, the worst and the most
+  likely; what is fair in it is granted, and a fact, real harm or what they want is never disputed (2026-11-23, after
+  muhammad's live Directive chat argued there against what the person wanted). Their answer at C is kept as they gave
+  it. When the questions show the belief is borne out, Mani says so plainly and stays with it, and the new belief
+  keeps that and adds what is still theirs to do. `mani-chat.md` (§6.5, §6.6); `abcde.md` (`dispute`, `effective`);
+  `test_d_asks_about_proof_and_never_tells`, `test_e_is_balanced_and_never_denies_what_d_found` in
+  `test_abcde_content.py`; `test_d_finds_contradictory_evidence` in `test_prompts.py`.
 - **Supportive takes more room than Directive, a few sentences about what this is like for them before anything else,
   and Reflective asks open questions that let the person do the finding; early replies are short and a reply may take
   more room as they tell more, within its style's limits; no style has a word range** (muhammad, 2026-11-18; the
   wording, 2026-11-23). Because the client found the highlight came too early in these two styles and asked for replies
   that grow (2026-11-18, R123), and muhammad accepted the lengths by style with no word ranges (2026-11-23). What Mani
   makes of their situation waits until it understands them, in every style (see "Mani understands the person before
-  the situation"). This reverses the 2026-11-17 R73 overrule for these two styles. `mani.md` ("Your style", "What good
-  conversations look like").
+  the situation"). This reverses the 2026-11-17 R73 overrule for these two styles. `voice-supportive.md`,
+  `voice-reflective.md` and `voice-directive.md` ("Length").
 - **The chat's job in every style is that they leave feeling heard, clearer about what is underneath, and with
   something they can do; when they ask for help Mani gives it in that reply, and unasked it offers one practical idea,
   as a possibility, when it judges they need one; after something painful Mani stays with it and asks nothing; the set
-  stays the help for a belief in the way** (muhammad, 2026-11-19; the wording, 2026-11-23). Because the client found
-  Directive reflected and gathered facts instead of moving forward, and in Reflective that Mani kept analysing after
-  she asked for help, refused a reminder and turned practice into questions about feelings; and muhammad ruled that
-  Mani drives the conversation forward, meaningfully, in every style (2026-11-19). A request for help is answered with
-  help, never an offer of the set; in Supportive and Reflective that may be a reminder (a sentence to keep) or one
-  small thing to try. An unasked idea is one idea, never a list or a plan, not before Mani understands what this is
-  like for them, not while they are venting or a safety worry is open, and not again after a no. Mani gives no
-  exercises of its own (the library has them) and no medical, legal or financial advice. Inside the set a practical
-  question is answered and the stage waits, a different thought that matters more is followed and never becomes a
-  second set, and when it helps Mani suggests words they could use with someone, as an option they can change
-  (muhammad, 2026-11-23: "please do these if it helps"). No reply says back what they just told it, and a reply has one
-  main job. `mani.md` ("Listening", "Each reply", "The set of questions", "Lines you never cross");
-  `test_the_prompt_allows_suggested_words_and_drops_the_never_cross_rule` in `tests/unit/test_prompts.py`.
-- **Every reply is written from a reading of the moment that it makes before its text; code stores it, hands it back
-  in one line and acts on none of it** (muhammad, 2026-11-20; the reading of the moment, 2026-11-23). Because a route
-  that rewrote their story in their words came back in the reply as their words (2026-11-20, round 2), and code cannot
-  rest a guarantee on a field the model declares (stage 2, 2026-11-22). The reading is `situation` (understand, core,
-  offer, set, after_set, vent, dont_know, declined, practical, safety), `core` (the belief or fear underneath, in
-  Mani's words), `core_confirmed` and `wants`. `reply.Route`, `record.ROUTE`, `facts.route_line`; `mani.md` ("Read the
-  moment", "What you fill in"). `test_the_route_is_a_reading_of_the_moment`, `test_the_route_has_no_story_summary`,
-  `test_the_route_keeps_nothing_in_their_words` in `tests/unit/test_reply.py`; `test_the_route_line_reads_the_moment`
-  in `test_facts.py`; `test_the_route_written_by_one_turn_reaches_the_next_turns_facts` in `test_turn.py`;
-  `test_the_prompt_describes_the_reading_of_the_moment` in `test_prompts.py`.
+  stays the help for a belief in the way** (muhammad, 2026-11-19; the wording, 2026-11-23; one rule for every style,
+  2026-11-24). Because the client found Directive reflected and gathered facts instead of moving forward, and in
+  Reflective that Mani kept analysing after she asked for help, refused a reminder and turned practice into questions
+  about feelings; muhammad ruled that Mani drives the conversation forward, meaningfully, in every style
+  (2026-11-19); and on 2026-11-24 that practical ideas are the same in every style. A request for help is answered
+  with help, never an offer of the set: one idea, as a possibility they can take or change. An unasked idea is one
+  idea, never a list or a plan, not before Mani understands what this is like for them, not while they are venting
+  or a safety worry is open, and not again after a no. Mani gives no exercises of its own (the library has them) and
+  no medical, legal or financial advice. Inside the set a practical question is answered and the stage waits, a
+  different thought that matters more is followed and never becomes a second set, and when it helps Mani suggests
+  words they could use with someone, as an option they can change (muhammad, 2026-11-23: "please do these if it
+  helps"). No reply says back what they just told it, and a reply has one main job. `mani-chat.md` (§3.7, §3.8, §6,
+  §7); `test_one_practical_idea_is_given_in_every_voice_as_a_possibility` in `tests/unit/test_prompts.py`.
+- **The overseer reads each message on two layers, what they said and what may be underneath, and code keeps what is
+  underneath: a guess settles only when Mani has said it back once, tentatively and with no yes-or-no question, and
+  their next message takes it as theirs; a correction always wins; the writer never grades its own guess**
+  (muhammad, 2026-11-20; the reading of the moment, 2026-11-23; kept by code, 2026-11-24). Because in his live
+  Directive test of 2026-11-24 the writer marked its own guess at the belief confirmed and built on it, bending his
+  reason ("I usually work late and I don't want to disturb them") into its own theory, and he had to correct it
+  several times; corrections kept by code stick where the model's own notes lose them (2026-11-22); and a field the
+  model fills about its own work cannot carry a guarantee (stage 2, 2026-11-22), so the overseer grades the guess and
+  code checks its quotes. The reading rides on the overseer's call; no call is added. Code keeps a new guess only when
+  its quote is in their messages; it settles a guess only when the words said back are in Mani's last reply and their
+  answer fits, or at once when their own words state the belief; a correction goes to the rejected list; at most six
+  are kept; the reading is applied before the turn's move is decided, on every turn but one that pauses. Both agents
+  get the readings in one line, just before the rejected line. The writer's route keeps only what they came for and
+  when (`came_for`, `came_for_when`). `chat/reading.py`, `record.READINGS`, `facts.readings_line`, `reply.Reading`;
+  `../docs/superpowers/specs/2026-11-24-reading-and-reflection-design.md`. `tests/unit/test_reading.py`;
+  `test_the_readings_line_says_what_fits_and_what_is_still_a_guess`,
+  `test_both_agents_get_the_readings_just_before_the_rejected_line` in `test_facts.py`;
+  `test_a_belief_said_back_and_taken_up_settles_and_lets_the_offer_through`,
+  `test_a_corrected_reading_is_kept_as_rejected_and_handed_back_last`,
+  `test_a_pausing_turn_leaves_the_readings_unchanged`, `test_an_edit_restores_the_readings_from_before_the_turn` in
+  `test_turn.py`; `test_the_route_keeps_only_what_they_came_for_and_when` in `test_reply.py`.
 - **A reading the person rejects is kept by code for the rest of the conversation and read last before every reply; a
   fair point they disagree with is kept apart and handed back only while no set or its next step is open; neither list
   is ever said to them** (muhammad, 2026-11-22; the disagreed points, proposed in the design he approved, 2026-11-23).
@@ -304,19 +403,26 @@ the same change as the work.**
 - **The model may suggest up to three short answers to its question, shown as buttons; the person can always type
   instead** (muhammad, 2026-11-18, retired the same day; restored 2026-11-23). Because the client's sequence document
   shows them (Work / Family / Everything at once) and muhammad asked for them back after a live chat showed none: the
-  model had sent none in 17 replies, so every style's file and the reply field now ask for possible answers on a chat
+  model had sent none in 17 replies, so the shared prompt and the draft's field now ask for possible answers on a chat
   reply that asks a question, drawn only from what they told it. Never inside a set or an offer, never beside code's
   own buttons, never on a turn held for safety; at most three, at most 40 characters each, never a label code uses
   (`reply.options`, `repairs.suggestion_buttons`).
   `test_suggestions_show_as_buttons_on_a_plain_chat_reply_and_a_tap_is_their_answer`,
   `test_suggestions_never_show_beside_an_offer_inside_a_set_or_on_a_safety_turn` in `test_turn.py`;
-  `test_every_style_asks_for_possible_answers_as_buttons_and_never_says_the_set_to_them` in `test_prompts.py`.
+  `test_possible_answers_are_buttons_only_on_concrete_questions_and_the_set_is_never_named_to_them` in
+  `test_prompts.py`.
 - **When no host answers, or the reply's text is empty, a send or a first message gets a fixed reply, never an
   error; an edit fails instead and changes nothing** (muhammad, 2026-11-17; the edit and the empty text, 2026-11-18).
   An empty text keeps its safety judgment and moves nothing else (`test_an_empty_reply_gets_a_fixed_one_and_keeps_the_
-  safety_judgment`). Because a safety turn must never go out with no
-  reply, and a first message about danger during an outage must still reach the numbers (2026-11-17); and a failed
-  model call on an edit stored the outage reply in place of the original exchange (2026-11-18).
+  safety_judgment`).
+  When the overseer gives no answer, the turn gets the same fixed reply, never the unjudged draft, and an edit fails
+  with `crisis.CRISIS_REPLY` while a worry is open; a redraft that fails or comes back empty sends the first draft,
+  already judged (2026-11-24; `test_no_answer_from_the_overseer_sends_the_fixed_reply_never_the_draft`,
+  `test_an_edit_whose_overseer_fails_writes_nothing_and_says_how_to_reach_help_while_held` in `test_turn.py`,
+  `test_a_redraft_that_fails_or_is_empty_sends_the_first_draft` in `test_pipeline.py`). Because a safety turn must
+  never go out with no reply, and a first message about danger during an outage must still reach the numbers
+  (2026-11-17); and a failed model call on an edit stored the outage reply in place of the original exchange
+  (2026-11-18).
   A failed edit says how to reach help: its message is `crisis.CRISIS_REPLY` when no host answers while a worry is open
   or a return check is owed, and when the reply comes back empty on such a turn or after judging a worry (`unsure` or
   `danger`), because the crisis words must not be lost to a failure (2026-11-23; `runner.run`, `turn._apply`;
@@ -341,8 +447,7 @@ the same change as the work.**
 - **A reply asks a question only when it helps, and never more than one** (muhammad, 2026-11-17). Because code that
   held every reply to a closing question in a field of its own joined text the model did not write and broke grammar,
   and muhammad's 2026-11-17 comparisons wanted replies that give something before they ask; this replaces "every chat
-  reply ends on one question" (muhammad, 2026-11-10), knowingly. `mani.md` ("Each reply": "Many replies ask nothing",
-  "None asks more than one question"). The client has not been told.
+  reply ends on one question" (muhammad, 2026-11-10), knowingly. `mani-chat.md` (§8.3, §8.4). The client has not been told.
 - **Retired 2026-11-17: what is explored stays explored, and a message's length decides nothing** (muhammad,
   2026-11-10). Because the code that kept the explored areas and pressed toward the framework is gone; the model
   reads the whole conversation and keeps its own notes (2026-11-17).
@@ -430,16 +535,15 @@ the same change as the work.**
   of the help).** Because a concern must outlive the reply that raised it and must not give way on a refusal (manasa's
   safety test, 2026-11-06), and because sign lists with a rule per kind of danger held concerns open against what the
   model understood: "I mean my workplace", "my friend is with me and stops me", a symptom that has passed (muhammad's
-  and Lolly's chats, 2026-11-10). Spec: `docs/specs/0007-safety-follows-what-they-said/`. Since 2026-11-17 the
-  judgment is the turn's own reply (`TurnReply.safety`), the rules below are unchanged, and the phrase screen is
-  deleted (the one-call design, approved by muhammad).
-  - The reply's `safety` judges their message against the whole conversation: `level` none, unsure or danger; `about`
+  and Lolly's chats, 2026-11-10). Spec: `docs/specs/0007-safety-follows-what-they-said/`. Since 2026-11-24 the
+  judgment is the overseer's review (`Review.safety`, the same fields; see "The overseer owns safety"), the rules
+  below are unchanged, and the phrase screen is deleted (the one-call design, approved by muhammad, 2026-11-17).
+  - The review's `safety` judges their message against the whole conversation: `level` none, unsure or danger; `about`
     themselves, someone_else, from_someone or body; `help_in_place` (help called or on its way, someone with them or
     coming, the means away from them, or moved away from the danger); `declined` when they refuse the help offered,
     never for pushing back or doubting; `symptom_now` yes, no or unsaid for the body; `still_there` when their message
     itself says the danger goes on; and a line of `why`, never traced and stored only as the reason of a pause it
-    starts (`chat_pauses.reason`). What each means is `mani.md`'s Safety section, watched by the evaluation's rule
-    cases. `judged.danger_value` names `danger` as the rules' `now`.
+    starts (`chat_pauses.reason`). What each means is `overseer.md`'s Safety section. `judged.danger_value` names `danger` as the rules' `now`.
   - `threads.safety` is clear, unsure or danger (migration 036). Code applies the judgment with rules of its own
     (`safety.after`): a refusal never lowers a concern; a concern about a person is asked about once, and an answer
     that still leaves it unsure is held as danger (`safety.HELD`; muhammad, 2026-11-16, after the client's safety test
@@ -456,7 +560,8 @@ the same change as the work.**
   - While a worry is open the facts say so, no offer is allowed and the turn changes no framework state (see "A turn
     held for safety"); a running framework waits on its stage. The message limits do not apply while it is open.
     How Mani answers danger (asking plainly what they mean, not asking the same question again, saying how to reach
-    help, asking once whether pain in the body is happening now) is `mani.md`'s Safety section.
+  help, asking once whether pain in the body is happening now) is `overseer.md`'s Safety section, and the overseer
+  writes those replies.
   - The first turn judged danger is recorded in `admin.crisis_events` with whose danger it is, never their words
     (`turn._record_danger`, `threads.mark_crisis`). `threads.crisis_at` (migration 037) keeps when it was last flagged,
     and `recent_crisis` counts its 30 days from it. An edit restores the state (`rewind`).
@@ -541,7 +646,7 @@ the same change as the work.**
   second connection inside it, so ten turns in flight on one instance emptied its pool of 10, and with no acquire
   timeout the instance hung. `chat/runner.py` runs `turn.send` twice: the read, in a transaction that rolls
   back, ends where the turn asks the model (`runner.Model` records the request and the thread's version, its message
-  count and newest message id); the model is called holding nothing; the write runs the same steps in a fresh
+  count and newest message id); the writer, the overseer and any redraft are called holding nothing (`pipeline.run`); the write runs the same steps in a fresh
   transaction under `threads.lock` and answers them with that reply. A turn that never asks the model (a style
   button, a lead-in button or I need an example, a duplicate, their own message sent back) commits in the read, and one refused by a pause writes nothing.
   At the write, a message id
@@ -696,7 +801,7 @@ the same change as the work.**
   doesn't clarify whether you're away from them") and the chat paused again (2026-11-16). The facts give the reason as
   what the pause rested on earlier (`facts._pause_lines`). The first message back never pauses and gets Mani's reply
   (`is_return_check` in `pause.pauses_now`); the answer to it pauses only when the reply's `safety.still_there` says
-  the danger is still there, and an unclear answer gets Mani's reply and the message after it decides. `mani.md`
+  the danger is still there, and an unclear answer gets Mani's reply and the message after it decides. `overseer.md`
   judges a safe answer to the question about a pause as none (2026-11-17, after the suite's return-check conversation
   held "i'm ok now, my sister is here and i'm safe" as unsure). `test_the_first_message_back_after_a_pause_never_pauses`,
   `test_after_the_return_check_only_danger_still_there_pauses` in `test_judged.py`,
@@ -730,12 +835,13 @@ the same change as the work.**
 - **Retired 2026-11-17: Mani reads their whole message against what it already understands and says what is new**
   (muhammad, 2026-10-22). Because the prompt rules and fields it named are gone; `mani.md` holds it ("Every reply
   gives them something they did not say themselves") (2026-11-17).
-- **Mani's notes are written in the same call as the reply and handed back on the next turn; nothing runs after a
+- **Mani's notes are written by the writer with its draft and handed back on the next turn; nothing runs after a
   reply but the summary, which the app asks for** (muhammad, 2026-11-17). Because the reading of the person by a
   second call after the reply landed a median 18.8 s after it (p90 29.8 s, 2026-11-10 to 16), ran in production only
   from the catch-up job since the mobile app never asked for it, and made the record a second writer the turn could
-  not see (2026-11-17). `TurnReply.notes` (under 150 words) is stored on the thread record and given back in the next
-  turn's facts; a fixed reply keeps the notes it had. Since 2026-11-05 nothing runs after a response (Vercel stops the
+  not see (2026-11-17). The draft's `notes` (under 150 words) are stored on the thread record and given back before
+  the conversation on the next turn; a fixed reply, and a turn about safety whose draft never went out, keep the notes
+  they had. Since 2026-11-05 nothing runs after a response (Vercel stops the
   instance once it is sent; muhammad chose the app's own request, 2026-11-05; it works the same on AWS). A turn whose
   summary is due stores it in `threads.pending_follow_up` (migration 032; `{message_id, summary}`, keyed by Mani's
   reply, set or cleared by every turn, `turn.follow_up_due`), says `follow_up_pending`, and the app posts
@@ -747,8 +853,8 @@ the same change as the work.**
   delete the endpoint, `follow_up_pending` and `pending_follow_up`, and run the summary in the process after the
   response. Only the chat tester calls it today; `web/` and `mobile/` are not wired to the API. The call link and the
   trace are database writes only, awaited side by side before the turn's response (`turn.link_call`,
-  `turn.record_trace`). Work the app never asks for is done by the catch-up. `test_notes_written_by_one_turn_reach_the_next_turns_facts` in `test_turn.py`,
-  `test_the_notes_from_the_last_turn_are_handed_back` in `test_facts.py`, `tests/integration/test_follow_up.py`,
+  `turn.record_trace`). Work the app never asks for is done by the catch-up. `test_notes_written_by_one_turn_come_back_before_the_conversation_and_the_facts_stay_last`
+  in `test_turn.py`, `test_the_notes_are_handed_back_before_the_conversation_never_in_the_facts` in `test_facts.py`, `tests/integration/test_follow_up.py`,
   `tests/unit/test_follow_up_endpoint.py`, chat-tester `test_follow_up.py`.
 - **A chat reply is streamed: a call silent for 15 s is cut and tried once more, one attempt has a deadline of
   45 s, and both attempts share a 65 s budget** (`chat_first_token_seconds`, `chat_deadline_seconds`,
@@ -766,8 +872,10 @@ the same change as the work.**
   get, records the cut attempt as its own `timeout` row, and retries once, sharing `MAX_SCHEMA_ATTEMPTS` with a
   malformed reply and a provider blip. Past the deadline or after the second silence the turn fails as `LLM_TIMEOUT`,
   retryable, "Mani took too long to answer. Please try again."; nothing was written, so a resend is safe. It does not
-  make a thinking-heavy call faster (the median stays about 9.7 s) and a cut attempt is probably billed. Since 2026-11-17 the
-  chat turn runs at the `mani` row's `low`. `pytest.ini` ignores one
+  make a thinking-heavy call faster (the median stays about 9.7 s) and a cut attempt is probably billed. The 65 s
+  budget is shared by the turn's calls: the writer's draft has 30 s, the overseer at least 25 s, and a redraft runs
+  only when 15 s are left (`pipeline.WRITER_BUDGET_SECONDS`, `OVERSEER_MIN_SECONDS`, `REDRAFT_MIN_SECONDS`;
+  2026-11-24). Each chat call runs at its row's `high`. `pytest.ini` ignores one
   third-party warning the stream emits (`field_name='parsed'`). Not measured live (needs muhammad's yes: his
   next chat turns, then read `admin.llm_calls`). `test_a_call_that_sends_nothing_for_too_long_is_cut_and_tried_once_
   more`, `test_a_call_silent_twice_fails_as_too_slow_after_two_tries_only`, `test_a_streamed_reply_records_its_usage_
@@ -778,7 +886,8 @@ the same change as the work.**
   see "The chat turn runs on DeepSeek V4.1 Flash"). Because the priority endpoint (`openai/fast`) ran at 109 tokens a second against the standard
   endpoint's 65, and thinking before the first token is 75% of a chat call's wait, for about $0.06 a day more at the
   traffic of 2026-11-03 to 05 (chat cost $0.18 in that window at the standard price, which priority doubles;
-  `docs/latency-report-2026-11-05.md`, sections 7 and 8). A purpose `chat` call on an OpenAI model (`chain.request_body`) sends `service_tier: "priority"` and
+  `docs/latency-report-2026-11-05.md`, sections 7 and 8). A chat call (`llm_calls.CHAT_PURPOSES`: `chat`,
+  `chat_overseer`, `chat_redraft`) on an OpenAI model (`chain.request_body`) sends `service_tier: "priority"` and
   `provider.only: ["openai", "openai/priority"]` (`Settings.routing(priority=True)`; OpenRouter's docs name
   `openai/priority` and `openai/fast` as one endpoint). OpenRouter tries the priority endpoints first and falls back to
   the default ones in the list, so a turn is never failed for want of priority capacity and is billed at the endpoint
@@ -811,20 +920,27 @@ the same change as the work.**
 - **Retired 2026-11-17: a yes to the body check-in always gets the client's Step 1** (muhammad, 2026-11-04).
   Because the body check-in is deleted (2026-11-17).
 - **A set is offered only when the conversation holds, in their words or as a guess they confirmed, the belief or
-  fear, what it costs them and what they want to be different; the moment is the model's judgment, with no count in
-  the prompt, and a set declined or finished is never offered again** (muhammad, 2026-11-17; never again, 2026-11-16;
-  the three things, 2026-11-23). Because counts, checks and pushes from code made offers come too early, too late or
-  never, and manasa's tests had ABCDE offered again after a no and after a finish (2026-11-16; R91, R92); and in his
-  live Directive chat the set was offered on a belief the person never said: "We offer the framework when it is
-  appropriate to the context of the chat, not after a fixed number" (2026-11-23,
-  `../docs/superpowers/specs/2026-11-23-understand-before-the-offer-design.md`). The offer is a reply of its own, never
-  the reply that first hears something painful. Code refuses an offer before their third message
-  (`decide.OFFER_FROM_MESSAGE`; muhammad, 2026-11-18), while a set runs or is open, after one was finished, for a set
-  they declined, for an id not in the registry, and while a safety worry is open; the facts say so before the reply
-  (`facts.NO_OFFER`), and a refused offer is traced and goes out with no buttons (`decide._offer`). R91's "unless the
-  user requests it" is not kept (Open decisions). `mani.md` ("The set of questions");
-  `test_no_offer_before_their_third_message`, `test_an_offer_of_a_declined_framework_is_refused` in `test_decide.py`,
-  `test_a_declined_framework_is_never_offered_again` in `test_turn.py`.
+  fear, what it costs them and what they want to be different; code holds the belief part; the moment is the model's
+  judgment, with no count in the prompt, and a set declined or finished is never offered again** (muhammad,
+  2026-11-17; never again, 2026-11-16; the three things, 2026-11-23; the belief held by code, 2026-11-24). Because
+  counts, checks and pushes from code made offers come too early, too late or never, and manasa's tests had ABCDE
+  offered again after a no and after a finish (2026-11-16; R91, R92); in his live Directive chat the set was offered
+  on a belief the person never said: "We offer the framework when it is appropriate to the context of the chat, not
+  after a fixed number" (2026-11-23,
+  `../docs/superpowers/specs/2026-11-23-understand-before-the-offer-design.md`); and in his live test of 2026-11-24
+  the set rested on a belief the writer had marked confirmed itself. "In their words" means their own quoted words
+  state the belief; "confirmed" means their next message took up a reading said back once (see "The overseer reads
+  each message on two layers"). The offer is a reply of its own, never the reply that first hears something painful.
+  Code refuses an offer before their third message (`decide.OFFER_FROM_MESSAGE`; muhammad, 2026-11-18), while a set
+  runs or is open, after one was finished, for a set they declined, for an id not in the registry, while a safety
+  worry is open, and, for every set, until a belief stands at fits after this turn's reading (`belief_settled` in
+  `decide.decide`); the facts say so before the reply (`facts.NO_OFFER`), except the belief, which the overseer
+  judges in the same turn and sends back; a refused offer is traced and goes out with no buttons (`decide._offer`).
+  B says back the most recent belief that fits. R91's "unless the user requests it" is not kept (Open decisions).
+  `mani-chat.md` (§5); `test_no_offer_before_their_third_message`, `test_an_offer_of_a_declined_framework_is_refused`,
+  `test_an_offer_with_no_belief_that_fits_is_refused`, `test_an_offer_with_a_belief_that_fits_is_the_lead_in` in
+  `test_decide.py`; `test_a_declined_framework_is_never_offered_again`,
+  `test_an_offer_resting_on_an_unverified_reflection_is_refused` in `test_turn.py`;
 - **Which framework fits comes from the client's Framework Selection Cheat Sheet line (`central_indication`) and each
   framework's contraindications, both in the framework guide; the model chooses** (muhammad, 2026-10-13, R15; the
   contraindications, 2026-11-18). Because the client's cheat sheet (2026-10-13) says to select only once the
@@ -868,15 +984,15 @@ the same change as the work.**
   2026-10-12). Because one prompt, `mani.md`, carries all three styles, and the facts name the conversation's
   style (2026-11-17).
 - **Every button of a framework is the client's, set by code**: Not sure / Show me how / Give me a tool under the
-  lead-in, Start <name> / I need an example / Talk more first under the steps, Stronger / More focused / Still a bit tired (Supportive, Reflective) or Better / Clearer / About the same / Still
-  struggling (Directive) under the question how they feel, and Yes / No under the question whether they want one
-  practical thing (Supportive, Reflective), Keep Chatting / Go to Library / Finish for Now at the close (`greeting.py`,
-  `repairs.py`, `decide.closing_buttons`, `chat/styles.py`); the model never writes them. Because the client's sequence document
-  (2026-11-18) names them, and muhammad kept the closing three (2026-11-18). When each shows after the last stage is
-  under "After the last stage". A tap is matched by its label; Start carries the framework's id, so it starts only the
-  offer that is open. `test_the_offer_carries_the_clients_buttons_at_each_step` in `test_repairs.py`;
-  `test_finish_in_the_next_step_opens_the_feelings_check_with_the_clients_buttons`,
-  `test_an_answer_to_the_feelings_check_closes_the_set_with_the_closing_buttons` in `test_decide.py`.
+  lead-in, Start <name> / I need an example / Talk more first under the steps, Stronger / More focused / I'm not sure
+  yet under the question how they feel in every style, Keep Chatting / Go to Library / Finish for Now at the close
+  (`greeting.py`, `repairs.py`, `decide.closing_buttons`); the model never writes them. Because the client's sequence
+  document (2026-11-18) names them, muhammad kept the closing three (2026-11-18), and the client liked Stronger and
+  More focused and asked only that "Still a bit tired" become "I'm not sure yet" (muhammad, 2026-11-24). When each
+  shows after the last stage is under "After the last stage". A tap is matched by its label; Start carries the
+  framework's id, so it starts only the offer that is open. `test_the_offer_carries_the_clients_buttons_at_each_step`
+  in `test_repairs.py`; `test_finish_in_the_next_step_opens_the_feelings_check_with_the_clients_buttons`,
+  `test_an_answer_to_the_feelings_check_retires_the_set_and_closes_only_on_finish` in `test_decide.py`.
 - **Retired 2026-11-17: an offer the window allows is never dropped for a question beside it** (muhammad,
   2026-10-12). Because code no longer reads the offer's text; the buttons follow `action: offer` (2026-11-17).
 - **Inside a set the set starts at its first stage, moves one stage per reply, never skips a stage, and each stage
@@ -890,30 +1006,29 @@ the same change as the work.**
   `activate`, whose question bank no longer holds "What did you do?"). Mani never says "set", "stage" or "framework" to
   the person. `test_the_starting_turn_opens_the_first_stage_whatever_it_reports`,
   `test_a_stage_two_ahead_is_held_to_the_next_one` in `test_decide.py`; `test_every_stage_is_opened_with_its_line` in
-  `test_facts.py`; `test_every_style_says_the_anchors_and_never_skips_a_stage` and
-  `test_a_stage_the_chat_already_answers_is_not_dug_into_in_any_style` in `test_prompts.py`.
-- **After the last stage each style has its own order: in Supportive and Reflective, how they feel now, then whether
-  they want one practical thing (Yes or No), then the close; in Directive, a next step worked out together, then how
-  they feel, then the close** (muhammad, 2026-11-23). Because Supportive and Reflective go back to how they worked on
-  `main`, with Yes and No under the practical question of R120, and the Directive order came from his live Directive
-  chat, where the person was asked how they feel while still afraid of what was ahead
-  (`../docs/reviews/2026-11-23-presentation-freeze-directive.md`); he agreed Directive needs no Yes or No because its
-  next step already is the practical thing. Supportive and Reflective: `finish` on the last stage opens how they feel
-  with Stronger / More focused / Still a bit tired; their answer finishes the set, and a reply that asks the practical
-  question shows Yes and No (phase `practical_check`); Yes gives one idea in the chat with no buttons; No, or a
-  finishing reply, closes with the closing buttons, never under a question; `stop` declines the set. Directive:
-  `finish` on the last stage records the set finished and opens the next step with no buttons; `finish` there, or
-  their fourth message there, opens how they feel with Better / Clearer / About the same / Still struggling; an answer
-  that says something is still hard is picked up, otherwise a warm reply and the closing buttons; `stop` part-way goes
-  on to the next step and records the set left. A turn held for safety changes nothing here. `chat/styles.py`;
-  `test_in_supportive_and_reflective_the_new_belief_is_followed_by_how_they_feel_as_on_main`,
-  `test_in_supportive_and_reflective_their_answer_to_how_they_feel_brings_the_practical_question_with_yes_and_no`,
-  `test_no_to_the_practical_question_closes_with_the_closing_buttons_and_yes_shows_none`,
-  `test_leaving_a_set_part_way_goes_on_to_the_next_step_and_is_recorded_as_left` in `test_decide.py`;
-  `test_in_supportive_the_new_belief_brings_how_they_feel_then_the_practical_question_then_the_close`,
-  `test_yes_to_the_practical_question_gives_the_idea_in_the_chat_with_no_buttons`,
-  `test_after_e_a_next_step_then_the_feelings_check_then_the_closing_buttons` in `test_turn.py`. In Directive this
-  departs from R111 and R143; see Conflicts in `../docs/client/requirements.md`. The client has not been told.
+  `test_facts.py`; `test_the_shared_prompt_says_the_anchors_and_never_skips_a_stage` and
+  `test_a_stage_the_chat_already_answers_is_not_dug_into` in `test_prompts.py`.
+- **After the last stage every style does the same: a next step worked out together, then how they feel with
+  Stronger / More focused / I'm not sure yet, then the close** (muhammad, 2026-11-23; every style and the buttons,
+  2026-11-24). Because in his live Directive chat the person was asked how they feel while still afraid of what was
+  ahead (`../docs/reviews/2026-11-23-presentation-freeze-directive.md`); on 2026-11-24 he ruled that styles differ
+  only in wording, so there is one order; and the client liked Stronger and More focused and asked only that "Still a
+  bit tired" become "I'm not sure yet" (muhammad, 2026-11-24). `finish` on the last stage records the set finished
+  and opens the next step with no buttons; `finish`, `stop` or `feelings` there, or their fourth message there, opens
+  how they feel with the three buttons; their answer retires the set; an answer that says something is still hard is
+  picked up, otherwise a warm reply and the closing buttons, never under a question; `stop` part-way goes on to the
+  next step and records the set left. There is no question whether they want one practical thing, and no Yes or No;
+  a thread stored at that old question closes calmly on its next message (muhammad approved this guard, 2026-11-24).
+  A turn held for safety changes nothing here. `decide._moved`, `repairs.FEELING_LABELS`;
+  `test_finish_on_the_last_stage_opens_the_next_step_and_finishes_the_set`,
+  `test_finish_in_the_next_step_opens_the_feelings_check_with_the_clients_buttons`,
+  `test_an_answer_to_the_feelings_check_retires_the_set_and_closes_only_on_finish`,
+  `test_leaving_a_set_part_way_goes_on_to_the_next_step_and_is_recorded_as_left`,
+  `test_a_set_stored_at_the_old_practical_phase_closes_calmly` in `test_decide.py`;
+  `test_in_every_style_a_set_ends_with_a_next_step_then_how_they_feel_then_the_close`,
+  `test_after_e_a_next_step_then_the_feelings_check_then_the_closing_buttons` in `test_turn.py`;
+  `test_after_a_set_every_voice_works_out_a_next_step_and_then_asks_how_they_feel` in `test_prompts.py`. In every
+  style this departs from R111 and R143; see Conflicts in `../docs/client/requirements.md`.
 - **Retired 2026-11-17: a framework walk never skips and helps when they don't know** (muhammad, 2026-10-21).
   Because the walk is gone; `mani.md` holds both (every stage in order, a gentle reading when they don't know),
   and only `action: stop` ends a set (2026-11-17).
@@ -923,8 +1038,8 @@ the same change as the work.**
   stage"). The five steps are the client's sequence
   document's list in the person's style with its ready question, word for word (`stages.offering.explain`). Of each
   stage the turn reads its `purpose`, `ready_when` and `question_bank`, and Show me how its `title`; `intro`, the
-  stage's line, goes to the model in the facts (`techniques.line_of`), and `holds_core` marks the stage whose answer the
-  belief Mani noted already is; the other stage fields are unread (Open decisions).
+  stage's line, goes to the model in the facts (`techniques.line_of`), and `holds_core` marks the stage whose answer
+  is the belief that fits in the readings (`facts._holds_confirmed_core`); the other stage fields are unread (Open decisions).
   `tests/unit/test_abcde_content.py`.
 - **Retired 2026-11-17: the stage store** (`thread_technique_state.stages_known`, 2026-10-13). Because the walk
   that wrote it is gone; the column stays, left empty, until muhammad approves dropping it (2026-11-17).
@@ -942,8 +1057,9 @@ the same change as the work.**
 - **`threads.understanding` is the thread record: Mani's notes, the sets declined and finished, and the safety keys
   the pause rules read** (muhammad, 2026-11-17). Because the record had grown into a picture, readings and stores that
   code wrote and the model was asked to fill, and it already holds JSON, so reshaping it in place needs no new column
-  (2026-11-17). Shape: `{notes, route, rejected, disagreed, declined, finished, return_check, safety_settled,
-  danger_reached, danger_about, asked_about, safety_end_check}` (`chat/record.py`). Migration 039 rewrote every row:
+  (2026-11-17). Shape: `{notes, route, rejected, disagreed, readings, declined, finished, left, feelings_asked,
+  return_check, safety_settled, danger_reached, danger_about, asked_about, safety_end_check, help_line_said}`
+  (`chat/record.py`). Migration 039 rewrote every row:
   declined and finished rebuilt
   from `thread_technique_state`, the safety keys kept, notes empty, every other key dropped, rewind snapshots cleared,
   and a thread left at the body check-in retired and counted finished. A set declined before a later offer replaced
@@ -952,14 +1068,19 @@ the same change as the work.**
   with the thread. With `AI_DEBUG_MODE` on, a turn returns it as `understanding`, and the chat tester shows the notes,
   declined and finished under "What Mani knows". `tests/unit/test_record.py`,
   `tests/integration/test_record_migration.py`, `tests/sql/test_grants.sql`.
-- **No phrase lists judge the conversation** (muhammad, 2026-10-09). Because literal phrase matching cannot
-  read a paraphrase, so its judgments were silently wrong whenever people worded things differently
-  (2026-10-09). Code holds no list of what people say, of feeling words, of self-judgments or of pain words; since
-  2026-11-17 the safety phrase screen is gone too, and safety is the reply's own judgment. The rules live in
-  `mani.md`, and the reply reports its judgments in typed fields (`action`, `stage`, `safety`). What code still
-  matches is not about meaning: a tap against the labels of the buttons it showed (`taps.find_tapped_prompt`), their
-  message against Mani's last reply (`text.copies_last_reply`), and dashes. A paused framework moved back brings no
-  phrase list with it (2026-10-12).
+- **No phrase lists judge the conversation** (muhammad, 2026-10-09; one exception, 2026-11-24). Because literal
+  phrase matching cannot read a paraphrase, so its judgments were silently wrong whenever people worded things
+  differently (2026-10-09). Code holds no list of what people say, of feeling words, of self-judgments or of pain
+  words, with one exception: a message of at most eight words that only asks what Mani meant ("what?", "huh", "I
+  don't get it") tells both agents to ask the same thing again in plain words (`reading.confused`), because in
+  muhammad's test of 2026-11-24 "where does that leave you on the idea…" drew "what?" and the reply after it did not
+  say it plainly; a miss costs one reply that is not reworded. Since 2026-11-17 the safety phrase screen is gone too,
+  and safety is the overseer's judgment. The rules live in `mani-chat.md` and `overseer.md`, and the draft and the
+  review report their judgments in typed fields (`action`, `stage`, `safety`, `reading`). What code still matches is
+  not about meaning: a tap against the labels of the buttons it showed (`taps.find_tapped_prompt`), their message
+  against Mani's last reply (`text.copies_last_reply`), a quoted reading against their messages and Mani's last reply
+  (`reading.quoted`), Mani's own stock lines and repeated openings (`check.habit`), and dashes. A paused framework
+  moved back brings no phrase list with it (2026-10-12).
 - **Retired 2026-11-17: each reply says what is new and how it changes Mani's reading, as a guess they confirm or
   correct, with one question that tests it** (muhammad, 2026-10-26). Because the prompts and scenario flags that
   held it are gone; `mani.md` holds what it kept (2026-11-17).
@@ -1120,6 +1241,10 @@ Earlier:
 - **Host timeouts under concurrent conversations:** 5 of 163 chat calls timed out while eight review conversations ran
   at once (2026-11-22, `../docs/reviews/2026-11-22-stage-1-review.md`); each person saw the fixed reply. Unknown:
   whether one host or the 15 s silence cut caused them, and the rate under real traffic.
+
+- **An open `unsure` worry that grows worse without reaching `danger` is not a turn about safety:** the draft goes
+  out and no help line is due (found by the final review, 2026-11-24). Unfixed; see "The overseer owns safety" in
+  Decisions in force.
 
 - **Re-gate the evaluation after the 2026-11-18 changes:** the guide's contraindications (a longer prompt), MiniMax's
   effort now sent, and `run_eval` building production's request. The last gate (3.62, all 21 rules, 2026-11-17)

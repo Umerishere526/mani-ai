@@ -5,6 +5,7 @@ failed:
   - "Tried two whole example conversations with each MANI line labelled by its move, plus a 'say more than you ask' rule; failed because the blind reviewer preferred the file without them on the fair scenario (about 6 against 5.5), the scenario matching an example just recited its lines, and every reply still ended in a question (24 of 24)"
   - "Tried code telling Directive to ask nothing after two replies that asked (question pacing, counted by code); failed because the quiet replies retold the person's words, the 'hands their words back' mistake, and the blind reviewer preferred the version without it in both scenarios; muhammad also ruled it mixed Reflective's way of working into Directive from shared code"
 ---
+> Superseded 2026-11-24 — see [[one-root-three-voices-2026-11-24]] (the "In force now" paragraph: muhammad's Directive file is now the backbone of the shared prompt `mani-chat.md`, and its wording is in `voice-directive.md`)
 
 2026-11-24
 

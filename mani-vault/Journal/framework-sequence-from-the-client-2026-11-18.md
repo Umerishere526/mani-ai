@@ -6,6 +6,7 @@ summary: "The framework follows the client's sequence document: a lead-in, her f
 failed:
   - "Tried 'leave options empty when the question is open-ended'; failed because it dropped the client's own example"
 ---
+> Superseded 2026-11-24 — see [[one-root-three-voices-2026-11-24]] (the order after E and its buttons: a next step comes first in every style, and the buttons are Stronger / More focused / I'm not sure yet)
 
 # The framework runs the way the client's sequence document shows
 
