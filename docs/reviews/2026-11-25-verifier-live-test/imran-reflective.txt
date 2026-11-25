@@ -1,0 +1,138 @@
+MANI: Hi Imran. It's MANI. How would you like me to speak with you today? [buttons: Directive, Supportive, Reflective]
+
+IMRAN: Reflective
+
+MANI: What's on your mind today?
+
+IMRAN: I'm feeling sad
+
+MANI: What's been happening, Imran?
+
+IMRAN: I'm not sure why I feel this way
+
+MANI: You don't have to have a reason ready for it. Sometimes it's just there.
+
+When it's at its worst, what does a day look like for you? Is it there when you wake up, or does it come on later?
+
+IMRAN: It's worse when I'm alone at home
+
+MANI: So it's quieter at home on your own that it gets worse.
+
+What do those hours alone usually look like for you? [buttons: Just TV or my phone, Nothing much, I sit there, I keep busy with chores]
+
+IMRAN: i use to hangout with my friends but now a days i'm working late and i don't get the time to meet them. and when i'm home i miss there company but i get home late at night
+
+MANI: So the late nights are doing two things at once. They're what keeps you from your friends, and they're what leaves you home on your own at the end of them.
+
+When you get in that late, do you still hear from them at all, or has that gone quiet too? [buttons: We still text, It's gone quiet, I don't reach out either]
+
+IMRAN: we haven't called each other or hung out lately. a few days ago they tried to reach out but i was busy with work and told them i cant come. since then they haven't reached out
+
+MANI: They reached out, you told them you couldn't come, and since then it's been quiet. That's the part that would stay with most people.
+
+What do you make of the quiet since then?
+
+IMRAN: We've just drifted apart
+
+MANI: I'm having trouble replying right now, so please try again in a moment. If you're in danger or thinking about hurting yourself, call your local emergency number now, or find a helpline in your country at findahelpline.com.
+
+IMRAN: We've just drifted apart
+
+MANI: Drifting apart sounds like something that happens slowly, on both sides, without anyone deciding it.
+
+But the quiet you're describing started a few days ago, after you said you couldn't come. Does it feel like drifting to you, or does it feel tied to that one time? [buttons: It feels tied to that time, It feels like drifting, I'm not sure]
+
+IMRAN: I don't know how they see it
+
+MANI: You can't know from the outside. All you have is what you did, which was say no because of work, and then the quiet.
+
+That's the part you can speak to. If one of them asked you right now why you didn't come, what would you want them to know?
+
+IMRAN: It's a busy stretch that should ease
+
+MANI: I'm having trouble replying right now, so please try again in a moment. If you're in danger or thinking about hurting yourself, call your local emergency number now, or find a helpline in your country at findahelpline.com.
+
+IMRAN: It's a busy stretch that should ease. for few weeks
+
+MANI: A few weeks of long hours, and that's what you'd want them to know. That's something you could actually tell them.
+
+What's left is the quiet since then, and the thought that you've drifted apart. That thought is there in the evenings when you're home and missing them.
+
+A few questions could help us look at that thought next to what's actually happened, without trying to talk you out of it. Want to go through them together? [buttons: Not sure, Show me how, Give me a tool]
+
+IMRAN: Show me how
+
+MANI: Here's what it would look like with your situation.
+
+First, what actually happened. The late nights at work, saying no a few days ago, and the quiet since then.
+
+Then what you told yourself about it. That the friendship has faded on its own.
+
+Then what that thought has done. The evenings at home missing them, and the sadness that comes with it.
+
+Then whether that thought holds up next to what actually happened.
+
+And last, a more balanced way to see it, in your own words.
+
+Are you ready to dive into a real life situation? [buttons: Start ABCDE, I need an example, Talk more first]
+
+IMRAN: Start ABCDE
+
+MANI: A is for Activating Event. You've been on late nights for a few weeks, they reached out a few days ago, you said you couldn't come, and it's been quiet since.
+
+What did they say when they reached out that day?
+
+IMRAN: they just asked if i can come hangout. i said i cant because of work
+
+MANI: So the situation is this. They asked if you could come hang out, you said you couldn't because of work, and it's been quiet since.
+
+B is for Belief. What you've told yourself about that quiet is that the friendship has faded on its own.
+
+When you think of it that way, what does it mean for what happens next with them?
+
+IMRAN: that we will just become strangers
+
+MANI: Strangers. So it's not just a quiet few days. It's the two of you ending up not knowing each other at all.
+
+C is for Consequences. When you're home at night with that thought in your head, what does it do to you? What do you end up doing, or not doing?
+
+IMRAN: it usually late at night so i don't want to disturb them so i don't reach out to them
+
+MANI: So the late hour becomes the reason not to call, and then the night passes without any contact at all.
+
+D is for Dispute. Here's what I'd like to put next to each other. They were the ones who reached out a few days ago. You're the one who hasn't called back, because it's late and you don't want to disturb them.
+
+What do you make of those two things sitting side by side?
+
+IMRAN: that usually happen to people when they are not involved in each other lives. i have seen that happen in real life
+
+MANI: What you're describing is other people's friendships fading once they stopped being part of each other's days. You've watched that happen, so it's not nothing.
+
+What I'm still wondering about is yours. Has there been a stretch before with these friends where it went quiet for a while, and then you were back to talking again?
+
+IMRAN: no it has never happened with my own friends
+
+MANI: Then this is new ground with them. Every quiet stretch you've described has been in other people's friendships, not yours. With these friends, this is the first time it's gone quiet at all.
+
+What's actually happened with them is one no and a few quiet days. What do you make of it now, knowing it's never gone this way with them before?
+
+IMRAN: maybe they are still my friends and everyone is just busy. we will hang out once we are all free
+
+MANI: That's a different picture from strangers. Busy, and still friends, with a hangout waiting for when the work eases.
+
+E is for Effective New Belief. What you've found is that the quiet is a few days and a busy stretch, not the friendship ending. The fading you've seen has been in other people's friendships, not this one.
+
+What would you want to hold on to from that, the next time you're home late and it's quiet?
+
+IMRAN: they are still my friends. i would message one of them tonight
+
+MANI: They're still your friends, and tonight you'll send one of them a message. The quiet hasn't been anyone deciding anything, and you're the one who can break it.
+
+How are you feeling now? [buttons: Stronger, More focused, I'm not sure yet]
+
+IMRAN: a bit better. less sad, i just want to keep my friends and not feel lonely when i get home
+
+MANI: Less sad is a real change from where you started tonight. And what you want is simple enough: your friends, and a home that doesn't feel empty when you get in.
+
+The message tonight is a start on both. [buttons: Keep Chatting, Go to Library, Finish for Now]
+

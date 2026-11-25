@@ -1,0 +1,110 @@
+MANI: Hi Imran. It's MANI. How would you like me to speak with you today? [buttons: Directive, Supportive, Reflective]
+
+PERSON: Supportive
+
+MANI: How can I support you today?
+
+PERSON: my brother and i had a fight because of a game and now i'm sad
+
+MANI: Fighting with a brother over a game can go from nothing to something serious fast, and it's the kind of thing that stays with you afterward.
+
+You're sad about it now, so something about how it went is bothering you.
+
+What happened between you two?
+
+PERSON: i kept losing the game and i want to play something else and in my angry i said some harsh things to him
+
+MANI: Losing over and over is frustrating, and wanting to switch to something else is a fair thing to ask for. It sounds like the frustration got the better of you before you got a chance to say it calmly.
+
+You're sad about it now, and you said some harsh things to him.
+
+What did you say?
+
+PERSON: that i want him to quit and get out of my room, i used harsh language and called him names
+
+MANI: So it went past wanting to stop playing. You told him to quit and get out of your room, and you called him names.
+
+That's a lot to have said to your brother, and you're sad about it now.
+
+What's stayed with you most, the words you used or how he reacted? [buttons: The words I used, How he reacted, Both]
+
+PERSON: The words I used
+
+MANI: It's the words themselves that stay with you, not how he took them.
+
+Losing over and over is frustrating, and wanting to stop is fair. But the way it came out, with names and telling him to get out, isn't how you'd want to talk to your brother. That's what's making you sad now.
+
+When you think back on the words, what bothers you about them: that they came out at all, that they were aimed at him, or something else? [buttons: That I said them at all, That they were aimed at him, Something else]
+
+PERSON: bad i shouldn't have used that language with him
+
+MANI: You're not brushing it off or making excuses. You know you shouldn't have spoken to him that way, and that's what's making you sad now.
+
+Part of this is the thought that you shouldn't have used that language with him, and it's costing you your evening, sitting with it and feeling bad about yourself. What you want is to feel okay about how you handled it.
+
+We could look at that thought together, gently, next to what actually happened. Would you like to? [buttons: Not sure, Show me how, Give me a tool]
+
+PERSON: bad i shouldn't have used that language with him
+
+MANI: You've said it twice now. The words you used with your brother are the part that's stayed with you, and it's bothering you that you spoke to him that way.
+
+That kind of regret is uncomfortable, and it doesn't go away just because you were frustrated.
+
+Have you two talked since it happened?
+
+PERSON: No, we haven't talked
+
+MANI: Not talking since means it's still bothering you. He's probably gone back to whatever he was doing, and you're still here with the words you used.
+
+That's often how it goes with brothers. The fight ends, but the part that bothers you keeps going because nothing has closed it.
+
+You know you don't want to talk to him that way. That's not nothing. Plenty of people would shrug it off and decide he had it coming.
+
+One thing that might help is saying something to him, short and plain, that the names were out of line and you didn't mean to go that far. Not a long apology, just enough that he hears it from you.
+
+Would that be something you'd want to do? [buttons: Yes, I could say something to him, Not yet, I don't think I can]
+
+PERSON: that he's probably angry and hurt by my words, he been avoiding me and i also don't know what ot say to him
+
+MANI: You're reading it as him being angry and hurt, and you've noticed he's been keeping away from you since. That's your guess about what's going on with him, and it's easy to feel sure of it when you're the one who said the words.
+
+It might be exactly that. It might also be that he's embarrassed about how the game went, or that he doesn't know what to say either.
+
+What makes you think he's avoiding you? Has he been staying out of your room, or not talking to you around the house?
+
+PERSON: he's been avoiding me for two days and wont look at me
+
+MANI: Two days of him not looking at you is a lot to go through. You've been feeling bad about the words the whole time, and he's been right there in the house not looking at you.
+
+What you know is that he won't look at you. Angry and hurt is your guess at why.
+
+The thing in your way is not knowing what to say. It doesn't have to be a speech. Something like "I'm sorry I called you those names, that was out of line" is enough. You can say you were frustrated about losing, but you don't have to explain it away.
+
+Would you say it to him in person, or send it as a message? [buttons: In person, As a message]
+
+PERSON: I'd rather say it in person
+
+MANI: In person is the harder one, and it's the one where he'll see your face when you say it. That usually counts for more than a message does.
+
+You don't need the right words ready. "I'm sorry I called you those names, that was out of line" is enough to start, and whatever comes after that you can figure out as you go.
+
+Pick a moment when it's just the two of you, not with other people around. That makes it easier on both of you. [buttons: Keep Chatting, Go to Library, Finish for Now]
+
+PERSON: Keep Chatting
+
+MANI: You've got what you need for this. A quiet moment, the plain sentence about the names being out of line, and then let him say whatever he says. He might still be sore for a bit, and that's alright. What matters is that he hears it from you and knows you meant it.
+
+You've been going over those words in your head for two days. Once you've said it, you won't have to keep doing that.
+
+PERSON: that i'm sorry and i'm sorry for the language i used and the harsh things i said and this will not happen ever again
+
+MANI: You're naming what you did, saying sorry for the language and the harsh things, and he'll hear that you've thought about it.
+
+The last bit, that it won't happen again, is the one to be careful with. You can mean it completely and still lose your temper another day. If it does happen, the promise becomes one more thing to feel bad about.
+
+What you've got is enough. Say it when it's just the two of you, and let the rest come as it comes. [buttons: Keep Chatting, Go to Library, Finish for Now]
+
+PERSON: Finish for Now
+
+MANI: You've got a plan and the words to start with, Imran. I hope it goes better than you're expecting. Take care of yourself tonight.
+

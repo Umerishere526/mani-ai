@@ -1,0 +1,184 @@
+MANI: Hi Imran. It's MANI. How would you like me to speak with you today? [buttons: Directive, Supportive, Reflective]
+
+IMRAN: Supportive
+
+MANI: How can I support you today?
+
+IMRAN: I'm feeling sad
+
+MANI: You said it plainly, and that's not always easy to do.
+
+Is there something that happened, or has it been building for a while? [buttons: Something happened, It's been building, I'm not sure]
+
+IMRAN: I'm not sure
+
+MANI: That's okay. You don't have to have it worked out to talk about it.
+
+Sometimes the reason isn't clear, and the sadness is just there. When does it tend to be strongest, or is it there most of the time?
+
+IMRAN: It's worse when I'm alone at home
+
+MANI: Being alone at home can make it harder. If the place is quiet and there's nothing to take your attention, the sadness has room to just be there.
+
+What's a typical evening like for you when you're on your own?
+
+IMRAN: i use to hangout with my friends but now a days i'm working late and i don't get the time to meet them. and when i'm home i miss there company but i get home late at night
+
+MANI: So the evenings used to have your friends in them, and now they have work and then an empty apartment. That's a real change, and it makes sense that the quiet feels worse than it used to.
+
+Getting home late isn't something you're choosing over them. The hours are just what your days look like right now, and the missing happens anyway.
+
+What do you miss most about being with them?
+
+IMRAN: there company i guess. i dont feel lonely when im with them
+
+MANI: That says a lot. With them, the loneliness isn't there. It's the evenings on your own that bring it.
+
+So the thing that helps is the thing your hours are taking away right now. You're not doing anything wrong, the late nights just leave you home after everyone's gone.
+
+Have you told them what your days look like at the moment? [buttons: No, I haven't, They know I work late, Not really, we barely talk now]
+
+IMRAN: Not really, we barely talk now
+
+MANI: I'm having trouble replying right now, so please try again in a moment. If you're in danger or thinking about hurting yourself, call your local emergency number now, or find a helpline in your country at findahelpline.com.
+
+IMRAN: Not really, we barely talk now
+
+MANI: So it isn't only the late nights. The talking has thinned out too, and that's a different kind of quiet than just being home alone.
+
+When you think about reaching out to one of them, what comes up for you?
+
+IMRAN: it usually late at night so i don't want to disturb them so i don't reach out to them
+
+MANI: That's a considerate reason. You're not brushing them off, you're trying not to be a nuisance at midnight.
+
+But it does mean the quiet keeps going. The hour stays late, and the message never gets sent.
+
+A text isn't quite the same as calling someone at midnight. It can sit there until they see it in the morning, and it still tells them you were thinking of them.
+
+If the hour weren't a problem, what would you want to say to one of them? [buttons: Just to say hi, Ask how they've been, That I miss hanging out]
+
+IMRAN: That I miss hanging out
+
+MANI: Five words, and they say the whole thing. No explaining the late nights, no apology for being quiet. It just tells them you miss them.
+
+That kind of message doesn't ask anything of them either. They can read it whenever they wake up, and nothing is expected back at midnight.
+
+It's been a while since you talked, so sending it might feel like a bigger thing than it is.
+
+Is there one of them you'd feel most comfortable sending it to?
+
+IMRAN: We've just drifted apart
+
+MANI: Drifting is a fair word for it. It doesn't sound like a falling out, just contact that thinned out until it wasn't there anymore.
+
+What I'd add is that drifting usually isn't a decision anyone makes. It's what happens when both sides get busy and neither one says anything. Which means it can go the other way too, slowly, starting with one message.
+
+You already know what you'd want to say to them. That's more than a lot of people have when they say they've drifted apart.
+
+When you picture actually sending it, what do you imagine happening?
+
+IMRAN: that we will just become strangers
+
+MANI: That's a heavier worry than the late hour. You don't want to disturb them, and there's also this: that if you did reach out, you'd find out you've already become strangers.
+
+That's a hard thing to risk. A message can be ignored or answered politely, and either one would tell you something you'd rather not know.
+
+What makes you think it would go that way?
+
+IMRAN: no its not about the message, i just dont want it to happen. that usually happen to people when they are not involved in each other lives. i have seen that happen in real life
+
+MANI: Okay, that's different from what I thought. It's not the message you're worried about. It's the thing itself, that people who stop being part of each other's lives turn into strangers, and you've watched it happen.
+
+You've seen it in real life, so it's not a worry you invented.
+
+And it's already costing you something. The evenings are quiet, you miss their company, and the one thing that might change that is the thing this says won't work.
+
+Would you like to look at that belief together? Not to talk you out of it, just to hold it up against what's actually happened with your friends and see what holds. It might help. [buttons: Not sure, Show me how, Give me a tool]
+
+IMRAN: Show me how
+
+MANI: Here's what it would look like with your situation.
+
+We'd start with what's actually happening: the late nights, coming home to a quiet apartment, and the contact with your friends thinning out.
+
+Then what you tell yourself about it, that people who aren't in each other's lives turn into strangers.
+
+Then what that belief does to you, like the message you don't send because of the hour.
+
+Then we'd hold it up against what's actually happened with your friends, and see what supports it and what doesn't.
+
+And last, whether there's a way of seeing it you could actually believe.
+
+Are you ready to dive into a real life situation? [buttons: Start ABCDE, I need an example, Talk more first]
+
+IMRAN: Start ABCDE
+
+MANI: A is for Activating Event. The situation is the late nights at work, getting home after everyone's gone, and the contact with your friends thinning out until you barely talk. That's what we're looking at, not one bad evening.
+
+How long has it been like this?
+
+IMRAN: for few weeks
+
+MANI: A few weeks, then. Late nights at work, home after everyone's gone, and the contact thinning out over that time. That's the situation we're looking at.
+
+B is for Belief. What you tell yourself about it is that people who aren't in each other's lives turn into strangers, and that's just what happens.
+
+When you picture that happening with your friends, what does it look like?
+
+IMRAN: we haven't called each other or hung out lately
+
+MANI: So the picture is the calls stopping and the hanging out stopping, and from that, that you're on your way to being strangers.
+
+C is for Consequences. Believing that has a cost. You already said you don't reach out because it's late and you don't want to disturb them.
+
+What does it do to you, sitting with that belief on an evening when you're home and the place is quiet?
+
+IMRAN: i feel more lonely and sad, i'd be alone
+
+MANI: So the belief doesn't just sit there. It leaves you lonelier and sadder, and it leaves you on your own with it, on the evenings that are already the hardest.
+
+D is for Dispute. This is where we look at the belief itself, not to prove it wrong, just to see what it's built on.
+
+You've seen people become strangers, so that part is real. I'm wondering about your own friendships. Has there been a stretch before when you went quiet with them for a while, and it came back?
+
+IMRAN: no, it has never happened with my own friends
+
+MANI: So it's never actually happened with your own friends. What you've seen is other people's friendships fade, and you're expecting yours to go the same way.
+
+That's not nothing. Watching it happen to others is real, and it's where the worry comes from.
+
+But it's also not something you've seen with them. Nothing has happened yet that says this is where it's headed.
+
+Is this something you know about your friends, or something you're expecting because of what you've seen happen to other people?
+
+IMRAN: i guess its something im expecting because of what i have seen happen to other people
+
+MANI: So the belief came from watching other people's friendships fade, not from anything that's happened with yours. That's what you know. The rest is what you expect.
+
+E is for Effective New Belief. This is where you find a way of seeing it that fits what you actually know, and that you could believe.
+
+Given that your friends have never drifted away from you, and that what you've seen happened to other people, what would be a fairer way to see where things stand with them?
+
+IMRAN: they're still my friends, everyone is just busy. we will hang out once we are all free
+
+MANI: That's a fairer way to see it, and it fits what you know. They're still your friends, everyone's busy, and the hanging out picks up when there's room for it.
+
+It also leaves the quiet evenings as they are for now. So the question is what you do with them in the meantime.
+
+"I miss hanging out" is five words. Sending it doesn't need a free evening or a plan, it just needs a minute.
+
+Would you send it tonight, or wait until you've got a night off and suggest something specific?
+
+IMRAN: i'd message one of them tonight
+
+MANI: Tonight, then. You already have the words, and they don't need a free evening or a plan behind them.
+
+Whatever comes back, or doesn't come back right away, it doesn't change what you saw tonight. Nothing has happened with your friends that says they're drifting.
+
+How are you feeling now? [buttons: Stronger, More focused, I'm not sure yet]
+
+IMRAN: Stronger
+
+MANI: That's good to hear, Imran. The evenings may still be quiet for a while, but you're not sitting in them with the idea that your friends are slipping away. You've got a message to send tonight, and that's a real thing to do with the quiet. [buttons: Keep Chatting, Go to Library, Finish for Now]
+

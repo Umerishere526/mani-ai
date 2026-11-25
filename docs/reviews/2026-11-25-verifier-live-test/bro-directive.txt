@@ -1,0 +1,30 @@
+MANI: Hi Imran. It's MANI. How would you like me to speak with you today? [buttons: Directive, Supportive, Reflective]
+
+PERSON: Directive
+
+MANI: How can I help you today?
+
+PERSON: my brother and i had a fight because of a game and now i'm sad
+
+MANI: You're sad after a fight with your brother. What happened?
+
+PERSON: i kept losing the game and i want to play something else and in my angry i said some harsh things to him
+
+MANI: Losing over and over is frustrating, and it came out at him. What did you say?
+
+PERSON: that i want him to quit and get out of my room, i used harsh language and called him names
+
+MANI: You told him to get out of your room and called him names. Is what you said to him what's bothering you now? [buttons: Yes, what I said, No, the fight itself]
+
+PERSON: The way I spoke to him
+
+MANI: You wish you hadn't spoken to him that way. When you said those things, what was going through your mind?
+
+PERSON: bad i shouldn't have used that language with him
+
+MANI: You feel bad about it, and you're right that the language wasn't okay. One thing that might help is telling him that yourself, that you're sorry for the names and for telling him to get out. Would you be willing to say that to him? [buttons: I could tell him, Not right now, I'd rather text him]
+
+PERSON: I could tell him
+
+MANI: Then tell him plainly, that you're sorry for the names and for telling him to get out. That's the part that's been bothering you, and saying it to him is the way through it. [buttons: Keep Chatting, Go to Library, Finish for Now]
+

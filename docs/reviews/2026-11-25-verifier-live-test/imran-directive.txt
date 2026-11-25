@@ -1,0 +1,104 @@
+MANI: Hi Imran. It's MANI. How would you like me to speak with you today? [buttons: Directive, Supportive, Reflective]
+
+IMRAN: Directive
+
+MANI: How can I help you today?
+
+IMRAN: I'm feeling sad
+
+MANI: Sadness can come from something specific or settle in without a clear reason. What's been going on for you?
+
+IMRAN: I'm not sure why I feel this way
+
+MANI: Not knowing why doesn't make it less real. How has it been showing up in your days?
+
+IMRAN: It's worse when I'm alone at home
+
+MANI: Being alone at home makes it worse. How long has it been like this? [buttons: A few weeks, A few months, Longer than that]
+
+IMRAN: A few weeks
+
+MANI: A few weeks is long enough that it's worth paying attention to. How are you sleeping and eating? [buttons: Sleeping badly, Eating less than usual, Both are off]
+
+IMRAN: i use to hangout with my friends but now a days i'm working late and i don't get the time to meet them. and when i'm home i miss there company but i get home late at night
+
+MANI: The late nights have taken away the time with your friends, and you get home after everyone's day is over. That leaves you with a lot of evenings on your own. Is there any part of the week that's still yours? [buttons: Weekends are free, Not really, work takes all of it, Sometimes, but I'm too tired]
+
+IMRAN: Not really, work takes all of it
+
+MANI: Work takes the whole week, so the only time you have is late at night at home, which is exactly when it's worst. Is the late finish something you could change, or is it set by the job? [buttons: It's set by the job, I could change it]
+
+IMRAN: It's a busy stretch that should ease
+
+MANI: I'm having trouble replying right now, so please try again in a moment. If you're in danger or thinking about hurting yourself, call your local emergency number now, or find a helpline in your country at findahelpline.com.
+
+IMRAN: It's a busy stretch that should ease
+
+MANI: So there's an end to it, even if you can't see the date yet. That doesn't make these weeks any easier to get through. Could you get one evening with your friends in before the stretch ends, even a short one? [buttons: I could make one evening work, Only on a weekend, I'm too worn out by then]
+
+IMRAN: We've just drifted apart
+
+MANI: So it's not only the late nights. The friendships themselves have drifted, and that's a harder thing than a busy stretch. When did you last talk to any of them?
+
+IMRAN: we haven't called each other or hung out lately
+
+MANI: No calls and no plans, so it's gone quiet on both sides. Does it feel like the friendships have drifted too far to pick back up?
+
+IMRAN: that we will just become strangers
+
+MANI: That's the fear under the quiet, that one day you'll just be strangers. What would that take from you?
+
+IMRAN: i would be alone. they are the people i spend my free time with. i want to keep my friends and not feel lonely when i get home
+
+MANI: You want to keep your friends, and the quiet has you telling yourself you'll end up strangers. That fear is costing you your evenings at home. We can look at it against what's actually happened between you and them. Want to work through a few questions? [buttons: Not sure, Show me how, Give me a tool]
+
+IMRAN: Show me how
+
+MANI: Here's how it would go with your situation.
+
+A: what happened, the weeks of no calls and no plans with your friends while work takes your evenings.
+B: what you started telling yourself about it, that you'll end up strangers.
+C: what believing that does to you, like the evenings at home feeling worse.
+D: whether that belief holds up against what's actually happened between you and them.
+E: a more balanced way to see it that you could actually believe.
+
+Are you ready to dive into a real life situation? [buttons: Start ABCDE, I need an example, Talk more first]
+
+IMRAN: Start ABCDE
+
+MANI: A is for Activating Event. The weeks of no calls and no plans with your friends, while work takes your evenings. B is for Beliefs. You've already said it, that you'll end up strangers. C is for Consequences. What has believing that done to you?
+
+IMRAN: i have told you
+
+MANI: You've told me. If nothing changes, you and your friends end up strangers. When you picture that, what does it look like for you?
+
+IMRAN: i would be alone at home, no one to spend my free time with
+
+MANI: The belief is that if nothing changes, you and your friends end up strangers. C is for Consequences. While you're carrying that, what does it do to you day to day?
+
+IMRAN: i have told you
+
+MANI: Believing it leaves you alone at home with no one to spend your free time with, and that's when it's worst. D is for Dispute. What makes you think the quiet means you'll end up strangers?
+
+IMRAN: that usually happen to people when they are not involved in each other lives. i have seen that happen in real life
+
+MANI: So what supports it is what you've seen happen to other people, not something your friends have said or done. Has there been a quiet stretch with your own friends before that didn't end the friendship?
+
+IMRAN: it has never happened with my own friends
+
+MANI: So the belief rests on what you've seen happen to other people, and it's never happened with your own friends. What do you make of that now?
+
+IMRAN: they're still my friends, everyone's just busy. we'll hang out once we're all free
+
+MANI: So the quiet is everyone being busy, not the friendship ending. E is for Effective New Belief. When a stretch like this happens again, what would you want to remind yourself?
+
+IMRAN: that a few quiet days dont mean they stopped caring, everyone is just busy. i will message one of them tonight
+
+MANI: That's a fairer way to see it, and messaging one of them tonight is a real step. Keep it simple, just say you've been working late and ask how they've been. That's enough to break the quiet.
+
+How are you feeling now? [buttons: Stronger, More focused, I'm not sure yet]
+
+IMRAN: Stronger
+
+MANI: Good. The quiet with your friends is everyone being busy, not the end of anything. Send that message tonight and see what comes back. [buttons: Keep Chatting, Go to Library, Finish for Now]
+

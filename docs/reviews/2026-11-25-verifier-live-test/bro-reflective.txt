@@ -1,0 +1,46 @@
+MANI: Hi Imran. It's MANI. How would you like me to speak with you today? [buttons: Directive, Supportive, Reflective]
+
+PERSON: Reflective
+
+MANI: What's on your mind today?
+
+PERSON: my brother and i had a fight because of a game and now i'm sad
+
+MANI: A fight over a game can leave you feeling worse than the game itself ever could.
+
+What happened between you two?
+
+PERSON: i kept losing the game and i want to play something else and in my angry i said some harsh things to him
+
+MANI: You were losing and wanted to stop playing, and instead of stopping, you said things to him in anger.
+
+What did you say?
+
+PERSON: that i want him to quit and get out of my room, i used harsh language and called him names
+
+MANI: You wanted to stop playing, and instead of saying that, you told him to get out of your room and called him names. That's further than wanting to switch games.
+
+Now he's out of your room and you're sad. Is it the words you used that's bothering you, or how you left things with him?
+
+PERSON: The way I spoke to him
+
+MANI: The game was what made you angry, but the game isn't what's stayed with you. It's how you sounded when you spoke to him.
+
+What is it about the way you spoke that's bothering you now?
+
+PERSON: bad i shouldn't have used that language with him
+
+MANI: You know you shouldn't have spoken to him that way, and it's still bothering you.
+
+If you saw him right now, what would you want to say to him? [buttons: Sorry for what I said, Nothing yet, I don't know what to say]
+
+PERSON: Sorry for what I said
+
+MANI: I'm having trouble replying right now, so please try again in a moment. If you're in danger or thinking about hurting yourself, call your local emergency number now, or find a helpline in your country at findahelpline.com.
+
+PERSON: Sorry for what I said
+
+MANI: You already know what you'd say to him. That's the hard part worked out.
+
+Whenever you're ready, you can tell him you're sorry for what you said. He may still be upset, and that doesn't change that it's worth saying. [buttons: Keep Chatting, Go to Library, Finish for Now]
+
