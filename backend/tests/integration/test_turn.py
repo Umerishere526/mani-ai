@@ -853,18 +853,6 @@ async def test_a_set_stored_at_the_old_practical_phase_closes_calmly_on_the_next
     assert (await technique_of(alice, thread.id)).phase is None
 
 
-async def test_yes_to_the_practical_question_gives_the_idea_in_the_chat_with_no_buttons(alice, model):
-    model(said("That's a kinder way to see it. How are you feeling now?", action="finish", stage="effective"),
-          said("I'm glad. Would you like to think about one practical thing?"),
-          said("One thing you could try is telling your manager which task comes first. How does that sit?"))
-    thread = await start(alice, "Reflective")
-    await put_technique(thread.id, "abcde", TechniqueOutcome.ACCEPTED, "effective")
-    await send(alice, thread.id, "I can be a team player and still say no")
-    await send(alice, thread.id, "Stronger")
-    idea = await send(alice, thread.id, "Yes")
-    assert idea.prompts == []
-
-
 SUGGESTED = ["Work", "Family", "Everything at once"]
 
 

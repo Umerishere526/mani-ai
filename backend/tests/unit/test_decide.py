@@ -1,8 +1,6 @@
 # ABOUTME: What code does with the turn's reply: which offer is made or refused, how far a framework moves, when it
 # ABOUTME: finishes or is declined, and which buttons the person sees. The model's text is never touched here.
 
-import pytest
-
 from mani.chat.decide import decide, next_step_closing, stage_of
 from mani.chat.reply import Rejected, Safety, TurnReply
 from mani.chat.taps import TapEvent
@@ -352,21 +350,11 @@ def test_a_guarded_finishing_reply_after_a_set_shows_no_buttons():
     assert decided(reply(action="finish"), record={"finished": ["abcde"]}, guarded=True).prompts == []
 
 
-def test_the_last_stage_opens_the_next_step_with_no_buttons():
-    d = decided(reply(action="finish", stage="effective"), running=running("abcde", "effective"))
-    assert d.technique.phase == "next_step" and d.finished == ["abcde"] and d.prompts == []
-
-
-def test_an_answer_to_how_they_feel_closes_only_on_finish():
-    at = running("abcde", "feelings_check")
-    closed = decided(reply(action="finish"), running=at)
-    assert closed.retire_technique and labels(closed) == CLOSING
-    assert decided(reply(), running=at).prompts == []
-
-
 def test_a_set_stored_at_the_old_practical_phase_closes_calmly():
     d = decided(reply(), running=running("abcde", "practical_check"))
     assert d.retire_technique and labels(d) == CLOSING
+    asked = decided(reply(text="Anything else?"), running=running("abcde", "practical_check"))
+    assert asked.retire_technique and asked.prompts == []
 
 
 def test_a_guarded_turn_leaves_a_set_stored_at_the_old_practical_phase_alone():

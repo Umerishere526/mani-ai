@@ -348,6 +348,12 @@ def test_no_style_asks_whether_they_want_one_practical_thing(style):
     assert "begin working out one concrete next step with them in their situation" in safety
 
 
+def test_a_set_stored_at_the_old_practical_phase_is_told_it_is_done_and_no_stage_line():
+    told = facts_for(ctx(), running=running("abcde", "practical_check"))
+    assert "is done. Answer what they said warmly in a sentence or two, ask nothing, and set action to finish." in told
+    assert "You are on stage" not in told
+
+
 def test_b_says_back_the_belief_that_fits():
     """The live Reflective chat, 2026-11-23: B asked "what were you telling yourself?" after they had said it."""
     told = facts_for(ctx(), record={"readings": [FITS]}, running=running("abcde", "belief"))

@@ -9,7 +9,7 @@ from mani.chat.decide import OFFER_FROM_MESSAGE
 from mani.chat.greeting import style_label
 from mani.chat.pause import ReturnCheck
 from mani.chat.styles import prompt_name
-from mani.chat.techniques import (FEELINGS, NEXT_STEP, OFFERING, STEPS, Registry, first_stage_opening, line_of,
+from mani.chat.techniques import (FEELINGS, NEXT_STEP, OFFERING, PRACTICAL, STEPS, Registry, first_stage_opening, line_of,
                                    stages_of)
 from mani.db.threads import TurnContext
 from mani.models.rows import TechniqueState
@@ -255,6 +255,9 @@ def _running_line(framework, phase: str | None, *, held: bool, belief: str | Non
     if phase == FEELINGS and held:
         return (f"{framework.name} is done and you asked how they feel now. The set stays open in this reply: follow "
                 "what they say, and don't close the conversation.")
+    if phase == PRACTICAL:
+        return (f"{framework.name} is done. Answer what they said warmly in a sentence or two, ask nothing, and set "
+                "action to finish.")
     if phase == FEELINGS:
         return (f"{framework.name} and its next step are done, and they answered how they feel now. If their answer "
                 "says something is still hard or unresolved, say what has improved and what is still open, and pick "

@@ -131,7 +131,8 @@ def _started(base: Decision, reply: TurnReply, framework: Framework, thread_id, 
 def _moved(base: Decision, reply: TurnReply, framework: Framework, running: TechniqueState, end_check_due: bool,
            end_check_asked: bool, count_after: int) -> Decision:
     if running.phase == PRACTICAL:
-        return dataclasses.replace(base, retire_technique=True, prompts=closing_buttons())
+        closing = not reply.text.rstrip().endswith("?")
+        return dataclasses.replace(base, retire_technique=True, prompts=closing_buttons() if closing else [])
     if running.phase == FEELINGS:
         # Their answer to how they feel, tapped or typed, retires the set. The closing buttons follow only a reply that
         # finishes: an answer that says something is still hard is picked up instead (the client, 2026-11-23).

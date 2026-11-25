@@ -6,7 +6,7 @@ from mani.chat.taps import TapEvent, explain_fact, tap_event
 from mani.chat.techniques import stages_of, steps_text
 from mani.chat.turn import _event
 from mani.llm.schema import SmartPrompt
-from tests.unit.frameworks import REGISTRY, offered, running
+from tests.unit.frameworks import REGISTRY, offered
 
 ABCDE = REGISTRY.get("abcde")
 
@@ -140,7 +140,6 @@ def test_a_tap_that_starts_the_set_says_to_begin_and_not_to_talk_about_the_butto
 
 
 def test_yes_and_no_are_plain_taps_in_every_phase():
-    for phase in ("belief", "feelings_check", "practical_check"):
-        for label in ("Yes", "No"):
-            event = tap_event(SmartPrompt(label=label), REGISTRY, None)
-            assert event.fact == f'They tapped the button "{label}".'
+    for label in ("Yes", "No"):
+        event = tap_event(SmartPrompt(label=label), REGISTRY, None)
+        assert event.fact == f'They tapped the button "{label}".'
