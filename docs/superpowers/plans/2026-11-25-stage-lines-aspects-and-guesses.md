@@ -14,7 +14,9 @@ All paths are in the worktree `/Users/mac/Desktop/mani-ai-overseer`, branch `fea
 
 ## Global Constraints
 
-- Every fix holds in Directive, Supportive and Reflective; it goes into `mani-chat.md`, `overseer.md`, `facts.py` or `check.py`/`turn.py`. A voice file changes only where an example contradicts a shared rule (`voice-directive.md` line 53).
+- Every fix holds in Directive, Supportive and Reflective; rules go into `mani-chat.md`, `overseer.md`, `facts.py` or `check.py`/`turn.py`. Voice files change only by Task 4: muhammad's first replies for their style, and Directive's two-part question.
+- Mani never states a feeling they didn't name, in any style; "That sounds [unnamed feeling]" counts as stating it (muhammad, 2026-11-25).
+- Directive may ask a two-part question about one thing when it makes sense, not every reply; never two questions about different things. Every other style keeps one question (muhammad, 2026-11-25).
 - Code's stage guarantees do not change: `decide.stage_of` and `decide._started` are untouched.
 - Nothing else about how Mani talks changes: the B and C questions muhammad liked, the insights joining two things they said, length, voice, flow after a set.
 - `content/frameworks/abcde.md` and `thought_reframe.md` are not edited.
@@ -330,7 +332,11 @@ def test_the_overseer_reads_an_unnamed_feeling_as_stated():
 
 > A reply says at most one stage's line, the line of the stage the set reaches, and code removes any other stage's line (`check.one_stage_line`, muhammad 2026-11-25); a stage the chat already answered is said back in one short line, never asked about again, and the reply may go on to what is still missing without a later stage's line, never into D.
 
-Write it only after his OK.
+And for "A reply asks a question only when it helps, and never more than one", the bold line becomes:
+
+> **A reply asks a question only when it helps, and never more than one; in Directive, now and then, that one question may come in two parts about one thing, the second following from the first, never two questions about different things** (muhammad, 2026-11-17; the two-part question, 2026-11-25).
+
+Write them only after his OK.
 
 - [ ] **Step 6: Journal** — the cause of each fault, what was changed, the replay's numbers, and a `failed:` line for anything that did not hold.
 
