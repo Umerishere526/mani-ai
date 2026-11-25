@@ -1,7 +1,7 @@
 # ABOUTME: The stock lines and repeated openings code looks for in a reply, the note that asks for plain words in their
 # ABOUTME: place, and the British spellings made American with their case kept.
 
-from mani.chat.check import americanize, habit, repeated_opening, stock_note, stock_phrase
+from mani.chat.check import americanize, habit, questions, repeated_opening, stock_note, stock_phrase
 
 
 def test_the_stock_lines_of_the_reviews_are_found():
@@ -114,3 +114,12 @@ def test_a_habit_is_a_stock_line_first_then_a_repeated_opening():
     assert habit("That's a lot to carry. I'd like to understand more.", earlier) == "a lot to carry"
     assert habit("I'd like to understand more.", earlier) == "I'd like to understand"
     assert habit("What happens when she rings?", earlier) is None
+
+
+def test_questions_are_the_sentences_that_ask_in_order():
+    text = "You told him to get out. What did you say? And has he spoken to you since? Take your time."
+    assert questions(text) == ["What did you say?", "And has he spoken to you since?"]
+
+
+def test_a_reply_that_asks_nothing_has_no_questions():
+    assert questions("You know what you want to say to him now.") == []

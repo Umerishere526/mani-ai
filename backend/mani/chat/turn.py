@@ -18,7 +18,7 @@ import asyncpg
 from mani.auth.jwt import Claims
 from mani.chat import (crisis, decide as decide_mod, facts, judged as judged_mod, pause, pipeline, reading,
                        record as rec, rewind, safety, taps)
-from mani.chat.check import americanize
+from mani.chat.check import americanize, questions
 from mani.chat.greeting import (
     COPIED_BACK, FINISH_LABEL, STYLE_OPTIONS, greeting, openers, resolve_style,
 )
@@ -202,10 +202,12 @@ async def _turn(
     summary_due = bool(window.dropped)
     noted = facts.memory(record)
     their_message = {"role": "user", "content": content}
+    earlier = tuple(m.content for m in history if m.role is MessageRole.MANI)
+    asked = [question for reply in earlier for question in questions(reply)]
     writer_facts = facts.writer_facts(ctx, config, event=_event(tap, held=held, style=style_name, overseer=False),
-                                      **given)
+                                      asked=asked, **given)
     overseer_facts = facts.overseer_facts(ctx, config, event=_event(tap, held=held, style=style_name, overseer=True),
-                                          **given)
+                                          asked=asked, **given)
 
     def safety_subject(read: Safety) -> bool:
         judged = judged_mod.judge(before, read, record, return_check=check, answering_return=answering)
@@ -224,7 +226,7 @@ async def _turn(
             overseer_settings=_call_settings(config, facts.OVERSEER_PROMPT, claims, ctx),
             safety_subject=safety_subject,
             stage_allowed=stage_allowed,
-            earlier=tuple(m.content for m in history if m.role is MessageRole.MANI),
+            earlier=earlier,
         ),
         # What a failure says when it is raised instead of answered (an edit): while a worry is open, how to reach help.
         failure_message=crisis.CRISIS_REPLY if holding else None,

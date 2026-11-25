@@ -104,10 +104,12 @@ class Outcome:
 def draft_message(draft: Draft) -> dict:
     """The draft as the overseer reads it: its text and the move it proposes."""
     buttons = "; ".join(f'"{option}"' for option in draft.options) or "none"
+    asked = "; ".join(f'"{question}"' for question in check.questions(draft.text))
+    asks = f"This reply asks: {asked}." if asked else "This reply asks nothing."
     return {"role": "system", "content": (
         f"The writer's draft:\n{draft.text}\n\n"
         f"Its proposed move: action {draft.action}, framework {draft.framework or 'none'}, stage "
-        f"{draft.stage or 'none'}.\nIts buttons: {buttons}.")}
+        f"{draft.stage or 'none'}.\nIts buttons: {buttons}.\n{asks}")}
 
 
 async def run(

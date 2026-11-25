@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 from mani.chat import reading
 from mani.chat import record as rec
 from mani.chat.decide import OFFER_FROM_MESSAGE
@@ -114,6 +116,7 @@ def _facts(
     open_offer: TechniqueState | None, event: str | None, wants_title: bool, return_check: ReturnCheck | None,
     answering_return: str | None, end_check_asked: bool, holding: bool, person_messages: int,
     walking_through: bool = False, next_step_closing: bool = False, confused: bool = False,
+    asked: Sequence[str] = (),
 ) -> str:
     safety = ctx.thread.safety
     lines = [f"Their style: {style_label(style)}."]
@@ -166,6 +169,8 @@ def _facts(
         lines.append(redirected_line(moved_off))
     if line := readings_line(readings, with_ids=overseer):
         lines.append(line)
+    if line := asked_line(asked):
+        lines.append(line)
     if rejected := rec.rejected(record):
         lines.append(rejected_line(rejected))
     return facts_block(lines)
@@ -217,6 +222,15 @@ def readings_line(readings: list[dict], *, with_ids: bool) -> str | None:
     parts.append("A guess is said back once, tentatively, with no yes-or-no question, and never built on until it fits; "
                  "build on one their latest message clearly takes up as theirs. Their reasons stay as they gave them.")
     return " ".join(parts)
+
+
+def asked_line(asked: Sequence[str]) -> str | None:
+    """The questions Mani already asked them, oldest first, so none is asked again in other words."""
+    if not asked:
+        return None
+    numbered = "\n".join(f'{number}. "{question}"' for number, question in enumerate(asked, 1))
+    return ("Questions you have already asked them, oldest first. Never ask one again, in these words or others, and "
+            f"never ask for what they already answered:\n{numbered}")
 
 
 def redirected_line(left: list[dict]) -> str:

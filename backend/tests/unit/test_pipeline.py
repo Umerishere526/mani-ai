@@ -310,3 +310,10 @@ async def test_a_redraft_still_naming_a_stage_goes_out_with_a_log_line_holding_n
     assert outcome.redraft is not None and len(complete.calls) == 3 and outcome.reply().stage == "belief"
     assert [record.getMessage() for record in caplog.records] == [
         "the redraft still names a stage with no set running; it is sent"]
+
+
+async def test_the_overseer_sees_the_question_the_draft_asks():
+    complete = FakeComplete([DRAFT], [review()])
+    await run(complete)
+    sent = complete.calls[1]["messages"][-1]["content"]
+    assert 'This reply asks: "What happens when she rings?"' in sent

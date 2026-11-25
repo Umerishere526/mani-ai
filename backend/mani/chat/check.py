@@ -55,6 +55,11 @@ def _statements(text: str) -> list[str]:
             if "?" not in sentence and not _STAGE_LINE.match(sentence)]
 
 
+def questions(text: str) -> list[str]:
+    """The sentences of the text that ask something, in order."""
+    return [sentence.strip() for sentence in _SENTENCE.findall(text) if "?" in sentence]
+
+
 def _opening(sentence: str) -> tuple[str, str] | None:
     words = re.findall(r"[\w']+", sentence)
     if len(words) < _OPENING_WORDS:

@@ -9,7 +9,7 @@ import uuid
 
 import pytest
 
-from mani.chat.facts import (ASKED_FACT, CONFUSED_FACT, HELD_FOR_SAFETY, framework_guide, memory, overseer_facts, overseer_prompt,
+from mani.chat.facts import (ASKED_FACT, asked_line, CONFUSED_FACT, HELD_FOR_SAFETY, framework_guide, memory, overseer_facts, overseer_prompt,
                              readings_line, route_line, system_prompt, voice_name, writer_facts, writer_prompt)
 from mani.chat import record as rec
 from mani.chat.pause import ReturnCheck
@@ -483,3 +483,13 @@ def test_the_overseer_is_told_when_the_help_line_has_been_said_and_the_writer_ne
 def test_the_overseer_prompt_is_its_instructions_then_the_guide_and_the_summary_only_when_due():
     prompt = overseer_prompt(CONFIG, ctx(), summary_due=False)
     assert prompt.startswith(CONFIG.require("overseer").content[:200]) and "Answered when:" in prompt
+
+
+def test_the_questions_already_asked_are_numbered_oldest_first():
+    line = asked_line(["What happened between you two?", "What did you say?"])
+    assert line.startswith("Questions you have already asked them, oldest first")
+    assert '1. "What happened between you two?"' in line and '2. "What did you say?"' in line
+
+
+def test_no_questions_asked_gives_no_line():
+    assert asked_line([]) is None
