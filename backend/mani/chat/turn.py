@@ -22,7 +22,7 @@ from mani.chat.check import americanize
 from mani.chat.greeting import (
     COPIED_BACK, FINISH_LABEL, STYLE_OPTIONS, greeting, openers, resolve_style,
 )
-from mani.chat.repairs import clean_title, suggestion_buttons, without_dashes
+from mani.chat.repairs import FEELINGS_QUESTION, clean_title, suggestion_buttons, without_dashes
 from mani.chat.reply import Safety, TurnReply
 from mani.chat.techniques import FEELINGS, NEXT_STEP, OFFERING, STEPS
 from mani.config import get_settings
@@ -308,6 +308,9 @@ async def _apply(
     # Code's own piece follows the reply only once it says something: the call-now line.
     if judgment.body_emergency and not judgment.pausing:
         text = f"{text}\n\n{crisis.BODY_EMERGENCY}"
+    # How they feel is code's question, asked last whenever the feeling buttons show, so the buttons answer it.
+    if decision.feelings_asked:
+        text = f"{text}\n\n{FEELINGS_QUESTION}"
     prompts = decision.prompts
     # The model's suggested answers show only in the chat: never beside code's own buttons, inside a set or an offer, or
     # on a turn held for safety.

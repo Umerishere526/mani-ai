@@ -149,11 +149,17 @@ def _moved(base: Decision, reply: TurnReply, framework: Framework, running: Tech
             update={"phase": NEXT_STEP, "at_message_count": count_after}))
     on_last = running.phase == stages_of(framework)[-1]
     # A turn that reaches decide after the safety question was asked is one whose answer settled it: it closes the set.
-    if on_last and (reply.action == "finish" or end_check_asked):
+    if on_last and (reply.action in ("finish", "feelings") or end_check_asked):
         if end_check_due and not end_check_asked:
             return dataclasses.replace(base, end_check=True)
+        finished = [*base.finished, framework.id]
+        if reply.action == "feelings":
+            # A step already agreed on the last stage is settled there: the set finishes and how they feel is asked
+            # now, with no turn in the next step (the live test of 2026-11-24).
+            return dataclasses.replace(base, finished=finished, prompts=feelings_buttons(), feelings_asked=True,
+                                       technique=running.model_copy(update={"phase": FEELINGS}))
         # The new belief finishes the set and opens the next step, with no buttons.
-        return dataclasses.replace(base, finished=[*base.finished, framework.id], technique=running.model_copy(
+        return dataclasses.replace(base, finished=finished, technique=running.model_copy(
             update={"phase": NEXT_STEP, "at_message_count": count_after}))
     stage = stage_of(framework, reply.stage, running.phase)
     if stage is not None and stage != running.phase:

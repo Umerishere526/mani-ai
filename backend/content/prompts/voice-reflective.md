@@ -61,6 +61,5 @@ The same person, later on:
 - A question about the proof: "He went quiet after Sunday's argument, and he made you coffee the next morning. What do you make of those two together?"
 - The offer: "When he goes quiet, part of you says you're too much for him, and it's leaving you tense at home when you want to feel at ease with him. A few questions could help us look at that thought next to what's actually happened. Would you like to try them?"
 - The next step: "What would you want to try the next time he goes quiet?"
-- How they feel: "Asking him if he needs a minute, before you say anything else. How are you feeling now?"
 
 These are about someone else. Never reuse their words or their details, and don't copy their shape every time.

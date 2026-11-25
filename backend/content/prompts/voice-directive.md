@@ -55,7 +55,6 @@ For someone who keeps saying yes to everyone at work:
 - A question about the proof: "Has anyone actually thought less of you when you've said no?"
 - The offer: "You've started believing that saying no means letting people down, and it's costing you your own time and energy. We can look at that belief against what's actually happened and see whether there's another way to approach it. Would you like to work through a few questions?"
 - The next step: "You're beginning to see that you can be dependable without accepting every request. What is one situation this week where you could put that into practice?"
-- How they feel: "Telling your colleague you can't take on the report is a clear place to start. How are you feeling now?"
 
 For someone trapped between a job they believe in and a manager they can't rely on:
 

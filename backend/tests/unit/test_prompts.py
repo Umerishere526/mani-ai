@@ -141,7 +141,7 @@ def test_one_practical_idea_is_given_in_every_voice_as_a_possibility():
         assert "You never give solutions in the chat" not in content and "Never advice" not in content, name
 
 
-def test_after_a_set_every_voice_works_out_a_next_step_and_then_asks_how_they_feel():
+def test_after_a_set_every_voice_works_out_a_next_step_and_then_the_app_asks_how_they_feel():
     """muhammad, 2026-11-24: one flow, and the feeling buttons Stronger, More focused and I'm not sure yet."""
     after = CHAT[CHAT.index("## 7.2 After the framework"):CHAT.index("## 7.3")]
     assert "Identify one practical next step." in after and "Work out the step together." in after
@@ -150,6 +150,24 @@ def test_after_a_set_every_voice_works_out_a_next_step_and_then_asks_how_they_fe
     for name, content in WRITER_TEXTS.items():
         for gone in ("Still a bit tired", "Yes and No", "one practical thing", "About the same", "Still struggling"):
             assert gone not in content, (name, gone)
+
+
+def test_the_app_asks_how_they_feel_and_no_writer_text_asks_it():
+    """The live test of 2026-11-24: the writer asked how they feel in its own words on the reply that finished E, with
+    no buttons, and code showed them a reply later. Code asks it once, with the buttons; the writer never asks it, and
+    the overseer refuses a draft that does."""
+    for name, text in WRITER_TEXTS.items():
+        asks = re.findall(r"(\w+ )?\bask how they feel", text, flags=re.IGNORECASE)
+        assert all(before.lower() == "never " for before in asks), (name, asks)
+        assert "How are you feeling" not in text, name
+    for style, text in VOICES.items():
+        assert "How they feel:" not in text, style
+    after = CHAT[CHAT.index("## 7.2 After the framework"):CHAT.index("## 7.3")]
+    assert ("settle it in a sentence, ask nothing, and set `action` to `finish`. The app then asks how they feel now, "
+            "with the buttons Stronger, More focused and I'm not sure yet. Never ask how they feel yourself.") in after
+    move = section(OVERSEER["content"], "# The move")
+    assert ("- Any move: refuse a draft that asks how they feel. The app asks it, with its buttons, after the reply "
+            "that settles the next step and after one whose move is `feelings`.") in move
 
 
 def test_the_chat_tries_crusoe_first_and_deepinfra_only_when_it_fails():

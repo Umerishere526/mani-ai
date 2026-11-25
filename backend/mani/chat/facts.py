@@ -17,8 +17,8 @@ from mani.prompts import cache, composer
 NO_OFFER = "You cannot offer a set of questions in this reply: never ask whether they would like to try one."
 # The reply under which code ends the next step, on their fourth message there.
 NEXT_STEP_CLOSING = ("This reply closes the next step: settle the step in a sentence or two, or let it go warmly if "
-                     "there isn't one, then ask how they feel now, and set action to finish. The feeling buttons "
-                     "follow it.")
+                     "there isn't one, ask nothing, and set action to finish: the app then asks how they feel, with "
+                     "the feeling buttons.")
 # How any conversation closes while no set runs (muhammad, 2026-11-23: with or without a set).
 CLOSING = ("When they are done, or the conversation has reached its end, settle it in a sentence, ask nothing, and set "
            "action to finish: the closing buttons follow. Never set finish on a reply that asks something.")
@@ -135,7 +135,7 @@ def _facts(
     if left := rec.left(record):
         lines.append(f"You left {', '.join(left)} part-way because it did not fit. Never offer a set again.")
     if rec.feelings_asked(record):
-        lines.append("You have asked how they feel now in this conversation; never ask it again.")
+        lines.append("You have asked how they feel now in this conversation; never set action to feelings again.")
     if running is None and open_offer is None and not holding:
         lines.append(CLOSING)
     if overseer and safety != "clear":
@@ -279,13 +279,13 @@ def _running_line(framework, phase: str | None, *, held: bool, belief: str | Non
                 "nothing, and set action to finish: the closing buttons follow that reply.")
     if phase == NEXT_STEP and held:
         return ("The set is done and you were working on a next step with them. The next step stays open in this "
-                "reply: follow what they say, and don't settle it, ask how they feel now or close the conversation.")
+                "reply: follow what they say, and don't settle it or close the conversation.")
     if phase == NEXT_STEP:
         return ("The set is done. You are back in the conversation: connect what they found to their situation and work "
                 "out one concrete next step with them (it may be words they could use with someone), over as many "
-                "replies as it takes. If they say they are leaving or done, say goodbye and ask nothing. Never ask how they feel while the step is open. When the step is agreed, or they "
-                "don't want one, or they move on to something else, settle it in a sentence, ask how they feel now, and "
-                "set action to finish: the feeling buttons follow that reply.")
+                "replies as it takes. If they say they are leaving or done, say goodbye and ask nothing. Never ask how they feel: the app asks it after the step. When the step is agreed, or they "
+                "don't want one, or they move on to something else, settle it in a sentence, ask nothing, and set "
+                "action to finish: the app then asks how they feel, with the feeling buttons.")
     stages = stages_of(framework)
     at = stages.index(phase) if phase in stages else 0
     stage = framework.stages.get(stages[at]) or {}
@@ -319,7 +319,9 @@ def _running_line(framework, phase: str | None, *, held: bool, belief: str | Non
     return (f"{opening}{conversation} It is the last stage: when they have said the new way of seeing it in their own "
             "words, acknowledge it in a few words, begin working out one concrete next step with them in their "
                 "situation, and set action to finish. If they state a decision instead, call it a decision, never ask for "
-            "a belief behind it, and set action to finish so the next step is about carrying it out.")
+            "a belief behind it, and set action to finish so the next step is about carrying it out. If a next step is "
+            "already agreed with them, settle it in a sentence, ask nothing, and set action to feelings: the app asks "
+            "how they feel after the step.")
 
 
 def _pause_lines(ctx: TurnContext, return_check: ReturnCheck | None, answering_return: str | None) -> list[str]:

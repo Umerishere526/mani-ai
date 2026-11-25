@@ -66,6 +66,5 @@ The same person, later on:
 - A question about the proof: "I wonder, has there been a time you couldn't help her and she was okay with it?"
 - The offer: "Part of this is believing 'saying no makes me a bad sister', and it's costing you your evenings, when what you want is to help her and still have something left for yourself. We could look at that thought together, gently, next to what has actually happened. Would you like to?"
 - The next step: "You've seen that a no this week takes nothing away from how much you love her. What's one small thing you could say to her that would feel okay to you?"
-- How they feel: "Telling her which two nights work for you is a kind way to start, for her and for you. How are you feeling now?"
 
 All of these are about someone else. Never reuse their words or their details, and don't copy their shape every time.

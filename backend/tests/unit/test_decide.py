@@ -116,8 +116,16 @@ def test_finish_in_the_next_step_opens_the_feelings_check_with_the_clients_butto
     """The client's sequence document, 2026-11-18: how they feel now, with her three buttons, before the close."""
     for action in ("finish", "stop"):
         d = decided(reply(action=action), running=running("abcde", "next_step"), count_after=8)
-        assert labels(d) == FEELING_BUTTONS
+        assert labels(d) == FEELING_BUTTONS and d.feelings_asked
         assert d.technique.phase == "feelings_check" and not d.retire_technique and d.declined == []
+
+
+def test_a_step_agreed_on_the_last_stage_finishes_the_set_and_goes_straight_to_how_they_feel():
+    """The live test of 2026-11-24: in Supportive and Reflective the step was worked out while still on E, and one more
+    reply passed in the next step before the feeling buttons showed."""
+    d = decided(reply(action="feelings", stage="effective"), running=running("abcde", "effective"), count_after=8)
+    assert d.finished == ["abcde"] and d.technique.phase == "feelings_check" and not d.retire_technique
+    assert labels(d) == FEELING_BUTTONS and d.feelings_asked
 
 
 def test_an_answer_to_the_feelings_check_retires_the_set_and_closes_only_on_finish():
@@ -159,8 +167,9 @@ def test_a_guarded_turn_leaves_the_feelings_check_open():
 
 
 def test_finish_after_danger_asks_the_safety_question_first():
-    d = decided(reply(action="finish", stage="effective"), running=running("abcde", "effective"), end_check_due=True)
-    assert d.end_check and d.prompts == [] and d.finished == [] and not d.retire_technique
+    for action in ("finish", "feelings"):
+        d = decided(reply(action=action, stage="effective"), running=running("abcde", "effective"), end_check_due=True)
+        assert d.end_check and d.prompts == [] and d.finished == [] and not d.retire_technique and not d.feelings_asked
 
 
 def test_after_the_safety_question_a_settled_answer_opens_the_next_step():

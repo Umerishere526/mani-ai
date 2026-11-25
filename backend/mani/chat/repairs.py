@@ -71,6 +71,8 @@ def lead_in_buttons() -> list[SmartPrompt]:
 
 # The answers to how they feel after a set, in every style.
 FEELING_LABELS = ("Stronger", "More focused", "I'm not sure yet")
+# The question code adds after the writer's text whenever the feeling buttons show; the writer never asks it.
+FEELINGS_QUESTION = "How are you feeling now?"
 # Every label code puts on a button; a suggestion from the model never takes one, since a tap is read by its label.
 CODE_LABELS = frozenset(label.lower() for label in (
     *LEAD_IN_LABELS, EXAMPLE_LABEL, TALK_MORE_FIRST_LABEL, *FEELING_LABELS,

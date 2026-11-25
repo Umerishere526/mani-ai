@@ -3,6 +3,7 @@
 
 import dataclasses
 import datetime as dt
+import re
 import time
 import uuid
 
@@ -300,23 +301,42 @@ def test_the_open_offer_line_says_how_to_answer_the_lead_in():
     assert "open it with its first stage, `activate`" in steps
 
 
-def test_the_last_stage_turns_to_a_next_step_and_never_asks_how_they_feel():
-    """After the new belief the next step comes first; how they feel is asked at the end (muhammad, 2026-11-23)."""
+def test_the_last_stage_turns_to_a_next_step_or_settles_one_already_agreed():
+    """After the new belief the next step comes first; how they feel is asked at the end (muhammad, 2026-11-23). The live
+    test of 2026-11-24: a step agreed while still on E goes straight to how they feel."""
     last = facts_for(ctx(), running=running("abcde", "effective"))
     assert "begin working out one concrete next step with them" in last and "set action to finish" in last
-    assert "how they feel" not in last
+    assert ("If a next step is already agreed with them, settle it in a sentence, ask nothing, and set action to "
+            "feelings: the app asks how they feel after the step.") in last
 
 
-def test_the_next_step_line_asks_for_one_concrete_step_then_how_they_feel():
+def test_no_facts_line_tells_the_writer_to_ask_how_they_feel():
+    """The live test of 2026-11-24: the writer asked how they feel on the reply that finished E, with no buttons under
+    it, and asked again a reply later. Code asks it, once, with the buttons."""
+    states = [dict(), dict(record={"feelings_asked": True}), dict(end_check_asked=True),
+              dict(running=running("abcde", "next_step"), next_step_closing=True)]
+    for phase in (*stages_of(REGISTRY.get("abcde")), "next_step", "feelings_check", "practical_check"):
+        states.append(dict(running=running("abcde", phase)))
+        states.append(dict(running=running("abcde", phase), holding=True))
+    for writer in (True, False):
+        for given in states:
+            told = facts_for(ctx(), writer=writer, **given)
+            asks = re.findall(r"(\w+ )?\bask how they feel", told, flags=re.IGNORECASE)
+            assert all(before == "Never " for before in asks), (given, told)
+            assert "How are you feeling" not in told, given
+
+
+def test_the_next_step_line_asks_for_one_concrete_step_and_leaves_how_they_feel_to_the_app():
     told = facts_for(ctx(), running=running("abcde", "next_step"))
-    assert "work out one concrete next step with them" in told and "ask how they feel now" in told
-    assert "set action to finish" in told and "You cannot offer" in told
+    assert "work out one concrete next step with them" in told and "Never ask how they feel: the app asks it after the step." in told
+    assert "settle it in a sentence, ask nothing, and set action to finish: the app then asks how they feel" in told
+    assert "You cannot offer" in told
 
 
 def test_the_reply_the_next_step_closes_under_is_told_so():
     """Code ends the next step on their fourth message there; the reply above the feeling buttons must know."""
     told = facts_for(ctx(), running=running("abcde", "next_step"), next_step_closing=True)
-    assert "This reply closes the next step" in told and "ask how they feel now" in told
+    assert "This reply closes the next step" in told and "the app then asks how they feel" in told
     assert "This reply closes" not in facts_for(ctx(), running=running("abcde", "next_step"))
 
 
@@ -336,7 +356,7 @@ def test_a_held_feelings_check_promises_no_close():
 
 def test_a_held_next_step_settles_nothing():
     held = facts_for(ctx(safety="unsure"), running=running("abcde", "next_step"), holding=True)
-    assert "don't settle it, ask how they feel now or close the conversation" in held and "work out one" not in held
+    assert "don't settle it or close the conversation" in held and "work out one" not in held
 
 
 def test_no_offer_is_allowed_before_their_third_message():
@@ -357,7 +377,7 @@ def test_a_set_left_is_told_as_left_and_never_offered_again():
 
 
 def test_the_feelings_question_once_asked_is_never_asked_again():
-    assert "You have asked how they feel now in this conversation; never ask it again." in facts_for(
+    assert "You have asked how they feel now in this conversation; never set action to feelings again." in facts_for(
         ctx(), record={"feelings_asked": True})
 
 

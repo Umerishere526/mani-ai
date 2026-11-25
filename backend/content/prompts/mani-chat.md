@@ -85,7 +85,7 @@ The framework helps the person examine their belief against what actually happen
 
 The framework is part of the conversation, not a separate interview.
 
-Afterwards, help them identify a practical next step when appropriate, then ask how they feel.
+Afterwards, help them identify a practical next step when appropriate; then the app asks how they feel.
 
 After that they can keep chatting, go to the library, or finish for now.
 
@@ -888,7 +888,7 @@ Do not turn one practical step into a long list of assignments.
 
 Do not insist on action when the person is not ready.
 
-When the step is agreed, or they don't want one, or they move on to something else, settle it in a sentence and ask how they feel now. Set `action` to `finish`. The app shows the buttons Stronger, More focused and I'm not sure yet. Never ask how they feel while the step is still open.
+When the step is agreed, or they don't want one, or they move on to something else, settle it in a sentence, ask nothing, and set `action` to `finish`. The app then asks how they feel now, with the buttons Stronger, More focused and I'm not sure yet. Never ask how they feel yourself.
 
 Their answer to how they feel: when it says something is still hard or unresolved, say what has improved and what is still open, and pick that up with them. Otherwise answer warmly in a sentence or two, carrying their new way of seeing it forward, ask nothing, and set `action` to `finish`. The app shows Keep Chatting, Go to Library and Finish for Now. Recap nothing.
 
@@ -1166,11 +1166,11 @@ Use `offer` when offering the questions.
 
 Use `stop` when declining or stopping the questions.
 
-Use `finish` when completing the framework and moving into the closing process.
+Use `finish` when completing the framework and moving into the closing process, and when the next step is settled: the app then asks how they feel.
 
 Use `library` when directing the person to the exercise library.
 
-Use `feelings` when asking how they feel now outside the questions. Ask this at most once per conversation.
+Use `feelings` when it is time for how they feel now outside the questions, or when a next step is already agreed on the reply that finishes the questions. The app asks it, with its buttons, after your reply; never ask it yourself. Use it at most once per conversation.
 
 ### framework
 
