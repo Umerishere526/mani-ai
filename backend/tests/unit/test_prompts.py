@@ -584,7 +584,31 @@ def test_the_overseer_refuses_the_feelings_check_but_not_a_feeling_about_one_thi
     assert "refuse a draft that asks how they feel. The app asks it" not in OVERSEER["content"]
 
 
-def test_the_overseer_allows_a_later_stage_s_question_before_d():
-    assert ("and a draft whose question does D's or E's work before D's line is said (a question that belongs to a "
-            "later stage before D, asked without that stage's line, is allowed)") in OVERSEER["content"]
-    assert "belongs to another stage than the one it names" not in OVERSEER["content"]
+def test_the_overseer_allows_a_later_stage_s_question_before_the_one_that_questions_the_belief():
+    text = OVERSEER["content"]
+    assert ("and a draft whose question does the work of the stage that questions the belief, or of a later stage, "
+            "before that stage's line is said (D or E in ABCDE; Step 3 or later in Thought Reframe) (a question "
+            "that belongs to a later stage before that one, asked without its line, is allowed)") in text
+    assert "does D's or E's work before D's line" not in text
+    assert "belongs to another stage than the one it names" not in text
+
+
+def test_the_stage_field_allows_a_question_that_runs_ahead_and_the_verifier_does_not_miss_it():
+    assert ("Use the stage the set is on, or the one whose line this reply says, even when your question runs ahead "
+            "to a later stage before the one that questions the belief.") in CHAT
+    assert "Use the stage whose question is being asked." not in CHAT
+    assert ("Asking a later stage's question without its line, before the stage that questions the belief, is not a "
+            "miss.") in VERIFIER["content"]
+
+
+def test_circling_and_the_supportive_line_and_plain_match_the_approved_wording():
+    text = OVERSEER["content"]
+    assert ("when it asks about something they already told Mani, its question could be asked of anyone at this "
+            "point: it is not built from the details they gave, or it asks what they answered from the same side, "
+            "where a different aspect or another person's point of view would show Mani remembers;") in text
+    assert "gives a few sentences that show it understands what they told it, in their own words for how it feels, before anything else" in text
+    assert "gives a few sentences to what this is like for them" not in text
+    assert '("I wonder if…", "Could it be…", "Maybe…", or an observation that leaves room)' in text
+    assert "That makes me think" not in text
+    assert "a guess about what is bothering them is offered or asked, not told." in CHAT
+    assert "is asked, not told" not in CHAT

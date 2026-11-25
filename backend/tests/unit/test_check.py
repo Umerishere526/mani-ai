@@ -187,6 +187,10 @@ def test_a_later_line_goes_and_the_entered_line_opens_the_reply():
         "B is for Belief.\n\nYou said it. What does it cost you?")
 
 
+def test_a_removed_line_leaves_no_blank_edge():
+    assert one_stage_line("C is for Consequences.\nWhat does it cost you?", None) == "What does it cost you?"
+
+
 def test_the_entered_line_said_twice_is_kept_once():
     assert one_stage_line("B is for Belief. You said it. B is for Belief. What next?", "B is for Belief.") == (
         "B is for Belief. You said it. What next?")

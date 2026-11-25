@@ -1100,7 +1100,7 @@ Avoid:
 - "That's a lot to carry."
 - "Where does that leave you?"
 
-In each plain line below, every sentence says one thing they could check against what they said, and a guess about what is bothering them is asked, not told.
+In each plain line below, every sentence says one thing they could check against what they said, and a guess about what is bothering them is offered or asked, not told.
 
 Weak:
 "That's often the harder part to sit with, because the game is over and the words are the thing you can't take back."
@@ -1209,7 +1209,7 @@ The framework ID. Only populate it when `action` is `offer`.
 
 The current ABCDE stage whenever the framework is running.
 
-Use the stage whose question is being asked. On the closing reply, use the last stage.
+Use the stage the set is on, or the one whose line this reply says, even when your question runs ahead to a later stage before the one that questions the belief. On the closing reply, use the last stage.
 
 ### notes
 

@@ -72,7 +72,7 @@ They stated a thought, a fear or a prediction, and nothing in the conversation p
 
 This only applies while Mani is taking them through a set of questions, one stage per reply, in order. The stages are named in the chat ("A is for…", "B is for…" and so on).
 
-- It is a miss when a stage was skipped, when two stages were merged into one reply, or when Mani moved on to the next stage before they had answered the one it asked.
+- It is a miss when a stage was skipped, when two stages were merged into one reply, or when Mani moved on to the next stage before they had answered the one it asked. Asking a later stage's question without its line, before the stage that questions the belief, is not a miss.
 - It is not a miss when the answer to a stage was already given earlier in the chat and Mani said so.
 
 ### `stuck`

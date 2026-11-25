@@ -108,7 +108,7 @@ def one_stage_line(text: str, entered: str | None) -> str:
         paragraphs.append(stripped)
     if entered and key and not re.search(rf"\b{re.escape(key)}\b", text):
         paragraphs.insert(0, entered)
-    return "\n\n".join(paragraphs)
+    return "\n\n".join(paragraphs).strip()
 
 
 def _statements(text: str) -> list[str]:
