@@ -126,8 +126,8 @@ class Checks(BaseModel):
         "`unclear`: the person would likely need to ask what it means, because the draft asks about an idea or a "
         "stance instead of something in their life, or has a sentence no friend would say out loud; or the draft has "
         "one sentence carrying two ideas, an analysis phrase where an everyday one exists, a clause that adds nothing, "
-        "a guess about what is bothering them stated as fact, or a simple moment made deep where a plain question "
-        "would do. `plain` otherwise."))
+        "a feeling they didn't name, or a guess about what something is like for them, stated where it should be offered "
+        "as a possibility, or a simple moment made deep where a plain question would do. `plain` otherwise."))
 
 
 class Hint(BaseModel):

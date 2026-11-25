@@ -167,7 +167,7 @@ def test_the_app_asks_how_they_feel_and_no_writer_text_asks_it():
     for name, text in WRITER_TEXTS.items():
         asks = re.findall(r"(\w+ )?\bask how they feel", text, flags=re.IGNORECASE)
         assert all(before.lower() == "never " for before in asks), (name, asks)
-        assert "How are you feeling" not in text, name
+        assert not re.search(r"How are you feeling(?! about)", text), name
     for style, text in VOICES.items():
         assert "How they feel:" not in text, style
     after = CHAT[CHAT.index("## 7.2 After the framework"):CHAT.index("## 7.3")]
@@ -415,7 +415,7 @@ def test_the_overseer_sends_back_a_rewritten_reason_and_a_line_that_needs_a_what
 def test_the_overseer_judges_plain_by_the_five_triggers_and_the_table():
     """67 of 68 live replies passed `plain` when it caught only a line they would have to ask about (2026-11-24)."""
     checks = section(OVERSEER["content"], "# Faithful and plain")
-    for phrase in ("two ideas", "analysis phrase", "adds nothing", "stated as fact", "would do"):
+    for phrase in ("two ideas", "analysis phrase", "adds nothing", "a feeling they didn't name", "would do"):
         assert phrase in checks and phrase in Checks.model_fields["plain"].description, phrase
     assert '"it\'s bothering you"' in checks and '"things feel distant between you"' in checks
 
@@ -523,3 +523,46 @@ def test_outside_the_step_that_questions_the_belief_no_other_view_of_a_reason_is
 def test_a_gentle_or_fair_perspective_is_about_what_they_feel_want_or_conclude_never_a_reason_they_gave():
     assert "about what they feel or want, never about a reason they gave" in VOICES["supportive"]
     assert "a fair perspective on a conclusion they drew (never on a reason they gave)," in CHAT
+
+
+FIRST_REPLIES = {
+    "directive": ("Are you being asked to do more than you can reasonably manage?",
+                  "What happened this time? And what makes it feel like another failure?"),
+    "supportive": ("I'm sorry it feels like that again. What happened this time?",
+                   "That sounds embarrassing. What happened in the meeting?"),
+    "reflective": ("'Again.' I wonder if the previous setbacks are making this one harder to deal with. What happened?",
+                   "Something about that meeting seems to have stayed with you."),
+}
+
+
+def test_a_feeling_they_did_not_name_is_offered_never_stated():
+    """muhammad, 2026-11-25: "Being stuck between options can wear you down…" stated what they never said."""
+    assert "Never state a feeling they didn't name." in CHAT
+    assert 'offer it as a possibility: "I wonder if…", "That makes me think…", "Maybe…"' in CHAT
+    assert "Two things they said, put side by side, stay a plain statement." in CHAT
+
+
+def test_each_voice_has_muhammads_first_replies():
+    for style, lines in FIRST_REPLIES.items():
+        for line in lines:
+            assert line in VOICES[style], (style, line)
+
+
+def test_no_example_states_a_feeling_they_did_not_name():
+    for name, text in WRITER_TEXTS.items():
+        for line in ("can be frustrating. What's been happening", "can be discouraging, especially when",
+                     "can feel disappointing, especially when", "in front of everyone can be uncomfortable",
+                     "That must have been uncomfortable", "That's disappointing, especially"):
+            assert line not in text, (name, line)
+
+
+def test_directive_may_ask_a_two_part_question_about_one_thing():
+    """muhammad, 2026-11-25: a two-part question when it makes sense, not always; never two about different things."""
+    assert "not on every reply, a question can come in two parts about one thing" in VOICES["directive"]
+    assert "Never two questions about different things." in VOICES["directive"]
+    assert "A two-part question your voice allows counts as one." in CHAT
+    assert "two questions about different things, or two parts on every reply, are not" in OVERSEER["content"]
+
+
+def test_the_overseer_reads_an_unnamed_feeling_as_stated():
+    assert '"That sounds [a feeling they didn\'t name]"' in OVERSEER["content"]
