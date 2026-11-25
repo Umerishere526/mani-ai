@@ -27,7 +27,7 @@ The overseer reviews one reply at a time and misses what only shows across the w
 2. **Styles are wording only.** Every fix here goes into the shared prompt (`mani-chat.md`) or code, never into one style's file.
 3. **The overseer checks against the whole chat:** the questions already asked, and the question this reply asks.
 4. **A verifier reads every turn, quietly.** It speaks only when something was missed, or when the conversation is stuck.
-5. **When the verifier runs (approach A):** it starts at the start of the next turn, at the same moment as the writer. The overseer gets its hints when it reviews the draft.
+5. **When the verifier runs:** first, when their next message arrives. Its hints go to the writer before the first draft, and to the overseer with the draft. muhammad first chose running it beside the writer, then chose running it first, on Claude's measured timings.
 
 ## Goals
 
@@ -48,14 +48,18 @@ The overseer reviews one reply at a time and misses what only shows across the w
 
 - **A question that names the method:** "What's the thought behind that?", "What belief is underneath?" A question must sound like the next thing a friend who was listening would ask.
 - **Example lines written by Claude in a prompt.** On 2026-11-24 the model copied the shape of Claude-made example lines into sentences no person says (journal `directive-voice-attempts-2026-11-24`). Before-and-after lines come only from muhammad's own rewrites or from chats he reviewed.
-- **A verifier that makes the person wait.** If it isn't ready when the overseer needs it, the turn goes on without it.
+- **A verifier that holds the turn hostage.** It has its own cap. If it isn't back by then, the writer starts without it.
 - **A verifier failure that loses a reply.** If it fails, the turn goes on as it does today.
 
 ## Approaches (for the verifier)
 
 | | What it is | Verdict |
 |---|---|---|
-| **A. Start of the next turn, next to the writer** | When their message arrives, the verifier and the writer start together. The verifier reads the whole chat including that message, and its hints reach the overseer with the draft. | **Chosen.** There's no extra wait while the verifier finishes no later than the writer, and the writer takes 10–20 s. It sees an annoyed message the moment it arrives, and needs no new app request. It doesn't touch the decision that nothing runs after a reply (2026-11-17). |
+| **A1. Start of the next turn, before the writer** | When their message arrives, the verifier reads the whole chat including that message. Its hints go to the writer's first draft and to the overseer. | **Chosen.** Most mistakes are never written, instead of being caught by a send-back whose redraft isn't reviewed again. It sees an annoyed message the moment it arrives, needs no new app request, and doesn't touch the decision that nothing runs after a reply (2026-11-17). It costs the verifier's time on every turn: about 7 s at the median, judging by the overseer, which reads as much. |
+| A2. Start of the next turn, beside the writer | Verifier and writer start together, and the hints reach only the overseer. | Rejected on the timings below. The writer takes 4.8 s at the median (p90 8.9 s), and the overseer, which reads as much as the verifier, takes 6.8 s (p90 13.0 s), so the verifier would usually not be ready when the draft is. Running it first costs about 5 s more and reaches the first draft. |
+| Plan first, then write from the plan | One call reasons and decides, a second only writes. | Rejected. It was built on 2026-11-22 and removed on 2026-11-23 (journal `the-planner-declares-little-2026-11-22`): the replies didn't beat the single writer blind, the planner filled in little, and the safety help line was lost in the hand-off. A1 avoids all three: the writer keeps its full prompt and the whole chat, and the verifier only adds hints and decides nothing. |
+
+Measured times, local database, 2026-11-23 to 24: writer (`chat`) median 4.8 s, p90 8.9 s, 562 calls; overseer median 6.8 s, p90 13.0 s, 191 calls; redraft median 2.8 s, p90 3.9 s, 55 calls. A median turn goes from about 12 s to about 19 s.
 | B. After the reply, asked for by the app | Follows the summary's pattern. | Rejected. The retired reading-after-the-reply landed a median of 18.8 s after the reply, and the mobile app never asked for it. It also overturns the 2026-11-17 decision. |
 | C. Inside the overseer's prompt | No new call. | Rejected. This is what we have now: the overseer already has the whole chat and still misses these. muhammad wants the two jobs kept separate. |
 
@@ -93,10 +97,11 @@ The overseer reviews one reply at a time and misses what only shows across the w
   - **`hint`:** what the next reply should do instead. For `stuck`, this is a new angle that names something they said earlier, with its own `angle_quote`.
 - **What code checks.** It checks each quote against the window, as the reading's quotes are checked, and drops a miss whose quote isn't there.
 - **Timing:**
-  - It starts together with the writer.
-  - When the writer's draft is in, the turn waits for the verifier at most `VERIFIER_WAIT_SECONDS` more (builder's call; about 5).
-  - After that, the overseer reviews without it, and the trace says so.
-  - It shares the chat's 65 s budget and never pushes the overseer below `OVERSEER_MIN_SECONDS`.
+  - It runs first, before the writer.
+  - It has its own cap, `VERIFIER_BUDGET_SECONDS` (builder's call; about 15, above the overseer's p90 of 13 s).
+  - If it isn't back by then, it is cancelled, the writer starts without hints, and the trace says `late: true`.
+  - The verifier, writer, overseer and redraft share the chat's 65 s budget. The writer keeps its `WRITER_BUDGET_SECONDS`, and the overseer never drops below `OVERSEER_MIN_SECONDS`. The builder sets the cap so all of these still fit.
+- **How the writer uses it.** The hints go into the writer's facts as one short block: what was missed, with its quote, and what to do instead. The writer keeps its full prompt and the whole chat. The verifier adds hints and decides nothing.
 - **Failure.** A timeout or an error is logged and ignored. The turn runs as today.
 - **Safety.** On a turn whose subject is safety, its hints are not sent.
 - **How the overseer uses it.** The hints follow the draft in the overseer's input under "The verifier, who read the whole chat, found:". The overseer returns `hints`, a list in the same order, each `handled` true or false: whether this draft fixes it or at least doesn't repeat it.
@@ -217,7 +222,7 @@ The result decides the verifier's model. If neither model catches most of the mi
 - **Thoughts in the sets.** A stated thought or prediction is offered Thought Reframe, whose stages are about one thought (`thought`, `painful`, `feels_true`, `alternative`, `replacement`). ABCDE stays for a belief tied to an event. The framework guide already says which fits; the builder checks that both sets' stage text reads correctly for a stated prediction, and lists any line that doesn't for muhammad. "Fits" is the existing code check in `reading.apply`, unchanged.
 - **Order.** The plan builds sections 1, 3, 4 and 5 first. Section 2 is its own phase, gated on the spike and on muhammad's OK for the spike's paid calls. Its prompt text is written in the spike.
 - **The quote check.** A verifier's quote may come from either side of the chat, so its check searches the whole window.
-- **A late verifier** is cancelled when the overseer starts without it. Its `llm_calls` row is written with outcome `timeout`, like any other call cut short, and the trace says `late: true`.
+- **A late verifier** is cancelled at its cap and the writer starts without it. Its `llm_calls` row is written with outcome `timeout`, like any other call cut short, and the trace says `late: true`.
 
 ## Left to the builder
 
