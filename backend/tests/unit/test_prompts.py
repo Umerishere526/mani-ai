@@ -356,3 +356,13 @@ def test_the_overseer_runs_on_the_writer_s_model_and_hosts_at_high_effort():
     writer = PROMPTS[WRITER_PROMPT]
     assert OVERSEER["model_id"] == writer["model_id"] and OVERSEER["routing"] == writer["routing"]
     assert OVERSEER["model_parameters"] == {"reasoning_effort": "high", "temperature": 0.3}
+
+
+def test_the_overseer_reads_style_as_wording_only():
+    style = section(OVERSEER["content"], "# Style")
+    assert "gives advice" not in style and "how it is said" in style
+
+
+def test_the_overseer_cadence_has_one_order_after_a_set():
+    cadence = section(OVERSEER["content"], "# The cadence")
+    assert "the style's own order" not in cadence and "next step" in cadence
