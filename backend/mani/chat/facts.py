@@ -1,4 +1,4 @@
-# ABOUTME: What one turn tells the model: the system prompt (mani.md, the framework guide, the person) and the facts
+# ABOUTME: What one turn tells the model: the system prompt (the shared prompt, their voice, the framework guide) and the facts
 # ABOUTME: block sent after their message. Facts only; what code would refuse is said here, before the reply.
 
 from __future__ import annotations
@@ -8,7 +8,6 @@ from mani.chat import record as rec
 from mani.chat.decide import OFFER_FROM_MESSAGE
 from mani.chat.greeting import style_label
 from mani.chat.pause import ReturnCheck
-from mani.chat.styles import prompt_name
 from mani.chat.techniques import (FEELINGS, NEXT_STEP, OFFERING, PRACTICAL, STEPS, Registry, first_stage_opening, line_of,
                                    stages_of)
 from mani.db.threads import TurnContext
@@ -29,6 +28,8 @@ CONFUSED_FACT = ("They didn't understand your last reply. Ask the same thing aga
 # What the overseer is told once the line on how to reach help went out for the worry open now.
 HELP_LINE_SAID_FACT = "The help line has been said for this worry; don't give `safety_line` again."
 OVERSEER_PROMPT = "overseer"
+# The prompt row every style's writer reads first, and whose model, effort and hosts the writer's call uses.
+WRITER_PROMPT = "mani-chat"
 # What a tap on Start says while the turn is held for safety: the set does not start.
 HELD_START = "They tapped to start the set, but this reply is about their safety: it does not start now."
 # Why a held set holds, said to the overseer alone after the set's held line.
@@ -60,11 +61,21 @@ def framework_guide(registry: Registry) -> str:
     return "\n\n".join(parts)
 
 
+def voice_name(style: str) -> str:
+    """The prompt row, and the file in content/prompts, that holds how this style words a reply."""
+    return f"voice-{style}"
+
+
+def writer_prompt(config: cache.Config, style: str) -> str:
+    """What the writer is told whoever it talks to: how every conversation goes, then how their style words it."""
+    return "\n\n".join((config.require(WRITER_PROMPT).content, config.require(voice_name(style)).content))
+
+
 def system_prompt(config: cache.Config, ctx: TurnContext, *, style: str, summary_due: bool) -> str:
-    """Their style's prompt, the framework guide, what is known of the person, and the summary once messages left the
-    window."""
+    """The writer's prompt for their style, the framework guide, what is known of the person, and the summary once
+    messages left the window."""
     parts = [
-        config.require(prompt_name(style)).content,
+        writer_prompt(config, style),
         framework_guide(config.registry),
         composer.user_context(ctx.profile),
         composer.summary_layer(ctx.summary) if summary_due else None,
@@ -261,8 +272,8 @@ def _running_line(framework, phase: str | None, *, held: bool, belief: str | Non
     if phase == FEELINGS:
         return (f"{framework.name} and its next step are done, and they answered how they feel now. If their answer "
                 "says something is still hard or unresolved, say what has improved and what is still open, and pick "
-                "that up with them: the conversation goes on. Otherwise answer warmly in a sentence or two (in "
-                "Directive, one), ask nothing, and set action to finish: the closing buttons follow that reply.")
+                "that up with them: the conversation goes on. Otherwise answer warmly in a sentence or two, ask "
+                "nothing, and set action to finish: the closing buttons follow that reply.")
     if phase == NEXT_STEP and held:
         return ("The set is done and you were working on a next step with them. The next step stays open in this "
                 "reply: follow what they say, and don't settle it, ask how they feel now or close the conversation.")

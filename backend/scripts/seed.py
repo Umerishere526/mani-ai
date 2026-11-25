@@ -24,6 +24,7 @@ PROMPTS_DIR = CONTENT_DIR / "prompts"
 RETIRED_PROMPTS = (
     "mani_base", "response_format", "style_directive", "style_supportive", "style_reflective",
     "voice", "conversation", "framework", "moments", "title_generation", "planner", "writer", "mani",
+    "mani-directive", "mani-supportive", "mani-reflective",
 )
 FRAMEWORKS_DIR = CONTENT_DIR / "frameworks"
 

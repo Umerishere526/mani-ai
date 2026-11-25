@@ -20,11 +20,11 @@ logger = logging.getLogger(__name__)
 # The layers a turn cannot be composed without. The implementation this replaces pushed
 # each layer only `if (prompt)`, so a prompt renamed or deactivated in the portal simply
 # vanished from the system prompt and Mani quietly changed personality.
-# Mani's voice, one whole prompt per conversation style (muhammad, 2026-11-23: a change to one style reaches no other).
-# The overseer judges every reply a style's writer drafts, so no turn runs without it.
+# The writer reads one shared prompt for how every conversation goes, then the voice of the person's style, which holds
+# wording only (muhammad, 2026-11-24). The overseer judges every reply the writer drafts, so no turn runs without it.
 # The framework catalogue is generated from the registry rather than stored as a prompt, so it is not listed here and
 # cannot go missing.
-REQUIRED_PROMPTS = ("mani-directive", "mani-supportive", "mani-reflective", "overseer")
+REQUIRED_PROMPTS = ("mani-chat", "voice-directive", "voice-supportive", "voice-reflective", "overseer")
 
 # Used by particular paths rather than every turn, but still misconfiguration if absent.
 EXPECTED_PROMPTS = REQUIRED_PROMPTS + ("summarization",)

@@ -9,7 +9,7 @@ import uuid
 import pytest
 
 from mani.chat.facts import (ASKED_FACT, CONFUSED_FACT, HELD_FOR_SAFETY, framework_guide, memory, overseer_facts, overseer_prompt,
-                             readings_line, route_line, system_prompt, writer_facts)
+                             readings_line, route_line, system_prompt, voice_name, writer_facts, writer_prompt)
 from mani.chat import record as rec
 from mani.chat.pause import ReturnCheck
 from mani.db.threads import TurnContext
@@ -22,14 +22,21 @@ from mani.llm.schema import SmartPrompt
 from tests.unit.frameworks import REGISTRY, offered, running
 
 NOW = dt.datetime(2026, 11, 17, tzinfo=dt.UTC)
-MANI = parse_prompt(PROMPTS_DIR / "mani-supportive.md")
-OVERSEER = parse_prompt(PROMPTS_DIR / "overseer.md")
-CONFIG = Config(
-    prompts={**{name: Prompt(id=uuid.uuid4(), name=name, content=MANI["content"])
-                for name in ("mani-directive", "mani-supportive", "mani-reflective")},
-             "overseer": Prompt(id=uuid.uuid4(), name="overseer", content=OVERSEER["content"])},
-    registry=REGISTRY, loaded_at=time.monotonic(),
-)
+
+
+def config_with(**contents: str) -> Config:
+    """The prompts as their files have them, with `contents` in place of the named rows' (underscores for dashes)."""
+    changed = {name.replace("_", "-"): content for name, content in contents.items()}
+    names = ("mani-chat", "voice-directive", "voice-supportive", "voice-reflective", "overseer")
+    return Config(
+        prompts={name: Prompt(id=uuid.uuid4(), name=name,
+                              content=changed.get(name) or parse_prompt(PROMPTS_DIR / f"{name}.md")["content"])
+                 for name in names},
+        registry=REGISTRY, loaded_at=time.monotonic(),
+    )
+
+
+CONFIG = config_with()
 
 
 def ctx(safety: str = "clear") -> TurnContext:
@@ -260,9 +267,26 @@ def test_the_guide_says_when_never_to_offer_each_framework():
     assert "The event itself is never questioned or reinterpreted as harmless" in guide
 
 
-def test_the_system_prompt_is_mani_then_the_guide_and_the_summary_only_when_due():
+def test_the_system_prompt_is_the_shared_prompt_then_their_voice_then_the_guide():
     prompt = system_prompt(CONFIG, ctx(), style="supportive", summary_due=False)
-    assert prompt.startswith(MANI["content"][:200]) and "Answered when:" in prompt
+    shared, voice = CONFIG.require("mani-chat").content, CONFIG.require(voice_name("supportive")).content
+    assert prompt.startswith(shared + "\n\n" + voice + "\n\n# The sets of questions") and "Answered when:" in prompt
+    for other in ("directive", "reflective"):
+        assert CONFIG.require(voice_name(other)).content not in prompt
+
+
+def test_the_writer_prompt_version_covers_the_shared_prompt_and_the_voice():
+    """The trace names what the writer ran on: a change to the shared prompt or to their voice changes the version, and
+    a change to another style's voice does not."""
+    from mani.chat.turn import version_of
+
+    def version(config: Config) -> str:
+        return version_of(writer_prompt(config, "supportive"))
+
+    assert system_prompt(CONFIG, ctx(), style="supportive", summary_due=False).startswith(writer_prompt(CONFIG, "supportive"))
+    assert version(config_with(mani_chat="another root")) != version(CONFIG)
+    assert version(config_with(voice_supportive="another voice")) != version(CONFIG)
+    assert version(config_with(voice_directive="another voice")) == version(CONFIG)
 
 
 def test_the_open_offer_line_says_how_to_answer_the_lead_in():
@@ -421,4 +445,4 @@ def test_the_overseer_is_told_when_the_help_line_has_been_said_and_the_writer_ne
 
 def test_the_overseer_prompt_is_its_instructions_then_the_guide_and_the_summary_only_when_due():
     prompt = overseer_prompt(CONFIG, ctx(), summary_due=False)
-    assert prompt.startswith(OVERSEER["content"][:200]) and "Answered when:" in prompt
+    assert prompt.startswith(CONFIG.require("overseer").content[:200]) and "Answered when:" in prompt

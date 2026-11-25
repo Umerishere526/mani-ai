@@ -24,7 +24,6 @@ from mani.chat.greeting import (
 )
 from mani.chat.repairs import clean_title, suggestion_buttons, without_dashes
 from mani.chat.reply import Safety, TurnReply
-from mani.chat.styles import prompt_name
 from mani.chat.techniques import FEELINGS, NEXT_STEP, OFFERING, STEPS
 from mani.config import get_settings
 from mani.text import copies_last_reply
@@ -218,7 +217,7 @@ async def _turn(
             + conversation(history) + [their_message, {"role": "system", "content": writer_facts}],
             overseer=[{"role": "system", "content": facts.overseer_prompt(config, ctx, summary_due=summary_due)}]
             + conversation(history) + [their_message, {"role": "system", "content": overseer_facts}],
-            writer_settings=_call_settings(config, prompt_name(style_name), claims, ctx),
+            writer_settings=_call_settings(config, facts.WRITER_PROMPT, claims, ctx),
             overseer_settings=_call_settings(config, facts.OVERSEER_PROMPT, claims, ctx),
             safety_subject=safety_subject,
             earlier=tuple(m.content for m in history if m.role is MessageRole.MANI),
@@ -334,7 +333,7 @@ async def _apply(
         "reading": (None if applied is None else
                     applied.trace if settings.ai_debug_mode else [{"outcome": e["outcome"]} for e in applied.trace]),
         "reading_said": reply.reading.said if settings.ai_debug_mode and applied is not None else None,
-        "prompts": {"writer": version_of(config.require(prompt_name(style)).content),
+        "prompts": {"writer": version_of(facts.writer_prompt(config, style)),
                     "overseer": version_of(config.require(facts.OVERSEER_PROMPT).content)},
         "frameworks": version_of(json.dumps([f.model_dump(mode="json") for f in
                                              (config.registry.get(fid) for fid in config.registry.ids)],
