@@ -132,6 +132,13 @@ def test_the_shared_prompt_says_the_anchors_and_never_skips_a_stage():
     assert "say its line" in CHAT and "Never skip a stage" in CHAT
 
 
+def test_a_reply_says_one_stage_line_and_never_runs_into_d():
+    """muhammad, 2026-11-25: the start of a set said A's, B's and C's lines in one reply."""
+    assert "move on to the next stage's line and question in the same reply" not in CHAT
+    assert "A reply says at most one stage's line" in CHAT
+    assert "never into D's work before D's line" in CHAT
+
+
 def test_one_practical_idea_is_given_in_every_voice_as_a_possibility():
     """muhammad, 2026-11-24: one idea when they ask, or when Mani judges they need one, always as a possibility."""
     assert "When they ask what to do, or you judge they need practical help, give one idea" in CHAT
