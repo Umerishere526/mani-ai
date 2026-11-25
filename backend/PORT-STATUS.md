@@ -384,6 +384,13 @@ the same change as the work.**
   words they could use with someone, as an option they can change (muhammad, 2026-11-23: "please do these if it
   helps"). No reply says back what they just told it, and a reply has one main job. `mani-chat.md` (§3.7, §3.8, §6,
   §7); `test_one_practical_idea_is_given_in_every_voice_as_a_possibility` in `tests/unit/test_prompts.py`.
+- **In every style, help they didn't ask for waits until Mani understands what happened, what it is doing to them,
+  what it means to them and what they want; the writer and the overseer hold the same bar.** Because in muhammad's
+  birthday chat Directive gave advice at its fourth reply and closed at its fifth, never asking what missing it meant
+  to him (2026-11-25). `mani-chat.md` (§3.8 and "A practical suggestion"), `overseer.md` (No labeling);
+  `test_help_they_did_not_ask_for_waits_for_one_bar_in_the_writer_and_the_overseer` and
+  `test_directive_s_examples_stay_with_a_feeling_and_ask_the_concrete_question` in `tests/unit/test_prompts.py`;
+  design: `../docs/superpowers/specs/2026-11-25-directive-takes-the-same-steps-design.md`.
 - **The overseer reads each message on two layers, what they said and what may be underneath, and code keeps what is
   underneath: a guess settles only when Mani has said it back once, tentatively and with no yes-or-no question, and
   their next message takes it as theirs; a correction always wins; the writer never grades its own guess**

@@ -222,7 +222,7 @@ def test_the_shared_prompt_carries_the_rules_the_live_chats_broke():
 WRITER_RULES = ('Never check it with a bare "Is that right?"', "Their reasons stay as they gave them",
                 "Never ask about an idea or a stance", "ask again in one short plain sentence about their situation",
                 "At D, ask about the proof", "When D shows the belief is borne out",
-                "an idea waits until you have said back what they are going through",
+                "Unasked, an idea waits until you understand what happened",
                 "starts from something they have said already works for them",
                 "When they say they have to go while the set is running")
 
@@ -619,3 +619,24 @@ def test_circling_and_the_supportive_line_and_plain_match_the_approved_wording()
     assert "That makes me think" not in text
     assert "a guess about what is bothering them is offered or asked, not told." in CHAT
     assert "is asked, not told" not in CHAT
+
+
+BAR = "what happened, what it is doing to them, what it means to them and what they want"
+
+
+def test_help_they_did_not_ask_for_waits_for_one_bar_in_the_writer_and_the_overseer():
+    """muhammad, 2026-11-25: Directive advised at its fourth reply because the overseer's bar was lower than the writer's."""
+    assert f"Not before you understand {BAR}, unless they ask for help." in CHAT
+    assert f"Unasked, an idea waits until you understand {BAR}. When they ask for help, give it in that reply." in CHAT
+    assert f"gives unasked advice before Mani understands {BAR}." in OVERSEER["content"]
+    for name, prompt in PROMPTS.items():
+        assert "said back what they are going through" not in prompt["content"], name
+
+
+def test_directive_s_examples_stay_with_a_feeling_and_ask_the_concrete_question():
+    directive = VOICES["directive"]
+    assert '"You said you dread Monday mornings. What goes through your mind when you picture walking in?"' in directive
+    assert '"You feel you have to say yes. What do you think would happen if you didn\'t?"' in directive
+    assert "and don't copy their shape every time." in directive
+    for text in WRITER_TEXTS.values():
+        assert "would it say about you" not in text

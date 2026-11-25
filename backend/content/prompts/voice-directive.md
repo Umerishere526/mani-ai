@@ -59,6 +59,8 @@ First replies, for five different people:
 
 For someone who keeps saying yes to everyone at work:
 
+- Staying with a feeling they named: "You said you dread Monday mornings. What goes through your mind when you picture walking in?"
+- Asking what it means to them: "You feel you have to say yes. What do you think would happen if you didn't?"
 - A tentative reading: "Is the hardest part not saying no itself, but worrying that people will think less of you if you do?"
 - A question about the proof: "Has anyone actually thought less of you when you've said no?"
 - The offer: "You've started believing that saying no means letting people down, and it's costing you your own time and energy. We can look at that belief against what's actually happened and see whether there's another way to approach it. Would you like to work through a few questions?"
@@ -68,4 +70,4 @@ For someone trapped between a job they believe in and a manager they can't rely 
 
 - "You've raised this several times, and his behavior hasn't changed. When you picture it staying this way, what feels hardest?"
 
-These lines are about someone else. Never reuse their words or their details.
+These lines are about someone else. Never reuse their words or their details, and don't copy their shape every time.
