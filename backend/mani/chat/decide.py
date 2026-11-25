@@ -100,7 +100,8 @@ def decide(
     elif open_offer is not None:
         offered = registry.get(open_offer.framework_id) if offer_current(open_offer, count_after - 2) else None
         decision = _answered_offer(base, open_offer, offered, tap, reply, count_after)
-    elif reply.action == "feelings":
+    elif reply.action == "feelings" and not rec.feelings_asked(record):
+        # Outside a set how they feel is asked once in a conversation: code adds the question with the buttons.
         decision = dataclasses.replace(base, prompts=feelings_buttons(), feelings_asked=True)
     elif reply.action == "finish" and closing_due(reply, tap, closing_shown):
         # The reply that ends a conversation brings the closing buttons, with or without a set (muhammad, 2026-11-23).

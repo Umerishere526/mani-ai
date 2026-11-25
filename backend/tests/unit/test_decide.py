@@ -196,6 +196,12 @@ def test_a_reply_that_asks_how_they_feel_brings_the_feeling_buttons_in_any_conve
     assert labels(d) == FEELING_BUTTONS and d.feelings_asked
 
 
+def test_outside_a_set_how_they_feel_is_asked_once_in_a_conversation():
+    """Code adds the question whenever the buttons show, so a second `feelings` move would print it twice."""
+    d = decided(reply(action="feelings"), record={"feelings_asked": True})
+    assert d.prompts == [] and not d.feelings_asked
+
+
 def test_asking_how_they_feel_in_the_next_step_opens_the_feeling_check():
     d = decided(reply(action="feelings"), running=running("abcde", "next_step"), count_after=8)
     assert d.technique.phase == "feelings_check" and labels(d) == FEELING_BUTTONS

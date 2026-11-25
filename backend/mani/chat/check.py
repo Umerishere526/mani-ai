@@ -50,7 +50,7 @@ _STAGE_LINE = re.compile(r"^\s*(?:[A-Z] is for|Step \d+ is) [A-Z]")
 
 def _statements(text: str) -> list[str]:
     """The sentences of the text that state something. A question is left out, since one may rightly be asked again
-    ("How are you feeling now?" in the live test of 2026-11-24), and so is a stage's line."""
+    (D's "What might make you question that?" for each thing they give in support), and so is a stage's line."""
     return [sentence for sentence in _SENTENCE.findall(text)
             if "?" not in sentence and not _STAGE_LINE.match(sentence)]
 

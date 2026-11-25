@@ -120,7 +120,8 @@ def _facts(
     readings = reading.kept(record)
     if running is not None and (framework := config.registry.get(running.framework_id)):
         lines.append(_running_line(framework, running.phase, held=holding,
-                                   belief=reading.settled_belief(readings)))
+                                   belief=reading.settled_belief(readings),
+                                   feelings_asked=rec.feelings_asked(record)))
         if holding and overseer:
             lines.append(HELD_FOR_SAFETY)
         if next_step_closing and not holding:
@@ -262,10 +263,13 @@ def _holds_settled_belief(stage: dict, belief: str | None) -> bool:
     return bool(stage.get("holds_core") and belief)
 
 
-def _running_line(framework, phase: str | None, *, held: bool, belief: str | None = None) -> str:
+def _running_line(framework, phase: str | None, *, held: bool, belief: str | None = None,
+                  feelings_asked: bool = False) -> str:
+    """The running set's line. `feelings_asked`: how they feel was asked earlier in the conversation, so the last stage
+    never offers the feelings move; the set's own question still follows its next step."""
     if phase == FEELINGS and held:
-        return (f"{framework.name} is done and you asked how they feel now. The set stays open in this reply: follow "
-                "what they say, and don't close the conversation.")
+        return (f"{framework.name} is done and they were asked how they feel now. The set stays open in this reply: "
+                "follow what they say, and don't close the conversation.")
     if phase == PRACTICAL and held:
         return (f"{framework.name} is done. The set stays open in this reply: follow what they say, and don't close the "
                 "conversation.")
@@ -316,12 +320,13 @@ def _running_line(framework, phase: str | None, *, held: bool, belief: str | Non
                      "tell themselves again.")
         return (f"{opening}{conversation} When its purpose is met, move to `{stages[at + 1]}` and say its line: "
                 f"\"{line_of(framework, stages[at + 1])}\".{ahead} Never move further than that.")
+    agreed = ("" if feelings_asked else
+              " If a next step is already agreed with them, settle it in a sentence, ask nothing, and set action to "
+              "feelings: the app asks how they feel after the step.")
     return (f"{opening}{conversation} It is the last stage: when they have said the new way of seeing it in their own "
             "words, acknowledge it in a few words, begin working out one concrete next step with them in their "
                 "situation, and set action to finish. If they state a decision instead, call it a decision, never ask for "
-            "a belief behind it, and set action to finish so the next step is about carrying it out. If a next step is "
-            "already agreed with them, settle it in a sentence, ask nothing, and set action to feelings: the app asks "
-            "how they feel after the step.")
+            f"a belief behind it, and set action to finish so the next step is about carrying it out.{agreed}")
 
 
 def _pause_lines(ctx: TurnContext, return_check: ReturnCheck | None, answering_return: str | None) -> list[str]:

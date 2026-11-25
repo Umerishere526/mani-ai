@@ -310,6 +310,17 @@ def test_the_last_stage_turns_to_a_next_step_or_settles_one_already_agreed():
             "feelings: the app asks how they feel after the step.") in last
 
 
+def test_once_how_they_feel_was_asked_the_last_stage_never_offers_the_feelings_move_and_the_step_still_ends_in_it():
+    """The record says never to set feelings again, so the last stage does not offer it; the set's own question still
+    follows its next step, as code asks it there."""
+    asked = {"feelings_asked": True}
+    last = facts_for(ctx(), record=asked, running=running("abcde", "effective"))
+    assert "If a next step is already agreed with them" not in last and "never set action to feelings again" in last
+    assert "begin working out one concrete next step with them" in last
+    step = facts_for(ctx(), record=asked, running=running("abcde", "next_step"))
+    assert "set action to finish: the app then asks how they feel" in step
+
+
 def test_no_facts_line_tells_the_writer_to_ask_how_they_feel():
     """The live test of 2026-11-24: the writer asked how they feel on the reply that finished E, with no buttons under
     it, and asked again a reply later. Code asks it, once, with the buttons."""
@@ -352,6 +363,7 @@ def test_a_held_feelings_check_promises_no_close():
     """The final review, 2026-11-18: held for safety, the check's line still said to ask nothing and that code closes."""
     held = facts_for(ctx(safety="unsure"), running=running("abcde", "feelings_check"), holding=True)
     assert "ask nothing" not in held and "closing buttons" not in held
+    assert "ABCDE is done and they were asked how they feel now." in held and "you asked how they feel" not in held
 
 
 def test_a_held_next_step_settles_nothing():
