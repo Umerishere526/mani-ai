@@ -72,7 +72,7 @@ class Outcome:
 
     def trace(self, debug: bool) -> dict:
         """The overseer's checks and verdict, whether the reply was redrafted, whether safety was the subject, and each
-        call's latency, and whether code sent the draft back for a stock line; in debug mode also the note, the line and
+        call's latency, and whether code found a stock line in the draft; in debug mode also the note, the line and
         the first draft's text when it was redrafted."""
         review = self.review.value
         latency = {"writer": self.draft.latency_ms, "overseer": self.review.latency_ms}
@@ -114,8 +114,8 @@ async def run(
     review = await complete([*requests.overseer, draft_message(draft.value)], Review, **requests.overseer_settings,
                             purpose=llm_calls.Purpose.CHAT_OVERSEER, budget_seconds=max(OVERSEER_MIN_SECONDS, left))
     subject = requests.safety_subject(review.value.safety)
-    outcome = Outcome(draft=draft, review=review, redraft=None, safety_subject=subject)
     line = None if subject else check.habit(draft.value.text, list(requests.earlier))
+    outcome = Outcome(draft=draft, review=review, redraft=None, safety_subject=subject, forced=line)
     note = (review.value.note or "").strip() if review.value.verdict == "send_back" else ""
     if line:
         note = f"{note} {check.stock_note(line)}".strip()

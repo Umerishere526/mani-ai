@@ -257,7 +257,7 @@ def _offer_line(framework, phase: str | None) -> str:
             "its buttons show again. Anything else: answer them; the offer lapses.")
 
 
-def _holds_confirmed_core(stage: dict, belief: str | None) -> bool:
+def _holds_settled_belief(stage: dict, belief: str | None) -> bool:
     """Whether this stage's answer is a belief they took as theirs."""
     return bool(stage.get("holds_core") and belief)
 
@@ -266,6 +266,9 @@ def _running_line(framework, phase: str | None, *, held: bool, belief: str | Non
     if phase == FEELINGS and held:
         return (f"{framework.name} is done and you asked how they feel now. The set stays open in this reply: follow "
                 "what they say, and don't close the conversation.")
+    if phase == PRACTICAL and held:
+        return (f"{framework.name} is done. The set stays open in this reply: follow what they say, and don't close the "
+                "conversation.")
     if phase == PRACTICAL:
         return (f"{framework.name} is done. Answer what they said warmly in a sentence or two, ask nothing, and set "
                 "action to finish.")
@@ -292,7 +295,7 @@ def _running_line(framework, phase: str | None, *, held: bool, belief: str | Non
     if held:
         return (f"{opening} The set stays on stage `{stages[at]}` in this reply: don't say the next stage's line, close "
                 "it or stop it.")
-    if _holds_confirmed_core(stage, belief):
+    if _holds_settled_belief(stage, belief):
         # The live Reflective chat of 2026-11-23: B asked "what were you telling yourself?" after they had said it.
         opening += (f" They already told you this stage's answer: the belief, as they took it: \"{belief}\". Say it "
                     "back in one short line and ask only for what is missing; never ask what they tell themselves "
@@ -307,7 +310,7 @@ def _running_line(framework, phase: str | None, *, held: bool, belief: str | Non
         # The live Directive chat of 2026-11-23: the reply that moved into B re-asked the belief, since the note above
         # rode only on the stage they were already on.
         ahead = ""
-        if _holds_confirmed_core(framework.stages.get(stages[at + 1]) or {}, belief):
+        if _holds_settled_belief(framework.stages.get(stages[at + 1]) or {}, belief):
             ahead = (f" That stage's answer is already held: the belief, as they took it: \"{belief}\". When you "
                      "move there, say it back in one short line and ask only for what is missing; never ask what they "
                      "tell themselves again.")

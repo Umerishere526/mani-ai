@@ -377,6 +377,12 @@ def test_a_set_stored_at_the_old_practical_phase_is_told_it_is_done_and_no_stage
     assert "You are on stage" not in told
 
 
+def test_a_held_set_at_the_old_practical_phase_promises_no_close():
+    held = facts_for(ctx(safety="unsure"), running=running("abcde", "practical_check"), holding=True)
+    assert "The set stays open in this reply: follow what they say, and don't close the conversation." in held
+    assert "set action to finish" not in held and "ask nothing" not in held
+
+
 def test_b_says_back_the_belief_that_fits():
     """The live Reflective chat, 2026-11-23: B asked "what were you telling yourself?" after they had said it."""
     told = facts_for(ctx(), record={"readings": [FITS]}, running=running("abcde", "belief"))

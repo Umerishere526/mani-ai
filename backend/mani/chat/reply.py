@@ -52,7 +52,7 @@ class Underneath(BaseModel):
     """A guess about what lies under what they said, or an answer to one Mani said back last turn."""
 
     id: str | None = Field(default=None, description=(
-        "The id from the facts for a reading already kept that their latest message answers; null for a new guess."))
+        "The id of a reading the facts list, even when you restate it; null only for a reading that is new."))
     kind: Literal["belief", "other"] = Field(description=(
         "`belief`: what they have come to believe or fear, or the troubling thought underneath. `other`: a want, a "
         "cost or a meaning."))

@@ -121,3 +121,16 @@ def test_only_a_short_what_fires():
     for said in ("What should I do about it?", "what happened was he left", "I don't understand why she left",
                  "what do you mean by that, I told you I work late every night"):
         assert not confused(said), said
+
+
+def test_a_stored_belief_their_latest_words_state_fits():
+    entry = Underneath(id="r1", kind="belief", text="t1", quote="scared we'll just stop being friends",
+                       in_their_words=True)
+    applied = apply({"readings": [stored(1)]}, reading(entry), their_messages=THEIRS, last_reply=None)
+    assert applied.readings[0]["status"] == "fits" and applied.trace == [{"text": "t1", "outcome": "fits"}]
+
+
+def test_a_stored_belief_restated_in_their_words_without_a_true_quote_stays_guessed():
+    entry = Underneath(id="r1", kind="belief", text="t1", quote="they will all leave me", in_their_words=True)
+    applied = apply({"readings": [stored(1)]}, reading(entry), their_messages=THEIRS, last_reply=None)
+    assert applied.readings[0]["status"] == "guessed" and applied.trace == [{"text": "t1", "outcome": "kept"}]

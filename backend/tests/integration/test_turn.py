@@ -952,20 +952,22 @@ async def test_a_corrected_reading_is_kept_as_rejected_and_handed_back_last(alic
         '- Readings they rejected earlier in this conversation: "she doesn\'t care about you"')
 
 
-async def test_a_pausing_turn_leaves_the_readings_unchanged(alice, model):
-    """A turn about safety that does not pause still keeps the reading: it describes their words, not the draft."""
+async def test_a_pausing_turn_leaves_the_readings_unchanged(alice, model, monkeypatch):
+    """A turn about safety that does not pause still keeps the reading: it describes their words, not the draft. A
+    pausing turn keeps none and traces none."""
     first_guess = Reading(said="", underneath=[Underneath(kind="other", text="everything feels like too much",
                                                           quote="everything is too much")])
-    new_guess = Reading(said="", underneath=[Underneath(kind="other", text="they want to be left alone",
-                                                        quote="i dont want help")])
+    new_guess = Reading(said="They do not want help.", underneath=[Underneath(
+        kind="other", text="they want to be left alone", quote="i dont want help")])
     model(said("Call 911 now. Are you alone?", safety=DANGER, reading=first_guess),
           said("Please call now.", safety=DANGER, reading=new_guess))
+    monkeypatch.setattr(get_settings(), "ai_debug_mode", True)
     thread = await start(alice)
     await send(alice, thread.id, "i took a bunch of my sleeping pills, everything is too much")
     before = (await thread_row(alice, thread.id)).understanding["readings"]
     assert [r["text"] for r in before] == ["everything feels like too much"]
     paused = await send(alice, thread.id, "yes alone. i dont want help")
-    assert paused.paused_until is not None
+    assert paused.paused_until is not None and "reading" not in paused.trace and "reading_said" not in paused.trace
     assert (await thread_row(alice, thread.id)).understanding["readings"] == before
 
 
@@ -987,3 +989,16 @@ async def test_a_what_tells_both_agents_to_ask_again(alice, model):
     assert facts.CONFUSED_FACT not in facts_of(scripted)
     await send(alice, thread.id, "what?")
     assert facts.CONFUSED_FACT in facts_of(scripted) and facts.CONFUSED_FACT in facts_of(scripted, to="overseer")
+
+
+async def test_a_kept_guess_their_message_states_in_their_own_words_lets_the_offer_through(alice, model):
+    restated = Reading(said="They say she doesn't care.", underneath=[Underneath(
+        id="r1", kind="belief", text="she doesn't care about you", quote="she just doesn't care about me",
+        in_their_words=True)])
+    model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde", reading=restated))
+    thread = await start(alice)
+    await put_record(thread.id, {"readings": [KEPT_GUESS]})
+    await warm_up(alice, thread.id)
+    turn = await send(alice, thread.id, "honestly she just doesn't care about me")
+    assert [p.label for p in turn.prompts] == LEAD_IN and "refused" not in turn.trace
+    assert [r["status"] for r in (await thread_row(alice, thread.id)).understanding["readings"]] == ["fits"]

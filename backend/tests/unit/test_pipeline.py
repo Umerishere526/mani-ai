@@ -246,3 +246,16 @@ async def test_the_trace_names_a_forced_line_only_in_debug():
     assert forced.trace(debug=True)["forced_by_code"] == "a lot to carry"
     clean = await run(FakeComplete([DRAFT], [review()]))
     assert "forced_by_code" not in clean.trace(debug=True)
+
+
+async def test_a_stock_line_is_traced_as_forced_even_when_no_redraft_follows(caplog):
+    stock = DRAFT.model_copy(update={"text": "That's a lot to carry."})
+    empty = REDRAFT.model_copy(update={"text": " "})
+    with caplog.at_level(logging.WARNING, logger="mani.chat.pipeline"):
+        unanswered = await run(FakeComplete([stock, failed()], [review()]))
+    assert [record.getMessage() for record in caplog.records] == ["the redraft failed; the first draft is sent"]
+    emptied = await run(FakeComplete([stock, empty], [review()]))
+    short = await run(FakeComplete([stock], [review()]), clock=clock(0.0, 30.0, 51.0))
+    for outcome in (unanswered, emptied, short):
+        assert outcome.redraft is None and outcome.forced == "a lot to carry"
+        assert outcome.trace(debug=False)["forced_by_code"] is True and outcome.trace(debug=False)["redrafted"] is False

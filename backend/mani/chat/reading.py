@@ -68,7 +68,7 @@ def _drop_for_cap(readings: list[dict], trace: list[dict]) -> None:
 def apply(record: dict, reading: Reading, *, their_messages: Sequence[str], last_reply: str | None) -> Applied:
     """The record's readings with this turn's entries applied. A new guess rests on a quote of theirs, and is dropped
     when the quote is not in their messages or the guess was rejected before; a correction is never dropped. A guess settles only when the words that
-    said it back are in Mani's last reply."""
+    said it back are in Mani's last reply, or, for a belief, when a quote of theirs states it in their own words."""
     readings = kept(record)
     refused = {normalize(entry["reading"]) for entry in thread_record.rejected(record)}
     latest = max((_number(entry) for entry in readings), default=0)
@@ -91,7 +91,8 @@ def apply(record: dict, reading: Reading, *, their_messages: Sequence[str], last
             elif entry.answer == "corrected":
                 readings.remove(stored)
                 correct(entry, stored["text"])
-            elif entry.answer == "fits" and said_back(entry):
+            elif (entry.answer == "fits" and said_back(entry)) or (
+                    stored["kind"] == "belief" and entry.in_their_words and quoted(entry.quote, their_messages)):
                 stored["status"] = FITS
                 trace.append({"text": stored["text"], "outcome": "fits"})
             elif entry.answer == "unanswered" and said_back(entry):
