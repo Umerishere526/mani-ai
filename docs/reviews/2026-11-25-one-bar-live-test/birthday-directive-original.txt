@@ -1,0 +1,26 @@
+MANI: Hi user3, good to see you again. How would you like me to speak with you today?
+
+PERSON: Directive
+
+MANI: How can I help you today?
+
+PERSON: my wife's birthday and my investor meeting is on the same day and because of that i haven't been able to stay at home and i have been living in the office for 2 days and the day of the meeting i know i won't have time to celebrate it with her
+
+MANI: Two days in the office, and the meeting lands on her birthday. What's bothering you most about it?
+
+PERSON: that i will miss her birthday!
+
+MANI: Missing it is what's getting to you, not the meeting itself. Maybe the harder part is what it says to her about how much she matters. Have the two of you talked about it yet?
+
+PERSON: Not yet
+
+MANI: So she doesn't know yet. Maybe part of what's bothering you is that missing it will feel like letting her down. What do you think she'd want to hear from you?
+
+PERSON: yea thats what bothering me.
+i think she'd want me to be there and be with her the entire day and celebrate her and all the contributions she made in my life on that special day ofhers.
+
+MANI: That's a lot to give, and the meeting means you can't. One thing that might help is telling her before the day rather than after, and asking her what would still make it feel like her birthday. When could you do that?
+
+PERSON: Tonight
+
+MANI: Tonight, then. Tell her before the day, and ask her what would still make it feel like her birthday.

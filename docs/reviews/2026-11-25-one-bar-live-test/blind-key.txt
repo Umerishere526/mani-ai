@@ -1,0 +1,9 @@
+chat-01 birthday-directive-original old
+chat-02 birthday-reflective-original old
+chat-03 birthday-supportive new
+chat-04 birthday-reflective new
+chat-05 birthday-directive new
+chat-06 brother-directive-2 new
+chat-07 friend-directive old
+chat-08 brother-directive old
+chat-09 friend-directive-2 new

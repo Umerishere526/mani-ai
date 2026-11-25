@@ -1,0 +1,57 @@
+USER: (directive) I am confused and I cant make a decision.
+
+MANI: What's the decision you're stuck on?
+
+USER: I work in a company, my friend from high school works with me in that company as well. He has gone against the company policy and I know I caught him doing that.
+
+MANI: You know he broke the policy, and the decision is what to do with that. What's making it hard to decide?  [buttons: Whether to report him, Whether to talk to him first, Whether to say anything at all]
+
+USER: I have always been the person that keeps everyone in line, I am the equity and disipline director at my workplace and I know he did something wrong, so i should report it and take the necesssary steps that should be taken, but the friend I mentioned, he helped me from high school till now. I have lived on his couch and he never even asked for rent. So he has done a lot for me.
+
+MANI: You're the one who enforces the rules, and the person who broke them is the one who took you in when you had nowhere to stay. That's a real debt, and it's pulling against the job. What do you think would happen if you reported it?
+
+USER: he might lose his job. and that will create a lot of friction between us, even though I remember everything he did for me, but because my job ties my hands in this situation i am not sure what to do.
+
+MANI: He might lose his job, and there'd be a lot of friction between you. Both of those are real, and neither is something you can control once you report it. What would it mean to you if the friendship didn't survive it?
+
+USER: it would feel like i lost the one person who stood by me
+
+MANI: He's the one person who stood by you, and reporting him could cost you that. Is part of what makes this hard that you feel you owe him for it?
+
+USER: exactly
+
+MANI: He gave you a couch and never asked for rent. Now you're holding that against what the job requires. What do you think you owe him here?
+
+USER: i dont know, loyalty i guess. i dont know what i owe him exactly
+
+MANI: Loyalty to him and covering for what he did may not be the same thing. If you were the one to tell him before anyone else did, what would that look like?
+
+USER: i guess id sit with him and tell him what i saw. but i dont know what i would say
+
+MANI: Start with what you saw, plainly, then say what your role requires and that you wanted him to hear it from you first. Something like "I saw this, and I have to act on it. I didn't want you finding out from someone else." What do you want him to walk away from that conversation knowing?
+
+USER: that i still care about him and that its not easy for me
+
+MANI: Then say that too, in your own words. He'll hear that you're not turning on him, and that this is costing you something as well. You have the opening line and what you want him to know, and that's enough to start the conversation.  [buttons: Keep Chatting, Go to Library, Finish for Now]
+
+USER: Keep Chatting
+
+MANI: When you picture sitting down with him, what do you think he'll say back?
+
+USER: i am confused about what kind of response he would give, if he gets defensive and then brings back the history, what will i do at that point?
+
+MANI: If he brings up the history, don't argue with it. Agree with it plainly, that he did all that for you, and then say both things are true: you're grateful, and you still have to act on what you saw. That keeps it from turning into a fight about the past. You've got enough to have this conversation.  [buttons: Keep Chatting, Go to Library, Finish for Now]
+
+USER: thats actually a very nice suggestion, i can do that for sure!
+
+MANI: Good. You know what you'll say, and you know how to handle it if he brings up the past. That's enough to have the conversation.
+
+USER: More focused
+
+MANI: You came in unsure what to do, and now you have a conversation to have and a way to hold it if he pushes back. That's a clearer place than where you started.  [buttons: Keep Chatting, Go to Library, Finish for Now]
+
+USER: Finish for Now
+
+MANI: Take care, user3. You've got a clear way to have that conversation, and you don't have to have it perfectly.
+
+thread: 40befe41-822e-4645-8162-d3238001e090

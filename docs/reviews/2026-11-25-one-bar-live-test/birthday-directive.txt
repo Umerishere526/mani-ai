@@ -1,0 +1,83 @@
+USER: (directive) my wife's birthday and my investor meeting is on the same day and because of that i haven't been able to stay at home and i have been living in the office for 2 days and the day of the meeting i know i won't have time to celebrate it with her
+
+MANI: Two days in the office, and the meeting and her birthday land on the same day. You've already worked out there won't be time for her. What do you picture that day looking like?
+
+USER: that i will miss her birthday!
+
+MANI: Missing her birthday is what you're looking at. What worries you most about it?  [buttons: How she'll take it, That I'm letting her down, That this keeps happening]
+
+USER: she'll be very disappointed. and being her husband i should def be there especially as her family and friends would be there as well. I need to be there to celebrate her more than anyone else.
+
+MANI: So the picture is her disappointed, with her family and friends around her. What do you imagine she'd say to you about it?
+
+USER: she doesn't know yet
+
+MANI: Being there matters to you more than anyone else in that room. She's still expecting you, and she doesn't know yet. Have you thought about when you'd tell her?  [buttons: Tonight, When I get home, I haven't decided]
+
+USER: i havent decided. she'd be upset with me
+
+MANI: Her being upset is what you're bracing for. What would it mean to you if she was upset with you over this?
+
+USER: she will be disappointed with me and that is worse than she being mad at me
+
+MANI: Her being disappointed hits harder than her being angry. Maybe it's that her disappointment would mean you failed her as a husband. Would you like to work through a few questions on it, looking at what her disappointment would actually mean against what's really happened?  [buttons: Not sure, Show me how, Give me a tool]
+
+USER: Give me a tool
+
+MANI: A is for Activating Event. The meeting and her birthday are the same day, and you've been at the office for two days. What's planned for her birthday that day?
+
+USER: a fancy dinner party with her whole family and friends
+
+MANI: A dinner party with her whole family and friends, and you're stuck in a meeting. B is for Belief. You're sure she'll be very disappointed if you're not there. When you picture her face at that dinner without you, what does her disappointment seem to say about you?
+
+USER: yea thats what bothering me. i think she'd want me to be there and be with her the entire day and celebrate her and all the contributions she made in my life on that special day ofhers.
+
+MANI: So the belief is that she'll want you there the whole day, and you not being there will disappoint her. C is for Consequences. What has believing that been doing to you these two days?
+
+USER: i feel guilty and cant focus properly. i keep thinking about it
+
+MANI: Guilty, unable to focus, going over it again and again. D is for Dispute. Has she said anything about wanting you there the whole day?
+
+USER: no she hasnt said anything. she doesnt even know about the meeting
+
+MANI: So the whole-day part is your guess, not something she's told you. What makes you think that's what she'd want?
+
+USER: its her birthday, any wife would want that. and she has done so much for me
+
+MANI: Any wife would want that, and she's done a lot for you. Has there been a time you had to work through something important to her, and she took it better than you expected?
+
+USER: hmm not really. she was disappointed in me before, thats why this is hard
+
+MANI: So there's a time she was disappointed in you before, and that's part of why this feels so certain. What happened that time, and how did the two of you get past it?
+
+USER: i forgot our anniversary once because of work. she was hurt for a few days then we talked and it was ok
+
+MANI: She was hurt for a few days, then you talked and it was okay. So the disappointment came, and it didn't stay. What do you make of that now, next to how certain you've been that this will be worse?
+
+USER: maybe its not as bad as i think. this time i would tell her before, not forget
+
+MANI: E is for Effective New Belief. The last time, the disappointment came and it passed once you talked. This time you'd tell her beforehand. How would you put that into words for yourself?
+
+USER: she might be disappointed but it doesnt mean i failed her. i can tell her early and make it up to her
+
+MANI: That's a fairer way to see it. She might be disappointed, and it doesn't mean you failed her. When would you tell her, and what would you say?
+
+USER: Tonight
+
+MANI: Tonight works. One way to start is to tell her about the meeting first, then say you'll miss the dinner and want to plan something with her. Something like, "The investor meeting landed on your birthday and I can't move it. I'm sorry, and I want to make it up to you." Would that sound like you?
+
+USER: yea that sounds like me
+
+MANI: Then tonight, tell her about the meeting first, then the dinner, then that you want to plan something with her. That's the step.
+
+How are you feeling now?  [buttons: Stronger, More focused, I'm not sure yet]
+
+USER: More focused
+
+MANI: Good. You've got the words and a time to say them, and her disappointment doesn't have to mean you failed her.  [buttons: Keep Chatting, Go to Library, Finish for Now]
+
+USER: Finish for Now
+
+MANI: You've got the words and a time to say them tonight. Take care, user3.
+
+thread: 2b84ca3a-edfe-44ce-9a44-292b4d81ab6e

@@ -1,0 +1,69 @@
+USER: (directive) I am feeling heavy.
+
+MANI: What's been going on that's making it feel that way?  [buttons: Something happened today, I don't know why, Everything at once]
+
+USER: my brother has been asking me for money. I have always been the one who gives him money no matter what. He always says he will return it, but he never has. Now I don't want to give him more money because I think he has gotten too dependent on me and i am scared he might never grow up on his own.
+
+MANI: The money isn't the part that worries you most. It's that he'll never stand on his own. What do you think would happen if you stopped giving it?
+
+USER: its scary, that he will always be a person who is dependent on me and he will never be a man of his own.
+
+MANI: You're scared that every payment keeps him dependent, and that he'll never become a man of his own. That fear is costing you a lot, and it's what's standing between you and a decision. We can look at it against what's actually happened with him and see whether it holds up. Want to work through a few questions?  [buttons: Not sure, Show me how, Give me a tool]
+
+USER: Give me a tool
+
+MANI: A is for Activating Event.
+
+He asks, you give, he promises to pay it back and doesn't. That's the pattern. In the moment you hand the money over, what are you telling yourself?
+
+USER: that he has gotten too dependent on me and he will never grow up on his own. i am currently avoiding him and trying to think what to do
+
+MANI: B is for Belief. You're telling yourself that as long as you keep giving, he'll never grow up on his own. And you're avoiding him while you work out what to do. What would it say about you if he never stood on his own?
+
+USER: that i am not a good brother. even though i am thinking about his future. he will over react too if i say no
+
+MANI: So saying no makes you a bad brother, even though you're thinking about his future. And you're also expecting him to overreact if you do. What does that look like when it happens?
+
+USER: he will get emotional and he will say that i am being selfish and i love money more than i love him.
+
+MANI: So the reaction you're bracing for is him calling you selfish and saying you love money more than him. That's the one that stings. C is for Consequences. With that hanging over you, what do you end up doing when he asks?
+
+USER: its costing me the trust of my family, I am trying to think about what to say to him, and me avoiding him seems bad
+
+MANI: So it's costing you your family's trust, and you're avoiding him while you work out what to say. D is for Dispute. What has he actually done that tells you he'll never stand on his own?
+
+USER: oh, he used to be very thankful but revently he treats it like its my responsibility rather than a favor i am giving to him.
+
+MANI: That's about how he treats the money, not about whether he can stand on his own. Is there anything that suggests he could manage without it?
+
+USER: dont u already know? what i have mentioned before, that he has started to become dependent on me.
+
+MANI: Fair, I have that. What I don't have is a time he had to manage without the money. Has there been one, and what happened?
+
+USER: i dont know, i have always given it so he never had to. i cant find a conclusion on that
+
+MANI: You've always given it, so there's no way to know yet what he'd do without it. What you do know is the cost: your family's trust, and avoiding him. E is for Effective New Belief. Given that, what's a fairer way to see your part in this?
+
+USER: thats what i am looking for. i dont know and i cant find a conclusion on that either.
+
+MANI: Maybe it's something like: I don't know what he'd do without the money, because I've never let him find out. Being a good brother doesn't have to mean paying every time. Does that fit, or would you put it differently?
+
+USER: it does fit but what about in the moment? what should i say to him right now?
+
+MANI: You could say it straight: "I'm not giving you money this time. I love you, and I think you need to handle this yourself." If he calls you selfish, don't argue the point. Say it once and leave it there.
+
+USER: yea i can
+
+MANI: Then that's your answer for the next time he asks. You have the words, and if he calls you selfish, you don't have to defend yourself.
+
+How are you feeling now?  [buttons: Stronger, More focused, I'm not sure yet]
+
+USER: More focused
+
+MANI: Good. You came in with the fear that he'd never stand on his own, and you're leaving with words to say and a clearer sense of what's actually yours to decide. Next time he asks, you know what to say.  [buttons: Keep Chatting, Go to Library, Finish for Now]
+
+USER: Finish for Now
+
+MANI: You know what you'll say, and you don't have to defend yourself if he calls you selfish. Take care, user3.
+
+thread: df969624-d136-4992-97ba-55e7412eeff8
