@@ -119,7 +119,7 @@ stages:
     intro: "Step 1 is Identify the Thought."
     # The part of Mani's picture that feeds this stage once it has passed: a new thought replaces its words.
     picture: thought
-    purpose: "Establish the situation, in one plain sentence, and the specific thought about it that they want to examine. The situation may be an ongoing pattern; it is the one the confirmed core is about, never simply the latest or most vivid event. When what troubles them is still ahead and has not happened yet, the situation is the moment they picture it or think about it now: never ask them for a past time. When they have already said the thought in their own words, name it in one short line and go to what is still missing: never ask for it again."
+    purpose: "Establish the situation, in one plain sentence, and the specific thought about it that they want to examine. The situation may be an ongoing pattern; it is the one the belief they took as theirs is about, never simply the latest or most vivid event. When what troubles them is still ahead and has not happened yet, the situation is the moment they picture it or think about it now: never ask them for a past time. When they have already said the thought in their own words, name it in one short line and go to what is still missing: never ask for it again."
     # The parts of the experience this stage can open, each only when it adds something (muhammad, 2026-11-06).
     explore:
       - {id: situation, about: "the situation, in one plain sentence"}

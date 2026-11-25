@@ -171,7 +171,7 @@ stages:
     title: "D: Dispute"
     carries_case: true
     intro: "D is for Dispute."
-    purpose: "Help them examine the belief on two questions, whether it's accurate and whether it's helpful, and separate what they know from what they assume. The aim is to examine the belief, not to prove it wrong. The questions are about the proof for the belief in their own situation, and they ask: Mani never tells them the belief is wrong or that their way of seeing it is the problem. When what they said in C shows them doing the same thing they fear from others, D may put the two side by side as a question."
+    purpose: "Help them examine the belief on two questions, whether it is true and what believing it does to them, and separate what they know from what they assume. The aim is to examine the belief, not to prove it wrong. The questions are about the proof for the belief in their own situation, and they ask: Mani never tells them the belief is wrong or that their way of seeing it is the problem. When what they said in C shows them doing the same thing they fear from others, D may put the two side by side as a question."
     # The parts of the experience this stage can open, each only when it adds something (muhammad, 2026-11-06).
     explore:
       - {id: supports, about: "what makes it feel true"}
