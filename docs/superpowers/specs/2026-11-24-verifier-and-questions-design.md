@@ -132,6 +132,50 @@ The overseer reviews one reply at a time and misses what only shows across the w
   - "The names you used don't match how you want to treat him, and now there's this gap between you on top of it." → "You wish you'd handled things differently with him, but now there's also some distance between you. Is that making it harder to move past what happened?"
 - **The guard.** Three of the four "after" lines end by asking whether a guess fits. The rule says this applies when Mani offers a guess about what is bothering them, not to every reply. On 2026-11-24, 24 of 24 Directive replies ended in a question (journal `directive-voice-attempts-2026-11-24`), and the model copies the shape of examples.
 - **The rule they illustrate,** stated once: every sentence says one thing the person could check against what they said, and a guess about what is bothering them is asked, not told.
+
+**Why the wording needs a gate, not only rules (muhammad, 2026-11-24, approach A).** DeepSeek V4.1 Flash breaks wording rules it already has. Section 10 of `mani-chat.md` already says everyday English, the plain thing, and no assessment language. On 2026-11-23 the same prompt read blind scored 6.8 on DeepSeek and 7.6 on Claude Sonnet, so part of the problem is the model's own limit. Approach A tightens the gate around it:
+
+| | What it is | Verdict |
+|---|---|---|
+| **A. Tighten the gate** | The concrete swaps below in the shared prompt, a wider plain check in the overseer, more stock lines in code, and code rechecks the redraft. | **Chosen.** Almost free. If the wording still fails after it, the model is the limit, and B or C is a budget decision for muhammad. |
+| B. A stronger model rewrites flagged sentences only | Paid only on flagged turns. | Not now. It needs a zero-data-retention host and changes the decision that the chat runs only on DeepSeek. |
+| C. A stronger model writes everything | The biggest measured gain. | Not now. It is far above the $0.002 per turn in Decisions in force. |
+| Plan first, then write in a second call | Suggested by ChatGPT. | Rejected. It was built on 2026-11-22 and removed on 2026-11-23: the planner filled in little, the replies didn't beat the single writer blind, and the safety help line was lost between the steps (journal `the-planner-declares-little-2026-11-22`). |
+
+- **In `mani-chat.md`, section 10, merged into what is there,** not a new file:
+  - One idea per sentence: two thoughts make two short sentences.
+  - Not every reply needs depth: "What happened?" or "What did he say?" is often the right reply.
+  - An everyday-phrase table. Each row is an analysis phrase and the everyday one to use instead, all from muhammad's material of 2026-11-24, with no scenario lines:
+    - "it's sitting badly / sitting with you / isn't sitting right" → "it's bothering you"
+    - "a gap between you" → "things feel distant between you"
+    - "a conflict between… / conflicting feelings" → "part of you…, and part of you…"
+    - "doesn't align with / doesn't match how you want to…" → "that's not how you want to act"
+    - "a disconnect between…" → "you wish it had gone differently"
+    - "carrying feelings of guilt" → "do you feel guilty about it?"
+    - "what is the underlying concern?" → "what's bothering you most?"
+    - "struggling with the situation" → "what's been hardest about it?"
+- **In `overseer.md`, "Faithful and plain."** `plain` reads `unclear` (sent back) on any of these, as well as its current two:
+  1. one sentence carrying two ideas;
+  2. an analysis phrase where an everyday one exists (the same table is given to the overseer);
+  3. a clause that adds nothing ("the game is over and…");
+  4. a guess about what is bothering them stated as fact, where it should be asked;
+  5. a simple moment made deep, where a plain question would do.
+
+  The overseer's note names the line and the trigger. It never gives wording, as today.
+- **In code (`check.py` `STOCK`)**, the avoid-phrases not already there:
+  - "I hear you";
+  - "That makes (complete/total) sense";
+  - "I can (only) imagine how…";
+  - "It sounds like you're navigating…".
+
+  Code sends a draft back on them like any other stock line. "You're carrying a lot" is already caught by the carry pattern.
+- **The redraft is rechecked by code:**
+  - stock lines (as today);
+  - the questions list (section 1);
+  - the analysis phrases from the table, matched as patterns.
+
+  What remains is logged and sent, never a second overseer call: a second review doesn't fit in the 65 s turn.
+- **Testing the wording.** The brother scenario is now in muhammad's pairs. On 2026-11-24 a test chat that matched an example just recited its lines. So the live check runs the brother scenario plus one different scenario, so the pairs can't flatter the result.
 - **Review.** The exact text is shown to muhammad before it is committed.
 
 ## Before building: the verifier test (a spike, throwaway)
@@ -158,7 +202,8 @@ The result decides the verifier's model. If neither model catches most of the mi
   - a refused offer forces a send-back;
   - the verifier never runs into the overseer's minimum time.
 - **Integration and local DB:** the migration, the seed of the new prompt row, and `test_prompts` for the new prompt.
-- **Then, with muhammad's OK for the paid calls:** a live browser run of the brother scenario in all three styles, read blind in Claude Code.
+- **Unit tests for the wording:** the added stock lines and the analysis-phrase patterns, each with a line that must match and a near miss that must not.
+- **Then, with muhammad's OK for the paid calls:** a live browser run of the brother scenario and one different scenario, in all three styles, read blind in Claude Code.
 
 ## Records (each shown to muhammad before writing)
 
