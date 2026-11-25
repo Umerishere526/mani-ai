@@ -434,7 +434,7 @@ def test_the_overseer_reads_blame_and_early_advice_as_labels():
 def test_no_labeling_passes_no_yes_or_no_and_holds_the_strongest_words_in_every_style():
     labels = section(OVERSEER["content"], "# Style")
     no_labeling = labels[labels.index("**No labeling, in every style.**"):]
-    assert "is that right?" not in labels and '"maybe", "I wonder if"' in no_labeling
+    assert "is that right?" not in labels and "asked as a question about their life" in no_labeling
     assert "sums up their pain and leaves out the strongest words they used" in no_labeling
     assert "Supportive and Reflective:" not in labels
 
