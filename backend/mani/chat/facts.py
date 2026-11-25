@@ -8,8 +8,8 @@ from mani.chat import record as rec
 from mani.chat.decide import OFFER_FROM_MESSAGE
 from mani.chat.greeting import style_label
 from mani.chat.pause import ReturnCheck
-from mani.chat.styles import Flow, flow_of, prompt_name
-from mani.chat.techniques import (FEELINGS, NEXT_STEP, OFFERING, PRACTICAL, STEPS, Registry, first_stage_opening, line_of,
+from mani.chat.styles import prompt_name
+from mani.chat.techniques import (FEELINGS, NEXT_STEP, OFFERING, STEPS, Registry, first_stage_opening, line_of,
                                    stages_of)
 from mani.db.threads import TurnContext
 from mani.models.rows import TechniqueState
@@ -108,7 +108,7 @@ def _facts(
     lines = [f"Their style: {style_label(style)}."]
     readings = reading.kept(record)
     if running is not None and (framework := config.registry.get(running.framework_id)):
-        lines.append(_running_line(framework, running.phase, held=holding, flow=flow_of(style),
+        lines.append(_running_line(framework, running.phase, held=holding,
                                    belief=reading.settled_belief(readings)))
         if holding and overseer:
             lines.append(HELD_FOR_SAFETY)
@@ -140,10 +140,8 @@ def _facts(
     if overseer:
         lines += _pause_lines(ctx, return_check, answering_return)
     if overseer and end_check_asked:
-        then = ("begin working out one concrete next step with them in their situation" if flow_of(style).next_step
-                else "ask how they feel now; code shows the feeling buttons under it")
-        lines.append(f"You asked the safety question after the last stage. If their answer settles it, acknowledge it "
-                     f"and {then}.")
+        lines.append("You asked the safety question after the last stage. If their answer settles it, acknowledge it "
+                     "and begin working out one concrete next step with them in their situation.")
     if event:
         lines.append(event)
     if confused:
@@ -253,23 +251,10 @@ def _holds_confirmed_core(stage: dict, belief: str | None) -> bool:
     return bool(stage.get("holds_core") and belief)
 
 
-def _running_line(framework, phase: str | None, *, held: bool, flow: Flow, belief: str | None = None) -> str:
+def _running_line(framework, phase: str | None, *, held: bool, belief: str | None = None) -> str:
     if phase == FEELINGS and held:
         return (f"{framework.name} is done and you asked how they feel now. The set stays open in this reply: follow "
                 "what they say, and don't close the conversation.")
-    if phase == PRACTICAL and held:
-        return (f"{framework.name} is done and you asked whether they'd like to think about one practical thing. That "
-                "question stays open in this reply: say nothing about it, and don't close the conversation.")
-    if phase == PRACTICAL:
-        return (f"{framework.name} is done and you asked whether they'd like to think about one practical thing. Read "
-                "their answer. A yes: give one idea they could try in their situation, as a possibility they can take or "
-                "change, then ask how it fits. A no: carry what they found forward in a sentence or two, ask nothing, and "
-                "set action to finish: the closing buttons follow. Anything else: follow what they say.")
-    if phase == FEELINGS and not flow.next_step:
-        return (f"{framework.name}'s last stage is done and you asked how they feel now. Answer how they feel, warmly, "
-                "in a sentence or two, carrying their new way of seeing it forward. Then ask, as your last line, whether "
-                "they'd like to think about one practical thing for what they are facing; code shows Yes and No under "
-                "it. Recap nothing.")
     if phase == FEELINGS:
         return (f"{framework.name} and its next step are done, and they answered how they feel now. If their answer "
                 "says something is still hard or unresolved, say what has improved and what is still open, and pick "
@@ -314,9 +299,6 @@ def _running_line(framework, phase: str | None, *, held: bool, flow: Flow, belie
                      "tell themselves again.")
         return (f"{opening}{conversation} When its purpose is met, move to `{stages[at + 1]}` and say its line: "
                 f"\"{line_of(framework, stages[at + 1])}\".{ahead} Never move further than that.")
-    if not flow.next_step:
-        return (f"{opening}{conversation} It is the last stage: when they have said the new way of seeing it in their own "
-                "words, acknowledge it in a sentence, ask how they feel now, and set action to finish.")
     return (f"{opening}{conversation} It is the last stage: when they have said the new way of seeing it in their own "
             "words, acknowledge it in a few words, begin working out one concrete next step with them in their "
                 "situation, and set action to finish. If they state a decision instead, call it a decision, never ask for "

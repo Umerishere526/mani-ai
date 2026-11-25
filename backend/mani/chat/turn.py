@@ -168,7 +168,7 @@ async def _turn(
     open_offer = technique if (technique is not None and technique.outcome is TechniqueOutcome.OFFERED
                                and technique.phase in (OFFERING, STEPS)) else None
     tapped = taps.find_tapped_prompt(history, content)
-    tap = taps.tap_event(tapped, config.registry, open_offer, running=running)
+    tap = taps.tap_event(tapped, config.registry, open_offer)
     style_name = resolve_style(
         ctx.thread.conversation_style.value if ctx.thread.conversation_style else None,
         ctx.profile.support_style.value if ctx.profile and ctx.profile.support_style else None,
@@ -275,7 +275,7 @@ async def _apply(
         count_after=ctx.thread.message_count + 2,
         end_check_due=bool(record.get(rec.DANGER_REACHED)) and rec.end_check(record) != rec.END_CHECK_DONE,
         end_check_asked=end_check_asked, person_messages=person_messages, belief_settled=belief_settled,
-        closing_shown=closing_shown, style=style,
+        closing_shown=closing_shown,
     )
     text = (crisis.pause_reply(judgment.about, settings.crisis_pause_minutes) if judgment.pausing
             else crisis.END_CHECK if decision.end_check else reply.text)
@@ -446,7 +446,7 @@ def _event(tap: taps.TapEvent, *, held: bool, style: str, overseer: bool) -> str
     for."""
     if held and tap.starting:
         return facts.HELD_START if overseer else None
-    if held and (tap.walk_through or tap.explain or tap.example or tap.practical is not None):
+    if held and (tap.walk_through or tap.explain or tap.example):
         return None
     if tap.explain:
         return taps.explain_fact(tap.explain, style)

@@ -65,10 +65,5 @@ def test_suggestions_are_cleaned_and_held_to_three_short_buttons():
 
 
 def test_a_suggestion_never_takes_a_label_code_uses():
-    for label in ("Stronger", "Better", "Finish for Now", "Not sure", "Start ABCDE", "Directive"):
+    for label in ("Stronger", "I'm not sure yet", "Finish for Now", "Not sure", "Start ABCDE", "Directive"):
         assert repairs.suggestion_buttons([label]) == [], label
-
-
-
-def test_a_suggestion_named_like_the_yes_or_no_button_is_dropped():
-    assert [b.label for b in repairs.suggestion_buttons(["Yes", "no", "Work"])] == ["Work"]

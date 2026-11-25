@@ -13,8 +13,7 @@ OFFERING = "offering"
 STEPS = "steps"
 # After the next step, while Mani asks how they feel now with the client's three buttons; the answer closes the set.
 FEELINGS = "feelings_check"
-# After their answer to how they feel, while Mani asks whether they would like to think about one practical thing with
-# Yes and No showing (muhammad, 2026-11-23). Only in the styles whose flow does not work a next step out first.
+# A set stored at this phase closes calmly on the next message; nothing sets it.
 PRACTICAL = "practical_check"
 # After the last stage: the set is done and a next step is worked out together, before how they feel and the closing
 # buttons (muhammad, 2026-11-23).

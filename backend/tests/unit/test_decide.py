@@ -1,6 +1,8 @@
 # ABOUTME: What code does with the turn's reply: which offer is made or refused, how far a framework moves, when it
 # ABOUTME: finishes or is declined, and which buttons the person sees. The model's text is never touched here.
 
+import pytest
+
 from mani.chat.decide import decide, next_step_closing, stage_of
 from mani.chat.reply import Rejected, Safety, TurnReply
 from mani.chat.taps import TapEvent
@@ -8,6 +10,8 @@ from mani.models.rows import TechniqueOutcome
 from tests.routes import ROUTE
 from tests.unit.frameworks import REGISTRY, THREAD, offered, running
 
+FEELING_BUTTONS = ["Stronger", "More focused", "I'm not sure yet"]
+CLOSING = ["Keep Chatting", "Go to Library", "Finish for Now"]
 ABCDE = REGISTRY.get("abcde")
 REJECTED = [Rejected(reading="angry at her", instead="hurt", kind="misread")]
 
@@ -19,7 +23,7 @@ def reply(**fields) -> TurnReply:
 def decided(answer: TurnReply, **given):
     base = dict(thread_id=THREAD, running=None, open_offer=None, tap=TapEvent(), record={}, guarded=False,
                 count_after=8, end_check_due=False, end_check_asked=False, person_messages=5, closing_shown=False,
-                style="directive", belief_settled=True)
+                belief_settled=True)
     return decide(answer, REGISTRY, **{**base, **given})
 
 
@@ -114,7 +118,7 @@ def test_finish_in_the_next_step_opens_the_feelings_check_with_the_clients_butto
     """The client's sequence document, 2026-11-18: how they feel now, with her three buttons, before the close."""
     for action in ("finish", "stop"):
         d = decided(reply(action=action), running=running("abcde", "next_step"), count_after=8)
-        assert labels(d) == ["Better", "Clearer", "About the same", "Still struggling"]
+        assert labels(d) == FEELING_BUTTONS
         assert d.technique.phase == "feelings_check" and not d.retire_technique and d.declined == []
 
 
@@ -125,12 +129,6 @@ def test_an_answer_to_the_feelings_check_retires_the_set_and_closes_only_on_fini
     for answer in (reply(), reply(stage="effective")):
         still_open = decided(answer, running=running("abcde", "feelings_check"), count_after=8)
         assert still_open.retire_technique and still_open.prompts == []
-
-
-def test_the_feeling_buttons_fit_the_question_and_let_them_say_it_has_not_helped():
-    """The client, 2026-11-23 (point 14): no state they did not mention, and a way to say they are still struggling."""
-    d = decided(reply(action="finish"), running=running("abcde", "next_step"), count_after=8)
-    assert labels(d) == ["Better", "Clearer", "About the same", "Still struggling"]
 
 
 def test_the_example_is_a_written_reply_followed_by_the_start_buttons():
@@ -154,7 +152,7 @@ def test_the_next_step_moves_to_the_feelings_check_by_itself_after_their_fourth_
     opened = running("abcde", "next_step")  # opened at message count 6
     assert decided(reply(), running=opened, count_after=12).technique is None
     moved = decided(reply(), running=opened, count_after=14)
-    assert moved.technique.phase == "feelings_check" and labels(moved)[0] == "Better"
+    assert moved.technique.phase == "feelings_check" and labels(moved) == FEELING_BUTTONS
 
 
 def test_a_guarded_turn_leaves_the_feelings_check_open():
@@ -188,12 +186,12 @@ def test_a_set_left_is_never_offered_again():
 
 def test_a_reply_that_asks_how_they_feel_brings_the_feeling_buttons_in_any_conversation():
     d = decided(reply(action="feelings"))
-    assert labels(d) == ["Better", "Clearer", "About the same", "Still struggling"] and d.feelings_asked
+    assert labels(d) == FEELING_BUTTONS and d.feelings_asked
 
 
 def test_asking_how_they_feel_in_the_next_step_opens_the_feeling_check():
     d = decided(reply(action="feelings"), running=running("abcde", "next_step"), count_after=8)
-    assert d.technique.phase == "feelings_check" and labels(d)[0] == "Better"
+    assert d.technique.phase == "feelings_check" and labels(d) == FEELING_BUTTONS
 
 
 def test_the_closing_buttons_never_come_under_a_question_after_finish_for_now_or_twice_running():
@@ -354,57 +352,23 @@ def test_a_guarded_finishing_reply_after_a_set_shows_no_buttons():
     assert decided(reply(action="finish"), record={"finished": ["abcde"]}, guarded=True).prompts == []
 
 
-MAIN_FEELINGS = ["Stronger", "More focused", "Still a bit tired"]
+def test_the_last_stage_opens_the_next_step_with_no_buttons():
+    d = decided(reply(action="finish", stage="effective"), running=running("abcde", "effective"))
+    assert d.technique.phase == "next_step" and d.finished == ["abcde"] and d.prompts == []
 
 
-def test_in_supportive_and_reflective_the_new_belief_is_followed_by_how_they_feel_as_on_main():
-    """Supportive and Reflective keep main's flow after the set (muhammad, 2026-11-23)."""
-    for style in ("supportive", "reflective"):
-        d = decided(reply(action="finish", stage="effective"), running=running("abcde", "effective"), style=style)
-        assert d.technique.phase == "feelings_check" and labels(d) == MAIN_FEELINGS and d.finished == []
+def test_an_answer_to_how_they_feel_closes_only_on_finish():
+    at = running("abcde", "feelings_check")
+    closed = decided(reply(action="finish"), running=at)
+    assert closed.retire_technique and labels(closed) == CLOSING
+    assert decided(reply(), running=at).prompts == []
 
 
-def test_in_supportive_and_reflective_their_answer_to_how_they_feel_brings_the_practical_question_with_yes_and_no():
-    """muhammad, 2026-11-23: after the feelings, one practical thing is asked about, answered by Yes or No."""
-    for style in ("supportive", "reflective"):
-        d = decided(reply(text="I'm glad. Would you like to think about one practical thing?"),
-                    running=running("abcde", "feelings_check"), style=style)
-        assert d.finished == ["abcde"] and not d.retire_technique and d.technique.phase == "practical_check"
-        assert labels(d) == ["Yes", "No"]
+def test_a_set_stored_at_the_old_practical_phase_closes_calmly():
+    d = decided(reply(), running=running("abcde", "practical_check"))
+    assert d.retire_technique and labels(d) == CLOSING
 
 
-def test_an_answer_to_how_they_feel_that_asks_nothing_closes_with_the_closing_buttons():
-    d = decided(reply(), running=running("abcde", "feelings_check"), style="reflective")
-    assert d.finished == ["abcde"] and d.retire_technique
-    assert labels(d) == ["Keep Chatting", "Go to Library", "Finish for Now"]
-
-
-def test_no_to_the_practical_question_closes_with_the_closing_buttons_and_yes_shows_none():
-    at = running("abcde", "practical_check")
-    no = decided(reply(action="finish"), running=at, style="reflective", tap=TapEvent(practical=False))
-    assert no.retire_technique and labels(no) == ["Keep Chatting", "Go to Library", "Finish for Now"]
-    yes = decided(reply(), running=at, style="reflective", tap=TapEvent(practical=True))
-    assert yes.retire_technique and yes.prompts == []
-
-
-def test_a_typed_answer_to_the_practical_question_is_followed_and_closes_only_on_finish():
-    at = running("abcde", "practical_check")
-    assert decided(reply(), running=at, style="supportive").prompts == []
-    closed = decided(reply(action="finish"), running=at, style="supportive")
-    assert closed.retire_technique and labels(closed) == ["Keep Chatting", "Go to Library", "Finish for Now"]
-
-
-def test_a_guarded_turn_leaves_the_practical_question_open():
-    d = decided(reply(), running=running("abcde", "practical_check"), style="reflective", guarded=True)
+def test_a_guarded_turn_leaves_a_set_stored_at_the_old_practical_phase_alone():
+    d = decided(reply(), running=running("abcde", "practical_check"), guarded=True)
     assert d.technique is None and not d.retire_technique and d.prompts == []
-
-
-def test_in_supportive_and_reflective_stopping_a_set_declines_it_as_on_main():
-    for style in ("supportive", "reflective"):
-        d = decided(reply(action="stop"), running=running("abcde", "belief"), style=style)
-        assert d.declined == ["abcde"] and d.left == [] and d.technique.outcome is TechniqueOutcome.DECLINED
-
-
-def test_asking_how_they_feel_shows_the_buttons_of_their_style():
-    assert labels(decided(reply(action="feelings"), style="supportive")) == MAIN_FEELINGS
-    assert labels(decided(reply(action="feelings"), style="directive"))[0] == "Better"

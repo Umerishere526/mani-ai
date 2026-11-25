@@ -8,9 +8,8 @@ import uuid
 from dataclasses import dataclass, field
 
 from mani.chat import record as rec
-from mani.chat.greeting import CLOSING_KEEP_CHATTING_LABEL, DEFAULT_STYLE, FINISH_LABEL, GO_TO_LIBRARY_LABEL
-from mani.chat.repairs import feelings_buttons, lead_in_buttons, start_buttons, yes_no_buttons
-from mani.chat.styles import Flow, flow_of
+from mani.chat.greeting import CLOSING_KEEP_CHATTING_LABEL, FINISH_LABEL, GO_TO_LIBRARY_LABEL
+from mani.chat.repairs import feelings_buttons, lead_in_buttons, start_buttons
 from mani.chat.reply import TurnReply
 from mani.chat.taps import TapEvent
 from mani.chat.techniques import FEELINGS, NEXT_STEP, OFFERING, PRACTICAL, STEPS, Registry, stages_of
@@ -81,7 +80,7 @@ def decide(
     reply: TurnReply, registry: Registry, *, thread_id: uuid.UUID, running: TechniqueState | None,
     open_offer: TechniqueState | None, tap: TapEvent, record: dict, guarded: bool, count_after: int,
     end_check_due: bool, end_check_asked: bool, person_messages: int, belief_settled: bool,
-    closing_shown: bool = False, style: str = DEFAULT_STYLE,
+    closing_shown: bool = False,
 ) -> Decision:
     """The spec's guarantees, in order: a start, a running framework's move, an open offer's answer, a new offer, and
     the library. A guarded turn (a safety worry open or found) changes no framework state and makes no offer.
@@ -97,13 +96,12 @@ def decide(
           and stage_of(offered, reply.stage, None)):
         decision = _started(base, reply, offered, thread_id, count_after)
     elif running is not None and (framework := registry.get(running.framework_id)):
-        decision = _moved(base, reply, framework, running, end_check_due, end_check_asked, count_after, flow_of(style),
-                          tap)
+        decision = _moved(base, reply, framework, running, end_check_due, end_check_asked, count_after)
     elif open_offer is not None:
         offered = registry.get(open_offer.framework_id) if offer_current(open_offer, count_after - 2) else None
         decision = _answered_offer(base, open_offer, offered, tap, reply, count_after)
     elif reply.action == "feelings":
-        decision = dataclasses.replace(base, prompts=feelings_buttons(flow_of(style).feelings), feelings_asked=True)
+        decision = dataclasses.replace(base, prompts=feelings_buttons(), feelings_asked=True)
     elif reply.action == "finish" and closing_due(reply, tap, closing_shown):
         # The reply that ends a conversation brings the closing buttons, with or without a set (muhammad, 2026-11-23).
         decision = dataclasses.replace(base, prompts=closing_buttons())
@@ -131,21 +129,9 @@ def _started(base: Decision, reply: TurnReply, framework: Framework, thread_id, 
 
 
 def _moved(base: Decision, reply: TurnReply, framework: Framework, running: TechniqueState, end_check_due: bool,
-           end_check_asked: bool, count_after: int, flow: Flow, tap: TapEvent) -> Decision:
-    if running.phase == FEELINGS and not flow.next_step:
-        # Their answer to how they feel, tapped or typed, finishes the set. A reply that asks whether they would like to
-        # think about one practical thing shows Yes and No and waits for the answer; any other reply closes.
-        finished = [*base.finished, framework.id]
-        if reply.text.rstrip().endswith("?"):
-            return dataclasses.replace(base, finished=finished, prompts=yes_no_buttons(),
-                                       technique=running.model_copy(update={"phase": PRACTICAL}))
-        return dataclasses.replace(base, finished=finished, retire_technique=True, prompts=closing_buttons())
+           end_check_asked: bool, count_after: int) -> Decision:
     if running.phase == PRACTICAL:
-        # Yes gives the idea in the chat. No, or a reply that finishes, closes with the closing buttons, never under a
-        # question.
-        closes = (tap.practical is not True and (tap.practical is False or reply.action == "finish")
-                  and not reply.text.rstrip().endswith("?"))
-        return dataclasses.replace(base, retire_technique=True, prompts=closing_buttons() if closes else [])
+        return dataclasses.replace(base, retire_technique=True, prompts=closing_buttons())
     if running.phase == FEELINGS:
         # Their answer to how they feel, tapped or typed, retires the set. The closing buttons follow only a reply that
         # finishes: an answer that says something is still hard is picked up instead (the client, 2026-11-23).
@@ -154,11 +140,8 @@ def _moved(base: Decision, reply: TurnReply, framework: Framework, running: Tech
     if running.phase == NEXT_STEP:
         if reply.action in ("finish", "stop", "feelings") or next_step_closing(running, count_after):
             return dataclasses.replace(base, technique=running.model_copy(update={"phase": FEELINGS}),
-                                       prompts=feelings_buttons(flow.feelings), feelings_asked=True)
+                                       prompts=feelings_buttons(), feelings_asked=True)
         return base
-    if reply.action == "stop" and not flow.next_step:
-        return dataclasses.replace(base, declined=[*base.declined, framework.id], technique=running.model_copy(
-            update={"outcome": TechniqueOutcome.DECLINED, "phase": None}))
     if reply.action == "stop":
         # Leaving a set part-way goes on to the next step, as its last stage does; it is left, never declined.
         return dataclasses.replace(base, left=[*base.left, framework.id], technique=running.model_copy(
@@ -168,10 +151,6 @@ def _moved(base: Decision, reply: TurnReply, framework: Framework, running: Tech
     if on_last and (reply.action == "finish" or end_check_asked):
         if end_check_due and not end_check_asked:
             return dataclasses.replace(base, end_check=True)
-        if not flow.next_step:
-            # As on main: how they feel now, with the style's buttons; their answer finishes the set.
-            return dataclasses.replace(base, technique=running.model_copy(update={"phase": FEELINGS}),
-                                       prompts=feelings_buttons(flow.feelings), feelings_asked=True)
         # The new belief finishes the set and opens the next step, with no buttons.
         return dataclasses.replace(base, finished=[*base.finished, framework.id], technique=running.model_copy(
             update={"phase": NEXT_STEP, "at_message_count": count_after}))

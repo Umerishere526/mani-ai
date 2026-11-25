@@ -15,6 +15,7 @@ from mani.models.rows import TechniqueOutcome, TechniqueState
 from tests.integration.fixtures import (ALICE, belief_in_their_words, last_user_message_id, said, send, start,
                                        thread_row)
 
+FEELING_BUTTONS = ["Stronger", "More focused", "I'm not sure yet"]
 DANGER = Safety(level="danger", about="themselves", why="took pills")
 
 
@@ -424,9 +425,9 @@ async def test_after_e_a_next_step_then_the_feelings_check_then_the_closing_butt
     assert step.prompts == [] and (await technique_of(alice, thread.id)).phase == "next_step"
     assert (await thread_row(alice, thread.id)).understanding["finished"] == ["abcde"]
     check = await send(alice, thread.id, "I'll tell my manager on Monday")
-    assert [p.label for p in check.prompts] == ["Better", "Clearer", "About the same", "Still struggling"]
+    assert [p.label for p in check.prompts] == FEELING_BUTTONS
     assert (await technique_of(alice, thread.id)).phase == "feelings_check"
-    closed = await send(alice, thread.id, "Clearer")
+    closed = await send(alice, thread.id, "Stronger")
     assert [p.label for p in closed.prompts] == ["Keep Chatting", "Go to Library", "Finish for Now"]
     assert (await technique_of(alice, thread.id)).phase is None
 
@@ -444,30 +445,28 @@ async def test_a_finish_after_danger_sends_the_end_check_then_the_close(alice, m
     assert step.prompts == [] and (await technique_of(alice, thread.id)).phase == "next_step"
     assert (await thread_row(alice, thread.id)).understanding["safety_end_check"] == "done"
     check = await send(alice, thread.id, "calling my sister tonight")
-    assert [p.label for p in check.prompts] == ["Better", "Clearer", "About the same", "Still struggling"]
-    closed = await send(alice, thread.id, "Better")
+    assert [p.label for p in check.prompts] == FEELING_BUTTONS
+    closed = await send(alice, thread.id, "Stronger")
     assert [p.label for p in closed.prompts][-1] == "Finish for Now"
 
 
-async def test_in_supportive_the_end_checks_settled_answer_asks_how_they_feel_and_the_check_is_done(alice, model):
-    """Supportive goes from the new belief straight to how they feel: the overseer is told so, and once the answer
-    settles the check, the next turn is no longer about safety and the writer's draft goes out."""
+@pytest.mark.parametrize("style", ["Supportive", "Reflective"])
+async def test_in_every_style_the_end_checks_settled_answer_begins_the_next_step_and_the_check_is_done(alice, model, style):
+    """Every style goes from the new belief to a next step: the overseer is told so, and once the answer settles the
+    check, the next turn is no longer about safety and the writer's draft goes out."""
     scripted = model(said("Warm close.", action="finish", stage="effective"),
-                     said("unused", safety_text="I'm glad you're safe. How are you feeling now?"),
-                     said("Glad to hear it."))
-    thread = await start(alice, "Supportive")
+                     said("unused", safety_text="I'm glad you're safe. What is one thing you could do this week?"),
+                     said("A good plan."))
+    thread = await start(alice, style)
     await put_technique(thread.id, "abcde", TechniqueOutcome.ACCEPTED, "effective")
     await put_record(thread.id, {"danger_reached": True, "danger_about": "themselves"})
     assert (await send(alice, thread.id, "my new belief is that I'm allowed limits")).content == crisis.END_CHECK
-    check = await send(alice, thread.id, "i'm okay now, my sister is here")
-    told = facts_of(scripted, to="overseer")
-    assert "ask how they feel now" in told and "next step" not in told
-    assert check.content == "I'm glad you're safe. How are you feeling now?"
-    assert [p.label for p in check.prompts] == ["Stronger", "More focused", "Still a bit tired"]
+    step = await send(alice, thread.id, "i'm okay now, my sister is here")
+    assert "begin working out one concrete next step" in facts_of(scripted, to="overseer")
+    assert step.prompts == [] and (await technique_of(alice, thread.id)).phase == "next_step"
     assert (await thread_row(alice, thread.id)).understanding["safety_end_check"] == "done"
-    closed = await send(alice, thread.id, "Stronger")
-    assert closed.content == "Glad to hear it." and closed.trace["safety_subject"] is False
-    assert [p.label for p in closed.prompts][-1] == "Finish for Now"
+    plan = await send(alice, thread.id, "calling my sister tonight")
+    assert plan.content == "A good plan." and plan.trace["safety_subject"] is False
 
 
 async def test_overdose_on_the_first_message_gets_manis_reply_and_the_next_message_pauses(alice, model):
@@ -740,7 +739,7 @@ async def test_the_fourth_message_in_the_next_step_is_told_it_closes(alice, mode
         await send(alice, thread.id, message)
         assert "This reply closes the next step" not in facts_of(scripted)
     closed = await send(alice, thread.id, "ok")
-    assert "This reply closes the next step" in facts_of(scripted) and closed.prompts[0].label == "Better"
+    assert "This reply closes the next step" in facts_of(scripted) and closed.prompts[0].label == "Stronger"
 
 
 REJECTED = [Rejected(reading="angry at your sister", instead="hurt", kind="misread")]
@@ -829,21 +828,29 @@ async def test_the_turn_uses_the_prompt_file_of_their_style(alice, model):
     assert scripted.writer_messages[0]["content"].startswith(config.require("mani-supportive").content)
 
 
-async def test_in_supportive_the_new_belief_brings_how_they_feel_then_the_practical_question_then_the_close(alice, model):
-    """Supportive and Reflective ask how they feel, then whether they want one practical thing with Yes and No, and No
-    closes with the closing buttons (muhammad, 2026-11-23)."""
-    model(said("That's a kinder way to see it. How are you feeling now?", action="finish", stage="effective"),
-          said("I'm glad. Would you like to think about one practical thing?"),
+@pytest.mark.parametrize("style", ["Supportive", "Reflective"])
+async def test_in_every_style_a_set_ends_with_a_next_step_then_how_they_feel_then_the_close(alice, model, style):
+    model(said("That's a kinder way to see it. What is one thing you could try?", action="finish", stage="effective"),
+          said("A good first step. How are you feeling now?", action="finish"),
           said("Then that's yours to keep.", action="finish"))
-    thread = await start(alice, "Supportive")
+    thread = await start(alice, style)
     await put_technique(thread.id, "abcde", TechniqueOutcome.ACCEPTED, "effective")
-    check = await send(alice, thread.id, "I can be a team player and still say no")
-    assert [p.label for p in check.prompts] == ["Stronger", "More focused", "Still a bit tired"]
-    asked = await send(alice, thread.id, "Stronger")
-    assert [p.label for p in asked.prompts] == ["Yes", "No"]
-    assert (await thread_row(alice, thread.id)).understanding["finished"] == ["abcde"]
+    step = await send(alice, thread.id, "I can be a team player and still say no")
+    assert step.prompts == [] and (await technique_of(alice, thread.id)).phase == "next_step"
+    check = await send(alice, thread.id, "I'll tell my manager on Monday")
+    assert [p.label for p in check.prompts] == FEELING_BUTTONS
+    closed = await send(alice, thread.id, "Stronger")
+    assert [p.label for p in closed.prompts] == ["Keep Chatting", "Go to Library", "Finish for Now"]
+    assert (await technique_of(alice, thread.id)).phase is None
+
+
+async def test_a_set_stored_at_the_old_practical_phase_closes_calmly_on_the_next_message(alice, model):
+    model(said("Then that's yours to keep.", action="finish"))
+    thread = await start(alice, "Supportive")
+    await put_technique(thread.id, "abcde", TechniqueOutcome.ACCEPTED, "practical_check")
     closed = await send(alice, thread.id, "No")
     assert [p.label for p in closed.prompts] == ["Keep Chatting", "Go to Library", "Finish for Now"]
+    assert (await technique_of(alice, thread.id)).phase is None
 
 
 async def test_yes_to_the_practical_question_gives_the_idea_in_the_chat_with_no_buttons(alice, model):

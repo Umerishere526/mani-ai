@@ -6,6 +6,8 @@ import datetime as dt
 import time
 import uuid
 
+import pytest
+
 from mani.chat.facts import (ASKED_FACT, CONFUSED_FACT, HELD_FOR_SAFETY, framework_guide, memory, overseer_facts, overseer_prompt,
                              readings_line, route_line, system_prompt, writer_facts)
 from mani.chat import record as rec
@@ -74,9 +76,8 @@ def test_a_held_turn_never_invites_a_move_a_start_or_an_offer_that_code_would_re
         assert "A clear yes in their words starts it" not in starting
         owed = facts_for(ctx(), writer=writer, holding=True)
         assert "You cannot offer" in owed, "a clear thread still owes the question about a pause"
-        for phase in ("feelings_check", "next_step", "practical_check"):
-            held = facts_for(ctx(safety="unsure"), writer=writer, style="supportive" if phase == "practical_check"
-                             else "directive", running=running("abcde", phase), holding=True)
+        for phase in ("feelings_check", "next_step"):
+            held = facts_for(ctx(safety="unsure"), writer=writer, running=running("abcde", phase), holding=True)
             assert "set action to finish" not in held and "closing buttons" not in held
             assert "close the conversation" in held
 
@@ -337,21 +338,14 @@ def test_the_feelings_question_once_asked_is_never_asked_again():
         ctx(), record={"feelings_asked": True})
 
 
-def test_in_supportive_the_last_stage_asks_how_they_feel_as_on_main():
-    last = facts_for(ctx(), style="supportive", running=running("abcde", "effective"))
-    assert "ask how they feel now, and set action to finish" in last and "next step" not in last
-    answer = facts_for(ctx(), style="supportive", running=running("abcde", "feelings_check"))
-    assert "Then ask, as your last line, whether they'd like to think about one practical thing" in answer
-    assert "code shows Yes and No under it" in answer
-
-
-def test_the_answer_to_the_practical_question_is_read_for_yes_or_no_and_held_for_safety():
-    at = running("abcde", "practical_check")
-    told = facts_for(ctx(), style="reflective", running=at)
-    assert "whether they'd like to think about one practical thing" in told
-    assert "yes" in told.lower() and "set action to finish" in told
-    held = facts_for(ctx(), style="reflective", running=at, holding=True)
-    assert "That question stays open in this reply" in held and "set action to finish" not in held
+@pytest.mark.parametrize("style", ["directive", "supportive", "reflective"])
+def test_no_style_asks_whether_they_want_one_practical_thing(style):
+    last = facts_for(ctx(), style=style, running=running("abcde", "effective"))
+    assert "begin working out one concrete next step" in last and "practical thing" not in last
+    answer = facts_for(ctx(), style=style, running=running("abcde", "feelings_check"))
+    assert "practical thing" not in answer and "Yes and No" not in answer
+    safety = facts_for(ctx(), style=style, running=running("abcde", "effective"), end_check_asked=True)
+    assert "begin working out one concrete next step with them in their situation" in safety
 
 
 def test_b_says_back_the_belief_that_fits():
