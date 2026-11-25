@@ -57,6 +57,22 @@ def test_a_new_sentence_and_short_repeats_are_not_found():
     assert repeated_opening("Tell me more.", earlier) is None
 
 
+def test_a_question_meant_to_recur_is_never_a_repeated_opening():
+    """The live test of 2026-11-24: "How are you feeling" and the D question were sent back as repeats, and once the
+    redraft dropped the feelings question while the feeling buttons still showed."""
+    earlier = ["That's settled, then. How are you feeling now?", "What makes it feel so certain that he's angry?"]
+    assert repeated_opening("Good to hear. How are you feeling now?", earlier) is None
+    assert repeated_opening("What makes it feel so certain this time?", earlier) is None
+    assert repeated_opening("How are you feeling now about it.", ["How are you feeling now?"]) is None
+
+
+def test_a_stage_line_said_again_is_not_a_repeated_opening():
+    earlier = ["D is for Dispute. What tells you that's true?"]
+    assert repeated_opening("D is for Dispute. Let's look at the other side.", earlier) is None
+    assert repeated_opening("E is for Effective new belief. What would you say now?",
+                            ["E is for Effective new belief."]) is None
+
+
 def test_british_spellings_become_american_with_their_case_kept():
     assert americanize("She criticised your work, in her favour. Behaviour you'd recognise.") == (
         "She criticized your work, in her favor. Behavior you'd recognize.")

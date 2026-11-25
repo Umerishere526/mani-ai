@@ -41,8 +41,17 @@ def stock_phrase(text: str) -> str | None:
     return None
 
 
-_SENTENCE = re.compile(r"[^.!?\n]+")
+_SENTENCE = re.compile(r"[^.!?\n]+[.!?]*")
 _OPENING_WORDS = 4
+# A stage's line, said each time a set reaches that stage: "D is for Dispute."
+_STAGE_LINE = re.compile(r"^\s*[A-Z] is for [A-Z]")
+
+
+def _statements(text: str) -> list[str]:
+    """The sentences of the text that state something. A question is left out, since one may rightly be asked again
+    ("How are you feeling now?" in the live test of 2026-11-24), and so is a stage's line."""
+    return [sentence for sentence in _SENTENCE.findall(text)
+            if "?" not in sentence and not _STAGE_LINE.match(sentence)]
 
 
 def _opening(sentence: str) -> tuple[str, str] | None:
@@ -53,11 +62,11 @@ def _opening(sentence: str) -> tuple[str, str] | None:
 
 
 def repeated_opening(text: str, earlier: list[str]) -> str | None:
-    """The first four words of a sentence that opens the way a sentence of an earlier reply did, as written in this
+    """The first four words of a statement that opens the way a statement of an earlier reply did, as written in this
     reply, or None. Nothing in the prompt stops a reply saying again what an earlier reply said: "I'd like to
     understand…" opened four replies of the live chat of 2026-11-23, and "Monday is still Monday" two."""
-    seen = {key for reply in earlier for sentence in _SENTENCE.findall(reply) if (key := (_opening(sentence) or ("",))[0])}
-    for sentence in _SENTENCE.findall(text):
+    seen = {key for reply in earlier for sentence in _statements(reply) if (key := (_opening(sentence) or ("",))[0])}
+    for sentence in _statements(text):
         if (found := _opening(sentence)) and found[0] in seen:
             return found[1]
     return None
