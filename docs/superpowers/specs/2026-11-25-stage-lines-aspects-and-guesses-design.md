@@ -124,3 +124,23 @@ phrase lists judge the conversation").
 
 - Exact prompt wording, kept short and placed beside the rules it extends; cut before adding.
 - Whether a stage line removed mid-paragraph leaves a double space or an empty paragraph to tidy.
+
+## Addendum (2026-11-25): example lines that stated a feeling the person didn't name
+
+The whole-branch review listed example lines in `mani-chat.md` and the voice files that state a feeling the person
+never named; the model copies examples. muhammad's three principles, approved with the rewrites below:
+
+1. Use the feeling the person named, in their word: angry stays angry, never upset or frustrated.
+2. When the feeling is unclear and a reading would help, offer it tentatively ("I wonder if…", "Could it be…",
+   "Maybe…", or an observation that leaves room).
+3. When nothing needs interpreting, don't interpret: ask about what happened, what they meant, what matters to them.
+
+Two things protected: tentative wording is not a formula for every reply; emotional understanding stays (a feeling
+they named is acknowledged plainly; "exhausted and awful" is never reread as guilt).
+
+The approved rewrites (the 3.1 rule paragraph; `mani-chat.md` 104, 255, the venting rule and example, the C
+example, the "plain thing" line, the Plain lines of four Weak/Plain pairs; `voice-directive.md`'s observation rule
+and two examples; `voice-supportive.md`'s first length rule, the flatmate line, and the sister example's two lines)
+are written out word for word in the plan's Task 6. Left as they are: "You're beginning to see…", "You've seen that a
+no this week…", "You're allowed to want something different…", "Something about that meeting seems to have stayed
+with you."
