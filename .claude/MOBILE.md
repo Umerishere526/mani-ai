@@ -17,8 +17,6 @@ npm run ios              # or: npm run android, npm run web
 npm run lint             # expo lint
 ```
 
-`npm run reset-project` is listed in `package.json` but **broken** — it runs `node ./scripts/reset-project.js` and `scripts/` does not exist. Either delete the script entry or restore the file; don't just run it and wonder why it fails.
-
 ## Layout
 
 - Routes live in `src/app/` (expo-router, file-based). Root layout: `src/app/_layout.tsx`.

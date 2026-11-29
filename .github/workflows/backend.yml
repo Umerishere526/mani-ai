@@ -1,0 +1,60 @@
+# ABOUTME: Lints the backend and the chat-tester, runs the database suites, then the backend suite once per style
+# ABOUTME: against a throwaway Postgres, and the chat-tester suite. No model is called: every key is a dummy.
+name: backend
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      # The suite's own fallback names no database, so the throwaway one is named here.
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:55432/postgres
+      OPENROUTER_API_KEY: dummy
+      # Required by the settings; nothing in the suite reaches them (the GoTrue test skips).
+      SUPABASE_URL: http://127.0.0.1:54341
+      SUPABASE_SERVICE_ROLE_KEY: dummy
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements*.txt
+            chat-tester/requirements*.txt
+
+      - name: Install
+        run: |
+          pip install -r backend/requirements-dev.txt
+          pip install -r chat-tester/requirements-dev.txt
+
+      # The backend is linted from its own folder, where `mani` and `tests` count as the project's own imports; from
+      # the repo root ruff takes them for outside packages and reports the import order of 45 files.
+      - name: Lint backend
+        working-directory: backend
+        run: ruff check .
+
+      - name: Lint chat-tester
+        run: ruff check chat-tester
+
+      - name: Database suites (RLS, privileges, migrations)
+        working-directory: backend
+        run: KEEP_DB=1 scripts/test_db.sh
+
+      # Seeding through DATABASE_URL also proves the database is reachable, so the integration tests run rather
+      # than skip.
+      - name: Seed
+        working-directory: backend
+        run: python scripts/seed.py
+
+      - name: Backend suite, once per style
+        working-directory: backend
+        run: scripts/test_styles.sh
+
+      - name: Chat-tester suite
+        working-directory: chat-tester
+        run: python -m pytest -q
