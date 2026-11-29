@@ -6,9 +6,8 @@ from __future__ import annotations
 import datetime as dt
 from typing import Any
 
-import streamlit as st
-
 import client as mani
+import streamlit as st
 import trace_view
 from admin_library_feedback import render_library_feedback
 from copy_button import copy_button
@@ -31,8 +30,8 @@ def gap(seconds: float) -> str:
 
 
 def _when(value: str) -> dt.datetime:
-    # The backend writes UTC as a trailing Z, which fromisoformat reads only from Python 3.11.
-    return dt.datetime.fromisoformat(value.replace("Z", "+00:00"))
+    # The backend writes UTC as a trailing Z, which fromisoformat reads as UTC (Python 3.11 and later).
+    return dt.datetime.fromisoformat(value)
 
 
 def _stamp(value: str) -> str:
@@ -108,6 +107,7 @@ def _render_transcript(client: mani.ManiClient, thread_id: str) -> None:
         return
     thread, messages = found["thread"], found["messages"]
     traces = found.get("traces") or {}
+    ratings = found.get("feedback") or {}
 
     st.title(_title(thread))
     st.caption(
@@ -136,6 +136,9 @@ def _render_transcript(client: mani.ManiClient, thread_id: str) -> None:
             if message.get("selected_prompt"):
                 timing += f"  ·  tapped “{message['selected_prompt']}”"
             st.caption(timing)
+            if show_why and is_mani and (rated := ratings.get(str(message.get("id")))):
+                thumb = "👍" if rated["rating"] == "up" else "👎"
+                st.caption(" · ".join(part for part in (f"Tester rating: {thumb}", rated.get("reason")) if part))
             if show_why and is_mani and (stored := traces.get(str(message.get("id")))):
                 trace_view.render(stored.get("trace"), stored.get("raw_reply"))
         previous = message["created_at"]

@@ -192,7 +192,9 @@ def refresh(session: Session) -> Session:
         SUPABASE_ANON_KEY,
     )
     if not response.ok:
-        raise RuntimeError(f"could not refresh the session: {response.text}")
+        # An ApiError, as every other failed call is, so the page shows it instead of crashing.
+        raise ApiError(401, {"error": {"category": "unauthenticated",
+                                       "message": "Your session has ended. Sign out and sign in again."}})
     return _session(response.json())
 
 
@@ -202,18 +204,27 @@ class ManiClient:
 
     session: Session
     base_url: str = API_BASE_URL
+    # The browser's time zone (st.context.timezone), sent so the backend can give Mani today's date where they are.
+    time_zone: str | None = None
 
-    def _request(self, method: str, path: str, **kwargs) -> requests.Response:
+    def _request(self, method: str, path: str, *, timeout: float = REQUEST_TIMEOUT_SECONDS,
+                 **kwargs) -> requests.Response:
         headers = {
             "Authorization": f"Bearer {self.session.access_token}",
-            "Content-Type": "application/json",
+            # A file upload sets its own multipart type; everything else is JSON.
+            **({} if "files" in kwargs else {"Content-Type": "application/json"}),
+            **({"X-Time-Zone": self.time_zone} if self.time_zone else {}),
         }
-        return requests.request(
-            method, f"{self.base_url}{path}", headers=headers, timeout=REQUEST_TIMEOUT_SECONDS, **kwargs
-        )
+        return requests.request(method, f"{self.base_url}{path}", headers=headers, timeout=timeout, **kwargs)
 
     def _call(self, method: str, path: str, **kwargs) -> dict[str, Any]:
-        response = self._request(method, path, **kwargs)
+        try:
+            response = self._request(method, path, **kwargs)
+        except requests.exceptions.ConnectionError as exc:
+            # Nothing reached the backend, so nothing was stored: an ApiError, as every refusal is. A timeout stays a
+            # timeout, since the backend may still finish that request.
+            raise ApiError(503, {"error": {"category": "unreachable",
+                                           "message": f"The backend at {self.base_url} is not reachable."}}) from exc
         if response.status_code == 401:
             # Supabase access tokens last an hour; a demo runs longer than that.
             self.session = refresh(self.session)
@@ -304,7 +315,9 @@ class ManiClient:
         while True:
             params = {"limit": 100, **({"cursor": cursor} if cursor else {})}
             page = self._call("GET", f"/v1/threads/{thread_id}/messages", params=params)
-            newest_first.extend(page["messages"])
+            # Each of Mani's replies carries the person's own rating of it, if they gave one.
+            rated = page.get("feedback") or {}
+            newest_first.extend({**m, "feedback": rated.get(m.get("id"))} for m in page["messages"])
             cursor = page.get("next_cursor")
             if not cursor:
                 return newest_first[::-1]
@@ -345,6 +358,15 @@ class ManiClient:
         """DELETE /v1/exercises/{id}/feedback - the exercise goes back to unrated."""
         self._call("DELETE", f"/v1/exercises/{exercise_id}/feedback")
 
+    def rate_reply(self, thread_id: str, message_id: str, rating: str, reason: str | None = None) -> dict[str, Any]:
+        """PUT /v1/threads/{id}/messages/{message_id}/feedback - a 👍 or 👎 on one of Mani's replies, with a note."""
+        return self._call("PUT", f"/v1/threads/{thread_id}/messages/{message_id}/feedback",
+                          json={"rating": rating, "reason": reason})
+
+    def clear_reply_rating(self, thread_id: str, message_id: str) -> None:
+        """DELETE /v1/threads/{id}/messages/{message_id}/feedback - the reply goes back to unrated."""
+        self._call("DELETE", f"/v1/threads/{thread_id}/messages/{message_id}/feedback")
+
     def admin_exercise_feedback(self, search: str = "") -> list[dict[str, Any]]:
         """GET /v1/admin/exercise-feedback - every person's library ratings, newest first. Admin only."""
         params = {"search": search.strip()} if search.strip() else {}
@@ -363,31 +385,9 @@ class ManiClient:
         return self._call("PUT", "/v1/profile", json={"nickname": nickname})
 
     def transcribe_audio(self, audio_bytes: bytes, filename: str = "recording.wav") -> str:
-        """POST /v1/audio/transcriptions - voice in, text out. Not JSON: a multipart
-        upload, so _call's json-only _request is skipped in favour of files=."""
-        headers = {"Authorization": f"Bearer {self.session.access_token}"}
-        response = requests.post(
-            f"{self.base_url}/v1/audio/transcriptions",
-            headers=headers,
-            files={"file": (filename, audio_bytes, "audio/wav")},
-            timeout=60,
-        )
-        if response.status_code == 401:
-            self.session = refresh(self.session)
-            headers = {"Authorization": f"Bearer {self.session.access_token}"}
-            response = requests.post(
-                f"{self.base_url}/v1/audio/transcriptions",
-                headers=headers,
-                files={"file": (filename, audio_bytes, "audio/wav")},
-                timeout=60,
-            )
-        if not response.ok:
-            try:
-                body = response.json()
-            except requests.exceptions.JSONDecodeError:
-                body = {"raw": response.text[:300]}
-            raise ApiError(response.status_code, body)
-        return response.json()["text"]
+        """POST /v1/audio/transcriptions - voice in, text out, as a multipart upload."""
+        return self._call("POST", "/v1/audio/transcriptions", files={"file": (filename, audio_bytes, "audio/wav")},
+                          timeout=60)["text"]
 
 
 async def framework_debug_state(thread_id: str) -> dict[str, Any] | None:

@@ -7,9 +7,8 @@ from streamlit.testing.v1 import AppTest
 
 
 def _sidebar_form():
-    import streamlit as st
-
     import client as mani
+    import streamlit as st
     from login import render_nickname
 
     class ProfileBackend(mani.ManiClient):

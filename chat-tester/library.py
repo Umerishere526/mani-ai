@@ -3,11 +3,10 @@
 
 from __future__ import annotations
 
-import streamlit as st
-
 import client as mani
+import streamlit as st
 from audio_player import audio_player
-from library_feedback import feedback_row
+from rating_row import rating_row
 
 # The order and names the mani app shows its sections in.
 SECTIONS = {
@@ -60,4 +59,4 @@ def render_library(client: mani.ManiClient) -> None:
                     audio_player(exercise["audio_url"], speed_choice=exercise.get("type") == STORY)
                 else:
                     st.caption("Audio unavailable right now.")
-                feedback_row(client, exercise)
+                rating_row(exercise, "library", client.rate_exercise, client.clear_exercise_rating)

@@ -6,9 +6,8 @@ from __future__ import annotations
 import base64
 import pathlib
 
-from streamlit.testing.v1 import AppTest
-
 import client as mani
+from streamlit.testing.v1 import AppTest
 
 
 class RecordingBackend(mani.ManiClient):
@@ -62,7 +61,7 @@ class EditScreenBackend(mani.ManiClient):
 
     def edit_message(self, thread_id, message_id, content):
         self.edits.append(content)
-        if not content.replace("​", "").strip():
+        if not content.replace("\u200b", "").strip():
             raise mani.ApiError(422, {"error": {"category": "invalid_request", "message": "Write a message first."}})
         return {"content": "new reply", "prompts": [], "id": "x"}
 
@@ -81,8 +80,8 @@ def test_the_edit_screen_tells_them_what_to_do_and_only_sends_a_real_change():
     next(b for b in app.button if b.key == "edit_last").click().run()
     assert "Nothing has changed" in press_send("first")[0]
     assert "can't be empty" in press_send("   ")[0]
-    assert press_send("​​") == ["Write a message first."]
-    assert app.session_state.editing and backend.edits == ["​​"]
+    assert press_send("\u200b\u200b") == ["Write a message first."]
+    assert app.session_state.editing and backend.edits == ["\u200b\u200b"]
 
     press_send("better words")
     assert not app.session_state.editing and backend.edits[-1] == "better words"

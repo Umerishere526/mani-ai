@@ -3,9 +3,8 @@
 
 from __future__ import annotations
 
-from streamlit.testing.v1 import AppTest
-
 import client as mani
+from streamlit.testing.v1 import AppTest
 
 STAMP = "2026-11-14T10:00:00+00:00"
 
@@ -38,7 +37,6 @@ class LibraryBackend:
 
 def _library():
     import streamlit as st
-
     from library import render_library
 
     render_library(st.session_state.backend)

@@ -1,0 +1,4 @@
+# The Supabase CLI writes its link state here. It names the project, so it stays out of git, as
+# backend/supabase/.gitignore keeps the backend's.
+.branches
+.temp

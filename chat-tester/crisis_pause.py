@@ -6,12 +6,11 @@ from __future__ import annotations
 import html
 import math
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
-import streamlit as st
-
 import client as mani
+import streamlit as st
 
 # The pop-up is the client's drawing of 2026-11-16, word for word ("Blocker." above the title and "temporary" as she
 # wrote them: muhammad, 2026-11-16), with the emergency line he asked to keep. How long it says the chat is paused is
@@ -120,7 +119,7 @@ def note(source: dict[str, Any]) -> bool:
 def active(client: mani.ManiClient) -> Pause | None:
     """The pause that is running, or None. Asked of the backend on sign-in, on reload and once the stored pause has
     run out; every other run reads the stored one."""
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     stored = st.session_state.get("pause", "unread")
     if stored == "unread" or (stored is not None and stored.ends <= now):
         st.session_state.pause = pause_in(client.get_profile())
@@ -148,7 +147,7 @@ def words(pause: Pause, found: Help) -> str:
 @st.fragment(run_every=1)
 def _countdown(pause: Pause) -> None:
     """Ticks every second while the pop-up is open; at 0:00 the whole page runs again, which closes it."""
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     if now >= pause.ends:
         st.rerun()
     st.markdown(

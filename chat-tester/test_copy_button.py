@@ -8,7 +8,6 @@ from streamlit.testing.v1 import AppTest
 
 def _one_button():
     import streamlit as st
-
     from copy_button import copy_button
 
     copy_button(st.session_state.text)

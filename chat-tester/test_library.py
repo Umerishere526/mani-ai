@@ -10,6 +10,12 @@ def _library():
     from library import render_library
 
     class FakeClient:
+        def rate_exercise(self, exercise_id, rating, reason=None):
+            return {"rating": rating, "reason": reason}
+
+        def clear_exercise_rating(self, exercise_id):
+            return None
+
         def list_exercises(self):
             exercise = {
                 "category": "Anxiety",

@@ -1,13 +1,13 @@
 # chat-tester
 
 A small Streamlit UI for having real conversations against the running backend - to feel
-when a framework gets offered, when the somatic hand-off happens, and when it lands on an
-exercise, before tuning any of that behaviour further in the LangChain prompts or config.
+when a framework gets offered, how a set of questions runs and closes, and when it lands on an
+exercise, before tuning any of that behaviour further in the prompts or config.
 
 **This is a fourth, independent thing in this repo, alongside `web/`, `mobile/` and
 `backend/` - not part of any of them.** It has its own dependencies and does not touch
 backend code. Every message it sends goes through the real `POST /v1/threads/{id}/messages`
-endpoint (a conversation's first message through `POST /v1/threads`, which creates it), the real LangChain call, the real router and safety screen - this is not a mock.
+endpoint (a conversation's first message through `POST /v1/threads`, which creates it), the real LangChain call, the real offer rules and safety - this is not a mock.
 
 ## What it simulates versus what is real
 

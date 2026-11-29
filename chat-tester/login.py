@@ -3,12 +3,11 @@
 
 from __future__ import annotations
 
-from typing import Callable
-
-import streamlit as st
+from collections.abc import Callable
 
 import client as mani
 import session_store
+import streamlit as st
 
 
 def _start(sign_in: Callable[[], mani.Session], email: str, nickname: str = "") -> None:

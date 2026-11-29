@@ -7,18 +7,19 @@ import asyncio
 import json
 import os
 import uuid
-
-import requests
-import streamlit as st
+from functools import partial
 
 import client as mani
-from admin_view import render_admin
-from library import render_library
 import crisis_pause
+import requests
 import session_store
+import streamlit as st
 import trace_view
+from admin_view import render_admin
 from copy_button import copy_button
+from library import render_library
 from login import render_account, render_login, render_nickname
+from rating_row import rating_row
 
 # Off wherever this flag is unset - a deployed, client-facing instance - so there is no
 # control on screen that could show a framework id, a stage name, or a database read.
@@ -144,14 +145,13 @@ def tap_style(label: str) -> None:
 # because sign-in sets it alongside the client; a tab without one has no account to show.
 # ---------------------------------------------------------------------------
 
-if "email" not in st.session_state:
-    # A reload opens a new connection, so st.session_state is empty even though the person
-    # signed in a moment ago. Put their session back before showing a login screen they
-    # have already been through - losing a conversation to a stray refresh is the worst
-    # moment for it, because the reason people refresh is that a reply is taking too long.
-    if not session_store.restore():
-        render_login()
-        st.stop()
+# A reload opens a new connection, so st.session_state is empty even though the person
+# signed in a moment ago. Put their session back before showing a login screen they
+# have already been through - losing a conversation to a stray refresh is the worst
+# moment for it, because the reason people refresh is that a reply is taking too long.
+if "email" not in st.session_state and not session_store.restore():
+    render_login()
+    st.stop()
 
 # A browser tab keeps its session across edits to client.py, so it can hold an instance of the
 # class as it was before the edit, without the methods added since. Same sign-in, current class.
@@ -174,7 +174,11 @@ with st.sidebar:
     developer = DEV_MODE and st.toggle("Show developer details", key="developer")
 
     st.divider()
-    paused = crisis_pause.active(st.session_state.client)
+    try:
+        paused = crisis_pause.active(st.session_state.client)
+    except mani.ApiError as exc:
+        st.error(str(exc))
+        st.stop()
     if st.button("🆕 New conversation", use_container_width=True, disabled=paused is not None):
         try:
             opening = st.session_state.client.opening()
@@ -189,6 +193,8 @@ with st.sidebar:
         st.rerun()
 
 client: mani.ManiClient = st.session_state.client
+# Read each run: the browser reports its own zone, as a phone app would send the device's.
+client.time_zone = st.context.timezone
 
 # Which screen is showing. The library replaces the chat rather than sitting beside it,
 # as it does in the apps; the conversation is untouched and comes back as it was.
@@ -237,13 +243,18 @@ if caption:
 def record_turn(content: str, turn: dict, *, replacing: bool = False) -> None:
     exchange = [
         {"role": "user", "content": content, "prompts": []},
-        {"role": "mani", "content": turn["content"], "prompts": turn.get("prompts") or [], "trace": turn.get("trace")},
+        {"id": turn.get("id"), "role": "mani", "content": turn["content"], "prompts": turn.get("prompts") or [],
+         "trace": turn.get("trace")},
     ]
+    # The backend reads a style name as the choice only when it answers the greeting's style buttons.
+    before = st.session_state.messages[:-2] if replacing else st.session_state.messages
+    offered = next(({p.get("label") for p in m.get("prompts") or []} for m in reversed(before) if m["role"] == "mani"),
+                   set())
     if replacing:
         st.session_state.messages[-2:] = exchange
     else:
         st.session_state.messages.extend(exchange)
-    style = next((key for key, label in STYLES.items() if label == content.strip()), None)
+    style = next((key for key, label in STYLES.items() if label == content.strip() and label in offered), None)
     if style:
         st.session_state.style = style
     note_turn(turn)
@@ -379,6 +390,9 @@ for index, message in enumerate(messages):
         if developer and message.get("trace"):
             # What code decided on this turn, sent only with AI_DEBUG_MODE (admin.turn_traces).
             trace_view.render(message["trace"])
+        if developer and message["role"] == "mani" and index >= opening and message.get("id") and thread_id:
+            # A tester's 👍 or 👎 and note, so a bad reply can be found and turned into an eval case.
+            rating_row(message, "reply", partial(client.rate_reply, thread_id), partial(client.clear_reply_rating, thread_id))
 
 last_turn = st.session_state.get("last_turn")
 
@@ -456,8 +470,9 @@ def deliver(content: str) -> None:
         st.session_state.composer_draft = content
         return
     except requests.exceptions.RequestException:
-        # No answer at all within the request timeout, or the backend unreachable. The turn may still
-        # finish on the backend, so reopening the chat can show its reply.
+        # No answer within the request timeout. The turn may still finish on the backend, so reopening the chat can
+        # show its reply; the message goes back into the composer so it is not lost if it never arrives.
+        st.session_state.composer_draft = content
         st.session_state.send_error = (
             f"No reply within {mani.REQUEST_TIMEOUT_SECONDS} seconds, or the backend is not reachable. "
             "Reopen the chat to see whether the reply arrived before sending again."

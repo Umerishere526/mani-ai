@@ -5,11 +5,10 @@ from __future__ import annotations
 
 import uuid
 
+import client as mani
 import pytest
 import requests
 from streamlit.testing.v1 import AppTest
-
-import client as mani
 
 
 def _supabase_is_up() -> bool:

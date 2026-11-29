@@ -11,9 +11,8 @@ import tempfile
 import time
 from dataclasses import dataclass
 
-import streamlit as st
-
 import client as mani
+import streamlit as st
 
 # st.session_state is per-connection memory: a reload opens a new connection and it is gone,
 # which is why reloading used to drop a signed-in person back to the login screen mid-chat.

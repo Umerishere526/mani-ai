@@ -6,11 +6,10 @@ from __future__ import annotations
 import base64
 import pathlib
 
+import client as mani
 import pytest
 import requests
 from streamlit.testing.v1 import AppTest
-
-import client as mani
 
 GREETING = "Hi there. It's MANI. How would you like me to speak with you today?"
 OPENERS = {
@@ -40,12 +39,14 @@ EARLIER = [
 class DraftBackend(mani.ManiClient):
     """Answers the routes the draft uses from memory and records each call, as the real backend would see it."""
 
-    def __init__(self, earlier: bool = False, history_fails: bool = False, creates_timing_out: int = 0) -> None:
+    def __init__(self, earlier: bool = False, history_fails: bool = False, creates_timing_out: int = 0,
+                 send_times_out: bool = False) -> None:
         token = "h." + base64.urlsafe_b64encode(b'{"role":"authenticated"}').decode().rstrip("=") + ".s"
         super().__init__(session=mani.Session("00000000-0000-0000-0000-000000000001", token, "refresh"))
         self.earlier = earlier
         self.history_fails = history_fails
         self.creates_timing_out = creates_timing_out
+        self.send_times_out = send_times_out
         self.calls: list[tuple] = []
         self.stored: list[dict] = []
 
@@ -61,6 +62,12 @@ class DraftBackend(mani.ManiClient):
                 raise requests.exceptions.ReadTimeout("no reply")
             self._store(kwargs["json"])
             return {"thread": THREAD, "turn": {"id": "r1", "content": REPLY, "prompts": [], "follow_up_pending": False}}
+        if method == "PUT" and path.startswith("/v1/threads/T/messages/") and path.endswith("/feedback"):
+            return {"rating": kwargs["json"]["rating"], "reason": kwargs["json"].get("reason"), "updated_at": "now"}
+        if (method, path) == ("POST", "/v1/threads/T/messages"):
+            if self.send_times_out:
+                raise requests.exceptions.ReadTimeout("no reply")
+            return {"id": "r2", "content": REPLY, "prompts": [], "follow_up_pending": False}
         if (method, path) == ("GET", "/v1/threads/T/messages"):
             if self.history_fails:
                 raise mani.ApiError(500, {"error": {"category": "internal", "message": "down"}})
@@ -219,3 +226,67 @@ def test_a_changed_first_message_gets_a_new_id():
 
     ids = _create_ids(backend)
     assert len(ids) == 2 and ids[0] != ids[1]
+
+
+class Unreachable(mani.ManiClient):
+    """A backend that is not running: every request fails to connect."""
+
+    def __init__(self) -> None:
+        super().__init__(session=DraftBackend().session)
+
+    def _request(self, method, path, **kwargs):
+        raise requests.exceptions.ConnectionError("connection refused")
+
+
+def test_a_backend_that_is_not_running_says_so_instead_of_crashing_the_page():
+    app = AppTest.from_file(str(pathlib.Path(__file__).with_name("app.py")), default_timeout=20)
+    app.session_state["email"], app.session_state["client"] = "a@b.c", Unreachable()
+    app.session_state["user_id"] = Unreachable().session.user_id
+    app.run()
+    assert not app.exception
+    assert any("not reachable" in e.value for e in app.error)
+
+
+def test_a_refresh_the_auth_server_refuses_raises_an_api_error(monkeypatch):
+    monkeypatch.setattr(mani, "_auth", lambda *a: type("Response", (), {"ok": False, "text": "invalid", "json": dict})())
+    with pytest.raises(mani.ApiError) as refused:
+        mani.refresh(DraftBackend().session)
+    assert refused.value.status == 401
+
+
+def test_a_send_with_no_reply_puts_the_message_back_in_the_composer():
+    backend = DraftBackend(earlier=True, send_times_out=True)
+    app = _open(backend)
+
+    app.chat_input[0].set_value("are you there").run()
+
+    assert not app.exception
+    assert app.chat_input[0].value == "are you there"
+
+
+def test_typing_a_style_name_in_a_running_chat_does_not_change_the_style_shown():
+    """The backend reads a style name as a choice only right after the greeting's style buttons."""
+    backend = DraftBackend(earlier=True)
+    app = _open(backend)
+    before = app.session_state.style
+
+    app.chat_input[0].set_value("Directive").run()
+
+    assert not app.exception and app.session_state.style == before
+
+
+def test_a_developer_rates_one_of_manis_replies_from_under_it(monkeypatch):
+    """A bad reply could not be marked from the chat, so it could not become an eval case."""
+    monkeypatch.setenv("CHAT_TESTER_DEV_MODE", "1")
+    backend = DraftBackend(earlier=True)
+    backend.stored = [*EARLIER, {"id": "u1", "role": "user", "content": "hi"},
+                      {"id": "r9", "role": "mani", "content": REPLY, "prompts": []}]
+    app = _open(backend)
+    assert [f.key for f in app.feedback] == [], "no rating unless the developer details are on"
+
+    app.toggle(key="developer").set_value(True).run()
+    app.feedback(key="reply_rating_r9").set_value(0).run()
+
+    assert not app.exception
+    assert ("PUT", "/v1/threads/T/messages/r9/feedback", {"rating": "down", "reason": None}) in backend.calls
+    assert "reply_rating_e0" not in [f.key for f in app.feedback], "the greeting is not a reply to rate"

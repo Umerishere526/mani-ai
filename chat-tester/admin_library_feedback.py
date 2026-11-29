@@ -6,9 +6,8 @@ from __future__ import annotations
 import datetime as dt
 from typing import Any
 
-import streamlit as st
-
 import client as mani
+import streamlit as st
 
 THUMBS = {"up": "👍", "down": "👎"}
 
@@ -17,7 +16,7 @@ def table_rows(ratings: list[dict[str, Any]]) -> list[dict[str, str]]:
     """One row per rating, in the order the backend sends them (most recently changed first)."""
     return [
         {
-            "When": dt.datetime.fromisoformat(r["updated_at"].replace("Z", "+00:00")).strftime("%b %d, %H:%M UTC"),
+            "When": dt.datetime.fromisoformat(r["updated_at"]).strftime("%b %d, %H:%M UTC"),
             "Person": r.get("user_email") or r["user_id"],
             "Exercise": r["exercise_title"],
             "Rating": THUMBS[r["rating"]],

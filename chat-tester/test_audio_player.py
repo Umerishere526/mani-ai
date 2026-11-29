@@ -8,7 +8,6 @@ from streamlit.testing.v1 import AppTest
 
 def _one_player():
     import streamlit as st
-
     from audio_player import audio_player
 
     audio_player(st.session_state.url, speed_choice=True)

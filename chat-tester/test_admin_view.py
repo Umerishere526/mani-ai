@@ -6,11 +6,10 @@ from __future__ import annotations
 import base64
 import json
 
-import pytest
-from streamlit.testing.v1 import AppTest
-
 import client as mani
+import pytest
 from admin_view import gap
+from streamlit.testing.v1 import AppTest
 
 
 def _token(app_metadata: dict) -> str:
@@ -141,3 +140,17 @@ def test_an_admin_reviews_who_rated_which_exercise_and_filters_by_email():
     assert app.session_state["client"].searched == "beta"
     assert list(app.dataframe[0].value["Exercise"]) == ["Bee Breathing"]
     assert app.caption[0].value.startswith("1 rating from 1 person")
+
+
+def test_an_admin_sees_a_testers_rating_of_a_reply_with_the_developer_details(monkeypatch):
+    """Ratings are for review, like the trace: a client reading the conversation does not see them."""
+    rated = [{**m, "id": f"m{i}"} for i, m in enumerate(MESSAGES)]
+    monkeypatch.setattr(FakeBackend, "admin_transcript", lambda self, thread_id: {
+        "thread": THREAD, "messages": rated, "feedback": {"m2": {"rating": "down", "reason": "Too vague."}}})
+    app = _app(ADMIN, admin_thread="t1")
+    assert not any("Too vague." in c.value for c in app.caption)
+
+    app.toggle(key="admin_why").set_value(True).run()
+
+    assert not app.exception
+    assert any(c.value == "Tester rating: 👎 · Too vague." for c in app.caption)

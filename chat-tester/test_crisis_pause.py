@@ -6,15 +6,14 @@ from __future__ import annotations
 import base64
 import pathlib
 import re
-from datetime import datetime, timedelta, timezone
-
-import pytest
-from streamlit.testing.v1 import AppTest
+from datetime import UTC, datetime, timedelta
 
 import client as mani
 import crisis_pause
+import pytest
+from streamlit.testing.v1 import AppTest
 
-NOW = datetime(2026, 11, 13, 12, 0, tzinfo=timezone.utc)
+NOW = datetime(2026, 11, 13, 12, 0, tzinfo=UTC)
 # As GET /v1/crisis/resources lists them.
 EMERGENCY = {"country": "US", "kind": "emergency", "name": "Emergency services", "phone": "911", "sms": None,
              "url": None, "hours": None, "description": "For immediate danger to you or someone else."}
@@ -82,7 +81,7 @@ class PausedBackend(mani.ManiClient):
     def __init__(self, resources: list[dict] = RESOURCES) -> None:
         token = "h." + base64.urlsafe_b64encode(b'{"role":"authenticated"}').decode().rstrip("=") + ".s"
         super().__init__(session=mani.Session("00000000-0000-0000-0000-000000000001", token, "refresh"))
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         self.began, self.until = now.isoformat(), (now + timedelta(seconds=30)).isoformat()
         self.resources = resources
         self.calls: list[tuple] = []
@@ -169,7 +168,7 @@ def test_a_paused_chat_shows_only_the_clients_pop_up_and_the_library_still_opens
     assert 28 <= _resumes_in_seconds(app) <= 30
     assert [b.label for b in app.button if b.label == "Go to library"] == ["Go to library"]
     assert app.chat_input[0].disabled
-    assert [b for b in app.sidebar.button if "New conversation" in b.label][0].disabled
+    assert next(b for b in app.sidebar.button if "New conversation" in b.label).disabled
     assert ("GET", "/v1/threads/opening") not in backend.calls
 
     next(b for b in app.button if b.label == "Go to library").click().run()
@@ -203,13 +202,13 @@ def test_the_pop_up_leaves_out_the_help_it_was_not_given():
 
 def test_the_chat_opens_once_the_pause_has_run_out():
     backend = OpenThreadBackend({})
-    backend.began, backend.until = NOW.isoformat(), (datetime.now(timezone.utc) + timedelta(minutes=5)).isoformat()
+    backend.began, backend.until = NOW.isoformat(), (datetime.now(UTC) + timedelta(minutes=5)).isoformat()
     app = _open(backend)
     assert app.chat_input[0].disabled
 
     # What the countdown's rerun at 0:00 finds: the stored pause has run out and the backend no longer has one.
     backend.began = backend.until = None
-    app.session_state["pause"] = crisis_pause.Pause(NOW, datetime.now(timezone.utc) - timedelta(seconds=1))
+    app.session_state["pause"] = crisis_pause.Pause(NOW, datetime.now(UTC) - timedelta(seconds=1))
     app.run()
 
     assert not app.exception
@@ -218,7 +217,7 @@ def test_the_chat_opens_once_the_pause_has_run_out():
 
 
 def test_a_turn_that_pauses_the_chat_shows_the_pop_up_on_the_next_run():
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     turn = {"id": "m", "content": "I'm pausing our chat.", "prompts": [], "trace": None, "title": None,
             "crisis_detected": True, "paused_from": now.isoformat(),
             "paused_until": (now + timedelta(minutes=10)).isoformat(), "follow_up_pending": False}
@@ -232,7 +231,7 @@ def test_a_turn_that_pauses_the_chat_shows_the_pop_up_on_the_next_run():
 
 
 def test_a_send_refused_because_the_chat_is_paused_shows_the_pop_up_and_queues_no_error():
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     details = {"paused_from": now.isoformat(), "paused_until": (now + timedelta(minutes=20)).isoformat()}
     refusal = mani.ApiError(423, {"error": {"code": "chat_paused", "category": "chat_paused",
                                             "message": "paused", "details": details}})
