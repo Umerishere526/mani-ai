@@ -9,6 +9,7 @@ import pathlib
 import client as mani
 import pytest
 import requests
+import urllib3
 from streamlit.testing.v1 import AppTest
 
 GREETING = "Hi there. It's MANI. How would you like me to speak with you today?"
@@ -229,13 +230,10 @@ def test_a_changed_first_message_gets_a_new_id():
 
 
 class Unreachable(mani.ManiClient):
-    """A backend that is not running: every request fails to connect."""
+    """A backend that is not running: nothing listens on the address, so every request is refused."""
 
     def __init__(self) -> None:
-        super().__init__(session=DraftBackend().session)
-
-    def _request(self, method, path, **kwargs):
-        raise requests.exceptions.ConnectionError("connection refused")
+        super().__init__(session=DraftBackend().session, base_url="http://127.0.0.1:1")
 
 
 def test_a_backend_that_is_not_running_says_so_instead_of_crashing_the_page():
@@ -245,6 +243,18 @@ def test_a_backend_that_is_not_running_says_so_instead_of_crashing_the_page():
     app.run()
     assert not app.exception
     assert any("not reachable" in e.value for e in app.error)
+
+
+def test_a_connection_dropped_after_the_request_went_out_is_not_called_unreachable(monkeypatch):
+    """The backend may have stored and answered that turn, so the page must not tell the tester nothing was stored."""
+    client = mani.ManiClient(session=DraftBackend().session)
+
+    def dropped(*args, **kwargs):
+        raise requests.exceptions.ConnectionError(urllib3.exceptions.ProtocolError("Connection aborted."))
+
+    monkeypatch.setattr(client, "_request", dropped)
+    with pytest.raises(requests.exceptions.ConnectionError):
+        client.opening()
 
 
 def test_a_refresh_the_auth_server_refuses_raises_an_api_error(monkeypatch):

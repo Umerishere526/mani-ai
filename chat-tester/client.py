@@ -14,6 +14,7 @@ from typing import Any
 
 import asyncpg
 import requests
+import urllib3
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -198,6 +199,12 @@ def refresh(session: Session) -> Session:
     return _session(response.json())
 
 
+def _never_connected(exc: requests.exceptions.ConnectionError) -> bool:
+    """Whether the connection was never made (refused, no such host, a connect timeout), so the request never left."""
+    reason = getattr(exc.args[0] if exc.args else None, "reason", None)
+    return isinstance(reason, (urllib3.exceptions.NewConnectionError, urllib3.exceptions.ConnectTimeoutError))
+
+
 @dataclass
 class ManiClient:
     """Every call here is exactly what a real client's chat screen would make."""
@@ -217,18 +224,24 @@ class ManiClient:
         }
         return requests.request(method, f"{self.base_url}{path}", headers=headers, timeout=timeout, **kwargs)
 
-    def _call(self, method: str, path: str, **kwargs) -> dict[str, Any]:
+    def _attempt(self, method: str, path: str, **kwargs) -> requests.Response:
+        """One request. A backend nobody could connect to answers as an ApiError, as every refusal does, since nothing
+        was sent or stored. A connection dropped after the request went out is left as it is: the backend may still
+        finish that request, as it may after a timeout."""
         try:
-            response = self._request(method, path, **kwargs)
+            return self._request(method, path, **kwargs)
         except requests.exceptions.ConnectionError as exc:
-            # Nothing reached the backend, so nothing was stored: an ApiError, as every refusal is. A timeout stays a
-            # timeout, since the backend may still finish that request.
+            if not _never_connected(exc):
+                raise
             raise ApiError(503, {"error": {"category": "unreachable",
                                            "message": f"The backend at {self.base_url} is not reachable."}}) from exc
+
+    def _call(self, method: str, path: str, **kwargs) -> dict[str, Any]:
+        response = self._attempt(method, path, **kwargs)
         if response.status_code == 401:
             # Supabase access tokens last an hour; a demo runs longer than that.
             self.session = refresh(self.session)
-            response = self._request(method, path, **kwargs)
+            response = self._attempt(method, path, **kwargs)
         if not response.ok:
             try:
                 body = response.json()

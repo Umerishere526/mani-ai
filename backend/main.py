@@ -153,18 +153,19 @@ def create_app() -> FastAPI:
             ),
         )
 
-    @app.exception_handler(asyncpg.IntegrityConstraintViolationError)
+    @app.exception_handler(asyncpg.UniqueViolationError)
+    @app.exception_handler(asyncpg.ForeignKeyViolationError)
     async def refused_write_handler(_: Request, exc: asyncpg.IntegrityConstraintViolationError) -> JSONResponse:
-        """A write the database refused (a name already taken, an id that does not exist) is the request's fault, in
-        the same error shape as everything else. Its message and detail can quote the values written, so only the
-        constraint is logged."""
+        """A write the database refused because a name is already taken or an id does not exist is the request's
+        fault, in the same error shape as everything else. Any other integrity failure (a missing required value, a
+        failed check) is our own bug and stays a server error. The message and detail can quote the values written,
+        so only the constraint is logged."""
         logger.warning("refused write: %s on %s", type(exc).__name__, getattr(exc, "constraint_name", None))
         if isinstance(exc, asyncpg.UniqueViolationError):
             return JSONResponse(status_code=409, content=error_body(
                 ErrorCategory.CONFLICT, "That already exists. Choose another name and try again.", False))
         return JSONResponse(status_code=422, content=error_body(
-            ErrorCategory.INVALID_REQUEST, "That request refers to something that does not exist or is missing a "
-            "required value.", False))
+            ErrorCategory.INVALID_REQUEST, "That request refers to something that does not exist.", False))
 
     for router in (
         health.router,

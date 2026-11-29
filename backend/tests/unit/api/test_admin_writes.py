@@ -3,6 +3,7 @@
 
 import uuid
 
+import asyncpg
 import pytest
 from fastapi.testclient import TestClient
 
@@ -58,3 +59,31 @@ def test_a_prompt_field_sent_as_null_is_cleared(admin, monkeypatch):
     monkeypatch.setattr(config_tables, "update_prompt", update_prompt)
     client.patch(f"/v1/admin/prompts/{uuid.uuid4()}", json={"description": None})
     assert seen == {"description": None}
+
+
+@pytest.mark.parametrize("violation, status, category", [
+    (asyncpg.UniqueViolationError("a name"), 409, "conflict"),
+    (asyncpg.ForeignKeyViolationError("an id"), 422, "invalid_request"),
+])
+def test_a_write_refused_for_a_taken_name_or_a_missing_id_is_the_requests_fault(violation, status, category):
+    app = create_app()
+
+    @app.get("/refused")
+    async def refused():
+        raise violation
+
+    response = TestClient(app).get("/refused")
+    assert (response.status_code, response.json()["error"]["category"]) == (status, category)
+    assert "a name" not in response.text and "an id" not in response.text
+
+
+@pytest.mark.parametrize("violation", [asyncpg.NotNullViolationError("x"), asyncpg.CheckViolationError("x")])
+def test_any_other_integrity_failure_is_our_bug_and_stays_a_server_error(violation):
+    """A missing required value or a failed check in a write the code built is not the person's doing."""
+    app = create_app()
+
+    @app.get("/refused")
+    async def refused():
+        raise violation
+
+    assert TestClient(app, raise_server_exceptions=False).get("/refused").status_code == 500
