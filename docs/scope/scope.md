@@ -1,5 +1,8 @@
 # Scope: Mani lean prompts
 
+> Written 2026-10-15 and kept as the record of that scope: the file names in it are the code of that time, since
+> replaced (see [history.md](../history.md)); the designs it links are in [archive/](../archive/).
+
 Mani is a mental health companion. This scope covers how Mani talks to the model: a short base prompt of general rules, each framework in about 8 lines saying when it starts, when to skip it and when it ends, nothing hardcoded in prompts or in Python, no checks that redraft or rewrite the reply, and a thinking level set on every call. The goal is fewer tokens and lower latency now, and prompts that get better as models get faster.
 
 **Build approach:** Tracer Bullet (take ABCDE through the whole lean path first, measure it, then repeat for the other frameworks).
@@ -108,7 +111,7 @@ Once they say yes, Mani walks one stage per reply, and each stage opens with its
 **Done when:** every stage opens with its letter and name; one stage per reply; a stage already answered, before or during the framework, is said back with their words and confirmed once, never asked; what they said per stage is stored and still used after it leaves the 20 message window; every turn is still one model call.
 
 - [x] Design it (spec): `/architect abcde walk and memory`
-      Requirements [R6, R12](../client/requirements.md#requirements). Spec [0004](../specs/0004-abcde-walk-and-memory/index.md). Reverses the Decisions in force "The chat never names a stage" and "a stage their words already answer is skipped" (muhammad agreed 2026-10-13). Confirming a known stage departs from the document's Situation 1 (see Conflicts in requirements.md).
+      Requirements [R6, R12](../client/requirements.md#requirements). Spec [0004](../archive/specs/0004-abcde-walk-and-memory/index.md). Reverses the Decisions in force "The chat never names a stage" and "a stage their words already answer is skipped" (muhammad agreed 2026-10-13). Confirming a known stage departs from the document's Situation 1 (see Conflicts in requirements.md).
 - [x] Build it: `/develop the abcde walk and memory`
   - [x] Thin walk: migration 020, the stage reply fields, `intro` and client lines in `abcde.md`, the code owned one stage step, missing stages sent as the client's ask (AC-1, AC-2, AC-6, AC-10, AC-11)
   - [x] Memory: the merge, seeding on the start turn, stored words and the branch line in `[ctx]` (AC-3, AC-9, AC-12)
@@ -126,7 +129,7 @@ Every question, in the chat and inside a framework, builds on the thread so far:
 **Done when:** the running understanding is stored per thread, updated each turn, sent back the next turn and still used after the 20 message window; in a live run of the frustrated chat and the client scenarios, in all three styles, each question follows from their previous answers, the feeling they named comes back in a question or the offer, the offer slot holds their feeling word, and nothing is restated as a statement (R3); every turn is still one model call on OpenRouter; and the Decision in force "Questions before an offer ask for what is still missing" is edited in place.
 
 - [x] Design it (spec): `/architect questions follow what the person said`
-      Requirements [R4, R6](../client/requirements.md#requirements). Spec [0005](../specs/0005-questions-follow-what-they-said/index.md). The understanding holds their feeling and issue only (muhammad dropped the answers list, 2026-10-13); nothing is stored from a concern turn; it replaces `thread_summaries.current_issue` and spec 0004's yes turn `feeling`.
+      Requirements [R4, R6](../client/requirements.md#requirements). Spec [0005](../archive/specs/0005-questions-follow-what-they-said/index.md). The understanding holds their feeling and issue only (muhammad dropped the answers list, 2026-10-13); nothing is stored from a concern turn; it replaces `thread_summaries.current_issue` and spec 0004's yes turn `feeling`.
 - [x] Build it: `/develop questions follow what the person said`
   - [x] The record end to end: migration 022 (column, `mani_service` grant, drop `current_issue`), the merge, `understanding_update` in every reply shape, the write, the `[ctx]` line (AC-1, AC-2, AC-4, AC-10, AC-11)
   - [x] Its readers: A's missing slot from the stored feeling, the exercise pick from the issue, `current_issue` and the yes turn `feeling` removed with their tests (AC-7, AC-8)
@@ -156,7 +159,7 @@ Before any offer, Mani pinpoints the problem, then its core issue, then what is 
 **Done when:** no offer comes without a confirmed check, and no check before their 2nd message. The check is database state, and a yes gives the offer in the same reply, still one call per turn. The count window and the history phrase match are deleted. The running understanding holds the problem, the core issue and what is in their control past the 20 message window. Seed refuses an incomplete active framework. A live run of the client's sample and the cheat sheet's Example 1 lines, in all three styles, after muhammad's yes, reaches a check and then ABCDE.
 
 - [x] Design it (spec): `/architect pinpoint confirm then offer`
-      Requirements [R14, R15](../client/requirements.md#requirements). Spec [0006](../specs/0006-pinpoint-confirm-then-offer/index.md). Cross checked on another model; its simpler one column design replaced a state machine that could strand a thread.
+      Requirements [R14, R15](../client/requirements.md#requirements). Spec [0006](../archive/specs/0006-pinpoint-confirm-then-offer/index.md). Cross checked on another model; its simpler one column design replaced a state machine that could strand a thread.
 - [x] Build it: `/develop pinpoint confirm then offer`
   - [x] The check end to end: migration 023, `Check`, `check_answer`, `CHECK_OPEN`, `may_check`, the write, the merge and the offer on a yes (AC-1 to AC-5, AC-9)
   - [x] Cooldowns, the set fallback, concern turns, and the deletions (window, clarification, finished rule, pause setting) (AC-6 to AC-8, AC-10, AC-11)
@@ -182,7 +185,7 @@ The model reports what code currently guesses from text: its own offer line, whe
   - [ ] Live run in all three styles after muhammad's yes (AC-11)
 - [ ] Verify it: `/check verify structured reply fields`
 - [ ] Test it: `/test structured reply fields`
-      Spec [0003](../specs/0003-structured-reply-fields/index.md). code in backend/mani/llm/schema.py, backend/mani/chat/context.py, backend/mani/chat/repairs.py, backend/mani/chat/reply_checks.py, backend/mani/chat/orchestrator.py, backend/mani/prompts/cache.py, backend/mani/prompts/composer.py, backend/scripts/scenario_check.py, backend/scripts/scenarios.json, backend/content/prompts/somatic.md, backend/content/prompts/mani_base.md, backend/content/prompts/response_format.md
+      Spec [0003](../archive/specs/0003-structured-reply-fields/index.md). code in backend/mani/llm/schema.py, backend/mani/chat/context.py, backend/mani/chat/repairs.py, backend/mani/chat/reply_checks.py, backend/mani/chat/orchestrator.py, backend/mani/prompts/cache.py, backend/mani/prompts/composer.py, backend/scripts/scenario_check.py, backend/scripts/scenarios.json, backend/content/prompts/somatic.md, backend/content/prompts/mani_base.md, backend/content/prompts/response_format.md
 
 ## Legend
 

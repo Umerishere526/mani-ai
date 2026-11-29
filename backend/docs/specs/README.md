@@ -1,13 +1,10 @@
 # Specifications
 
 The product specifications for Mani's conversational layer, transcribed from the source PDFs so
-they live in version control rather than as chat attachments. **These are provenance.** The
-implementation source of truth is the code and the ADRs in `mani-vault/Decisions/` (index: `_Index.md`);
-`mani-vault/Programme/conversational-architecture.md` is the historical design that reconciled the
-contradictions between these documents. The content files in `backend/content/frameworks/` are checked
-against these specs, but where a spec's tone lines carry scenario text ("her silence", "send it") the
-content uses each stage's primary question instead: `tests/evals/test_negative_set.py` rejects an ask that
-names someone or hands over a feeling word.
+they live in version control rather than as chat attachments. **These are provenance.** What the code does today
+is in `backend/PORT-STATUS.md`, and the decisions that bind are its "Decisions in force"; how the design got
+there is in [`docs/history.md`](../../../docs/history.md). The framework files in `backend/content/frameworks/` are
+written from these specs.
 
 Requirements the client sent after these specs, and the messages they came from, are in
 [`docs/client/`](../../../docs/client/README.md). A newer client message beats an older spec.
@@ -33,21 +30,22 @@ must avoid**.
 
 ## How the code uses these
 
-- **"What MANI may hear"** → the rule-based router's phrase patterns, seeded into
-  `admin.frameworks.activation`. Free: no API call.
-- **"Important Framework Distinctions"** and each file's §9 → the router's tie-breakers.
-- **Stage sections (§§11–18)** → `admin.frameworks.stages` jsonb, one entry per phase, with the
-  three tone variants at the `ask` leaf only.
-- **"Responses MANI Must Avoid"** → `tests/evals/` negative assertions, which run with no model
-  call.
-- **Worked examples (§23)** and the styles doc's scenarios → the routing and
-  style-differentiation eval sets.
-- **Rules repeated across all six** → `content/prompts/mani_base.md` (conversation rules and tone) and, for the body check-in and practice after a framework, `content/prompts/somatic.md`, which `scripts/seed.py` appends to every framework's stages.
+- **The frameworks** → `backend/content/frameworks/*.md`, seeded into `admin.frameworks` by `scripts/seed.py`. Only
+  ABCDE and Thought Reframe are active; the other four wait in `content/frameworks/paused/`. A framework is seeded
+  active only with each style's five steps (`stages.offering.explain`), the worked example
+  (`stages.offering.example`), and each stage's line, purpose and when it is answered (`intro`, `purpose`,
+  `ready_when`), which the turn's facts give the model.
+- **When to offer** is the model's judgment, inside code's refusals (`chat/styles/<style>/offers.py`); no phrase list
+  or router decides it.
+- **How a reply speaks and what it must avoid** → `content/prompts/mani.md`, `set.md`, `offer.md`, `after.md` and each
+  style's files in `content/prompts/styles/`; the evaluation's rule cases (`backend/evals/cases.json`) check them.
+- **The somatic check-in** after a framework was deleted on 2026-11-17; the client has not agreed (see the Conflicts
+  in [`docs/client/requirements.md`](../../../docs/client/requirements.md)).
 
 ## Not in these documents
 
 The specs repeatedly reference **"MANI's approved safety protocol"** and **"the approved safety
 clarification"**. Neither text is included here, and neither is the helpline list. They define
 precisely *when* safety fires and what MANI must and must not do — not what MANI says.
-`mani/chat/crisis.py::RESOURCES` holds three US reference numbers and the Find A Helpline directory until those arrive (see
+`mani/chat/safety/crisis.py::RESOURCES` holds three US reference numbers and the Find A Helpline directory until those arrive (see
 `backend/PORT-STATUS.md`, "Before it takes real traffic").

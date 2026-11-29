@@ -30,6 +30,7 @@ Coding standards live in `.claude/skills/` — `nextjs-best-practices` for `web/
 | Lessons and failed approaches             | `mani-vault/Journal/`                          |
 | The client's specifications               | `backend/docs/specs/`                          |
 | Client messages and the requirements they set | `docs/client/`                             |
+| How the design got here, September to now | `docs/history.md`; designs built or replaced in `docs/archive/` |
 
 When these disagree: the client's specifications and messages define what we build, and a newer client message beats an older spec (record the conflict in `docs/client/requirements.md`); "Decisions in force" bind until muhammad changes them; the journal is context only and loses any conflict.
 
