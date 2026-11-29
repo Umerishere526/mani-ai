@@ -5,6 +5,7 @@ import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
+import asyncpg
 import sentry_sdk
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -16,12 +17,11 @@ from mani import auth_admin, storage, stt
 from mani.config import get_settings
 from mani.db import pool
 from mani.errors import ErrorCategory, ServiceError
-from mani.text import EMPTY_MESSAGE, TOO_LONG_MESSAGE
 from mani.routers import (
     account,
     admin,
-    cron,
     crisis,
+    cron,
     exercises,
     health,
     messages,
@@ -29,6 +29,7 @@ from mani.routers import (
     threads,
     transcribe,
 )
+from mani.text import EMPTY_MESSAGE, TOO_LONG_MESSAGE
 
 logger = logging.getLogger(__name__)
 
@@ -109,7 +110,7 @@ def create_app() -> FastAPI:
         allow_origins=settings.cors_origins,
         allow_credentials=True,
         allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE"],
-        allow_headers=["Authorization", "Content-Type"],
+        allow_headers=["Authorization", "Content-Type", "X-Time-Zone"],
     )
 
     @app.exception_handler(ServiceError)
@@ -151,6 +152,19 @@ def create_app() -> FastAPI:
                 False,
             ),
         )
+
+    @app.exception_handler(asyncpg.IntegrityConstraintViolationError)
+    async def refused_write_handler(_: Request, exc: asyncpg.IntegrityConstraintViolationError) -> JSONResponse:
+        """A write the database refused (a name already taken, an id that does not exist) is the request's fault, in
+        the same error shape as everything else. Its message and detail can quote the values written, so only the
+        constraint is logged."""
+        logger.warning("refused write: %s on %s", type(exc).__name__, getattr(exc, "constraint_name", None))
+        if isinstance(exc, asyncpg.UniqueViolationError):
+            return JSONResponse(status_code=409, content=error_body(
+                ErrorCategory.CONFLICT, "That already exists. Choose another name and try again.", False))
+        return JSONResponse(status_code=422, content=error_body(
+            ErrorCategory.INVALID_REQUEST, "That request refers to something that does not exist or is missing a "
+            "required value.", False))
 
     for router in (
         health.router,

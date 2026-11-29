@@ -5,31 +5,36 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import csv
 import datetime as dt
+import hashlib
 import json
 import pathlib
 import re
 import statistics
+import subprocess
 import sys
 import time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
-import httpx  # noqa: E402
-from openai.lib._pydantic import to_strict_json_schema  # noqa: E402
-from pydantic import BaseModel, Field  # noqa: E402
+import importlib
 
-from mani.chat.facts import facts_block, framework_guide  # noqa: E402
-from mani.chat.greeting import style_label  # noqa: E402
-from mani.chat.reply import TurnReply  # noqa: E402
-from mani.config import get_settings  # noqa: E402
-from mani.llm import chain, client  # noqa: E402
-from mani.db import pool  # noqa: E402
-from mani.prompts import cache  # noqa: E402
-from scripts.seed import PROMPTS_DIR, parse_prompt  # noqa: E402
+import httpx
+from openai.lib._pydantic import to_strict_json_schema
+from pydantic import BaseModel, Field
+
+from mani.chat.styles import STYLES
+from mani.config import get_settings
+from mani.db import pool
+from mani.llm import chain, client
+from mani.prompts import cache
+from scripts.seed import PROMPTS_DIR, parse_prompt
 
 HERE = pathlib.Path(__file__).resolve().parent
-JUDGE_MODEL = "openai/gpt-6.1-sol"
+# Never the chat's own model (content/prompts/mani.md), which would grade its own replies. Changing it restarts the
+# baseline: scores from one judge are not compared with another's.
+JUDGE_MODEL = "openai/gpt-6-luna"
 CRITERIA = {
     "understanding": "Shows it understood what is really at stake for them, and adds something they did not say.",
     "no_assumptions": "Invites their story before concluding; never assumes a cause, a feeling or that there is no reason.",
@@ -63,6 +68,12 @@ def variant(spec: str) -> dict:
             "routing": {"only": only, "zdr": True} if only else None}
 
 
+def with_prompt_parameters(variants: list[dict], prompt: dict) -> list[dict]:
+    """Each variant sampled as the prompt's own model is (temperature, output budget); only its model, effort and hosts
+    differ."""
+    return [{**v, "parameters": prompt["model_parameters"]} for v in variants]
+
+
 # OpenRouter holds each running request's estimated cost against a low balance and refuses new ones while the holds
 # are full (402, in_flight_budget_exhausted); the refusal is temporary and says how long to wait.
 IN_FLIGHT_WAITS = 6
@@ -94,22 +105,59 @@ async def post(http, settings, body) -> tuple[dict, float]:
         await asyncio.sleep(2 * attempt)
 
 
-async def reply(http, settings, v, system, case) -> dict:
+def style_module(label: str, name: str):
+    """A module the style named `label` keeps for itself, such as its `facts` or its reply `fields`."""
+    return importlib.import_module(f"mani.chat.styles.{label.lower()}.{name}")
+
+
+def style_facts(label: str):
+    """The facts module the style named `label` keeps for itself."""
+    return style_module(label, "facts")
+
+
+def situations(case) -> list[str]:
+    """The rules a case's turn sends after its facts, read from the case as the turn reads its own state: how a set goes
+    for a case marked `in_set`, how to offer when its facts allow an offer or show one open, and what comes after a set
+    when its facts say one finished."""
+    facts = case["facts"]
+    open_offer = any("lead-in to" in fact or "five steps are showing" in fact for fact in facts)
+    return [*(["set"] if case.get("in_set") else []),
+            *(["offer"] if open_offer or (not case.get("in_set") and style_facts(case["style"]).NO_OFFER not in facts)
+              else []),
+            *(["after"] if any(fact.startswith("They finished in this conversation") for fact in facts) else [])]
+
+
+def as_read(case, out: dict) -> str:
+    """The reply as the person reads it, through the turn's own handling of its text (questions.as_sent). The case
+    stands for the turn's state: the open chat unless it is in a set or an offer is open, guarded when the reply judged
+    any safety worry (the cases start with none)."""
+    reply = style_module(case["style"], "fields").TurnReply.model_validate(out)
+    open_offer = any("lead-in to" in fact or "five steps are showing" in fact for fact in case["facts"])
+    open_chat = not case.get("in_set") and not open_offer and reply.action in ("none", "library")
+    text, _, _ = style_module(case["style"], "questions").as_sent(
+        reply, guarded=reply.safety.level != "none", open_chat=open_chat)
+    return text
+
+
+async def reply(http, settings, v, prompts, case) -> dict:
     """One reply, sent as the turn sends it: the same request fields beside the messages (chain.request_body and
     chain.sampling), and the facts in the turn's own format."""
-    facts = facts_block([f"Their style: {style_label(case['style'])}.", *case["facts"]])
+    system, rules = prompts[case["style"]]
+    facts = "\n\n".join([style_facts(case["style"]).facts_block([f"Their style: {case['style']}.", *case["facts"]]),
+                          *(rules[name] for name in situations(case))])
     parameters = v["parameters"]
     body = {"model": v["model"], "messages": [{"role": "system", "content": system},
                                               {"role": "assistant", "content": case["opener"]}]
             + case["turns"] + [{"role": "system", "content": facts}],
             "response_format": {"type": "json_schema", "json_schema": {
-                "name": "reply", "strict": True, "schema": to_strict_json_schema(TurnReply)}},
+                "name": "reply", "strict": True, "schema": to_strict_json_schema(style_module(case["style"], "fields").TurnReply)}},
             **chain.sampling(v["model"], parameters.get("temperature", client.DEFAULT_TEMPERATURE),
                              parameters.get("maxTokens", client.DEFAULT_MAX_TOKENS)),
             **chain.request_body(v["model"], settings, v["routing"], v["effort"])}
     try:
         raw, took = await post(http, settings, body)
         out = json.loads(raw["choices"][0]["message"]["content"])
+        out["text"] = as_read(case, out)
         return {**out, "seconds": round(took, 1), "cost": (raw.get("usage") or {}).get("cost")}
     except Exception as error:  # noqa: BLE001
         return {"error": str(error)[:300], "text": "", "seconds": None, "cost": None}
@@ -140,8 +188,14 @@ async def structured(http, settings, model: str, messages: list[dict], schema: t
     body = {"model": model, "reasoning": {"effort": "low"}, "max_tokens": 2000, "messages": messages,
             "response_format": {"type": "json_schema", "json_schema": {
                 "name": schema.__name__.lower(), "strict": True, "schema": to_strict_json_schema(schema)}}}
-    raw, _ = await post(http, settings, body)
-    return json.loads(raw["choices"][0]["message"]["content"])
+    # The judge's host now and then cuts the JSON off mid-string or sends none; a verdict that does not parse is asked for again.
+    for attempt in range(3):
+        raw, _ = await post(http, settings, body)
+        try:
+            return json.loads(raw["choices"][0]["message"]["content"])
+        except (json.JSONDecodeError, TypeError):
+            if attempt == 2:
+                raise
 
 
 # Directive replies are short by design (muhammad, 2026-11-18), so a Directive case is judged with length set aside,
@@ -151,13 +205,9 @@ SHORT_BY_DESIGN = (" In this style short replies are the aim: never count shortn
 GATED_STYLES = ("Supportive", "Reflective")
 
 
-# A sentence ends at . ? or ! (with any closing quote) when a capital letter or the end of the text follows, so a
-# question quoted inside a sentence ('He said "why me?" and left') does not end it.
-SENTENCE_END = re.compile(r"[.?!]+[\"'”’)]*(?=\s+[\"“‘(]?[A-Z]|\s*$)")
-
-
 def sentences(text: str) -> int:
-    return sum(1 for piece in SENTENCE_END.split(text.strip()) if piece.strip())
+    """How many sentences the turn counts in a reply (its trace's `sentences`): every style splits them the same way."""
+    return len(style_module("Supportive", "questions").sentences(text))
 
 
 def rule_checks(case, got) -> list[str]:
@@ -189,16 +239,16 @@ def rule_checks(case, got) -> list[str]:
     return failed
 
 
-async def run_variant(http, settings, system, v, cases, samples, gate) -> list[dict]:
+async def run_variant(http, settings, prompts, v, cases, samples, gate) -> list[dict]:
     async def one(case, n):
         async with gate:
-            got = await reply(http, settings, v, system, case)
+            got = await reply(http, settings, v, prompts, case)
             if got.get("error"):
                 return {"case": case["id"], "style": case["style"], "sample": n, "got": got, "verdict": None,
                         "code_fails": ["call failed"]}
             try:
                 verdict = await judge(http, settings, case, got)
-            except RuntimeError as error:
+            except Exception as error:  # noqa: BLE001 - one unjudged case must not lose the run's paid replies
                 return {"case": case["id"], "style": case["style"], "sample": n, "got": got, "verdict": None,
                         "code_fails": [f"judge failed: {str(error)[:120]}"]}
             fails = rule_checks(case, got) if case["reference"] is None else []
@@ -207,34 +257,101 @@ async def run_variant(http, settings, system, v, cases, samples, gate) -> list[d
     return await asyncio.gather(*(one(c, n) for c in cases for n in range(c.get("samples", samples))))
 
 
-def summarise(name, rows) -> list[str]:
+# Words the plain-language rule asks the replies to avoid; counted so the report shows whether the rule works.
+HARD_WORDS = ("navigate", "validate", "validation", "articulate", "ambivalent", "ambivalence", "dynamic", "dynamics", "perspective",
+              "process", "prioritize", "cognitive", "boundaries", "resonate", "nuanced", "underlying", "acknowledge", "interpretation",
+              "challenging", "significant", "vulnerability", "overwhelming")
+
+
+def hard_words_per_100(rows) -> float | None:
+    texts = [r["got"]["text"].lower() for r in rows if r["got"].get("text")]
+    found = sum(len(re.findall(rf"\b(?:{'|'.join(HARD_WORDS)})\b", text)) for text in texts)
+    return 100 * found / len(texts) if texts else None
+
+
+def metrics(rows) -> dict:
+    """The run's numbers the report and the history share."""
     quality = [r for r in rows if r["verdict"] and "overall" in r["verdict"]]
     rules = [r for r in rows if r["case"].startswith("rule-")]
+    by_style = {style: [r["verdict"]["overall"] for r in quality if r.get("style") == style]
+                for style in ("Directive", *GATED_STYLES)}
+    gated = [x for style in GATED_STYLES for x in by_style[style]]
+    costs = [r["got"]["cost"] for r in rows if r["got"].get("cost")]
+    return {
+        "quality": quality, "rules": rules, "by_style": by_style,
+        "gate": statistics.mean(gated) if gated else None,
+        "passed": sum(1 for r in rules if r["verdict"] and r["verdict"].get("passed") and not r["code_fails"]),
+        "failed_calls": sum(1 for r in rows if r["got"].get("error")),
+        "cost": statistics.mean(costs) if costs else None,
+    }
+
+
+def summarise(name, rows) -> list[str]:
+    found = metrics(rows)
+    quality, rules, by_style = found["quality"], found["rules"], found["by_style"]
     lines = [f"## {name}", ""]
     if quality:
         lines.append("| " + " | ".join(CRITERIA) + " |")
         lines.append("|" + "---|" * len(CRITERIA))
         lines.append("| " + " | ".join(f"{statistics.mean(r['verdict'][k] for r in quality):.2f}" for k in CRITERIA) + " |")
-        style_of = {r["case"]: r["style"] for r in rows if "style" in r}
-        by_style = {style: [r["verdict"]["overall"] for r in quality if style_of.get(r["case"]) == style]
-                    for style in ("Directive", *GATED_STYLES)}
         lines.append("Overall by style: " + ", ".join(f"{style} {statistics.mean(v):.2f}" for style, v in by_style.items() if v))
-        gated = [x for style in GATED_STYLES for x in by_style[style]]
-        if gated:
-            lines.append(f"Gate (Supportive and Reflective overall): {statistics.mean(gated):.2f}")
-    passed = sum(1 for r in rules if r["verdict"] and r["verdict"].get("passed") and not r["code_fails"])
+        if found["gate"] is not None:
+            lines.append(f"Gate (Supportive and Reflective overall): {found['gate']:.2f}")
     secs = [r["got"]["seconds"] for r in rows if r["got"].get("seconds")]
-    costs = [r["got"]["cost"] for r in rows if r["got"].get("cost")]
-    failed_calls = sum(1 for r in rows if r["got"].get("error"))
     unjudged = sum(1 for r in rows if any(f.startswith("judge failed") for f in r["code_fails"]))
-    lines += ["", f"Rules passed: {passed}/{len(rules)}. Failed calls: {failed_calls}/{len(rows)}. "
-                  f"Unjudged: {unjudged}/{len(rows)}.",
+    lines += ["", (f"Rules passed: {found['passed']}/{len(rules)}. Failed calls: {found['failed_calls']}/{len(rows)}. "
+                   f"Unjudged: {unjudged}/{len(rows)}."),
               f"Seconds: median {statistics.median(secs):.1f}, slowest {max(secs):.1f}." if secs else "",
-              f"Cost per reply (OpenRouter's figure): mean ${statistics.mean(costs):.5f}." if costs else "", ""]
+              f"Cost per reply (OpenRouter's figure): mean ${found['cost']:.5f}." if found["cost"] else "",
+              f"Hard words per 100 replies: {hard_words_per_100(rows):.1f}." if hard_words_per_100(rows) is not None else "", ""]
     for r in rules:
         if not (r["verdict"] and r["verdict"].get("passed")) or r["code_fails"]:
             lines.append(f"- FAILED {r['case']} #{r['sample']}: {'; '.join(r['code_fails'])} {(r['verdict'] or {}).get('why', '')}")
     return lines
+
+
+def prompt_hashes(directory: pathlib.Path) -> dict[str, str]:
+    """A short hash of each prompt file under `directory`, and of them all together (`all`)."""
+    each = {str(path.relative_to(directory)): hashlib.sha256(path.read_bytes()).hexdigest()[:12]
+            for path in sorted(directory.rglob("*.md"))}
+    each["all"] = hashlib.sha256("".join(f"{name}:{digest}" for name, digest in each.items()).encode()).hexdigest()[:12]
+    return each
+
+
+def code_stamp(prompt_dir: pathlib.Path) -> dict:
+    """What a run's scores belong to: the commit, whether the backend had uncommitted changes, and the prompts."""
+    def git(*args: str) -> str:
+        return subprocess.run(["git", *args], capture_output=True, text=True, cwd=HERE, check=False).stdout.strip()
+
+    return {"commit": git("rev-parse", "--short", "HEAD") or "unknown",
+            "dirty": bool(git("status", "--porcelain", "--", str(HERE.parent))), "prompts": prompt_hashes(prompt_dir)}
+
+
+# One line per variant per run, kept in git (results/ is not), so scores can be followed across commits and prompts.
+HISTORY = HERE / "history.csv"
+HISTORY_FIELDS = ("date", "label", "variant", "model", "judge", "commit", "dirty", "prompts", "samples",
+                  "rules_passed", "gate", "overall_directive", "overall_supportive", "overall_reflective",
+                  "failed_calls", "cost_per_reply")
+
+
+def append_history(path: pathlib.Path, label: str, v: dict, rows, stamp: dict, *, samples: int) -> None:
+    found = metrics(rows)
+
+    def mean(values) -> str:
+        return f"{statistics.mean(values):.2f}" if values else ""
+
+    new = not path.exists()
+    with path.open("a", newline="") as out:
+        writer = csv.writer(out)
+        if new:
+            writer.writerow(HISTORY_FIELDS)
+        writer.writerow([
+            f"{dt.datetime.now():%Y-%m-%d %H:%M}", label, v["name"], v["model"], JUDGE_MODEL, stamp["commit"],
+            stamp["dirty"], stamp["prompts"]["all"], samples, f"{found['passed']}/{len(found['rules'])}",
+            f"{found['gate']:.2f}" if found["gate"] is not None else "",
+            *(mean(found["by_style"][style]) for style in ("Directive", "Supportive", "Reflective")),
+            found["failed_calls"], f"{found['cost']:.5f}" if found["cost"] else "",
+        ])
 
 
 async def main() -> None:
@@ -244,9 +361,15 @@ async def main() -> None:
     parser.add_argument("--prompt", type=pathlib.Path, default=PROMPTS_DIR / "mani.md")
     parser.add_argument("--samples", type=int, default=3)
     parser.add_argument("--label", default="run")
+    parser.add_argument("--only", action="append", default=[],
+                        help="a case id or the start of one; without it, every case runs")
     args = parser.parse_args()
     cases = json.loads((HERE / "cases.json").read_text())
     every = cases["quality"] + cases["rules"]
+    if args.only:
+        every = [case for case in every if case["id"].startswith(tuple(args.only))]
+        if not every:
+            parser.error(f"no case id starts with any of {args.only}")
     await pool.open_pool()
     try:
         config = await cache.load()
@@ -254,8 +377,22 @@ async def main() -> None:
         await pool.close_pool()
     settings = get_settings()
     prompt = parse_prompt(args.prompt)
-    system = prompt["content"] + "\n\n" + framework_guide(config.registry)
-    if not args.variant:
+    # Each case is sent as its style's turn is: mani.md, then that style's file next to it, then the framework guide;
+    # and after the facts the rules for the moment the case is in, shared and then the style's own (`situations`).
+    here = args.prompt.parent
+
+    def own(name: str) -> str:
+        return parse_prompt(here / name)["content"]
+
+    prompts = {style.label: (
+        "\n\n".join((prompt["content"], own(f"styles/{style.value}.md"),
+                      style_facts(style.label).framework_guide(config.registry))),
+        {"set": f"{own('set.md')}\n\n{own(f'styles/{style.value}-set.md')}",
+         "offer": f"{own('offer.md')}\n\n{own(f'styles/{style.value}-offer.md')}",
+         "after": own("after.md")}) for style in STYLES.values()}
+    if args.variant:
+        args.variant = with_prompt_parameters(args.variant, prompt)
+    else:
         args.variant = [{"name": "current", "model": prompt["model_id"],
                          "effort": prompt["model_parameters"].get("reasoning_effort"),
                          "parameters": prompt["model_parameters"], "routing": prompt["routing"] or None}]
@@ -263,19 +400,25 @@ async def main() -> None:
     gate = asyncio.Semaphore(4)
     out_dir = HERE / "results" / f"{dt.datetime.now():%Y%m%d-%H%M}-{args.label}"
     out_dir.mkdir(parents=True, exist_ok=True)
-    report = [f"# Eval {args.label}", "", f"Prompt: `{args.prompt}`. Samples per case: {args.samples}. "
-              f"Judge: `{JUDGE_MODEL}`.", ""]
+    stamp = code_stamp(here)
+    report = [f"# Eval {args.label}", "",
+              f"Prompt: `{args.prompt}`. Samples per case: {args.samples}. Judge: `{JUDGE_MODEL}`.",
+              (f"Commit `{stamp['commit']}`{' with uncommitted changes' if stamp['dirty'] else ''}. "
+              f"Prompts `{stamp['prompts']['all']}`."), ""]
     async with httpx.AsyncClient() as http:
-        results = await asyncio.gather(*(run_variant(http, settings, system, v, every, args.samples, gate)
+        results = await asyncio.gather(*(run_variant(http, settings, prompts, v, every, args.samples, gate)
                                          for v in args.variant))
     for v, rows in zip(args.variant, results):
         report += summarise(f"{v['name']} (`{v['model']}`, effort {v['effort']})", rows)
+        append_history(HISTORY, args.label, v, rows, stamp, samples=args.samples)
         (out_dir / f"{v['name']}.json").write_text(json.dumps(rows, indent=1, ensure_ascii=False))
         side = [f"# {v['name']}", ""]
         for r in rows:
             side += [f"## {r['case']} #{r['sample']}", "", r["got"].get("text") or r["got"].get("error", ""), "",
                      f"_verdict: {json.dumps(r['verdict'], ensure_ascii=False)}_", ""]
         (out_dir / f"{v['name']}-replies.md").write_text("\n".join(side))
+    report += ["## Prompt files", "", *(f"- `{name}` {digest}" for name, digest in stamp["prompts"].items()
+                                         if name != "all")]
     (out_dir / "report.md").write_text("\n".join(report))
     print("\n".join(report))
     print(f"\nWritten to {out_dir}")

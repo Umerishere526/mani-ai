@@ -8,14 +8,16 @@ import uuid
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field, replace
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import asyncpg
 
 from mani.auth.jwt import Claims
-from mani.chat import rewind, turn as chat_turn
-from mani.chat.greeting import style_label
-from mani.db import pool, threads
+from mani.chat import entry as chat_entry
+from mani.chat.styles import STYLES
+from mani.chat.thread import rewind
 from mani.db import messages as messages_db
+from mani.db import pool, threads
 from mani.errors import ErrorCategory, ServiceError
 from mani.llm import client
 from mani.models.rows import SupportStyle, Thread
@@ -24,7 +26,7 @@ from mani.prompts import cache
 
 logger = logging.getLogger(__name__)
 
-Steps = Callable[[asyncpg.Connection, "Model"], Awaitable[chat_turn.Turn]]
+Steps = Callable[[asyncpg.Connection, "Model"], Awaitable[chat_entry.Turn]]
 
 
 @dataclass(frozen=True)
@@ -95,7 +97,7 @@ async def thread_version(conn: asyncpg.Connection, thread_id: uuid.UUID | str) -
 
 async def run(
     claims: Claims, thread_id: uuid.UUID | str, steps: Steps, *, answer_failure: bool,
-) -> chat_turn.Turn:
+) -> chat_entry.Turn:
     """Run a turn's steps with no connection held while the model thinks.
 
     Read: the steps run in a transaction up to the model call, which records what they ask and rolls back.
@@ -121,15 +123,17 @@ async def run(
 
 
 async def send(
-    claims: Claims, thread_id: uuid.UUID | str, content: str, client_message_id: uuid.UUID | str | None = None
-) -> chat_turn.Turn:
-    """One message in, one reply out."""
+    claims: Claims, thread_id: uuid.UUID | str, content: str, client_message_id: uuid.UUID | str | None = None, *,
+    zone: ZoneInfo | None = None,
+) -> chat_entry.Turn:
+    """One message in, one reply out. `zone`: their time zone as their app sent it, for the date in the facts."""
     # Read before any connection is taken: a stale cache reloads on a connection of its own.
     config = await cache.load()
 
-    async def steps(conn: asyncpg.Connection, model: Model) -> chat_turn.Turn:
-        return await chat_turn.send(
-            conn, claims, thread_id, content, client_message_id, ask=model, config=config, answer_failure=True
+    async def steps(conn: asyncpg.Connection, model: Model) -> chat_entry.Turn:
+        return await chat_entry.send(
+            conn, claims, thread_id, content, client_message_id, ask=model, config=config, answer_failure=True,
+            zone=zone,
         )
 
     if client_message_id is None:
@@ -142,8 +146,9 @@ async def send(
 
 
 async def start(
-    claims: Claims, content: str, client_message_id: uuid.UUID | str | None, style: SupportStyle | None
-) -> tuple[Thread, chat_turn.Turn]:
+    claims: Claims, content: str, client_message_id: uuid.UUID | str | None, style: SupportStyle | None, *,
+    zone: ZoneInfo | None = None,
+) -> tuple[Thread, chat_entry.Turn]:
     """A person's first message: the conversation it opens is created with it, holding Mani's greeting and, when they
     tapped one, the style they chose, and then the message runs as the turn it is.
 
@@ -151,16 +156,17 @@ async def start(
     A start that fails leaves no conversation behind: the one it created is deleted.
     """
     if client_message_id is None:
-        return await _start(claims, content, None, style)
+        return await _start(claims, content, None, style, zone)
     # A retry arriving while the first try waits on the model would find no conversation yet and make a second, so
     # it waits here for the first to finish, as a retried send does.
     async with one_at_a_time(("start", claims.user_id, str(client_message_id))):
-        return await _start(claims, content, client_message_id, style)
+        return await _start(claims, content, client_message_id, style, zone)
 
 
 async def _start(
-    claims: Claims, content: str, client_message_id: uuid.UUID | str | None, style: SupportStyle | None
-) -> tuple[Thread, chat_turn.Turn]:
+    claims: Claims, content: str, client_message_id: uuid.UUID | str | None, style: SupportStyle | None,
+    zone: ZoneInfo | None,
+) -> tuple[Thread, chat_entry.Turn]:
     async with pool.as_user(claims) as conn:
         thread_id = (
             await messages_db.thread_of_client_message(conn, claims.user_id, client_message_id)
@@ -169,11 +175,11 @@ async def _start(
         )
         created = thread_id is None
         if created:
-            thread_id = (await chat_turn.start_thread(conn, claims)).id
+            thread_id = (await chat_entry.start_thread(conn, claims)).id
     try:
         if created and style is not None:
-            await send(claims, thread_id, style_label(style.value))
-        turn = await send(claims, thread_id, content, client_message_id)
+            await send(claims, thread_id, STYLES[style.value].label)
+        turn = await send(claims, thread_id, content, client_message_id, zone=zone)
     except Exception:
         if created:
             async with pool.as_user(claims) as conn:
@@ -191,15 +197,17 @@ async def _start(
 
 
 async def edit(
-    claims: Claims, thread_id: uuid.UUID | str, message_id: uuid.UUID | str, content: str
-) -> chat_turn.Turn:
+    claims: Claims, thread_id: uuid.UUID | str, message_id: uuid.UUID | str, content: str, *,
+    zone: ZoneInfo | None = None,
+) -> chat_entry.Turn:
     """Replace the person's last message and Mani's reply with a turn on the new text. The read takes the turn
     back in a transaction that rolls back; the write takes it back again and runs the new text in one, so a
     failed edit, the model's included, leaves the original exchange in place."""
     config = await cache.load()
 
-    async def steps(conn: asyncpg.Connection, model: Model) -> chat_turn.Turn:
+    async def steps(conn: asyncpg.Connection, model: Model) -> chat_entry.Turn:
         await rewind.undo_last_turn(conn, claims.user_id, thread_id, message_id)
-        return await chat_turn.send(conn, claims, thread_id, content, ask=model, config=config, answer_failure=False)
+        return await chat_entry.send(conn, claims, thread_id, content, ask=model, config=config, answer_failure=False,
+                                     zone=zone)
 
     return await run(claims, thread_id, steps, answer_failure=False)

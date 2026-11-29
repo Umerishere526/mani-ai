@@ -9,10 +9,18 @@ import asyncpg
 
 from mani.auth.jwt import Claims
 from mani.chat import runner
-from mani.chat.reply import Safety, TurnReply
+from mani.chat.safety.judgment import Safety
+from mani.chat.styles import STYLES
 from mani.config import get_settings
 from mani.db import llm_calls, profiles, threads
 from mani.llm import client
+from mani.models.rows import TechniqueOutcome, TechniqueState
+from tests.styled import STYLE, load
+
+TurnReply = load("fields").TurnReply
+
+# The style a conversation opens in: the one under test (MANI_TEST_STYLE), so whole turns run that style's own turn.
+STYLE_LABEL = STYLES[STYLE].label
 
 ALICE = uuid.UUID("a0000000-0000-4000-8000-0000000000d1")
 
@@ -45,10 +53,17 @@ class ScriptedModel:
         self.sent.append(messages)
         self.kwargs = kwargs
         reply = self._replies[min(self.calls - 1, len(self._replies) - 1)]
-        return client.Call(
-            value=schema.model_validate(reply.model_dump()), model="test/model",
-            usage=llm_calls.Usage(input_tokens=100, output_tokens=20), latency_ms=1, call_id=uuid.uuid4(),
-        )
+        usage = llm_calls.Usage(input_tokens=100, output_tokens=20)
+        # Recorded as client.complete records every call, so the turn's trace and call link point at a real row.
+        from mani.db import pool
+
+        async with pool.as_admin() as conn:
+            call_id = await llm_calls.record(
+                conn, purpose=kwargs.get("purpose", llm_calls.Purpose.CHAT), model="test/model",
+                outcome=llm_calls.Outcome.OK, usage=usage, latency_ms=1, user_id=kwargs.get("user_id"),
+                thread_id=kwargs.get("thread_id"))
+        return client.Call(value=schema.model_validate(reply.model_dump()), model="test/model", usage=usage,
+                           latency_ms=1, call_id=call_id)
 
 
 async def reachable() -> bool:
@@ -60,14 +75,14 @@ async def reachable() -> bool:
     return True
 
 
-async def start(claims: Claims, style: str | None = "Supportive"):
+async def start(claims: Claims, style: str | None = STYLE_LABEL):
     """A conversation opened, with its style chosen by a tap when `style` is given, as the app does."""
-    from mani.chat import turn
+    from mani.chat import entry
     from mani.db import pool
 
     async with pool.as_user(claims) as conn:
         await profiles.upsert(conn, ALICE, nickname="Al")
-        thread = await turn.start_thread(conn, claims)
+        thread = await entry.start_thread(conn, claims)
     if style:
         await runner.send(claims, thread.id, style)
     return thread
@@ -102,3 +117,23 @@ async def user_messages(thread_id) -> list[str]:
             "select content from public.messages where thread_id = $1 and role = 'user' order by created_at", thread_id
         )
     return [r["content"] for r in rows]
+
+
+def facts_of(scripted) -> str:
+    return scripted.last_messages[-1]["content"]
+
+
+async def put_technique(thread_id, framework_id: str, outcome: TechniqueOutcome, phase: str | None) -> None:
+    from mani.db import pool
+
+    async with pool.as_admin() as conn:
+        await threads.apply(conn, thread_id, ALICE, threads.ThreadUpdates(technique=TechniqueState(
+            thread_id=thread_id, framework_id=framework_id, outcome=outcome, phase=phase, at_message_count=4)))
+
+
+async def put_record(thread_id, record: dict, safety_state: str = "clear") -> None:
+    from mani.db import pool
+
+    async with pool.as_admin() as conn:
+        await conn.execute("update public.threads set understanding = $2::jsonb, safety = $3 where id = $1",
+                           thread_id, record, safety_state)

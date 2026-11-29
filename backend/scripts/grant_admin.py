@@ -10,8 +10,8 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 
-from mani import auth_admin  # noqa: E402
-from mani.db import pool  # noqa: E402
+from mani import auth_admin
+from mani.db import pool
 
 
 async def main() -> int:

@@ -2,7 +2,6 @@
 # ABOUTME: Markdown is seed input; once seeded the database is the runtime source of truth.
 
 import asyncio
-import json
 import pathlib
 import sys
 
@@ -11,15 +10,18 @@ import yaml
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 
-from mani.chat.techniques import OFFERING  # noqa: E402
-from mani.config import get_settings  # noqa: E402
-from mani.models.rows import SupportStyle  # noqa: E402
+from mani.chat.framework.techniques import OFFERING
+from mani.config import get_settings
+from mani.db import config_tables, pool
+from mani.models.rows import Prompt, SupportStyle
 
 # Authored content, not code: markdown is the input this script loads, and once loaded the
 # database is what the application reads. Kept outside the `mani` package for that reason -
 # nothing in the running service ever opens these files.
 CONTENT_DIR = pathlib.Path(__file__).resolve().parent.parent / "content"
 PROMPTS_DIR = CONTENT_DIR / "prompts"
+# Each style's own prompt, read after prompts/mani.md in every conversation in that style.
+STYLE_PROMPTS_DIR = PROMPTS_DIR / "styles"
 # Prompt rows no turn reads any more: switched off on every seed, kept for the calls that reference them.
 RETIRED_PROMPTS = (
     "mani_base", "response_format", "style_directive", "style_supportive", "style_reflective",
@@ -99,9 +101,37 @@ def missing_for_activation(framework: dict) -> list[str]:
     return missing
 
 
+# What a prompt file sets; a change to any of them is a new version of the prompt.
+SEEDED_PROMPT_FIELDS = ("description", "content", "model_id", "model_parameters", "routing")
+
+
+async def seed_prompt(conn: asyncpg.Connection, prompt: dict, source: str) -> None:
+    """A prompt file into its row. A new name is inserted at version 1; a changed one goes through the admin
+    portal's own update, which keeps the version it replaces, so every reply's prompt version can be read back."""
+    row = await conn.fetchrow(
+        f"select {config_tables.PROMPT_COLUMNS} from admin.prompts where name = $1", prompt["name"])
+    if row is None:
+        await conn.execute(
+            """
+            insert into admin.prompts (id, name, description, content, model_id, model_parameters, routing)
+            values (coalesce($1::uuid, gen_random_uuid()), $2, $3, $4, $5, $6, $7)
+            """,
+            prompt["id"], prompt["name"], prompt["description"], prompt["content"], prompt["model_id"],
+            prompt["model_parameters"], prompt["routing"],
+        )
+        return
+    current = Prompt.from_record(row)
+    changes = {name: prompt[name] for name in SEEDED_PROMPT_FIELDS
+               if (getattr(current, name) or None) != (prompt[name] or None)}
+    if changes:
+        await config_tables.update_prompt(conn, current.id, changes, change_summary=f"seeded from {source}")
+
+
 async def seed() -> None:
     settings = get_settings()
     conn = await asyncpg.connect(settings.database_url)
+    # The app's own jsonb handling, so the prompt history is written by the same code the admin portal uses.
+    await pool.configure(conn)
     try:
         async with conn.transaction():
             framework_files = sorted(FRAMEWORKS_DIR.glob("*.md"))
@@ -137,8 +167,8 @@ async def seed() -> None:
                     framework["activation_conditions"],
                     framework["phases"],
                     framework["display_order"],
-                    json.dumps(framework["activation"]),
-                    json.dumps(framework["stages"]),
+                    framework["activation"],
+                    framework["stages"],
                 )
                 print(f"  {framework['name']:<28} {len(framework['stages'])} stages")
             seeded_ids = [parse_framework(path)["id"] for path in framework_files]
@@ -151,32 +181,13 @@ async def seed() -> None:
                 print(f"  {row['id']:<28} paused")
             print(f"frameworks: {len(framework_files)}")
 
-            files = sorted(PROMPTS_DIR.glob("*.md"))
+            files = [*sorted(PROMPTS_DIR.glob("*.md")), *sorted(STYLE_PROMPTS_DIR.glob("*.md"))]
             if not files:
                 raise SystemExit(f"no prompt files in {PROMPTS_DIR}")
 
             for path in files:
                 prompt = parse_prompt(path)
-                await conn.execute(
-                    """
-                    insert into admin.prompts
-                        (id, name, description, content, model_id, model_parameters, routing)
-                    values (coalesce($1::uuid, gen_random_uuid()), $2, $3, $4, $5, $6::jsonb, $7::jsonb)
-                    on conflict (name) do update set
-                        description = excluded.description,
-                        content = excluded.content,
-                        model_id = excluded.model_id,
-                        model_parameters = excluded.model_parameters,
-                        routing = excluded.routing
-                    """,
-                    prompt["id"],
-                    prompt["name"],
-                    prompt["description"],
-                    prompt["content"],
-                    prompt["model_id"],
-                    json.dumps(prompt["model_parameters"]),
-                    json.dumps(prompt["routing"]),
-                )
+                await seed_prompt(conn, prompt, path.name)
                 print(f"  {prompt['name']:<18} {len(prompt['content']):>6} chars")
             print(f"prompts: {len(files)}")
             # Prompts no turn reads any more. Named rather than "every row with no file", so a prompt made in the

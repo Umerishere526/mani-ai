@@ -15,6 +15,7 @@ from __future__ import annotations
 import itertools
 import json
 import os
+import pathlib
 import random
 import threading
 import uuid
@@ -35,7 +36,7 @@ MESSAGES = [
     "my brother never calls unless he needs something",
 ]
 
-_tokens = iter(json.loads(open(os.environ["LOAD_TOKENS"]).read()))
+_tokens = iter(json.loads(pathlib.Path(os.environ["LOAD_TOKENS"]).read_text()))
 _taking = threading.Lock()
 
 
@@ -47,7 +48,7 @@ def _next_token() -> str:
 def _failure(response) -> str:
     try:
         category = response.json()["error"]["category"]
-    except Exception:
+    except (ValueError, KeyError, TypeError):
         category = "no error body"
     return f"{response.status_code} {category}"
 

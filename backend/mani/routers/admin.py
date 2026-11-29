@@ -8,14 +8,26 @@ from fastapi import APIRouter, Query
 from pydantic import BaseModel
 
 from mani.auth.deps import AdminUser
-from mani.db import admin_threads, config_tables, exercise_feedback, turn_traces
+from mani.db import (
+    admin_threads,
+    config_tables,
+    exercise_feedback,
+    reply_feedback,
+    turn_traces,
+)
 from mani.db import exercises as exercises_db
 from mani.db.admin_threads import AdminThread
 from mani.db.deps import AdminConn
 from mani.db.exercise_feedback import AdminExerciseFeedback
 from mani.db.exercises import AdminExercise, ExerciseInput
 from mani.errors import ErrorCategory, ServiceError
-from mani.models.api import MessageOut, PromptIn, PromptOut, PromptVersionOut
+from mani.models.api import (
+    FeedbackOut,
+    MessageOut,
+    PromptIn,
+    PromptOut,
+    PromptVersionOut,
+)
 from mani.prompts import cache
 from mani.routers.serializers import to_message, to_prompt, to_prompt_version
 
@@ -42,6 +54,8 @@ class AdminTranscriptOut(BaseModel):
     # Each Mani reply's trace by its message id: what code decided and why, and the model's raw reply while it is
     # kept (admin.turn_traces). Read under the same logged transcript read.
     traces: dict[str, dict] = {}
+    # Each rated reply's 👍 or 👎 and note by its message id (public.reply_feedback), read under the same logged read.
+    feedback: dict[str, FeedbackOut] = {}
 
 
 class CrisisEventOut(BaseModel):
@@ -104,7 +118,8 @@ async def update_prompt(
     If the snapshot cannot be written the edit does not happen. The previous version
     logged a failed snapshot and published regardless, losing the history it existed for.
     """
-    changes = body.model_dump(exclude_none=True, exclude={"change_summary"})
+    # A field sent as null is cleared; one left out is kept.
+    changes = body.model_dump(exclude_unset=True, exclude={"change_summary"})
     prompt = await config_tables.update_prompt(
         conn,
         prompt_id,
@@ -137,7 +152,7 @@ async def create_exercise(conn: AdminConn, body: ExerciseInput) -> AdminExercise
     if not body.title or not body.category or not body.audio_path:
         raise ServiceError(
             "an exercise needs a title, a category and an audio path",
-            ErrorCategory.CONFIG_ERROR,
+            ErrorCategory.INVALID_REQUEST,
             user_message="Title, category and audio path are required.",
         )
     return await exercises_db.create(conn, body)
@@ -230,4 +245,5 @@ async def read_thread(
     return AdminTranscriptOut(
         thread=thread, messages=[to_message(m) for m in messages],
         traces=await turn_traces.for_thread(conn, thread_id),
+        feedback=await reply_feedback.for_thread(conn, thread_id),
     )

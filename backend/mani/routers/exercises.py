@@ -4,12 +4,13 @@
 import asyncio
 import uuid
 
-import asyncpg
 from fastapi import APIRouter
 
 from mani.auth.deps import CurrentUser
+from mani.auth.jwt import Claims
 from mani.db import exercise_feedback as feedback_db
 from mani.db import exercises as exercises_db
+from mani.db import pool
 from mani.db.deps import UserConn
 from mani.errors import ErrorCategory, ServiceError
 from mani.models.api import (
@@ -25,23 +26,24 @@ from mani.storage import signed_audio_url
 router = APIRouter(prefix="/v1/exercises", tags=["exercises"])
 
 
-async def _with_urls(conn: asyncpg.Connection, user_id: str, rows: list) -> list[ExerciseOut]:
-    """Each exercise with its signed link and the caller's own rating of it."""
+async def _catalog(user: Claims, **filters) -> list[ExerciseOut]:
+    """The active exercises with the caller's own rating of each, read and then released, and only then each signed
+    link: signing calls Storage, which no request makes while holding a connection."""
+    async with pool.as_user(user) as conn:
+        rows = await exercises_db.list_active(conn, **filters)
+        rated = await feedback_db.for_user(conn, user.user_id)
     urls = await asyncio.gather(*(signed_audio_url(e.audio_path) for e in rows))
-    rated = await feedback_db.for_user(conn, user_id)
     return [to_exercise(e, url, rated.get(e.id)) for e, url in zip(rows, urls, strict=True)]
 
 
 @router.get("", response_model=list[ExerciseOut])
-async def list_exercises(
-    user: CurrentUser, conn: UserConn, category: str | None = None
-) -> list[ExerciseOut]:
-    return await _with_urls(conn, user.user_id, await exercises_db.list_active(conn, category))
+async def list_exercises(user: CurrentUser, category: str | None = None) -> list[ExerciseOut]:
+    return await _catalog(user, category=category)
 
 
 @router.get("/home", response_model=list[ExerciseOut])
-async def home_screen(user: CurrentUser, conn: UserConn) -> list[ExerciseOut]:
-    return await _with_urls(conn, user.user_id, await exercises_db.list_active(conn, home_screen=True))
+async def home_screen(user: CurrentUser) -> list[ExerciseOut]:
+    return await _catalog(user, home_screen=True)
 
 
 @router.get("/completions", response_model=list[CompletionOut])
@@ -60,17 +62,16 @@ async def complete(
 
 
 @router.get("/{exercise_id}", response_model=ExerciseOut)
-async def get_exercise(
-    user: CurrentUser, conn: UserConn, exercise_id: uuid.UUID
-) -> ExerciseOut:
-    exercise = await exercises_db.get(conn, exercise_id)
+async def get_exercise(user: CurrentUser, exercise_id: uuid.UUID) -> ExerciseOut:
+    async with pool.as_user(user) as conn:
+        exercise = await exercises_db.get(conn, exercise_id)
+        rated = await feedback_db.for_user(conn, user.user_id)
     if exercise is None:
         raise ServiceError(
             f"exercise {exercise_id} not found or inactive",
             ErrorCategory.NOT_FOUND,
             user_message="That exercise is not available.",
         )
-    rated = await feedback_db.for_user(conn, user.user_id)
     return to_exercise(exercise, await signed_audio_url(exercise.audio_path), rated.get(exercise.id))
 
 

@@ -34,7 +34,8 @@ declare
 begin
   foreach t in array array['threads', 'messages', 'thread_summaries',
                            'thread_technique_state', 'thread_techniques_offered',
-                           'thread_response_styles', 'exercise_completions', 'exercise_feedback', 'chat_pauses']
+                           'thread_response_styles', 'exercise_completions', 'exercise_feedback', 'chat_pauses',
+                           'reply_feedback']
   loop
     foreach p in array array['SELECT', 'INSERT', 'UPDATE', 'DELETE']
     loop
@@ -157,6 +158,18 @@ select pg_temp.want('the backend can set and clear a library rating',
   has_table_privilege('mani_service', 'public.exercise_feedback', 'INSERT')
   and has_table_privilege('mani_service', 'public.exercise_feedback', 'UPDATE')
   and has_table_privilege('mani_service', 'public.exercise_feedback', 'DELETE'), true);
+
+-- A rating on a reply goes through the backend too, which refuses a message that is not Mani's in their own thread.
+select pg_temp.want('a user can read their reply ratings',
+  has_table_privilege('authenticated', 'public.reply_feedback', 'SELECT'), true);
+select pg_temp.want('a user cannot write a reply rating directly',
+  has_table_privilege('authenticated', 'public.reply_feedback', 'INSERT')
+  or has_table_privilege('authenticated', 'public.reply_feedback', 'UPDATE')
+  or has_table_privilege('authenticated', 'public.reply_feedback', 'DELETE'), false);
+select pg_temp.want('the backend can set and clear a reply rating',
+  has_table_privilege('mani_service', 'public.reply_feedback', 'INSERT')
+  and has_table_privilege('mani_service', 'public.reply_feedback', 'UPDATE')
+  and has_table_privilege('mani_service', 'public.reply_feedback', 'DELETE'), true);
 
 -- ---------------------------------------------------------------------------
 -- The threads UPDATE grant is column-scoped

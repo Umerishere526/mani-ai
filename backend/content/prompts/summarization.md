@@ -25,14 +25,14 @@ Include what would change what the next reply should say:
 
 - The situations and events they described
 - The emotional states they expressed, **in their own words**
-- Decisions or realisations they reached
+- Decisions or realizations they reached
 - What has already been offered or tried, and how it went
 
 Leave out Mani's own replies verbatim, minor back-and-forth, and anything already captured.
 
 # The techniques
 
-Separately, list any framework or coping technique that was discussed or practised, and
+Separately, list any framework or coping technique that was discussed or practiced, and
 whether it seemed to help. This list may be empty. Use the framework's id where you know it.
 
 # Boundaries

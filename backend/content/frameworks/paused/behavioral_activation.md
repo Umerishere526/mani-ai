@@ -294,7 +294,7 @@ MANI:  One sentence feels possible to you. What do you notice in your body now?
 |---|---|---|
 | Standalone mirror | "You have stopped answering people." | Not followed by a question |
 | Summary | "You stopped answering messages, the number became overwhelming, and now you want to begin with your sister." | Retells several stages |
-| Labelling | "You are depressed, isolated, and unmotivated. What could you do today?" | Assigns labels the user did not use |
+| Labeling | "You are depressed, isolated, and unmotivated. What could you do today?" | Assigns labels the user did not use |
 | Long explanation | "When people stop participating in activities during periods of low mood, inactivity can reinforce withdrawal..." | Teaches instead of responding |
 | Commanding | "Get out of bed and take a shower." | MANI chooses the action and commands |
 | Long task list | "Take a shower, get dressed, prepare food, answer your messages, and go outside." | Selects one manageable action, not several |

@@ -9,12 +9,14 @@ import uuid
 
 import asyncpg
 
+from mani.auth.jwt import Claims
 from mani.config import get_settings
-from mani.db import llm_calls, messages as messages_db, summaries, threads
+from mani.db import llm_calls, pool, summaries, threads
+from mani.db import messages as messages_db
 from mani.llm import client
 from mani.llm.schema import Extraction
-from mani.one_at_a_time import one_at_a_time
 from mani.models.rows import Message, MessageRole, TechniqueTried, ThreadSummary
+from mani.one_at_a_time import one_at_a_time
 from mani.prompts import cache
 
 logger = logging.getLogger(__name__)
@@ -62,7 +64,7 @@ async def _since_checkpoint(
          where thread_id = $1
            and user_id = $2
            and ($3::uuid is null
-                or created_at > (select created_at from public.messages where id = $3))
+                or created_at > (select created_at from public.messages where id = $3 and thread_id = $1))
          order by created_at
          limit $4
         """,
@@ -77,8 +79,6 @@ async def update(claims, thread_id: uuid.UUID | str) -> ThreadSummary | None:
     Read, then the model with no connection held, then write. Transcript content is never
     logged - the reference logged whole conversations at error level, in production.
     """
-    from mani.db import pool
-
     settings = get_settings()
     user_id = claims.user_id
     # One summary per thread at a time. Every turn past the threshold schedules one, so a
@@ -90,7 +90,7 @@ async def update(claims, thread_id: uuid.UUID | str) -> ThreadSummary | None:
             thread = await threads.get(conn, thread_id, user_id)
             if thread is None:
                 return None
-            existing = await summaries.get(conn, thread_id)
+            existing = await summaries.get(conn, thread_id, user_id)
             checkpoint = existing.summarized_through_message_id if existing else None
             new_messages = await _since_checkpoint(conn, thread_id, user_id, checkpoint)
         if not new_messages:
@@ -139,7 +139,7 @@ async def update(claims, thread_id: uuid.UUID | str) -> ThreadSummary | None:
             await conn.execute(
                 "select pg_advisory_xact_lock(hashtextextended($1, 0))", f"summary:{thread_id}"
             )
-            now = await summaries.get(conn, thread_id)
+            now = await summaries.get(conn, thread_id, user_id)
             if (now.summarized_through_message_id if now else None) != checkpoint:
                 return now
             return await summaries.upsert(
@@ -152,35 +152,32 @@ async def update(claims, thread_id: uuid.UUID | str) -> ThreadSummary | None:
                 # the summary row's own id into this column when the batch was empty, which is a
                 # different id space - the foreign key now refuses it outright.
                 summarized_through_message_id=new_messages[-1].id,
-                # The thread's own message count, the same unit the trigger compares against.
-                summarized_message_count=thread.message_count,
+                # The thread's own message count, the same unit the trigger compares against: the messages this
+                # run read on top of those already summarized, so a run cut short at BATCH leaves the rest due.
+                summarized_message_count=min(
+                    thread.message_count, (existing.summarized_message_count if existing else 0) + len(new_messages)),
             )
 
 
-async def update_quietly(claims, thread_id: uuid.UUID | str) -> None:
-    """Run a summary, swallowing failure.
-
-    Scheduled after the response has been sent, so it never delays a reply and never
-    fails one.
-    """
+async def update_quietly(claims, thread_id: uuid.UUID | str) -> bool:
+    """Run a summary for the scheduled catch-up, swallowing failure: whether it ran. One that fails waits for the next
+    run."""
     try:
         await update(claims, thread_id)
     except Exception:
         logger.exception("summarization failed for thread %s", thread_id)
+        return False
+    return True
 
 
 async def reconcile_due(*, limit: int = 200) -> int:
-    """Catch up every thread whose summary has fallen behind, across every user.
+    """Catch up every thread whose summary has fallen behind, across every user: how many were brought up to date.
 
-    The per-turn trigger (`update_quietly`) is the fast path and covers almost every
-    thread almost immediately; this is the guaranteed path for whatever it missed - the
-    process restarted before its background task finished, or never got a next turn to
-    trigger it. Safe to run concurrently with itself or with a per-turn trigger: in one
-    process a second attempt on a thread waits for the first and finds nothing left, and
-    across processes the second to write finds the first's summary and drops its own.
+    The app asking after a reply (the follow-up) covers almost every thread at once; this is the guaranteed path for
+    whatever it missed. Safe to run concurrently with itself or with a follow-up: in one process a second attempt on a
+    thread waits for the first and finds nothing left, and across processes the second to write finds the first's
+    summary and drops its own.
     """
-    from mani.auth.jwt import Claims
-    from mani.db import pool, summaries
 
     async with pool.as_admin() as conn:
         due = await summaries.due_for_summary(
@@ -191,6 +188,5 @@ async def reconcile_due(*, limit: int = 200) -> int:
 
     done = 0
     for row in due:
-        await update_quietly(Claims.acting_as(row["user_id"]), row["thread_id"])
-        done += 1
+        done += await update_quietly(Claims.acting_as(row["user_id"]), row["thread_id"])
     return done

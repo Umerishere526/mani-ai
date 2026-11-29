@@ -25,7 +25,8 @@ import uuid
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 
-from mani.db import pool  # noqa: E402
+from mani.db import pool
+
 
 def pool_database() -> str:
     """The host and database name the report reads, never the password."""
@@ -73,8 +74,8 @@ def _summary(title: str, rows: list[dict]) -> list[str]:
         f"  {title}: {len(rows)} call(s)",
         f"    time      median {_median(seconds):.1f} s, p90 {_p90(seconds):.1f} s, slowest {max(seconds):.1f} s",
         f"    input     median {_median([r['input_tokens'] for r in rows]):.0f} tokens, {cached_share:.0%} cached",
-        f"    output    median {_median([r['output_tokens'] for r in rows]):.0f} tokens: "
-        f"{_median([r['reasoning_tokens'] for r in rows]):.0f} thinking, {_median(visible):.0f} written",
+        (f"    output    median {_median([r['output_tokens'] for r in rows]):.0f} tokens: "
+        f"{_median([r['reasoning_tokens'] for r in rows]):.0f} thinking, {_median(visible):.0f} written"),
         f"    speed     median {_median(per_token):.1f} ms per output token",
     ]
 
@@ -110,16 +111,19 @@ def report(rows: list[dict], *, slowest: int) -> list[str]:
     return lines
 
 
+def since_utc(value: str) -> dt.datetime:
+    """An ISO date or date-time as UTC: one with an offset keeps it, one without is read as UTC."""
+    parsed = dt.datetime.fromisoformat(value)
+    return parsed.astimezone(dt.UTC) if parsed.tzinfo else parsed.replace(tzinfo=dt.UTC)
+
+
 async def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--since", help="ISO date or date-time, UTC (default: 24 hours ago)")
     parser.add_argument("--thread", type=uuid.UUID, help="only this conversation")
     parser.add_argument("--slowest", type=int, default=10, help="how many of the slowest calls to list")
     args = parser.parse_args()
-    since = (
-        dt.datetime.fromisoformat(args.since).replace(tzinfo=dt.timezone.utc) if args.since
-        else dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=24)
-    )
+    since = since_utc(args.since) if args.since else dt.datetime.now(dt.UTC) - dt.timedelta(hours=24)
     await pool.open_pool()
     try:
         async with pool.as_admin() as conn:

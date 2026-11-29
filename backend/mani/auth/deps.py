@@ -7,7 +7,7 @@ from fastapi import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from mani.auth.jwt import Claims, verify_token
-from mani.chat.pause import paused_error
+from mani.chat.safety.pause import paused_error
 from mani.db import pauses, pool
 from mani.errors import ErrorCategory, ServiceError
 

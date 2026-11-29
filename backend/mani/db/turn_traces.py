@@ -28,7 +28,7 @@ async def record(
         "update admin.turn_traces set raw_reply = null, raw_expires_at = null "
         "where raw_reply is not null and raw_expires_at < now()"
     )
-    expires = dt.datetime.now(dt.timezone.utc) + dt.timedelta(days=RAW_REPLY_DAYS) if raw_reply is not None else None
+    expires = dt.datetime.now(dt.UTC) + dt.timedelta(days=RAW_REPLY_DAYS) if raw_reply is not None else None
     await conn.execute(
         """
         insert into admin.turn_traces (thread_id, message_id, llm_call_id, trace, raw_reply, raw_expires_at)

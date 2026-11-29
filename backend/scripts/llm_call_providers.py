@@ -12,8 +12,8 @@ import httpx
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 
-from mani.config import get_settings  # noqa: E402
-from mani.db import pool  # noqa: E402
+from mani.config import get_settings
+from mani.db import pool
 
 
 async def main() -> int:

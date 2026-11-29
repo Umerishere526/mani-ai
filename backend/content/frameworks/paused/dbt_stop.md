@@ -267,7 +267,7 @@ MANI:  The message will remain unsent tonight. What do you notice in your body?
 |---|---|---|
 | Standalone mirror | "You want to send the message immediately." | Not followed by a question |
 | Summary | "You read his message, decided he does not respect you, wrote a response, and now want to send it." | Retells several parts |
-| Labelling | "You are furious and out of control. Can you calm down?" | Assigns labels and commands calm |
+| Labeling | "You are furious and out of control. Can you calm down?" | Assigns labels and commands calm |
 | Long explanation | "When people become emotionally activated, impulsive actions may become more likely..." | Lectures instead of responding |
 | Leaving the app interaction | "Put down your phone and walk away." | The user needs the phone to remain with MANI |
 | Breaking the connection | "Place the phone out of reach." | Removes the support and anchor required during Pause Mode |

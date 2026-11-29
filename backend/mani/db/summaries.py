@@ -15,10 +15,10 @@ COLUMNS = (
 
 
 async def get(
-    conn: asyncpg.Connection, thread_id: uuid.UUID | str
+    conn: asyncpg.Connection, thread_id: uuid.UUID | str, user_id: uuid.UUID | str
 ) -> ThreadSummary | None:
     row = await conn.fetchrow(
-        f"select {COLUMNS} from public.thread_summaries where thread_id = $1", thread_id
+        f"select {COLUMNS} from public.thread_summaries where thread_id = $1 and user_id = $2", thread_id, user_id
     )
     return ThreadSummary.from_record(row)
 

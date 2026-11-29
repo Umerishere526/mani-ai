@@ -217,7 +217,7 @@ class TurnContext:
     recent_crisis: bool = False
     # The person's latest pause that has run out by the database's clock as the pause gate reads it, within
     # RECENT_CRISIS_DAYS of its end (an older one owes nothing), with what it rested on: the question whether they are
-    # all right is owed for it (chat/pause.return_check), and their word that they are settles a worry held before it.
+    # all right is owed for it (chat/safety/pause.return_check), and their word that they are settles a worry held before it.
     pause: Pause | None = None
 
 
@@ -227,7 +227,7 @@ RECENT_CRISIS_DAYS = 30
 
 _TURN_CONTEXT_SQL = f"""
 select
-  to_jsonb(t) - 'x'                                as thread,
+  to_jsonb(t)                                      as thread,
   (select to_jsonb(p) from public.profiles p
     where p.user_id = t.user_id)                   as profile,
   (select to_jsonb(s) from public.thread_technique_state s
@@ -283,9 +283,9 @@ class ThreadUpdates:
     technique: TechniqueState | None = None
     retire_technique: bool = False
     conversation_style: SupportStyle | None = None
-    # The conversation's record (chat/record.py), set only when this turn changed it.
+    # The conversation's record (chat/thread/record.py), set only when this turn changed it.
     understanding: dict | None = None
-    # Where the conversation stands on safety, set only when this turn moved it (chat/safety.after).
+    # Where the conversation stands on safety, set only when this turn moved it (chat/safety/state.after).
     safety: str | None = None
 
     def __bool__(self) -> bool:
@@ -372,7 +372,7 @@ async def lock(conn: asyncpg.Connection, thread_id: uuid.UUID | str) -> None:
 async def set_safety(
     conn: asyncpg.Connection, thread_id: uuid.UUID | str, user_id: uuid.UUID | str, state: str
 ) -> None:
-    """Where the conversation stands on safety: clear, unsure or danger (chat/safety.State)."""
+    """Where the conversation stands on safety: clear, unsure or danger (chat/safety/state.State)."""
     await conn.execute(
         "update public.threads set safety = $1 where id = $2 and user_id = $3", state, thread_id, user_id,
     )

@@ -3,7 +3,7 @@
 
 import datetime as dt
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 import asyncpg
@@ -67,6 +67,9 @@ class History:
     messages: list[Message]
     # How many of the thread's oldest messages were left out to fit the budget.
     dropped: int
+    # The loaded messages left out to fit the budget, oldest first, for counts over the whole conversation. Rows past
+    # CONTEXT_MAX_ROWS are not loaded, so they are counted in `dropped` only.
+    left_out: list[Message] = field(default_factory=list)
 
 
 async def for_context(
@@ -108,7 +111,7 @@ async def for_context(
         block = messages[dropped:dropped + CONTEXT_DROP_BLOCK]
         size -= sum(len(m.content) for m in block)
         dropped += len(block)
-    return History(messages[dropped:], unread + dropped)
+    return History(messages[dropped:], unread + dropped, messages[:dropped])
 
 
 async def latest_mani_id(

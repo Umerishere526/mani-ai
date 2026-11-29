@@ -140,12 +140,12 @@ async def create(conn: asyncpg.Connection, values: ExerciseInput) -> AdminExerci
 async def update(
     conn: asyncpg.Connection, exercise_id: uuid.UUID | str, values: ExerciseInput
 ) -> AdminExercise | None:
-    """Write only the fields that were supplied.
+    """Write only the fields that were supplied; one supplied as null is cleared.
 
     Built from a fixed column list rather than from caller-supplied keys, so nothing a
     request body says can name a column that was not meant to be editable.
     """
-    supplied: dict[str, Any] = values.model_dump(exclude_none=True)
+    supplied: dict[str, Any] = values.model_dump(exclude_unset=True)
     if not supplied:
         row = await conn.fetchrow(
             f"select {ADMIN_COLUMNS} from admin.exercises where id = $1", exercise_id

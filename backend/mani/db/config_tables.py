@@ -37,13 +37,6 @@ async def list_active_prompts(conn: asyncpg.Connection) -> list[Prompt]:
     return Prompt.from_records(rows)
 
 
-async def get_prompt(conn: asyncpg.Connection, name: str) -> Prompt | None:
-    row = await conn.fetchrow(
-        f"select {PROMPT_COLUMNS} from admin.prompts where name = $1 and is_active", name
-    )
-    return Prompt.from_record(row)
-
-
 async def list_all_prompts(conn: asyncpg.Connection) -> list[Prompt]:
     """Every prompt, active or not, for the portal."""
     rows = await conn.fetch(f"select {PROMPT_COLUMNS} from admin.prompts order by name")

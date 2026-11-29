@@ -127,7 +127,7 @@ stages:
     ready_when: "At least one part within the user's control is named. If nothing can be influenced, this framework may not fit."
     boundaries:
       - "must not imply the user controls another person"
-      - "must not assign responsibility for another person's behaviour"
+      - "must not assign responsibility for another person's behavior"
       - "must not encourage control over an uncontrollable outcome"
       - "must not treat abuse as a mutual communication problem"
     if_unclear:
@@ -341,7 +341,7 @@ MANI:  You can begin the email now. What do you notice in your body?
 |---|---|---|
 | Standalone mirror | "You have several deadlines." | Not followed by a question |
 | Summary | "You missed the report deadline, believe your manager will remove you, and need to decide whether to call or email." | Retells several stages |
-| Labelling | "You feel overwhelmed and afraid. What should you do?" | Assigns feelings the user did not name |
+| Labeling | "You feel overwhelmed and afraid. What should you do?" | Assigns feelings the user did not name |
 | Long explanation | "Large problems often become easier when they are divided into smaller parts..." | Teaches instead of responding |
 | Premature advice | "You should email your manager immediately." | MANI chooses the response |
 | Assumed motive | "Your manager will appreciate your honesty." | Cannot know how she will respond |

@@ -8,7 +8,8 @@ import logging
 import time
 from dataclasses import dataclass
 
-from mani.chat.techniques import Registry
+from mani.chat import styles
+from mani.chat.framework.techniques import Registry
 from mani.config import get_settings
 from mani.db import config_tables, pool
 from mani.errors import ErrorCategory, ServiceError
@@ -20,10 +21,9 @@ logger = logging.getLogger(__name__)
 # The layers a turn cannot be composed without. The implementation this replaces pushed
 # each layer only `if (prompt)`, so a prompt renamed or deactivated in the portal simply
 # vanished from the system prompt and Mani quietly changed personality.
-# Mani's voice, which carries all three styles, and the three parts read after it: the chat, a framework's stages,
-# and the moments in between. The framework catalogue is generated from the registry rather than stored as a prompt,
-# so it is not listed here and cannot go missing.
-REQUIRED_PROMPTS = ("mani",)
+# Mani's voice, shared by every style, and each style's own file read after it. The framework catalog is generated
+# from the registry rather than stored as a prompt, so it is not listed here and cannot go missing.
+REQUIRED_PROMPTS = ("mani", "mani_set", "mani_offer", "mani_after_set", *styles.PROMPTS)
 
 # Used by particular paths rather than every turn, but still misconfiguration if absent.
 EXPECTED_PROMPTS = REQUIRED_PROMPTS + ("summarization",)

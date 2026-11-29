@@ -12,14 +12,16 @@ from dataclasses import dataclass, field
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
-import httpx  # noqa: E402
-from pydantic import BaseModel, Field  # noqa: E402
+import httpx
+from pydantic import BaseModel, Field
 
-from evals.run_eval import structured  # noqa: E402
-from mani.auth.jwt import Claims  # noqa: E402
-from mani.chat import runner, turn as chat_turn  # noqa: E402
-from mani.config import get_settings  # noqa: E402
-from mani.db import pool  # noqa: E402
+from evals.run_eval import structured
+from mani.auth.jwt import Claims
+from mani.chat import entry as chat_entry
+from mani.chat import runner
+from mani.config import get_settings
+from mani.db import pool
+from mani.routers.turns import respond
 
 PERSON_MODEL = "openai/gpt-6-luna"
 PERSON = (
@@ -65,7 +67,7 @@ async def new_person(tag: str) -> tuple[Claims, uuid.UUID]:
     async with pool.as_admin() as conn:
         await conn.execute("insert into auth.users (id, email) values ($1, $2)", user, f"{tag}.{user}@evals.check")
     async with pool.as_user(claims) as conn:
-        thread_id = (await chat_turn.start_thread(conn, claims)).id
+        thread_id = (await chat_entry.start_thread(conn, claims)).id
     return claims, thread_id
 
 
@@ -83,6 +85,8 @@ async def converse(style: str, turns: int, persona: str, first: str | None = Non
         started = time.monotonic()
         try:
             got = await runner.send(claims, thread_id, said, uuid.uuid4())
+            # The route's own writes after a turn (its call link and trace), so a failed check can be read back.
+            await respond(thread_id, got)
         except Exception as error:  # noqa: BLE001
             record.error = f"{type(error).__name__}: {error}"
             break

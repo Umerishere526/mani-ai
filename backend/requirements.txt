@@ -24,3 +24,6 @@ httpx==0.28.1
 sentry-sdk==2.69.1
 python-dotenv==1.2.3
 PyYAML==6.0.3
+# The time zone database zoneinfo reads, for the date in each turn's facts: slim images and serverless runtimes may
+# have none of their own.
+tzdata==2026.6

@@ -8,6 +8,7 @@ import logging
 import httpx
 
 from mani.config import get_settings
+from mani.db import pool
 
 logger = logging.getLogger(__name__)
 
@@ -39,6 +40,8 @@ async def signed_audio_url(path: str | None) -> str | None:
     """
     if not path:
         return None
+    # A call to Storage: never made holding a connection, so a slow Storage cannot hold the pool.
+    pool.refuse_while_holding("an audio link was signed")
 
     settings = get_settings()
     base = settings.supabase_url.rstrip("/")

@@ -1,4 +1,4 @@
-# ABOUTME: The structured shapes beside the turn's own reply (chat/reply.py): the buttons under a reply, and what the
+# ABOUTME: The structured shapes beside the turn's own reply (chat/styles/*/fields.py): the buttons under a reply, and what the
 # ABOUTME: summary asks the model for. Field descriptions are read by the model.
 
 from __future__ import annotations
@@ -70,13 +70,13 @@ class Extraction(BaseModel):
     summary: str = Field(
         description=(
             "A 2-4 sentence prose summary of what was discussed: the main concern, key "
-            'moments, and any progress or realisations. Third person ("User is dealing '
+            'moments, and any progress or realizations. Third person ("User is dealing '
             'with...").'
         )
     )
-    techniques_tried: list["ExtractedTechnique"] = Field(
+    techniques_tried: list[ExtractedTechnique] = Field(
         default_factory=list,
-        description="Coping techniques or exercises discussed or practised. May be empty.",
+        description="Coping techniques or exercises discussed or practiced. May be empty.",
     )
 
 

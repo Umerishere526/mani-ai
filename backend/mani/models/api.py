@@ -52,6 +52,8 @@ class MessageOut(BaseModel):
 class MessageListOut(BaseModel):
     messages: list[MessageOut]
     next_cursor: str | None = None
+    # The person's own ratings of Mani's replies on this page, by message id.
+    feedback: dict[str, FeedbackOut] = Field(default_factory=dict)
 
 
 def _visible_text(value: Any) -> Any:
@@ -112,14 +114,11 @@ class TurnOut(BaseModel):
 
 
 class FollowUpOut(BaseModel):
-    """What the work after a reply did. `read` is always false and `understanding` always null: only the summary
-    runs after a reply."""
+    """What the work after a reply did: only the summary runs after a reply."""
 
-    read: bool
     summarized: bool
     # A part failed and still waits: asking again runs only that part.
     pending: bool = False
-    understanding: dict[str, Any] | None = None
 
 
 class StyleOption(BaseModel):

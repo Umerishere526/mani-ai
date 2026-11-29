@@ -1,0 +1,2 @@
+date,label,variant,model,judge,commit,dirty,prompts,samples,rules_passed,gate,overall_directive,overall_supportive,overall_reflective,failed_calls,cost_per_reply
+2026-11-28 21:00,baseline,current,deepseek/deepseek-v4.1-flash-1017,openai/gpt-6-luna,e1ca877c,True,6eb5600a6663,3,117/154,3.30,3.44,3.33,3.00,1,0.00019

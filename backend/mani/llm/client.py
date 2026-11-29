@@ -18,7 +18,7 @@ from langchain_openai import StreamChunkTimeoutError
 from pydantic import BaseModel, ValidationError
 
 from mani.config import Settings, get_settings
-from mani.db import llm_calls
+from mani.db import llm_calls, pool
 from mani.errors import ErrorCategory, ServiceError
 from mani.llm import chain
 
@@ -143,7 +143,7 @@ def _as_service_error(exc: Exception) -> tuple[ServiceError, llm_calls.Outcome]:
     if isinstance(exc, openai.RateLimitError):
         return (
             ServiceError(
-                f"provider rate limited: {exc}",
+                f"provider rate limited: {_described(exc)}",
                 ErrorCategory.RATE_LIMITED,
                 retryable=True,
                 user_message="Mani is busy right now. Please try again in a moment.",
@@ -204,7 +204,6 @@ async def _record(
     latency_ms: int,
     user_id: uuid.UUID | str | None,
     thread_id: uuid.UUID | str | None,
-    prompt_version_id: uuid.UUID | str | None,
     error_message: str | None,
     generation_id: str | None = None,
 ) -> uuid.UUID | None:
@@ -215,7 +214,6 @@ async def _record(
     its own admin connection because admin.llm_calls is deliberately unreadable by users,
     and it never fails a turn that otherwise succeeded.
     """
-    from mani.db import pool
 
     try:
         async with pool.as_admin() as conn:
@@ -228,7 +226,6 @@ async def _record(
                 latency_ms=latency_ms,
                 user_id=user_id,
                 thread_id=thread_id,
-                prompt_version_id=prompt_version_id,
                 error_message=error_message,
                 generation_id=generation_id,
             )
@@ -249,7 +246,6 @@ async def complete[T: BaseModel](
     routing: dict[str, Any] | None = None,
     user_id: uuid.UUID | str | None = None,
     thread_id: uuid.UUID | str | None = None,
-    prompt_version_id: uuid.UUID | str | None = None,
     settings: Settings | None = None,
 ) -> Call[T]:
     """Ask the model for one structured reply.
@@ -259,7 +255,6 @@ async def complete[T: BaseModel](
     second provider. One provider call, plus at most one retry when the reply does not
     parse - each attempt billed and recorded on its own row.
     """
-    from mani.db import pool
 
     pool.refuse_while_holding("a model call was made")
     settings = settings or get_settings()
@@ -293,39 +288,33 @@ async def complete[T: BaseModel](
 
         usage = llm_calls.Usage()
         generation_id: str | None = None
-        began = time.perf_counter()
+        began = started = time.perf_counter()
+
+        async def record(outcome: llm_calls.Outcome, used: llm_calls.Usage, error: str | None,
+                         generation: str | None = None) -> uuid.UUID | None:
+            # Each row's latency is its own attempt's time, not the attempts and the retry pause before it.
+            return await _record(
+                purpose=purpose, model=model, outcome=outcome, usage=used,
+                latency_ms=int((time.perf_counter() - started) * 1000), user_id=user_id, thread_id=thread_id,
+                error_message=error, generation_id=generation,
+            )
+
         try:
             parsed = None
             for attempt in range(1, MAX_SCHEMA_ATTEMPTS + 1):
-                # Reset per attempt, so an attempt that raises is never recorded with the tokens
-                # of the one before it, and each row's latency is that attempt's own time, not
-                # the attempts and the retry pause before it.
-                usage = llm_calls.Usage()
-                generation_id = None
-                started = time.perf_counter()
+                # Reset per attempt, so an attempt that raises is never recorded with the tokens of the one before it.
+                usage, generation_id, started = llm_calls.Usage(), None, time.perf_counter()
                 try:
-                    # A chat reply has a deadline for the whole call; the per read timeout alone let one
-                    # run for 102 s. The background calls (summaries) keep only that.
-                    # A retry gets the deadline or what is left of the budget, whichever is shorter.
-                    if chat:
-                        left = settings.chat_budget_seconds - (time.perf_counter() - began)
-                        result = await asyncio.wait_for(
-                            _folded(runnable.astream(messages)), min(settings.chat_deadline_seconds, left)
-                        )
-                    else:
-                        result = await _folded(runnable.astream(messages))
+                    result, usage, generation_id = await _one_attempt(
+                        runnable, messages, chat=chat, settings=settings, began=began)
                 except StreamChunkTimeoutError as exc:
                     if attempt == MAX_SCHEMA_ATTEMPTS:
                         raise
                     # Nothing came for the whole wait: a reasoning model thinking far longer than its
                     # neighbours. The cut attempt gets its own row, and one more try usually answers
                     # sooner than waiting out the first (2026-10-21).
-                    await _record(
-                        purpose=purpose, model=model, outcome=llm_calls.Outcome.TIMEOUT,
-                        usage=llm_calls.Usage(), latency_ms=int((time.perf_counter() - started) * 1000),
-                        user_id=user_id, thread_id=thread_id, prompt_version_id=prompt_version_id,
-                        error_message=f"attempt {attempt}/{MAX_SCHEMA_ATTEMPTS}, retrying: {exc}",
-                    )
+                    await record(llm_calls.Outcome.TIMEOUT, llm_calls.Usage(),
+                                 f"attempt {attempt}/{MAX_SCHEMA_ATTEMPTS}, retrying: {_described(exc)}")
                     continue
                 except _TRANSIENT as exc:
                     if isinstance(exc, openai.APITimeoutError) or attempt == MAX_SCHEMA_ATTEMPTS:
@@ -333,33 +322,10 @@ async def complete[T: BaseModel](
                     # The provider was briefly unavailable - seen live, 1 call in 265, from one
                     # upstream. It billed nothing, so one retry costs nothing and
                     # keeps a blip from reaching the person as an error. Recorded as its own row.
-                    await _record(
-                        purpose=purpose, model=model, outcome=llm_calls.Outcome.PROVIDER_ERROR,
-                        usage=llm_calls.Usage(), latency_ms=int((time.perf_counter() - started) * 1000),
-                        user_id=user_id, thread_id=thread_id, prompt_version_id=prompt_version_id,
-                        error_message=f"attempt {attempt}/{MAX_SCHEMA_ATTEMPTS}, retrying: {exc}",
-                    )
+                    await record(llm_calls.Outcome.PROVIDER_ERROR, llm_calls.Usage(),
+                                 f"attempt {attempt}/{MAX_SCHEMA_ATTEMPTS}, retrying: {_described(exc)}")
                     await asyncio.sleep(TRANSIENT_RETRY_DELAY_SECONDS)
                     continue
-                except _SCHEMA_FAILURES as exc:
-                    # With a response_format, LangChain calls the SDK's parse(), which validates
-                    # inside the model step: a reply cut off at max_tokens, stopped by a content
-                    # filter or not matching the schema raises here and never reaches
-                    # parsing_error. It is the same failure, so it gets the same one retry.
-                    result = {"raw": None, "parsed": None, "parsing_error": exc}
-                    usage = _usage_of(exc)
-                    generation_id = _generation_id_of(exc)
-                except ValueError as exc:
-                    if NO_CONTENT not in str(exc):
-                        raise
-                    # An empty reply is a reply that does not parse: the same one retry. LangChain keeps no
-                    # completion on this error, so the attempt's tokens and id are not known.
-                    result = {"raw": None, "parsed": None, "parsing_error": exc}
-                    usage = chain.usage_from(None)
-                    generation_id = None
-                else:
-                    usage = chain.usage_from(result.get("raw"))
-                    generation_id = chain.generation_id_from(result.get("raw"))
                 parsed = result.get("parsed")
                 failure = result.get("parsing_error")
                 if failure is None and parsed is not None:
@@ -368,14 +334,8 @@ async def complete[T: BaseModel](
                 # A schema failure still cost a real provider call, so it gets its own row
                 # rather than being silently absorbed into whichever attempt finally works -
                 # both a retried success and an exhausted retry are fully accounted for.
-                latency_ms = int((time.perf_counter() - started) * 1000)
-                await _record(
-                    purpose=purpose, model=model, outcome=llm_calls.Outcome.SCHEMA_INVALID,
-                    usage=usage, latency_ms=latency_ms, user_id=user_id, thread_id=thread_id,
-                    prompt_version_id=prompt_version_id,
-                    error_message=f"attempt {attempt}/{MAX_SCHEMA_ATTEMPTS}: {_described(failure)}",
-                    generation_id=generation_id,
-                )
+                await record(llm_calls.Outcome.SCHEMA_INVALID, usage,
+                             f"attempt {attempt}/{MAX_SCHEMA_ATTEMPTS}: {_described(failure)}", generation_id)
                 if attempt == MAX_SCHEMA_ATTEMPTS:
                     raise ServiceError(
                         f"model returned no parseable reply after {MAX_SCHEMA_ATTEMPTS} "
@@ -389,24 +349,41 @@ async def complete[T: BaseModel](
             # the same failure and keeps this from falling through to the generic handler
             # below, which would call _as_service_error() on an error that already is one.
             raise
-        except Exception as exc:
-            latency_ms = int((time.perf_counter() - started) * 1000)
+        except Exception as exc:  # noqa: BLE001 - every failure is recorded and raised as a ServiceError
             error, outcome = _as_service_error(exc)
-            await _record(
-                purpose=purpose, model=model, outcome=outcome, usage=usage,
-                latency_ms=latency_ms, user_id=user_id, thread_id=thread_id,
-                prompt_version_id=prompt_version_id, error_message=_described(exc),
-                generation_id=generation_id,
-            )
+            await record(outcome, usage, _described(exc), generation_id)
             # The cause rides along on the log and the error report, so one that quotes the reply or them is dropped.
             raise error from (None if isinstance(exc, _QUOTES_THE_REPLY + _QUOTES_THEIR_WORDS) else exc)
 
         latency_ms = int((time.perf_counter() - started) * 1000)
-        call_id = await _record(
-            purpose=purpose, model=model, outcome=llm_calls.Outcome.OK, usage=usage,
-            latency_ms=latency_ms, user_id=user_id, thread_id=thread_id,
-            prompt_version_id=prompt_version_id, error_message=None, generation_id=generation_id,
-        )
-        return Call(
-            value=parsed, model=model, usage=usage, latency_ms=latency_ms, call_id=call_id
-        )
+        call_id = await record(llm_calls.Outcome.OK, usage, None, generation_id)
+        return Call(value=parsed, model=model, usage=usage, latency_ms=latency_ms, call_id=call_id)
+
+
+async def _one_attempt(runnable, messages, *, chat: bool, settings: Settings,
+                       began: float) -> tuple[dict, llm_calls.Usage, str | None]:
+    """One provider call, folded into its result, its usage and its generation id. A reply that does not parse comes
+    back as a result with its parsing_error, however LangChain reported it."""
+    try:
+        # A chat reply has a deadline for the whole call; the per read timeout alone let one run for 102 s. The
+        # background calls (summaries) keep only that. A retry gets the deadline or what is left of the budget,
+        # whichever is shorter.
+        if chat:
+            left = settings.chat_budget_seconds - (time.perf_counter() - began)
+            result = await asyncio.wait_for(
+                _folded(runnable.astream(messages)), min(settings.chat_deadline_seconds, left)
+            )
+        else:
+            result = await _folded(runnable.astream(messages))
+    except _SCHEMA_FAILURES as exc:
+        # With a response_format, LangChain calls the SDK's parse(), which validates inside the model step: a reply cut
+        # off at max_tokens, stopped by a content filter or not matching the schema raises here and never reaches
+        # parsing_error. It is the same failure, so it gets the same one retry.
+        return {"raw": None, "parsed": None, "parsing_error": exc}, _usage_of(exc), _generation_id_of(exc)
+    except ValueError as exc:
+        if NO_CONTENT not in str(exc):
+            raise
+        # An empty reply is a reply that does not parse: the same one retry. LangChain keeps no completion on this
+        # error, so the attempt's tokens and id are not known.
+        return {"raw": None, "parsed": None, "parsing_error": exc}, chain.usage_from(None), None
+    return result, chain.usage_from(result.get("raw")), chain.generation_id_from(result.get("raw"))

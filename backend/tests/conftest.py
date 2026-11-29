@@ -1,6 +1,8 @@
-# ABOUTME: Supplies configuration the app needs at import time, before collection.
-# ABOUTME: Defers to backend/.env when it exists so tests hit the same database you do.
+# ABOUTME: Supplies configuration the app needs at import time, before collection, deferring to backend/.env, and
+# ABOUTME: fails the run when an asyncio task fails with nobody reading the failure.
 
+import asyncio
+import gc
 import os
 import pathlib
 
@@ -38,3 +40,37 @@ if not ENV_FILE.exists():
     }
     for key, value in FALLBACK.items():
         os.environ.setdefault(key, value)
+
+
+# A task that fails with nobody reading the failure is only logged by asyncio, so the run passed with it. Each one is
+# collected here and fails the run, except LangChain's own: RunnableParallel._atransform stops at the first branch that
+# raises and never reads a sibling that finished in the same wait (the empty-reply retry test, about one run in five).
+# ponytail: workaround until langchain-core cancels and gathers leftover tasks (its closed PR #39851); delete it then.
+LANGCHAIN_SIBLING = "RunnableParallel._atransform.<locals>.get_next_chunk"
+unread: list[str] = []
+_report = asyncio.base_events.BaseEventLoop.call_exception_handler
+
+
+def is_langchain_sibling(context: dict) -> bool:
+    coro = getattr(context.get("future"), "get_coro", lambda: None)()
+    return isinstance(context.get("exception"), StopAsyncIteration) and getattr(coro, "__qualname__", None) == LANGCHAIN_SIBLING
+
+
+def _reported(loop: asyncio.AbstractEventLoop, context: dict) -> None:
+    if "never retrieved" in str(context.get("message")):
+        if is_langchain_sibling(context):
+            return
+        unread.append(f"{context.get('future')!r}: {context.get('exception')!r}")
+    _report(loop, context)
+
+
+asyncio.base_events.BaseEventLoop.call_exception_handler = _reported
+
+
+def pytest_sessionfinish(session, exitstatus) -> None:
+    gc.collect()
+    if unread:
+        reporter = session.config.pluginmanager.get_plugin("terminalreporter")
+        for line in ("A task failed with nobody reading the failure:", *unread):
+            reporter.write_line(line, red=True)
+        session.exitstatus = 1

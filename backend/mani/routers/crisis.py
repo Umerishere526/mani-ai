@@ -4,7 +4,7 @@
 from fastapi import APIRouter
 
 from mani.auth.deps import CurrentUser
-from mani.chat.crisis import Resource, resources_for
+from mani.chat.safety.crisis import Resource, resources_for
 
 router = APIRouter(prefix="/v1/crisis", tags=["crisis"])
 

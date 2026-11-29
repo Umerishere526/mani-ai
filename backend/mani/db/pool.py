@@ -29,8 +29,8 @@ _pool: asyncpg.Pool | None = None
 COMMAND_TIMEOUT_SECONDS = 10.0
 
 
-async def _configure(conn: asyncpg.Connection) -> None:
-    """Run on every new connection in the pool.
+async def configure(conn: asyncpg.Connection) -> None:
+    """Run on every new connection in the pool, and on the seed script's own.
 
     asyncpg hands jsonb back as raw text unless told otherwise. Decoding it here means
     every query module gets dicts, rather than each one remembering to json.loads its
@@ -69,7 +69,7 @@ async def open_pool() -> asyncpg.Pool:
             command_timeout=COMMAND_TIMEOUT_SECONDS,
             # Named server-side statements do not survive the transaction pooler.
             statement_cache_size=0,
-            init=_configure,
+            init=configure,
             reset=_reset,
         )
         logger.info("database pool opened")
@@ -147,22 +147,21 @@ async def as_user(claims: Claims) -> AsyncIterator[asyncpg.Connection]:
 
     The whole block is one transaction: either the turn's writes all land or none do.
     """
-    async with _acquire() as conn:
-        async with conn.transaction():
-            # `set local` reverts when the transaction ends, so a pooled connection
-            # cannot leak one caller's identity into the next request.
-            # mani_service, not authenticated: it holds the privileges only the backend
-            # should have - writing Mani's half of a turn, recording a crisis - which a
-            # user must not hold through PostgREST with their own JWT. RLS applies to it
-            # the same way, so this is a wider privilege set, not a wider view of rows.
-            await conn.execute("set local role mani_service")
-            # set_config rather than SET LOCAL, which takes no parameters. auth.uid()
-            # reads `sub` out of this, so it must be the verified claims, never input.
-            await conn.execute(
-                "select set_config('request.jwt.claims', $1, true)",
-                claims.as_pg_setting(),
-            )
-            yield conn
+    async with _acquire() as conn, conn.transaction():
+        # `set local` reverts when the transaction ends, so a pooled connection
+        # cannot leak one caller's identity into the next request.
+        # mani_service, not authenticated: it holds the privileges only the backend
+        # should have - writing Mani's half of a turn, recording a crisis - which a
+        # user must not hold through PostgREST with their own JWT. RLS applies to it
+        # the same way, so this is a wider privilege set, not a wider view of rows.
+        await conn.execute("set local role mani_service")
+        # set_config rather than SET LOCAL, which takes no parameters. auth.uid()
+        # reads `sub` out of this, so it must be the verified claims, never input.
+        await conn.execute(
+            "select set_config('request.jwt.claims', $1, true)",
+            claims.as_pg_setting(),
+        )
+        yield conn
 
 
 @asynccontextmanager
@@ -173,9 +172,8 @@ async def as_admin() -> AsyncIterator[asyncpg.Connection]:
     would do is how RLS stops applying to real traffic. Legitimate uses: reading the
     prompt and framework registry, writing the call log, admin endpoints.
     """
-    async with _acquire() as conn:
-        async with conn.transaction():
-            yield conn
+    async with _acquire() as conn, conn.transaction():
+        yield conn
 
 
 async def ping() -> bool:

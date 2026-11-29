@@ -30,8 +30,8 @@ import jwt
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 
-from mani.config import get_settings  # noqa: E402
-from tests.integration.cleanup import remove_test_users  # noqa: E402
+from mani.config import get_settings
+from tests.integration.cleanup import remove_test_users
 
 DOMAIN = "load.test"
 AUTH_CONTAINER = "supabase_auth_mani"

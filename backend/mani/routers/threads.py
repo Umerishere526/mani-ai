@@ -7,8 +7,11 @@ import uuid
 from fastapi import APIRouter, Query
 
 from mani.auth.deps import ChatOpen, CurrentUser
-from mani.chat import greeting, runner, turn as chat_turn
-from mani.db import messages as messages_db, pauses, threads
+from mani.chat import entry as chat_entry
+from mani.chat import greeting, runner, styles
+from mani.clock import ClientZone
+from mani.db import messages as messages_db
+from mani.db import pauses, threads
 from mani.db.deps import UserConn
 from mani.errors import ErrorCategory, ServiceError
 from mani.models.api import (
@@ -52,17 +55,17 @@ async def opening(user: CurrentUser, conn: UserConn) -> OpeningOut:
     return OpeningOut(
         chat_paused_from=pause.started_at if pause else None,
         chat_paused_until=pause.ends_at if pause else None,
-        greeting=await chat_turn.opening_greeting(conn, user.user_id),
-        style_options=greeting.STYLE_OPTIONS,
+        greeting=await chat_entry.opening_greeting(conn, user.user_id),
+        style_options=styles.OPTIONS,
         openers=greeting.openers(owed is not None),
     )
 
 
 @router.post("", response_model=ThreadStartedOut, status_code=201)
-async def start(user: ChatOpen, body: ThreadStartIn) -> ThreadStartedOut:
+async def start(user: ChatOpen, zone: ClientZone, body: ThreadStartIn) -> ThreadStartedOut:
     """The person's first message creates the conversation: Mani's greeting, the style they chose, then their message
     as a turn. Mani's opening line is written here rather than generated, so it costs nothing."""
-    thread, turn = await runner.start(user, body.content, body.client_message_id, body.style)
+    thread, turn = await runner.start(user, body.content, body.client_message_id, body.style, zone=zone)
     return ThreadStartedOut(thread=to_thread(thread), turn=await respond(thread.id, turn))
 
 

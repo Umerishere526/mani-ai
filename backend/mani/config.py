@@ -178,7 +178,7 @@ class Settings(BaseSettings):
 
     # Paid replies one person may get in 24 hours. 0 turns it off. muhammad's number is 300,
     # off for now so testing is not capped; set it before real traffic. Only turns that call
-    # the model count, and the safety screen runs before it - a crisis is always answered.
+    # the model count; a turn held for safety is never refused (chat/styles/*/limits.py).
     daily_message_limit: int = Field(default=0, ge=0)
     # Paid replies one person may get in a minute, counted the same way. 0 turns it off.
     minute_message_limit: int = Field(default=10, ge=0)

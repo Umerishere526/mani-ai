@@ -47,7 +47,7 @@ async def owed(conn: asyncpg.Connection, user_id: uuid.UUID | str, recent_days: 
     return pause if pause is not None and pause.checked_at is None else None
 
 
-async def mark_checked(conn: asyncpg.Connection, pause_id: uuid.UUID | str) -> None:
+async def mark_checked(conn: asyncpg.Connection, pause_id: uuid.UUID | str, user_id: uuid.UUID | str) -> None:
     await conn.execute(
-        "update public.chat_pauses set checked_at = now() where id = $1", pause_id
+        "update public.chat_pauses set checked_at = now() where id = $1 and user_id = $2", pause_id, user_id
     )

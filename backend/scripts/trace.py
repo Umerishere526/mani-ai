@@ -1,5 +1,5 @@
-# ABOUTME: A conversation as a timeline of what code decided on each turn, from admin.turn_traces: the moment, the
-# ABOUTME: stage before and after, what the model reported, what code applied, its notes and checks. Reads only.
+# ABOUTME: A conversation as a timeline of what each turn decided, from admin.turn_traces: the step it judged, its action
+# ABOUTME: and stage, what code refused or cut, safety, buttons and the prompt versions behind it. Reads only.
 
 """Why each turn of a conversation went the way it did.
 
@@ -22,7 +22,7 @@ import uuid
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 
-from mani.db import pool  # noqa: E402
+from mani.db import pool
 
 MESSAGES = """
 select m.id, m.role::text as role, m.content, m.selected_prompt, m.created_at,
@@ -43,27 +43,28 @@ def _value(value) -> str:
     return str(value)
 
 
+# Labels for the trace keys a turn writes (chat/styles/*/apply.py); a key not named here is printed under its own name.
+LABELS = {
+    "safety": "safety", "paused": "paused", "body_emergency": "body emergency", "refused": "refused",
+    "question_cut": "question cut", "plan_mismatch": "plan mismatch", "sentences": "sentences", "buttons": "buttons",
+    "prompts": "prompts", "question": "question plan", "notes": "notes", "unanswered": "no reply from the model",
+}
+# The keys the heading shows.
+HEADING = ("where", "action", "framework", "stage", "latency_ms")
+
+
 def turn_lines(number: int, trace: dict) -> list[str]:
-    """One turn's decisions, a heading and a line for each part present."""
-    moment = trace.get("moment", "?")
-    stage = ""
-    if trace.get("phase_before") or trace.get("phase_after"):
-        stage = f" · {trace.get('phase_before') or '-'} -> {trace.get('phase_after') or '-'}"
+    """One turn's decisions: a heading with the step, action and stage, then a line for every other key present."""
+    parts = [trace.get("where") or "?"]
+    if trace.get("action") and trace["action"] != "none":
+        parts.append(" ".join(str(p) for p in (trace["action"], trace.get("framework")) if p))
+    if trace.get("stage"):
+        parts.append(f"stage {trace['stage']}")
     took = f" ({trace['latency_ms'] / 1000:.1f} s)" if trace.get("latency_ms") else ""
-    their = f"their message {trace['their_message']} · " if trace.get("their_message") else ""
-    lines = [f"#{number}  {their}{moment}{stage}{took}"]
-    for key, label in (
-        ("model", "model reported"), ("applied", "code applied"), ("walk", "walk"), ("stages", "stages"),
-        ("may_move", "may move"), ("moved", "moved to the set"), ("offered", "offered"),
-        ("offer_dropped", "offer unusable"), ("core_fixed", "core held fixed"),
-        ("buttons", "buttons"), ("notes", "notes"), ("checks", "checks"), ("guarded", "guarded"),
-        ("safety", "safety"), ("reason", "reason"),
-    ):
-        if key in trace:
-            value = trace[key]
-            if key == "stages":
-                value = " ".join(f"{r['stage']}={r['status']}{'*' if r.get('asking') else ''}" for r in value)
-            lines.append(f"    {label}: {_value(value)}")
+    lines = [f"#{number}  {' · '.join(parts)}{took}"]
+    for key, value in trace.items():
+        if key not in HEADING:
+            lines.append(f"    {LABELS.get(key, key)}: {_value(value)}")
     return lines
 
 

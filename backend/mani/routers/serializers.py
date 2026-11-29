@@ -32,7 +32,7 @@ from mani.models.rows import (
 from mani.text import strip as strip_context_block
 
 if TYPE_CHECKING:
-    from mani.chat.turn import Turn
+    from mani.chat.entry import Turn
 
 
 def to_thread(thread: Thread) -> ThreadOut:

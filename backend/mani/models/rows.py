@@ -68,9 +68,9 @@ class Thread(Row):
     # support_style stands as the default - the same closed set, deliberately.
     conversation_style: SupportStyle | None = None
     # The conversation's record: Mani's notes for its next turn, the frameworks declined or finished, and the safety
-    # keys the pause rules read (chat/record.py). Loaded only for a turn, never in a thread list.
+    # keys the pause rules read (chat/thread/record.py). Loaded only for a turn, never in a thread list.
     understanding: dict[str, Any] = Field(default_factory=dict)
-    # Where the conversation stands on safety: clear, unsure or danger (chat/safety.State).
+    # Where the conversation stands on safety: clear, unsure or danger (chat/safety/state.State).
     # Loaded only for a turn.
     safety: str = "clear"
 
@@ -109,7 +109,7 @@ class Pause(Row):
     ends_at: dt.datetime
     reason: str | None = None
     # When they answered the question after the pause that they are all right; null until then. Conversations other
-    # than the paused one stop asking once it is set (chat/pause.return_check).
+    # than the paused one stop asking once it is set (chat/safety/pause.return_check).
     checked_at: dt.datetime | None = None
 
 

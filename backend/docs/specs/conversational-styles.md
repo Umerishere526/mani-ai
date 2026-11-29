@@ -4,7 +4,8 @@
 > supportive.pdf*, renamed and extended by the client's styles document of 2026-10-12
 > ([record](../../../docs/client/messages/2026-10-12-styles-document.md)), which names the first
 > style Directive. This is provenance. Each style is built from it in
-> `backend/content/prompts/style_directive.md`, `style_supportive.md` and `style_reflective.md`.
+> `backend/content/prompts/styles/directive.md`, `supportive.md` and `reflective.md`, with each style's code rules in
+> `backend/mani/chat/styles/<style>/`.
 
 **These are not three separate MANI personalities and must not be implemented as three
 independent voices. MANI always remains MANI.**
