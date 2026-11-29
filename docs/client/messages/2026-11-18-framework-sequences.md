@@ -6,6 +6,7 @@
   the chat before it stays as it is. He keeps the letter lines ("A is for Activating Event.") and the closing buttons
   Keep Chatting / Go to Library / Finish for Now; Directive gets a short acknowledgment on each stage and short
   replies; suggestion buttons come in all three styles; the feelings check after E is added.
+- **Attachment:** [Framework Sequences - Example Conversations.pdf](../attachments/2026-11-18-framework-sequences.pdf)
 - **Requirements drawn from it:** R107 to R113 in [requirements.md](../requirements.md).
 - **How the styles map (our reading):** conversation 1 is Directive, 2 Reflective, 3 Supportive, from their openers
   and tone. The document does not label them.
