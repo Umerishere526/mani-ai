@@ -21,8 +21,8 @@ the same change as the work.**
   migration of the time and the same data on 2026-11-06. Which one serves real traffic, and whether the other is
   retired, is for muhammad to confirm. 037 to 040 were first run on this machine's databases; 048 has run only here
   (2026-11-25).
-- Models: the chat turn runs on `openai/gpt-6-luna` at reasoning effort `low`, on any zero-data-retention host,
-  cheapest first (`sort: price`, `zdr: true`; proposed 2026-11-30, pending muhammad), as the `mani` prompt row names them (`content/prompts/mani.md` frontmatter, seeded into
+- Models: the chat turn runs on `openai/gpt-6-luna` at reasoning effort `low`, routed only to `azure` with
+  `zdr: true` (the one zero-retention host for it; proposed 2026-11-30, pending muhammad), as the `mani` prompt row names them (`content/prompts/mani.md` frontmatter, seeded into
   `admin.prompts`; see Decisions in force). Summaries run on `openai/gpt-6-luna` at `high`, routed
   only to OpenAI (`mani/config.py` and their prompt rows), and so does the voice transcription in `mani/stt.py`. Every
   call keeps `data_collection: deny` and `zdr: true`, so training use and retention stay refused. Effort is billed: measured against Azure,
@@ -197,9 +197,12 @@ the same change as the work.**
   during a safety turn taps again once safe (accepted 2026-11-17). `facts.HELD_START`;
   `test_a_held_turn_never_invites_a_move_a_start_or_an_offer_that_code_would_refuse` in `tests/unit/test_facts.py`,
   `test_a_guarded_turn_changes_no_framework_state` in `tests/unit/test_decide.py`.
-- **The chat turn runs on `openai/gpt-6-luna` at reasoning effort `low`, on any zero-data-retention host, cheapest
-  first, within $0.002 a turn, and an empty reply gets the one retry any reply that does not parse gets** (proposed
-  2026-11-30, pending muhammad's OK). Because on main's prompt, 12 regression scenarios judged by main's judge
+- **The chat turn runs on `openai/gpt-6-luna` at reasoning effort `low`, on Azure, the one zero-data-retention host
+  that serves it, within $0.002 a turn, and an empty reply gets the one retry any reply that does not parse gets**
+  (proposed 2026-11-30, pending muhammad's OK; Azure's content filter, which `mani/config.py` gives as the reason it is
+  not a default host, refused 1 of about 230 trial turns, and OpenAI's own endpoint is not zero-retention on OpenRouter,
+  so the summary calls on this model with the default `only: [openai]` and `zdr: true` get a 404 today). Because on
+  main's prompt, 12 regression scenarios judged by main's judge
   (`gpt-6.1-sol`) and rescored by two judges of other families, luna at `low` scored 3.78 against DeepSeek's 3.25,
   first on two judges of three, leading where every cheap model failed (readings as fact 4.2 against 3.4, question
   quality 4.3 against 3.1, context 4.55 against 4.2), at a median 8.0 s and $0.0005 a turn, where luna at `high`

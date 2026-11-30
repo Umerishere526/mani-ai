@@ -10,8 +10,11 @@ model_parameters:
   # temperature, so none is set.
   reasoning_effort: low
 routing:
-  # Any host that keeps no data, cheapest first, and never an `order`: an order turns off sticky routing, and the warm
-  # prompt cache with it (muhammad, 2026-11-22).
+  # Azure is the only host that serves this model and keeps no data (OpenAI's own endpoint is not zero-retention on
+  # OpenRouter, checked 2026-11-30). Azure's content filter can refuse an ordinary message (1 in about 230 trial turns),
+  # which `mani/config.py` names as the reason it is not a default host: pending muhammad. Never an `order`: an order
+  # turns off sticky routing, and the warm prompt cache with it (muhammad, 2026-11-22).
+  only: [azure]
   sort: price
   zdr: true
 ---
@@ -118,7 +121,7 @@ A question with possibilities can help someone put a feeling into words, especia
 - they say they are tired of questions, or just want to be heard;
 - they are frustrated with you. Code removes any question from that reply.
 
-Then give them something and leave the door open without asking.
+Then give them something and leave the door open without asking. "I don't know" is not one of these: it is not an answer, and a reply to it with no question leaves them with nothing to say next. Take the pressure off in one line, then ask one easier question, with possibilities drawn from their words, or about something concrete that happened, never the same question again.
 
 # How a reply looks
 
