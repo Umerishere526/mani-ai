@@ -49,6 +49,8 @@ with what, how, when, where, which or who, about the same thing.
 - A reply named as saying he or she: change only those words to "they" (and the verb with it) or their own words for \
 the person.
 - A sentence named as repeating what they said: replace it as told, never with a question.
+- A reply named as asking nothing: leave the text as it is, except removing a sentence that only invites them to say \
+more, and write the one open question in `ask`.
 - A reply named as making several guesses about them: keep only the one that matters most, word for word, and remove \
 the other guesses; change nothing else.
 - A sentence named as a reading said as fact: say it as a possibility ("I wonder if…") or say only what they said.
@@ -64,6 +66,14 @@ class Repaired(BaseModel):
 # A reading said as a possibility ("I wonder if…", "maybe", "it might be"): what the client asks for, never repaired.
 _TENTATIVE = re.compile(r"\b(?:wonder|maybe|perhaps|might|may|could|possibly|seems?|sounds? like|i guess|i'm guessing|"
                         r"i imagine|if i'm reading|or not|i'm not sure)\b", re.IGNORECASE)
+
+
+def _leaves_them_hanging(reply: TurnReply) -> bool:
+    """Whether an open-chat reply to what they answered or added ends with nothing for them to answer: not a set, an
+    offer, a close or a stop, and not to a message that asked MANI something (the 2026-11-30 tester chat: "I am scared of
+    life" was answered with "You can say more whenever you want to")."""
+    return (reply.action == "none" and not reply.stage and not reply.framework
+            and reply.question.latest in ("answer", "adds_more") and bool(reply.text.strip()))
 
 
 def _guesses(text: str) -> list[str]:
@@ -99,10 +109,14 @@ def _genders_given(everything: str) -> set[str]:
     return {g for g in _PRONOUNS if _PRONOUNS[g].search(everything) or _GENDERED[g].search(everything)}
 
 
-def problems(reply: TurnReply, said: str = "", everything: str | None = None) -> list[str]:
+def problems(reply: TurnReply, said: str = "", everything: str | None = None, *, directive: bool = False) -> list[str]:
     """The client's rules this reply breaks that code can find, each as an instruction naming the exact words. Drafted
     wording written for them to send is theirs and never counted."""
     found, ask = [], reply.question.ask.strip()
+    if directive and not ask and _leaves_them_hanging(reply):
+        found.append("The reply asks nothing, so a Directive conversation stops with no way forward for them: write one "
+                     "plain open question about the most important thing they just said and put it in `ask`; remove any "
+                     "sentence of the text that only invites them to say more.")
     if why := _closed(ask):
         found.append(f'The question "{ask}" {why}.')
     elif ask and enforce.figurative(ask):
@@ -163,17 +177,19 @@ def acceptable(before: TurnReply, after: Repaired) -> bool:
         return False
     if not all(n in text for n in ("911", "988", "findahelpline") if n in before.text):
         return False
-    return not (before.question.ask.strip() and (not after.ask.strip() or _closed(after.ask)))
+    if after.ask.strip() and _closed(after.ask):
+        return False
+    return not (before.question.ask.strip() and not after.ask.strip())
 
 
 async def checked(call: client.Call[TurnReply], *, said: str, kwargs: dict, settings: Settings,
-                  everything: str | None = None) -> tuple[
+                  everything: str | None = None, style: str = "") -> tuple[
         client.Call[TurnReply], list[str]]:
     """The chat call with its reply repaired where code found a broken rule, and what was found. A reply with nothing
     found goes out at once, with no call; any failure, a slow answer or a repair that does more than it may leaves
     the reply exactly as the chat call wrote it."""
     reply = call.value
-    found = problems(reply, said, everything) if due(reply, settings) else []
+    found = problems(reply, said, everything, directive=style == "directive") if due(reply, settings) else []
     if not found:
         return call, []
     named = "\n".join(f"- {problem}" for problem in found)
@@ -192,6 +208,7 @@ async def checked(call: client.Call[TurnReply], *, said: str, kwargs: dict, sett
     result = dataclasses.replace(result, value=result.value.model_copy(update={"text": repaired_text}))
     if not acceptable(reply, result.value):
         return call, []
-    question = reply.question.model_copy(update={"ask": result.value.ask.strip() or reply.question.ask})
+    asked = result.value.ask.strip() or reply.question.ask
+    question = reply.question.model_copy(update={"ask": asked, "intent": reply.question.intent if reply.question.intent not in ("", "none") or not asked else "situation"})
     repaired = reply.model_copy(update={"text": result.value.text.strip(), "question": question})
     return dataclasses.replace(call, value=repaired), found

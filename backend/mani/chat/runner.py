@@ -38,6 +38,8 @@ class _Request:
     schema: type
     kwargs: dict[str, Any]
     version: tuple
+    # The person's style, kept for the reply repair; it is not a model setting, so it never reaches the provider.
+    style: str = ""
 
 
 class _ModelNeeded(Exception):
@@ -62,8 +64,9 @@ class Model:
 
     async def __call__(self, messages, schema, **kwargs) -> client.Call | None:
         version = await thread_version(self.conn, self.thread_id)
+        style = str(kwargs.pop("style", ""))
         if self.request is None:
-            raise _ModelNeeded(_Request(messages, schema, kwargs, version))
+            raise _ModelNeeded(_Request(messages, schema, kwargs, version, style))
         if self._answered:
             raise RuntimeError("a turn asked the model twice")
         self._answered = True
@@ -138,7 +141,7 @@ async def run(
     if call is not None and isinstance(call.value, TurnReply):
         theirs = [m["content"] for m in request.messages if m.get("role") == "user"]
         call, changed = await check.checked(call, said=theirs[-1] if theirs else "", everything="\n".join(theirs),
-                                            kwargs=request.kwargs, settings=get_settings())
+                                            kwargs=request.kwargs, settings=get_settings(), style=request.style)
         call = replace(call, checked=tuple(changed))
     writing = time.perf_counter()
     async with pool.as_user(claims) as conn:

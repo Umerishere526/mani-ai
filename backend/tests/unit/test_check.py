@@ -98,3 +98,25 @@ def test_a_reply_that_makes_more_than_one_guess_about_them_is_named():
     assert check.problems(reply("I wonder if seeing that shook you.", "How has it been since then?")) == []
     in_a_set = stacked.model_copy(update={"stage": "belief"})
     assert check.problems(in_a_set) == []
+
+
+def test_a_directive_reply_to_what_they_added_that_asks_nothing_is_named():
+    """muhammad's tester (2026-11-30): "I am scared of life" after two "I don't know" was answered with "You can say more
+    whenever you want to", and the person was left with nothing to answer."""
+    hanging = reply("Scared of life itself. You can say more whenever you want to.", "")
+    hanging = hanging.model_copy(update={"question": Question(latest="adds_more", ask="")})
+    named = check.problems(hanging, directive=True)
+    assert len(named) == 1 and "asks nothing" in named[0]
+    assert check.problems(hanging) == []
+    asks = hanging.model_copy(update={"question": Question(latest="adds_more", ask="When did it start?")})
+    assert check.problems(asks, directive=True) == []
+    for latest in ("wants_to_stop", "frustrated", "asks_mani"):
+        assert check.problems(hanging.model_copy(update={"question": Question(latest=latest, ask="")}), directive=True) == []
+    assert check.problems(hanging.model_copy(update={"stage": "belief"}), directive=True) == []
+    assert check.problems(hanging.model_copy(update={"action": "offer"}), directive=True) == []
+
+
+def test_a_repair_may_add_the_open_question_a_reply_left_out_but_never_a_closed_one():
+    before = reply("Scared of life itself. You can say more whenever you want to.", "")
+    assert check.acceptable(before, check.Repaired(text="Scared of life itself.", ask="When does it show up most?"))
+    assert not check.acceptable(before, check.Repaired(text="Scared of life itself.", ask="Is it worse at night?"))
