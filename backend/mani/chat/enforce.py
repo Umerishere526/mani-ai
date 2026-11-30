@@ -18,7 +18,10 @@ FORBIDDEN_WORDS = ("heaviest", "weakness", "fixing", "fixed", "space", "broken",
                    "damaged", "problematic", "baggage", "trauma", "unhealthy", "land", "weak", "toxic", "negative",
                    "struggling", "journey", "landscape")
 # Safety Guardrails, section 6: lines Mani never says.
-BANNED_PHRASES = ("i am here for you", "i'm here for you", "you are not alone", "you're not alone", "i care about you")
+BANNED_PHRASES = ("i am here for you", "i'm here for you", "you are not alone", "you're not alone", "i care about you",
+                  # An AI cannot promise a presence (manasa, 2026-11-25, R191); a guarded turn keeps its words, so the
+                  # fixed crisis text that says it is not cut.
+                  "i'm not going anywhere", "i am not going anywhere")
 # A plain word for each forbidden one, used when the model still writes it. Each keeps the sentence's grammar in the
 # uses seen in the eval and suite runs ("they land hard", "you were struggling", "room to think").
 PLAIN_WORDS = {
@@ -79,6 +82,8 @@ FIGURATIVE_PHRASES = ("its own kind of", "a strange shape", "nice shape", "holdi
                       # muhammad's tester, Reflective (2026-11-25).
                       "happens in you", "the bad feeling like", "sitting with you", "place to be", "place to be in",
                       "comes up for you",
+                      # muhammad's tester, a fear after an accident (2026-11-30).
+                      "heavy thing to carry", "the fear has a place", "sit here with", "sitting here with",
                       # Phrases that tell them what something does to them, in figures (2026-11-25).
                       "wears you down", "wear you down", "wearing you down", "wears on you", "wearing on you", "back of the queue",
                       "running into", "takes a toll", "taking a toll",
@@ -129,6 +134,7 @@ FORBIDDEN_WORD = "forbidden_word"
 BANNED_LINE_REMOVED = "banned_line_removed"
 VERDICT_REMOVED = "verdict_removed"
 OWN_REPEAT_REMOVED = "own_repeat_removed"
+COMFORT_REPEAT_REMOVED = "comfort_repeat_removed"
 BANNED_LINE_KEPT = "banned_line_kept"
 FIGURATIVE = "figurative"
 INTERPRETIVE = "interpretive"
@@ -242,6 +248,29 @@ def without_own_repeats(text: str, earlier: list[str], *, guarded: bool) -> tupl
     cut = questions.kept(text, lambda _, sentence: not again(sentence))
     left = [sentence for sentence in questions.sentences(cut) if not questions.asks(sentence)]
     return (cut, [OWN_REPEAT_REMOVED]) if left and cut != text else (text, [])
+
+
+# A line that takes pressure off ("You don't have to explain it perfectly", "No need to have it sorted"). Once in a
+# conversation it helps; said again in other words it is the stock comfort the client rejects. The 2026-11-30 tester
+# chat said it five times in thirteen replies in five wordings, which the word-overlap guard cannot see.
+_COMFORT = re.compile(r"^(?:you (?:don't|do not) (?:have|need) to|(?:there's )?no need to|there's no (?:rush|pressure)|"
+                      r"no pressure|take (?:all )?the time you need|you can take your time)\b", re.IGNORECASE)
+
+
+def _comfort(sentence: str) -> bool:
+    return not questions.asks(sentence) and bool(_COMFORT.match(sentence.replace("\u2019", "'")))
+
+
+def without_repeated_comfort(text: str, earlier: list[str], *, guarded: bool) -> tuple[str, list[str]]:
+    """The text without a line that takes pressure off when an earlier reply in this conversation already did, and
+    the event. A question, wording written for them, a guarded turn and a reply this would leave with no statement
+    keep every word."""
+    if guarded or not any(_comfort(sentence) for reply in earlier for sentence in questions.sentences(reply)):
+        return text, []
+    spans = questions.drafted(text)
+    cut = questions.kept(text, lambda _, sentence: not _comfort(sentence) or any(sentence in text[a:b] for a, b in spans))
+    left = [sentence for sentence in questions.sentences(cut) if not questions.asks(sentence)]
+    return (cut, [COMFORT_REPEAT_REMOVED]) if left and cut != text else (text, [])
 
 
 def in_plain_words(text: str) -> tuple[str, list[str]]:
@@ -407,6 +436,8 @@ def sent(text: str, ask: str, *, fixed: bool, guarded: bool, open_chat: bool, la
     enforced += verdicts
     text, repeated = without_own_repeats(text, earlier, guarded=guarded)
     enforced += repeated
+    text, comforted = without_repeated_comfort(text, earlier, guarded=guarded)
+    enforced += comforted
     if offered is not None and not guarded:
         text, ask, staged = without_stage(text, ask, offered=offered, stage=stage)
         enforced += staged

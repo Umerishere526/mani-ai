@@ -49,6 +49,8 @@ with what, how, when, where, which or who, about the same thing.
 - A reply named as saying he or she: change only those words to "they" (and the verb with it) or their own words for \
 the person.
 - A sentence named as repeating what they said: replace it as told, never with a question.
+- A reply named as making several guesses about them: keep only the one that matters most, word for word, and remove \
+the other guesses; change nothing else.
 - A sentence named as a reading said as fact: say it as a possibility ("I wonder if…") or say only what they said.
 Never add a question to the text, advice, or anything new. The text never contains the question: the question goes \
 only in `ask`."""
@@ -62,6 +64,11 @@ class Repaired(BaseModel):
 # A reading said as a possibility ("I wonder if…", "maybe", "it might be"): what the client asks for, never repaired.
 _TENTATIVE = re.compile(r"\b(?:wonder|maybe|perhaps|might|may|could|possibly|seems?|sounds? like|i guess|i'm guessing|"
                         r"i imagine|if i'm reading|or not|i'm not sure)\b", re.IGNORECASE)
+
+
+def _guesses(text: str) -> list[str]:
+    """The statements of the text that offer a guess about the person ("I wonder if…", "It might be that…")."""
+    return [sentence for sentence in questions.sentences(text) if not questions.asks(sentence) and _TENTATIVE.search(sentence)]
 
 
 def _closed(question: str) -> str | None:
@@ -106,6 +113,9 @@ def problems(reply: TurnReply, said: str = "", everything: str | None = None) ->
         for gender in sorted(used):
             found.append(f'The reply says "{gender}" for someone whose gender they have not given: say "they", or their '
                          'own words for the person ("your boss").')
+    if len(guesses := _guesses(reply.text)) > 1 and not reply.stage:
+        found.append("The reply makes " + str(len(guesses)) + " guesses about them (" + "; ".join(f'"{g}"' for g in guesses)
+                     + "): keep only the one that matters most and remove the others.")
     for reading in reply.readings:
         reading = " ".join(reading.split())
         in_text = reading and reading in " ".join(reply.text.split())

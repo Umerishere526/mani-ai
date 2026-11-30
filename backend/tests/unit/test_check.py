@@ -87,3 +87,14 @@ def test_a_reading_the_model_lists_is_repaired_unless_it_is_said_as_a_possibilit
     soft = reply("You said she never calls. I wonder if it feels like she doesn't care.", "What would you want her to know?")
     soft = soft.model_copy(update={"readings": ["I wonder if it feels like she doesn't care."]})
     assert check.problems(soft) == []
+
+
+def test_a_reply_that_makes_more_than_one_guess_about_them_is_named():
+    """muhammad's tester (2026-11-30): "I wonder if… It might be that…" in one reply, and again in later ones."""
+    stacked = reply("I wonder if seeing that shook you. It might be that death has been on your mind since then.",
+                    "How has it been since then?")
+    named = check.problems(stacked)
+    assert len(named) == 1 and "2 guesses" in named[0]
+    assert check.problems(reply("I wonder if seeing that shook you.", "How has it been since then?")) == []
+    in_a_set = stacked.model_copy(update={"stage": "belief"})
+    assert check.problems(in_a_set) == []
