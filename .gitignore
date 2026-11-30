@@ -39,3 +39,10 @@ backend/.scenario-runs/
 # per-run summaries (checks and figures, no transcripts) are kept, so each run is compared with the last.
 backend/evals/results/*
 !backend/evals/results/summaries/
+
+# The client's emails (PDF exports and their condensed context) are private and stay off GitHub; docs/client/messages
+# holds the transcribed requirements that the repo does track.
+docs/client/emails/
+
+# Trial reports, transcripts and audits: model replies and working notes, read locally, never committed.
+docs/testing/

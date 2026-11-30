@@ -21,8 +21,8 @@ the same change as the work.**
   migration of the time and the same data on 2026-11-06. Which one serves real traffic, and whether the other is
   retired, is for muhammad to confirm. 037 to 040 were first run on this machine's databases; 048 has run only here
   (2026-11-25).
-- Models: the chat turn runs on `deepseek/deepseek-v4.1-flash-1017` at reasoning effort `high`, routed only to
-  `sail-research` then `deepinfra`, sorted by price, with `zdr: true` (muhammad, 2026-11-22), as the `mani` prompt row names them (`content/prompts/mani.md` frontmatter, seeded into
+- Models: the chat turn runs on `openai/gpt-6-luna` at reasoning effort `low`, on any zero-data-retention host,
+  cheapest first (`sort: price`, `zdr: true`; proposed 2026-11-30, pending muhammad), as the `mani` prompt row names them (`content/prompts/mani.md` frontmatter, seeded into
   `admin.prompts`; see Decisions in force). Summaries run on `openai/gpt-6-luna` at `high`, routed
   only to OpenAI (`mani/config.py` and their prompt rows), and so does the voice transcription in `mani/stt.py`. Every
   call keeps `data_collection: deny` and `zdr: true`, so training use and retention stay refused. Effort is billed: measured against Azure,
@@ -197,9 +197,16 @@ the same change as the work.**
   during a safety turn taps again once safe (accepted 2026-11-17). `facts.HELD_START`;
   `test_a_held_turn_never_invites_a_move_a_start_or_an_offer_that_code_would_refuse` in `tests/unit/test_facts.py`,
   `test_a_guarded_turn_changes_no_framework_state` in `tests/unit/test_decide.py`.
-- **The chat turn runs on DeepSeek V4.1 Flash (1017) at reasoning effort `high`, on the cheapest zero-data-retention
-  host (Sail Research) with the most reliable (DeepInfra) as its fallback, within $0.002 a turn, and an empty reply
-  gets the one retry any reply that does not parse gets** (muhammad, 2026-11-22; back on this model 2026-11-24 for
+- **The chat turn runs on `openai/gpt-6-luna` at reasoning effort `low`, on any zero-data-retention host, cheapest
+  first, within $0.002 a turn, and an empty reply gets the one retry any reply that does not parse gets** (proposed
+  2026-11-30, pending muhammad's OK). Because on main's prompt, 12 regression scenarios judged by main's judge
+  (`gpt-6.1-sol`) and rescored by two judges of other families, luna at `low` scored 3.78 against DeepSeek's 3.25,
+  first on two judges of three, leading where every cheap model failed (readings as fact 4.2 against 3.4, question
+  quality 4.3 against 3.1, context 4.55 against 4.2), at a median 8.0 s and $0.0005 a turn, where luna at `high`
+  scored the same at a median 28 s (`docs/testing/reports/2026-11-30-openrouter-cheap-models/`, local only;
+  `tests/unit/test_seed.py`). Not yet run through the full 53-scenario suite. Earlier, on DeepSeek V4.1 Flash (1017)
+  at reasoning effort `high`, on the cheapest zero-data-retention host (Sail Research) with the most reliable
+  (DeepInfra) as its fallback (muhammad, 2026-11-22; back on this model 2026-11-24 for
   `fixing-directive-in-chat`; effort high, 2026-11-18). Because the acceptance run of 2026-11-22 passed none of its 36
   chats on MiniMax M3.1 Flash, and the gate run of that day had DeepSeek ahead on Supportive and Reflective (4.19
   against 3.82) and Directive (3.78 against 3.22) at $0.00011 a reply against $0.00053, with 2 of 158 calls coming back
@@ -1465,8 +1472,9 @@ I recommend:
 - In 1 of 3 suite runs MiniMax offered ABCDE to an anxious person who had asked three times for "one simple thing to
   try" and was pointed to the library each time ("library only" for exercises). Recommended: keep library only, and
   add this conversation to `evals/suite.json` so any change is measured.
-- The chat model, DeepSeek V4.1 Flash, is an open-weight model from a Chinese lab, served by US zero-data-retention
-  hosts (Sail Research, DeepInfra); the client has not been asked. Recommended: tell her before real traffic.
+- The chat model was DeepSeek V4.1 Flash, an open-weight model from a Chinese lab, served by US zero-data-retention
+  hosts (Sail Research, DeepInfra), and the client was not asked; this branch proposes `openai/gpt-6-luna` on
+  zero-data-retention hosts (Azure in the trial), which closes that question if muhammad takes it.
 
 Earlier:
 

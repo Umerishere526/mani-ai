@@ -4,16 +4,14 @@ name: mani
 type: system
 description: Who Mani is and how a whole conversation goes, frameworks included
 provider: openrouter
-model_id: deepseek/deepseek-v4.1-flash-1017
+model_id: openai/gpt-6-luna
 model_parameters:
-  reasoning_effort: high
-  # Lower than the default so the same opening gets the same kind of reply from run to run (muhammad, 2026-11-18).
-  temperature: 0.3
+  # Low keeps the turn near 8 s; at high the same score cost a median 28 s (2026-11-30 trial). The model takes no
+  # temperature, so none is set.
+  reasoning_effort: low
 routing:
-  # The cheapest host that keeps no data first (Sail Research), the most reliable one only if it fails (DeepInfra),
-  # both US-based and both seen running the reasoning. Sorted by price and never an `order`: an order turns off sticky
-  # routing, and the warm prompt cache with it (muhammad, 2026-11-22).
-  only: [sail-research, deepinfra]
+  # Any host that keeps no data, cheapest first, and never an `order`: an order turns off sticky routing, and the warm
+  # prompt cache with it (muhammad, 2026-11-22).
   sort: price
   zdr: true
 ---
