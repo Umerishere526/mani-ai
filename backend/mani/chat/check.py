@@ -49,11 +49,14 @@ with what, how, when, where, which or who, about the same thing.
 - A reply named as saying he or she: change only those words to "they" (and the verb with it) or their own words for \
 the person.
 - A sentence named as repeating what they said: replace it as told, never with a question.
+- A sentence named as a question written as a statement: remove that sentence. Never write "I wonder what/how/when…" \
+in the text: a guess is "I wonder if…" or "It might be that…", and a question goes only in `ask`.
 - A reply named as asking nothing: leave the text as it is, except removing a sentence that only invites them to say \
 more, and write the one open question in `ask`.
 - A reply named as making several guesses about them: keep only the one that matters most, word for word, and remove \
 the other guesses; change nothing else.
-- A sentence named as a reading said as fact: say it as a possibility ("I wonder if…") or say only what they said.
+- A sentence named as a reading said as fact: say only what they said, or make it a guess ("I wonder if…"). Make at most \
+one sentence of the whole reply a guess; take the other flagged sentences out.
 Never add a question to the text, advice, or anything new. The text never contains the question: the question goes \
 only in `ask`."""
 
@@ -68,6 +71,13 @@ _TENTATIVE = re.compile(r"\b(?:wonder|maybe|perhaps|might|may|could|possibly|see
                         r"i imagine|if i'm reading|or not|i'm not sure)\b", re.IGNORECASE)
 
 
+# A guess about the person ("I wonder if…", "It might be that…"), narrower than a tentative word: "ABCDE could help" is not
+# one. And a question written as a statement ("I wonder what losing his respect would look like."), which the reply's
+# one question, kept in `ask`, would repeat (muhammad's tester, 2026-11-30: the question appeared twice in one reply).
+_GUESS = re.compile(r"\b(?:i wonder (?:if|whether)|it (?:might|could|may) be that|maybe|perhaps)\b", re.IGNORECASE)
+_WONDERING = re.compile(r"\bi wonder (?:what|how|when|where|who|which|why|about)\b", re.IGNORECASE)
+
+
 def _leaves_them_hanging(reply: TurnReply) -> bool:
     """Whether an open-chat reply to what they answered or added ends with nothing for them to answer: not a set, an
     offer, a close or a stop, and not to a message that asked MANI something (the 2026-11-30 tester chat: "I am scared of
@@ -78,7 +88,7 @@ def _leaves_them_hanging(reply: TurnReply) -> bool:
 
 def _guesses(text: str) -> list[str]:
     """The statements of the text that offer a guess about the person ("I wonder if…", "It might be that…")."""
-    return [sentence for sentence in questions.sentences(text) if not questions.asks(sentence) and _TENTATIVE.search(sentence)]
+    return [sentence for sentence in questions.sentences(text) if not questions.asks(sentence) and _GUESS.search(sentence)]
 
 
 def _closed(question: str) -> str | None:
@@ -127,7 +137,7 @@ def problems(reply: TurnReply, said: str = "", everything: str | None = None, *,
         for gender in sorted(used):
             found.append(f'The reply says "{gender}" for someone whose gender they have not given: say "they", or their '
                          'own words for the person ("your boss").')
-    if len(guesses := _guesses(reply.text)) > 1 and not reply.stage:
+    if len(guesses := _guesses(reply.text)) > 1 and not reply.stage and reply.action != "offer" and not reply.framework:
         found.append("The reply makes " + str(len(guesses)) + " guesses about them (" + "; ".join(f'"{g}"' for g in guesses)
                      + "): keep only the one that matters most and remove the others.")
     for reading in reply.readings:
@@ -140,7 +150,10 @@ def problems(reply: TurnReply, said: str = "", everything: str | None = None, *,
     for sentence in questions.sentences(reply.text):
         if any(sentence in reply.text[a:b] for a, b in spans):
             continue
-        if said and not reply.stage and echoes(sentence, said):
+        if _WONDERING.search(sentence) and not questions.asks(sentence):
+            found.append(f'The sentence "{sentence}" is a question written as a statement: remove it, because the reply\'s '
+                         "one question goes only in `ask`.")
+        elif said and not reply.stage and echoes(sentence, said):
             found.append(f'The sentence "{sentence}" mostly repeats what they just said: replace it with a short line '
                          'that adds something (a link between things they said, or plain warmth), or remove it.')
         elif enforce.figurative(sentence):
@@ -176,6 +189,8 @@ def acceptable(before: TurnReply, after: Repaired) -> bool:
     if not all(before.text[a:b] in text for a, b in questions.drafted(before.text)):
         return False
     if not all(n in text for n in ("911", "988", "findahelpline") if n in before.text):
+        return False
+    if _WONDERING.search(text) and not _WONDERING.search(before.text):
         return False
     if after.ask.strip() and _closed(after.ask):
         return False

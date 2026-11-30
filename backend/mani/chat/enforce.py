@@ -84,6 +84,8 @@ FIGURATIVE_PHRASES = ("its own kind of", "a strange shape", "nice shape", "holdi
                       "comes up for you",
                       # muhammad's tester, a fear after an accident (2026-11-30).
                       "heavy thing to carry", "the fear has a place", "sit here with", "sitting here with",
+                      # muhammad's tester, work and a boss (2026-11-30).
+                      "takes something out of you", "a lot to juggle", "a lot to weigh", "before something gives",
                       # Phrases that tell them what something does to them, in figures (2026-11-25).
                       "wears you down", "wear you down", "wearing you down", "wears on you", "wearing on you", "back of the queue",
                       "running into", "takes a toll", "taking a toll",

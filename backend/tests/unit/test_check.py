@@ -120,3 +120,25 @@ def test_a_repair_may_add_the_open_question_a_reply_left_out_but_never_a_closed_
     before = reply("Scared of life itself. You can say more whenever you want to.", "")
     assert check.acceptable(before, check.Repaired(text="Scared of life itself.", ask="When does it show up most?"))
     assert not check.acceptable(before, check.Repaired(text="Scared of life itself.", ask="Is it worse at night?"))
+
+
+def test_a_question_written_as_a_statement_is_named_and_a_repair_may_not_add_one():
+    """muhammad's tester (2026-11-30): "I wonder what losing his respect would look like." came before the question
+    "What would losing his respect look like?", so the reply asked it twice."""
+    doubled = reply("It might be that the risk is what he would think. I wonder what losing his respect would look like.",
+                    "What would losing his respect look like?")
+    named = check.problems(doubled)
+    assert len(named) == 1 and "question written as a statement" in named[0]
+    assert check.problems(reply("I wonder if the risk is what he would think.", "What would that look like?")) == []
+    before = reply("It might be that the risk is what he would think.", "Is that it, or something else?")
+    assert not check.acceptable(before, check.Repaired(
+        text="It might be that the risk is what he would think. I wonder what that would look like.", ask="What would that look like?"))
+
+
+def test_an_offer_is_never_counted_as_guesses_about_the_person():
+    """The same chat: "ABCDE is a short set of questions that could help" was named a guess, and the repair took the set's
+    name out of the offer."""
+    lead_in = reply("Maybe saying no feels risky. ABCDE is a short set of questions that could help with that thought.", "")
+    lead_in = lead_in.model_copy(update={"action": "offer", "framework": "abcde"})
+    assert check.problems(lead_in) == []
+    assert check._guesses("ABCDE is a short set of questions that could help with that.") == []
