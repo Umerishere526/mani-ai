@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 from mani.chat import phase, record as rec
+from mani.chat import decide
 from mani.chat.decide import OFFER_FROM_MESSAGE
 from mani.chat.greeting import style_label
 from mani.chat.pause import ReturnCheck
@@ -16,6 +17,8 @@ from mani.prompts import cache, composer
 # How many of the latest replies the facts show what they gave and how they opened.
 SAID_SHOWN = 6
 OPENERS_SHOWN = 4
+# The most Library titles the facts list for the conclusion.
+RESOURCES_SHOWN = 20
 NO_OFFER = "You cannot offer a set of questions in this reply: never ask whether they would like to try one."
 # What a tap on Start says while the turn is held for safety: the set does not start, so its first line is not said.
 HELD_START = ("They tapped to start the set, but this reply is about their safety: it does not start now and you never "
@@ -32,7 +35,7 @@ JOBS = {
     phase.EFFECTIVENESS: ("ask how they feel about it now; the buttons Feel better, Feel the same and I'm not sure "
                           "yet follow, so never list them."),
     phase.CONCLUSION: ("reinforce what they learned and the steps agreed, recommend one Library resource by name, "
-                       "and ask nothing; the closing buttons follow."),
+                       "set resource to its exact title, and ask nothing; the closing buttons follow."),
 }
 STEPPED_BACK = ("They were not helped by the set: go back to what is still unresolved for them. When they say what "
                 "they want to change, set wants_change.")
@@ -100,7 +103,7 @@ def facts(
     may_offer = offerable(config, record=record, running=running, open_offer=open_offer, holding=holding,
                           person_messages=person_messages, state=state)
     lines += phase_lines(record, running, open_offer, may_offer=bool(may_offer), holding=holding,
-                         person_messages=person_messages)
+                         person_messages=person_messages, resources=config.resources)
     if not may_offer:
         lines.append(NO_OFFER)
     elif rec.set_aside(record):
@@ -131,7 +134,7 @@ def offerable(
 
 
 def phase_lines(record: dict, running: TechniqueState | None, open_offer: TechniqueState | None, *, may_offer: bool,
-                holding: bool, person_messages: int) -> list[str]:
+                holding: bool, person_messages: int, resources: dict[str, str]) -> list[str]:
     """The phase this turn is in; in understand, what their words have not shown yet, and the offer once the ceiling
     makes it due; after a set, the phase's job and what moves it on. A turn held for safety is told the phase only."""
     now = phase.current(record, running, open_offer)
@@ -139,7 +142,7 @@ def phase_lines(record: dict, running: TechniqueState | None, open_offer: Techni
     if holding:
         return [line]
     if now != phase.UNDERSTAND:
-        return [line, *after_set_lines(record, now)]
+        return [line, *after_set_lines(record, now, resources)]
     if rec.stepped_back(record) and rec.finished(record):
         return [line, STEPPED_BACK]
     if not (missing := phase.missing(record)):
@@ -152,9 +155,18 @@ def phase_lines(record: dict, running: TechniqueState | None, open_offer: Techni
     return [line + " Offer a set only once all three are clear."]
 
 
-def after_set_lines(record: dict, now: str) -> list[str]:
+def resource_line(record: dict, resources: dict[str, str]) -> str:
+    """The Library exercises the conclusion may recommend: the titles in the conversation's section, or the first
+    RESOURCES_SHOWN of them all when it has none."""
+    section = decide.library_section(None, record)
+    titles = [title for title, category in resources.items() if category == section] or list(resources)
+    return f"The Library exercises you may recommend, by exact title: {'; '.join(titles[:RESOURCES_SHOWN])}."
+
+
+def after_set_lines(record: dict, now: str, resources: dict[str, str]) -> list[str]:
     """After a set: in practical its job and the plan that moves on to how they feel; in effectiveness their answer and
-    the conclusion it may bring; once the conclusion was given, that it never comes again."""
+    the conclusion it may bring, with the exercises it may recommend; once the conclusion was given, that it never
+    comes again."""
     if now == phase.PRACTICAL:
         return [f"{JOBS[phase.PRACTICAL]} Once they agree the steps they will take, set plan_agreed, and in that reply "
                 f"{JOBS[phase.EFFECTIVENESS]}"]
@@ -163,8 +175,9 @@ def after_set_lines(record: dict, now: str) -> list[str]:
                 "or the real problem is elsewhere, set not_helped.")
         if rec.concluded(record):
             return [line, CONCLUDED]
-        return [f"{line} Once they are settled and nothing they raised is open, set ready_to_conclude, and this reply "
-                f"is the conclusion: {JOBS[phase.CONCLUSION]}"]
+        conclusion = [f"{line} Once they are settled and nothing they raised is open, set ready_to_conclude, and this "
+                      f"reply is the conclusion: {JOBS[phase.CONCLUSION]}"]
+        return [*conclusion, resource_line(record, resources)] if resources else conclusion
     return [CONCLUDED] if rec.concluded(record) else []
 
 

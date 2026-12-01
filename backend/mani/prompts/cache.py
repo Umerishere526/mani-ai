@@ -6,11 +6,11 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from mani.chat.techniques import Registry
 from mani.config import get_settings
-from mani.db import config_tables, pool
+from mani.db import config_tables, exercises, pool
 from mani.errors import ErrorCategory, ServiceError
 from mani.models.rows import Prompt
 
@@ -36,6 +36,8 @@ class Config:
     prompts: dict[str, Prompt]
     registry: Registry
     loaded_at: float
+    # The Library's active exercises: title to the section it sits in. Empty when no configuration lists any.
+    resources: dict[str, str] = field(default_factory=dict)
 
     def prompt(self, name: str) -> Prompt | None:
         return self.prompts.get(name)
@@ -61,6 +63,7 @@ async def _read() -> Config:
     async with pool.as_admin() as conn:
         prompts = await config_tables.list_active_prompts(conn)
         frameworks = await config_tables.list_active_frameworks(conn)
+        listed = await exercises.list_active(conn)
 
     by_name = {p.name: p for p in prompts}
     missing = [name for name in REQUIRED_PROMPTS if name not in by_name]
@@ -77,7 +80,8 @@ async def _read() -> Config:
         logger.warning("no active frameworks; technique offers will be refused")
 
     return Config(
-        prompts=by_name, registry=Registry(frameworks), loaded_at=time.monotonic()
+        prompts=by_name, registry=Registry(frameworks), loaded_at=time.monotonic(),
+        resources={item.title: item.category for item in listed if item.category},
     )
 
 

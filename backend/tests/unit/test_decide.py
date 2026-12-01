@@ -10,6 +10,8 @@ from tests.unit.frameworks import REGISTRY, THREAD, offered, running
 ABCDE = REGISTRY.get("abcde")
 # The three understand signals, all held in this reply.
 READY = Signals(problem_clear=True, cost_known=True, wants_change=True)
+# The Library's active exercises as the turn reads them: title to the section it sits in.
+RESOURCES = {"Strengthening Your Confidence": "BuildingHabits", "Winding Down for Sleep": "Sleep"}
 
 
 def reply(**fields) -> TurnReply:
@@ -18,7 +20,7 @@ def reply(**fields) -> TurnReply:
 
 def decided(answer: TurnReply, **given):
     base = dict(thread_id=THREAD, running=None, open_offer=None, tap=TapEvent(), record={}, guarded=False,
-                count_after=8, end_check_due=False, end_check_asked=False, person_messages=5)
+                count_after=8, end_check_due=False, end_check_asked=False, person_messages=5, resources=RESOURCES)
     return decide(answer, REGISTRY, **{**base, **given})
 
 
@@ -281,3 +283,16 @@ def test_not_helped_while_a_set_runs_ends_it_and_steps_back():
     assert again.phased == {"phase": "practical"}
     held = decided(told, running=running("abcde", "belief"), guarded=True)
     assert (held.retire_technique, held.finished, held.phased) == (False, [], {})
+
+
+def test_the_conclusion_names_a_real_exercise_and_go_to_library_opens_its_section():
+    d = decided(reply(signals=Signals(ready_to_conclude=True), library="Sleep", resource="Strengthening Your Confidence"),
+                record={"phase": "effectiveness"})
+    assert d.concludes and d.library == "BuildingHabits" and d.refused is None
+    assert [(p.label, p.library) for p in d.prompts] == [("Continue chatting", None), ("Go to Library", "BuildingHabits")]
+
+
+def test_a_made_up_exercise_leaves_the_section_from_the_library_and_records_the_refusal():
+    d = decided(reply(signals=Signals(ready_to_conclude=True), library="Sleep", resource="Unmaking Your Anxiety"),
+                record={"phase": "effectiveness"})
+    assert d.library == "Sleep" and d.refused == "resource" and d.prompts[1].library == "Sleep"

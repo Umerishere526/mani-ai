@@ -244,7 +244,7 @@ async def _apply(
         record=record, guarded=guarded,
         count_after=ctx.thread.message_count + 2,
         end_check_due=bool(record.get(rec.DANGER_REACHED)) and rec.end_check(record) != rec.END_CHECK_DONE,
-        end_check_asked=end_check_asked, person_messages=person_messages,
+        end_check_asked=end_check_asked, person_messages=person_messages, resources=config.resources,
     )
     ask = ""
     if judgment.pausing:

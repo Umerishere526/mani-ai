@@ -1,6 +1,7 @@
 # ABOUTME: What one turn tells the model: the system prompt with the framework guide, and the facts block that says,
 # ABOUTME: before the reply is written, what code would refuse, so the reply never offers what the app will not show.
 
+import dataclasses
 import datetime as dt
 import time
 import uuid
@@ -26,11 +27,13 @@ def ctx(safety: str = "clear") -> TurnContext:
     return TurnContext(thread=thread, profile=None, technique=None)
 
 
+FACT_ARGS = dict(record={}, style="supportive", running=None, open_offer=None, event=None, wants_title=False,
+                 return_check=None, answering_return=None, end_check_asked=False, holding=False, person_messages=5,
+                 state=State.CLEAR)
+
+
 def facts_for(context: TurnContext, **given) -> str:
-    base = dict(record={}, style="supportive", running=None, open_offer=None, event=None, wants_title=False,
-                return_check=None, answering_return=None, end_check_asked=False, holding=False, person_messages=5,
-                state=State(context.thread.safety))
-    return facts(context, CONFIG, **{**base, **given})
+    return facts(context, CONFIG, **{**FACT_ARGS, "state": State(context.thread.safety), **given})
 
 
 def test_no_offer_is_allowed_while_a_safety_worry_is_open():
@@ -243,3 +246,17 @@ def test_after_the_step_back_the_facts_go_back_to_what_is_unresolved():
     assert "not helped by the set" in told and "set wants_change" in told
     held = facts_for(ctx(safety="unsure"), record=back, holding=True)
     assert "not helped by the set" not in held
+
+
+def test_the_reply_that_concludes_is_told_the_titles_in_the_conversations_section_and_no_other_phase_is():
+    config = dataclasses.replace(CONFIG, resources={"Strengthening Your Confidence": "BuildingHabits",
+                                                    "Winding Down for Sleep": "Sleep"})
+    concluding = {"phase": "effectiveness", "library": "Sleep"}
+    text = facts(ctx(), config, **{**FACT_ARGS, "record": concluding})
+    assert "Winding Down for Sleep" in text and "Strengthening Your Confidence" not in text
+    elsewhere = facts(ctx(), config, **{**FACT_ARGS, "record": {"phase": "effectiveness"}})
+    assert "Winding Down for Sleep" in elsewhere and "Strengthening Your Confidence" in elsewhere
+    for record in ({"phase": "practical"}, {"phase": "free", "concluded": True}, {}):
+        assert "Winding Down for Sleep" not in facts(ctx(), config, **{**FACT_ARGS, "record": record})
+    held = facts(ctx(), config, **{**FACT_ARGS, "record": concluding, "holding": True})
+    assert "Winding Down for Sleep" not in held

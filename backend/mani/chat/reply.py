@@ -130,6 +130,8 @@ class TurnReply(BaseModel):
     library: str | None = Field(default=None, description=(
         "The library section closest to what they have talked about, once one clearly is; null until then. One of: "
         + ", ".join(f'"{section}"' for section in LibrarySection) + "."))
+    resource: str | None = Field(default=None, description=(
+        "In the conclusion: the one Library exercise you recommend, its exact title from the list in the facts."))
     title: str | None = Field(default=None, description="Only when the facts ask for a title.")
     corrected: bool = Field(default=False, description=(
         "True when their latest message corrects something you said or understood about them."))

@@ -68,10 +68,11 @@ def offer_current(open_offer: TechniqueState, message_count: int) -> bool:
     return open_offer.phase != OFFERING or open_offer.at_message_count == message_count
 
 
-def library_section(named: str | None, record: dict) -> str | None:
-    """The library section the conversation is closest to: the one this reply names, else the one the record kept,
-    each only when it is one of the library's real sections; else None."""
-    return next((section for section in (named, rec.library(record)) if section in set(LibrarySection)), None)
+def library_section(named: str | None, record: dict, *, recommended: str | None = None) -> str | None:
+    """The library section the conversation is closest to: the one the recommended exercise sits in, else the one this
+    reply names, else the one the record kept, each only when it is one of the library's real sections; else None."""
+    return next((section for section in (recommended, named, rec.library(record)) if section in set(LibrarySection)),
+                None)
 
 
 def library_button(section: str | None) -> SmartPrompt:
@@ -87,17 +88,19 @@ def closing_buttons(section: str | None) -> list[SmartPrompt]:
 def decide(
     reply: TurnReply, registry: Registry, *, thread_id: uuid.UUID, running: TechniqueState | None,
     open_offer: TechniqueState | None, tap: TapEvent, record: dict, guarded: bool, count_after: int,
-    end_check_due: bool, end_check_asked: bool, person_messages: int,
+    end_check_due: bool, end_check_asked: bool, person_messages: int, resources: dict[str, str],
 ) -> Decision:
     """The spec's guarantees, in order: a start, a running framework's move, an open offer's answer, a new offer, the
-    library, and the phase the reply moves to. A guarded turn (a safety worry open or found) changes no framework state,
+    library, and the phase the reply moves to. A recommended exercise not in `resources` is refused. A guarded turn (a safety worry open or found) changes no framework state,
     makes no offer and moves no phase. When they want to stop, a running or offered set stops too, and the close follows
     a reply that asks nothing (R95), unless the conclusion already gave it."""
+    recommended = resources.get(reply.resource) if reply.resource else None
     base = Decision(declined=rec.declined(record), finished=rec.finished(record),
-                    library=library_section(reply.library, record))
+                    library=library_section(reply.library, record, recommended=recommended),
+                    refused="resource" if reply.resource and recommended is None else None)
     now = phase.current(record, running, open_offer)
     if guarded:
-        decision = dataclasses.replace(base, refused="offer" if reply.action == "offer" else None)
+        decision = dataclasses.replace(base, refused="offer" if reply.action == "offer" else base.refused)
         return _phased(decision, reply, record, now=now, guarded=True)
     stopping = reply.question.latest.strip().lower() == WANTS_TO_STOP
     if stopping:

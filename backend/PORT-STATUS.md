@@ -1346,7 +1346,8 @@ the same change as the work.**
   (muhammad, 2026-11-25; reworded 2026-12-01). Because one button for the whole library sent everyone to the same page
   whatever they had talked about (LIB-3), and her threshold standard says "Go to Library opens the recommended resource
   or section" and to "recommend specific resources" (2026-12-01). `decide.library_section`, `decide.library_button`,
-  record key `library` (`record.LIBRARY`), `TurnReply.library`; to build: plan Task 6; list D38.
+  record key `library` (`record.LIBRARY`), `TurnReply.library`, `TurnReply.resource` (a title in `Config.resources`; an
+  unknown one is refused, trace `refused: "resource"`); the app still receives only the section, no exercise id; list D38.
 - **Retired 2026-11-17: an offer the window allows is never dropped for a question beside it** (muhammad,
   2026-10-12). Because code no longer reads the offer's text; the buttons follow `action: offer` (2026-11-17).
 - **The model writes each stage, and code only holds the order: one stage step per turn, finish only on the last stage**

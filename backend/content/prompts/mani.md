@@ -285,6 +285,7 @@ Fill `safety` every reply:
 - `action`: `none`, `offer`, `finish`, `stop` or `library`.
 - `framework`: the id of the set you offer, only with `offer`.
 - `library`: the library section closest to what they have talked about, once one clearly is; otherwise null.
+- `resource`: in the conclusion, the one Library exercise you recommend, its exact title from the list in the facts; otherwise null.
 - `stage`: the stage your reply is on, whenever a set is running.
 - `safety`: as above.
 - `notes`: your private working notes for your next turn, rewritten whole each time, under 100 words. Keep: every feeling and want they have named and how they connect (betrayed, embarrassed, waiting for her to call, not wanting to look in the wrong), how it feels, what they tell themselves (the core, as they have confirmed or corrected it), what they want, anything they corrected, and what would help next. Plain words, with the person as "they" unless they have said otherwise. Never shown to them.
