@@ -15,11 +15,11 @@ import asyncpg
 from mani.auth.jwt import Claims
 from mani.chat import crisis, decide as decide_mod, enforce, facts, pause, questions, record as rec, rewind, safety, taps, worry
 from mani.chat.greeting import (
-    COPIED_BACK, STYLE_OPTIONS, greeting, openers, resolve_style,
+    COPIED_BACK, STYLE_OPTIONS, explanation, greeting, openers, resolve_style,
 )
 from mani.chat.repairs import clean_title, start_buttons
 from mani.chat.reply import TurnReply, shaped
-from mani.chat.techniques import FEELINGS, OFFERING, STEPS, steps_text
+from mani.chat.techniques import FEELINGS, OFFERING, STEPS
 from mani.config import get_settings
 from mani.text import copies_last_reply
 from mani.db import llm_calls, messages as messages_db, pauses, profiles, threads
@@ -158,7 +158,7 @@ async def _respond(
     technique = ctx.technique
     running = technique if (technique is not None and technique.outcome is TechniqueOutcome.ACCEPTED
                             and technique.phase not in (None, OFFERING)) else None
-    # An offer is open while its row stands at the lead-in or the five steps: one they moved past is retired (phase null).
+    # An offer is open while its row stands at the offer or her explanation: one they moved past is retired (phase null).
     open_offer = technique if (technique is not None and technique.outcome is TechniqueOutcome.OFFERED
                                and technique.phase in (OFFERING, STEPS)) else None
     tapped = taps.find_tapped_prompt(history, content)
@@ -189,11 +189,11 @@ async def _respond(
     told_running = running if held or not tap.starting else None
     told_offer = (open_offer if open_offer is None or decide_mod.offer_current(open_offer, ctx.thread.message_count)
                   else None)
-    # Show me how's own fact replaces what the lead-in says comes next; on a held turn the tap's fact is not said.
+    # On a held turn the tap's fact is not said.
     told = facts.facts(
         ctx, config, record=record, style=style_name, running=told_running,
-        open_offer=told_offer if tap.demonstrate is None else None,
-        event=(facts.HELD_START if tap.starting else None) if held and (tap.starting or tap.demonstrate) else tap.fact,
+        open_offer=told_offer,
+        event=(facts.HELD_START if tap.starting else None) if held and tap.starting else tap.fact,
         wants_title=wants_title,
         return_check=check, answering_return=answering, end_check_asked=end_check_asked, holding=held, state=before,
         person_messages=person_messages,
@@ -265,9 +265,9 @@ async def _apply(
     open_chat = questions.in_open_chat(
         in_play=running is not None or open_offer is not None or decision.technique is not None, guarded=guarded,
         action="none" if decision.refused == "offer" else reply.action)
-    # A reply at the offer, its lead-in or the reply its five steps follow, begins no stage (RF-1).
-    offered = decision.show_steps or (config.registry.get(reply.framework) if decision.technique is not None
-                                      and decision.technique.phase == OFFERING else None)
+    # A reply that makes the offer begins no stage (RF-1).
+    offered = (config.registry.get(reply.framework) if decision.technique is not None
+               and decision.technique.phase == OFFERING else None)
     sent = enforce.sent(text, ask, fixed=judgment.pausing or decision.end_check or check is not None,
                         guarded=guarded, open_chat=open_chat, latest=reply.question.latest,
                         directive=style == SupportStyle.DIRECTIVE, helping=reply.said.move.strip().lower() == "help",
@@ -288,11 +288,9 @@ async def _apply(
         text = (crisis.CRISIS_REPLY if holding or judgment.state is not safety.State.CLEAR
                 else crisis.TROUBLE_REPLY)
         decision = decide_mod.Decision(declined=rec.declined(record), finished=rec.finished(record))
-    # Code's own pieces follow the reply only once it says something: the call-now line, and the five steps.
+    # Code's own pieces follow the reply only once it says something: the call-now line.
     if judgment.body_emergency and not judgment.pausing:
         text = f"{text}\n\n{crisis.BODY_EMERGENCY}"
-    if decision.show_steps is not None:
-        text = f"{text}\n\n{steps_text(decision.show_steps, style)}"
     prompts = decision.prompts
     updates, after = _updates(ctx, reply, decision, judgment, record=record, check=check, answering=answering,
                               end_check_asked=end_check_asked, wants_title=wants_title, entry=entry)
@@ -434,9 +432,9 @@ async def _arrival(conn, claims: Claims, thread_id, client_message_id) -> Turn |
 
 
 async def _explained(conn, ctx, content, framework: Framework, style: str, tapped, client_message_id) -> Turn:
-    """Not sure: the client's five steps for their style, word for word, with no model call. The offer moves to its
+    """Tell me more: her explanation for their style, word for word, with no model call. The offer moves to its
     steps, where the next answer starts it, sets it aside or lets it lapse."""
-    turn = await _fixed_step(conn, ctx, content, steps_text(framework, style),
+    turn = await _fixed_step(conn, ctx, content, explanation(framework, style, None),
                              start_buttons(framework), tapped, client_message_id)
     if not turn.was_duplicate and ctx.technique is not None:
         await threads.apply(conn, ctx.thread.id, ctx.thread.user_id,
@@ -445,7 +443,7 @@ async def _explained(conn, ctx, content, framework: Framework, style: str, tappe
 
 
 async def _fixed_step(conn, ctx, content, text: str, prompts: list[SmartPrompt], tapped, client_message_id) -> Turn:
-    """One of the client's fixed offer steps (the five steps), sent with its buttons and no model call."""
+    """One of the client's fixed offer steps (her explanation), sent with its buttons and no model call."""
     pair = await messages_db.create_pair(
         conn, ctx.thread.id, content, text, selected_prompt=tapped.label,
         prompt_options=[p.model_dump(mode="json", exclude_none=True) for p in prompts],

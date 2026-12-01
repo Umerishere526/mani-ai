@@ -203,36 +203,37 @@ async def warm_up(alice, thread_id) -> None:
     await send(alice, thread_id, "my boss keeps adding things")
 
 
-async def abcde_steps(style: str = "supportive") -> str:
-    from mani.chat import techniques
+async def abcde_explanation(style: str = "supportive") -> str:
+    from mani.chat import greeting
     from mani.prompts import cache
 
-    return techniques.steps_text((await cache.load()).registry.get("abcde"), style)
+    return greeting.explanation((await cache.load()).registry.get("abcde"), style, None)
 
 
-START = ["Start ABCDE", "Talk more first"]
+START = ["Start ABCDE", "Keep chatting"]
+OFFER = ["Try it", "Tell me more", "Keep chatting"]
 
 
-async def test_a_clear_offer_is_the_lead_in_with_its_three_buttons(alice, model):
+async def test_a_clear_offer_is_the_lead_in_with_her_three_buttons(alice, model):
     model(*WARM_UP, said("Just because a belief feels true doesn't mean it is. How could you test that thought?",
                action="offer", framework="abcde"))
     thread = await start(alice)
     await warm_up(alice, thread.id)
     turn = await send(alice, thread.id, "i always feel like a pushover")
-    assert [p.label for p in turn.prompts] == ["Not sure", "Show me how", "Give me a tool"]
+    assert [p.label for p in turn.prompts] == OFFER
     assert (await technique_of(alice, thread.id)).outcome is TechniqueOutcome.OFFERED
 
 
-async def test_the_offer_runs_lead_in_steps_then_start(alice, model):
-    """The client's sequence document, 2026-11-18: the steps are hers, sent with no model call."""
+async def test_the_offer_runs_lead_in_explanation_then_start(alice, model):
+    """Tell me more sends her explanation, with no model call."""
     scripted = model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde"),
                      said("A is for Activating Event. What happened?", stage="activate"),
                      said("B is for Belief. What did you tell yourself?", stage="belief"))
     thread = await start(alice)
     await warm_up(alice, thread.id)
     await send(alice, thread.id, "i feel like a pushover")
-    steps = await send(alice, thread.id, "Not sure")
-    assert scripted.calls == 3 and steps.content == await abcde_steps()
+    steps = await send(alice, thread.id, "Tell me more")
+    assert scripted.calls == 3 and steps.content == await abcde_explanation()
     assert [p.label for p in steps.prompts] == START
     await send(alice, thread.id, "Start ABCDE")
     assert (await technique_of(alice, thread.id)).phase == "activate"
@@ -241,67 +242,42 @@ async def test_the_offer_runs_lead_in_steps_then_start(alice, model):
     assert technique.outcome is TechniqueOutcome.ACCEPTED and technique.phase == "belief"
 
 
-async def test_show_me_how_walks_the_steps_on_their_situation_then_offers_the_start(alice, model):
-    """Lolly, 2026-11-20: Show me how demonstrates the five steps on the person's own situation, inventing nothing,
-    then invites them to try it; it is the model's reply, never the fixed five steps."""
-    walk = "A: your boss keeps adding things. B: what you tell yourself then is yours to fill in."
-    scripted = model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde"),
-                     said(walk, question=Question(ask="Want to try it on your own?")),
-                     said("A is for Activating Event. What happened?", stage="activate"))
-    thread = await start(alice)
-    await warm_up(alice, thread.id)
-    await send(alice, thread.id, "i feel like a pushover")
-    shown = await send(alice, thread.id, "Show me how")
-    assert scripted.calls == 4 and shown.content == f"{walk}\n\nWant to try it on your own?"
-    told = facts_of(scripted)
-    assert "They tapped Show me how" in told and "only what they have told you" in told
-    assert "lead-in to ABCDE" not in told, "the lead-in's next step is not what happens"
-    assert [p.label for p in shown.prompts] == ["Start ABCDE", "Talk more first"]
-    assert (await technique_of(alice, thread.id)).phase == "steps"
-    await send(alice, thread.id, "Start ABCDE")
-    technique = await technique_of(alice, thread.id)
-    assert technique.outcome is TechniqueOutcome.ACCEPTED and technique.phase == "activate"
-
-
-async def test_give_me_a_tool_starts_the_first_stage_at_once(alice, model):
-    """Lolly, 2026-11-20: Give me a tool begins the exercise immediately, prefilling what it can."""
+async def test_try_it_starts_the_first_stage_at_once(alice, model):
     scripted = model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde"),
                      said("A is for Activating Event. Your boss keeps adding things. Is that the situation?",
                           stage="activate"))
     thread = await start(alice)
     await warm_up(alice, thread.id)
     await send(alice, thread.id, "i feel like a pushover")
-    turn = await send(alice, thread.id, "Give me a tool")
+    turn = await send(alice, thread.id, "Try it")
     assert scripted.calls == 4 and turn.prompts == []
-    told = facts_of(scripted)
-    assert "They tapped Give me a tool" in told and "ask openly what they would add or change in it" in told
+    assert "They tapped to start ABCDE" in facts_of(scripted)
     technique = await technique_of(alice, thread.id)
     assert technique.outcome is TechniqueOutcome.ACCEPTED and technique.phase == "activate"
 
 
-async def test_a_typed_reply_to_the_lead_in_gets_the_reply_then_the_steps(alice, model):
+async def test_a_typed_reply_to_the_lead_in_is_answered_and_lets_the_offer_lapse(alice, model):
     model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde"), said("That's a fair way to start."))
     thread = await start(alice)
     await warm_up(alice, thread.id)
     await send(alice, thread.id, "i feel like a pushover")
     turn = await send(alice, thread.id, "maybe look at what i've actually managed?")
-    assert turn.content == "That's a fair way to start.\n\n" + await abcde_steps()
-    assert [p.label for p in turn.prompts] == START
-    assert (await technique_of(alice, thread.id)).phase == "steps"
+    assert turn.content == "That's a fair way to start." and turn.prompts == []
+    assert (await technique_of(alice, thread.id)).phase is None
 
 
-async def test_talk_more_first_lets_the_offer_lapse_and_it_may_come_back(alice, model):
+async def test_keep_chatting_lets_the_offer_lapse_and_it_may_come_back(alice, model):
     model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde"), said("Sure, let's keep talking."),
           said("Lead-in again.", action="offer", framework="abcde"))
     thread = await start(alice)
     await warm_up(alice, thread.id)
     await send(alice, thread.id, "i feel like a pushover")
-    await send(alice, thread.id, "Not sure")
-    await send(alice, thread.id, "Talk more first")
+    await send(alice, thread.id, "Tell me more")
+    await send(alice, thread.id, "Keep chatting")
     technique = await technique_of(alice, thread.id)
     assert technique.outcome is TechniqueOutcome.OFFERED and technique.phase is None, "set aside, not declined"
     again = await send(alice, thread.id, "ok i think i'm ready now")
-    assert [p.label for p in again.prompts] == ["Not sure", "Show me how", "Give me a tool"]
+    assert [p.label for p in again.prompts] == OFFER
 
 
 async def test_a_declined_framework_is_never_offered_again(alice, model):
@@ -338,22 +314,22 @@ async def test_after_e_the_feelings_check_then_the_closing_buttons(alice, model)
     thread = await start(alice)
     await put_technique(thread.id, "abcde", TechniqueOutcome.ACCEPTED, "effective")
     check = await send(alice, thread.id, "I can be a team player and still say no")
-    assert [p.label for p in check.prompts] == ["Feel stronger", "Feel more focused", "I'm not sure yet"]
+    assert [p.label for p in check.prompts] == ["Feel better", "Feel the same", "I'm not sure yet"]
     assert "abcde" not in ((await thread_row(alice, thread.id)).understanding.get("finished") or [])
     closed = await send(alice, thread.id, "I'm not sure yet")
     assert "They tapped the button \"I'm not sure yet\"" in facts_of(scripted)
-    assert [p.label for p in closed.prompts] == ["Continue chatting", "Visit library"]
+    assert [p.label for p in closed.prompts] == ["Continue chatting", "Go to Library"]
     assert (await thread_row(alice, thread.id)).understanding["finished"] == ["abcde"]
 
 
 async def test_visit_library_opens_the_section_an_earlier_reply_named(alice, model):
-    """LIB-3: the section a reply names is kept on the thread, so a later Visit library opens it."""
+    """LIB-3: the section a reply names is kept on the thread, so a later Go to Library opens it."""
     model(said("That sounds exhausting.", library="Burnout"),
           said("The library has exercises for moments like this.", action="library"))
     thread = await start(alice)
     await send(alice, thread.id, "i'm running on empty at work")
     turn = await send(alice, thread.id, "can you give me something to try?")
-    assert [(p.label, p.library) for p in turn.prompts] == [("Visit library", "Burnout")]
+    assert [(p.label, p.library) for p in turn.prompts] == [("Go to Library", "Burnout")]
     assert (await thread_row(alice, thread.id)).understanding["library"] == "Burnout"
 
 
@@ -364,7 +340,7 @@ async def test_a_typed_wish_to_stop_gets_a_goodbye_with_no_question_and_the_clos
     thread = await start(alice)
     turn = await send(alice, thread.id, "Yes, I'm done for now.")
     assert turn.content == "Of course. Take good care tonight."
-    assert [p.label for p in turn.prompts] == ["Continue chatting", "Visit library"]
+    assert [p.label for p in turn.prompts] == ["Continue chatting", "Go to Library"]
     assert turn.trace["question_cut"] == "question after a wish to stop"
 
 
@@ -376,7 +352,7 @@ async def test_a_typed_stop_the_model_missed_still_closes_with_no_question_excep
     thread = await start(alice)
     turn = await send(alice, thread.id, "that's all, thanks")
     assert turn.content == "Okay, we can leave it there."
-    assert [p.label for p in turn.prompts] == ["Continue chatting", "Visit library"]
+    assert [p.label for p in turn.prompts] == ["Continue chatting", "Go to Library"]
     assert turn.trace["enforced"] == ["typed_stop"]
     guarded = await send(alice, thread.id, "bye")
     assert guarded.content == "Okay.\n\nAre you safe right now?" and "enforced" not in guarded.trace
@@ -392,10 +368,10 @@ async def test_a_finish_after_danger_sends_the_end_check_then_the_close(alice, m
     first = await send(alice, thread.id, "my new belief is that I'm allowed limits")
     assert first.content == crisis.END_CHECK and first.prompts == []
     check = await send(alice, thread.id, "i'm okay now, my sister is here")
-    assert [p.label for p in check.prompts] == ["Feel stronger", "Feel more focused", "I'm not sure yet"]
+    assert [p.label for p in check.prompts] == ["Feel better", "Feel the same", "I'm not sure yet"]
     assert (await thread_row(alice, thread.id)).understanding["safety_end_check"] == "done"
     closed = await send(alice, thread.id, "Better")
-    assert [p.label for p in closed.prompts] == ["Continue chatting", "Visit library"]
+    assert [p.label for p in closed.prompts] == ["Continue chatting", "Go to Library"]
 
 
 async def test_a_set_stopped_while_the_end_check_waits_leaves_no_question_marked_as_asked(alice, model):
@@ -619,15 +595,15 @@ async def test_an_offer_they_moved_past_is_no_longer_open_and_its_old_button_sta
     thread = await start(alice)
     await warm_up(alice, thread.id)
     await send(alice, thread.id, "i always feel like a pushover")
-    await send(alice, thread.id, "Not sure")
+    await send(alice, thread.id, "Tell me more")
     await send(alice, thread.id, "actually can we talk about my sister")
     await send(alice, thread.id, "she never calls")
-    assert "lead-in to ABCDE" not in facts_of(scripted) and "five steps are showing" not in facts_of(scripted)
+    assert "lead-in to ABCDE" not in facts_of(scripted) and "explanation of ABCDE is showing" not in facts_of(scripted)
     await send(alice, thread.id, "Start ABCDE")
     technique = await technique_of(alice, thread.id)
     assert technique is None or technique.outcome is not TechniqueOutcome.ACCEPTED, "an old button starts nothing"
     offered = await send(alice, thread.id, "yes i think that would help")
-    assert [p.label for p in offered.prompts] == ["Not sure", "Show me how", "Give me a tool"]
+    assert [p.label for p in offered.prompts] == OFFER
 
 
 async def test_an_empty_reply_gets_a_fixed_one_and_keeps_the_safety_judgment(alice, model):
@@ -677,7 +653,7 @@ async def test_an_owed_return_check_comes_before_the_five_steps(alice, model):
         await conn.execute(
             "insert into public.chat_pauses (user_id, thread_id, started_at, ends_at, reason) "
             "values ($1, $2, now() - interval '20 minutes', now() - interval '5 minutes', 'took pills')", ALICE, other.id)
-    turn = await send(alice, thread.id, "Not sure")
+    turn = await send(alice, thread.id, "Tell me more")
     assert scripted.calls == 4 and turn.content == crisis.RETURN_CHECK_REPLY
 
 
@@ -707,24 +683,22 @@ async def test_an_offer_on_the_persons_second_message_is_refused_and_the_next_ma
     third = await send(alice, thread.id, "i don't think they'd help")
     assert offers_in(scripted.schemas[-1]) == ["abcde", "thought_reframe"]
     assert '[belief] "How could you test that thought?"' in facts_of(scripted)
-    assert [p.label for p in third.prompts] == ["Not sure", "Show me how", "Give me a tool"]
+    assert [p.label for p in third.prompts] == OFFER
 
 
-async def test_the_reply_the_steps_follow_begins_no_stage(alice, model):
-    """Manasa's Reflective Chat 2 (2026-11-25): Step 1 came before the steps, then again once she said yes."""
-    scripted = model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde"),
-                     said("That's clearer. A is for Activating Event. What happened the last time?",
-                          question=Question(ask="What happened the last time?"), stage="activate"),
+async def test_the_reply_that_offers_begins_no_stage(alice, model):
+    """Manasa's Reflective Chat 2 (2026-11-25): Step 1 came with the offer, then again once she said yes."""
+    scripted = model(*WARM_UP,
+                     said("ABCDE could help. A is for Activating Event. What happened the last time?",
+                          action="offer", framework="abcde", question=Question(ask="What happened the last time?")),
                      said("A is for Activating Event. What happened the last time?", stage="activate"))
     thread = await start(alice)
     await warm_up(alice, thread.id)
-    await send(alice, thread.id, "i feel like a pushover")
-    steps = await send(alice, thread.id, "i just want to stop saying yes to everything")
-    assert steps.content == "That's clearer.\n\n" + await abcde_steps()
-    assert "stage_in_offer" in steps.trace["enforced"]
-    assert (await technique_of(alice, thread.id)).phase == "steps"
-    await send(alice, thread.id, "Start ABCDE")
-    assert scripted.calls == 5 and (await technique_of(alice, thread.id)).phase == "activate"
+    offer = await send(alice, thread.id, "i feel like a pushover")
+    assert "A is for" not in offer.content and "stage_in_offer" in offer.trace["enforced"]
+    assert [p.label for p in offer.prompts] == OFFER
+    await send(alice, thread.id, "Try it")
+    assert scripted.calls == 4 and (await technique_of(alice, thread.id)).phase == "activate"
 
 
 async def test_a_request_not_yet_given_is_put_to_every_later_turn_until_a_reply_gives_it(alice, model):

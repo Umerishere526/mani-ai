@@ -149,12 +149,12 @@ def facts_block(lines: list[str]) -> str:
 
 
 def _offer_line(framework, phase: str | None) -> str:
-    """Where the open offer stands: at the lead-in code adds the five steps after the reply; after them, a clear yes
-    starts the set."""
+    """Where the open offer stands: at the lead-in her three buttons follow the reply; after her explanation, a clear
+    yes starts the set."""
     if phase == STEPS:
-        return (f"{framework.name}'s five steps are showing (id {framework.id}). A clear yes in their words starts it: "
+        return (f"Her explanation of {framework.name} is showing (id {framework.id}). A clear yes in their words starts it: "
                 f"set stage to its first stage and open it with {FIRST_STAGE_OPENING}. A clear no: set action to stop.")
-    return (f"Your last reply was the lead-in to {framework.name} (id {framework.id}); its five steps follow your reply, "
+    return (f"Your last reply was the lead-in to {framework.name} (id {framework.id}); her buttons follow your reply, "
             "added by code. Answer what they said in a sentence or two and do not start the set. A clear no: set action "
             "to stop.")
 

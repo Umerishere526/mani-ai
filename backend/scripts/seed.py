@@ -88,8 +88,8 @@ def missing_for_activation(framework: dict) -> list[str]:
     so a paused framework moved back fails here, not in a live chat."""
     stages = framework["stages"]
     offering = stages.get(OFFERING) or {}
-    missing = [f"stages.offering.explain.{style.value}" for style in SupportStyle
-               if not (offering.get("explain") or {}).get(style.value)]
+    missing = [f"stages.offering.explain.{style.value}.steps" for style in SupportStyle
+               if not ((offering.get("explain") or {}).get(style.value) or {}).get("steps")]
     for phase in framework["phases"]:
         if phase == OFFERING:
             continue

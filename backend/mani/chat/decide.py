@@ -9,8 +9,8 @@ from dataclasses import dataclass, field
 
 from mani.chat import record as rec
 from mani.chat.questions import WANTS_TO_STOP
-from mani.chat.greeting import CONTINUE_CHATTING_LABEL, VISIT_LIBRARY_LABEL
-from mani.chat.repairs import feelings_buttons, lead_in_buttons, start_buttons
+from mani.chat.greeting import CONTINUE_CHATTING_LABEL, GO_TO_LIBRARY_LABEL
+from mani.chat.repairs import feelings_buttons, offer_buttons
 from mani.chat.reply import TurnReply
 from mani.chat.taps import TapEvent
 from mani.chat.techniques import FEELINGS, OFFERING, STEPS, Registry, stages_of
@@ -36,9 +36,7 @@ class Decision:
     finished: list[str] = field(default_factory=list)
     end_check: bool = False
     refused: str | None = None
-    # The five steps code adds after the reply: a typed answer to the lead-in gets the reply, then the steps.
-    show_steps: Framework | None = None
-    # The library section the conversation is closest to, or None while none is known; Visit library opens it.
+    # The library section the conversation is closest to, or None while none is known; Go to Library opens it.
     library: str | None = None
 
 
@@ -66,12 +64,12 @@ def library_section(named: str | None, record: dict) -> str | None:
 
 
 def library_button(section: str | None) -> SmartPrompt:
-    """Visit library, opening the section that fits the conversation, or the library's front page when none does."""
-    return SmartPrompt(label=VISIT_LIBRARY_LABEL, library=section or LIBRARY_HOME)
+    """Go to Library, opening the section that fits the conversation, or the library's front page when none does."""
+    return SmartPrompt(label=GO_TO_LIBRARY_LABEL, library=section or LIBRARY_HOME)
 
 
 def closing_buttons(section: str | None) -> list[SmartPrompt]:
-    """The close: Continue chatting and Visit library."""
+    """The close: Continue chatting and Go to Library."""
     return [SmartPrompt(label=CONTINUE_CHATTING_LABEL), library_button(section)]
 
 
@@ -98,8 +96,7 @@ def decide(
     elif running is not None and (framework := registry.get(running.framework_id)):
         decision = _moved(base, reply, framework, running, end_check_due, end_check_asked)
     elif open_offer is not None:
-        offered = registry.get(open_offer.framework_id) if offer_current(open_offer, count_after - 2) else None
-        decision = _answered_offer(base, open_offer, offered, tap, reply)
+        decision = _answered_offer(base, open_offer, reply)
     else:
         decision = base
     # An offer is refused while a set runs or is offered, and before their 3rd message: each is said in the facts first.
@@ -142,20 +139,11 @@ def _moved(base: Decision, reply: TurnReply, framework: Framework, running: Tech
     return base
 
 
-def _answered_offer(base: Decision, open_offer: TechniqueState, offered: Framework | None, tap: TapEvent,
-                    reply: TurnReply) -> Decision:
-    """A clear no declines the offer. Talk more first sets it aside for now. Show me how is the reply's walk through the
-    steps on their own situation, then the choice to start. A typed answer to the lead-in gets the five steps after the
-    reply (muhammad, 2026-11-18); any other answer after the steps lets the offer lapse."""
+def _answered_offer(base: Decision, open_offer: TechniqueState, reply: TurnReply) -> Decision:
+    """A clear no declines the offer. Any other answer, Keep chatting among them, sets it aside for now."""
     if reply.action == "stop":
         return dataclasses.replace(base, declined=[*base.declined, open_offer.framework_id], technique=open_offer.model_copy(
             update={"outcome": TechniqueOutcome.DECLINED, "phase": None}))
-    if offered is not None and tap.demonstrate is not None:
-        return dataclasses.replace(base, prompts=start_buttons(offered),
-                                   technique=open_offer.model_copy(update={"phase": STEPS}))
-    if offered is not None and open_offer.phase == OFFERING and not tap.set_aside:
-        return dataclasses.replace(base, show_steps=offered, prompts=start_buttons(offered),
-                                   technique=open_offer.model_copy(update={"phase": STEPS}))
     return dataclasses.replace(base, retire_technique=True)
 
 
@@ -168,6 +156,6 @@ def _offer(decision: Decision, reply: TurnReply, registry: Registry, thread_id, 
     if not allowed:
         return dataclasses.replace(decision, refused="offer")
     return dataclasses.replace(
-        decision, prompts=lead_in_buttons(), retire_technique=False,
+        decision, prompts=offer_buttons(), retire_technique=False,
         technique=TechniqueState(thread_id=thread_id, framework_id=reply.framework, outcome=TechniqueOutcome.OFFERED,
                                  phase=OFFERING, at_message_count=count_after))

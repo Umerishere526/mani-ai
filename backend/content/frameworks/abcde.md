@@ -32,39 +32,39 @@ stages:
     if_unclear:
       - when: "the user declines"
         reply: "You do not want to use a framework. What would be most helpful to talk through?"
-    # The five steps, word for word from the client's sequence document (2026-11-18) but for "technique", a forbidden word, minus the openers that answer
-    # only Not sure ("No worries", "It's okay to be unsure").
+    # Her Tell me more texts, word for word (mani-personal-threshold-chat): her opening line, the steps, her closing line.
+    # The goal line between the steps and the closing line is added from what the person said they want (greeting.explanation).
     explain:
-      directive: |-
-        The ABCDE framework can really help. It breaks down thoughts into five steps:
-
-        - A: Activating event (what happened)
-        - B: Belief (what did your mind start saying)
-        - C: Consequences (what did you feel or do)
-        - D: Dispute (how can you challenge this belief)
-        - E: Effective new belief (What kind of belief could you hold instead)
-
-        Ready to dive into a real life situation?
-      supportive: |-
-        The ABCDE framework is a kind way to help break these thoughts down:
-
-        - A: Activating event (what happened)
-        - B: Belief (what did your mind start saying)
-        - C: Consequences (what did you feel or do)
-        - D: Dispute (how can you challenge this belief)
-        - E: Effective new belief (What kind of belief could you hold instead)
-
-        Would you like to try diving into a real life situation together?
-      reflective: |-
-        The ABCDE framework can help reflect on these thoughts by breaking them down:
-
-        - A: Activating event (what happened)
-        - B: Belief (what did your mind start saying)
-        - C: Consequences (what did you feel or do)
-        - D: Dispute (how can you challenge this belief)
-        - E: Effective new belief (What kind of belief could you hold instead)
-
-        Are you ready to dive into a real life situation?
+      directive:
+        opening: "Let me explain how it works and why I think it could be helpful for you."
+        steps: |-
+          ABCDE is a five-step framework:
+          A: Activating Event. Identify what happened.
+          B: Belief. Recognize what you told yourself about it.
+          C: Consequences. Understand how that belief affected your feelings and behavior.
+          D: Dispute. Challenge the accuracy of that belief.
+          E: Effective New Belief. Establish a more realistic way of thinking.
+        closing: "I'll guide you through each step."
+      supportive:
+        opening: "That's okay. Let me explain how it could help."
+        steps: |-
+          ABCDE is a five-step framework:
+          A: Activating Event. Understand what happened.
+          B: Belief. Recognize what you told yourself about it.
+          C: Consequences. Understand how that belief affected your feelings and behavior.
+          D: Dispute. Gently challenge beliefs that may be unfair to you.
+          E: Effective New Belief. Develop a kinder and more realistic way of seeing yourself.
+        closing: "We'll take it one step at a time. You don't need to have all the answers."
+      reflective:
+        opening: "Let me explain how it works so you can see how it might help."
+        steps: |-
+          ABCDE is a five-step framework:
+          A: Activating Event. Explore what happened.
+          B: Belief. Recognize what you told yourself about it.
+          C: Consequences. Consider how that belief affected your feelings and behavior.
+          D: Dispute. Examine the evidence for your belief and consider other perspectives.
+          E: Effective New Belief. Develop a more realistic perspective that feels meaningful to you.
+        closing: "We can explore each step together."
   activate:
     title: "A: Activating Event"
     intro: "A is for Activating Event."
@@ -251,7 +251,7 @@ guide Mani's own understanding but are never said to the user. Mani uses the per
 - Mani asks one question at a time.
 - The event itself is never questioned when it involves danger or mistreatment. Only what the
   person came to believe about themselves afterwards may be examined.
-- The session ends with Continue chatting and Visit library (the body check-in is paused).
+- The session ends with Continue chatting and Go to Library (the body check-in is paused).
 
 ## Worked example (for Mani's understanding; not a script)
 

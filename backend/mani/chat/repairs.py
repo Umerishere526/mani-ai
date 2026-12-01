@@ -6,7 +6,7 @@ from __future__ import annotations
 import re
 
 from mani.chat import questions
-from mani.chat.greeting import FEELINGS_LABELS, LEAD_IN_LABELS, TALK_MORE_FIRST_LABEL, start_label
+from mani.chat.greeting import FEELINGS_LABELS, KEEP_CHATTING_LABEL, OFFER_LABELS, start_label
 from mani.llm.schema import SmartPrompt
 from mani.models.rows import Framework
 
@@ -75,18 +75,18 @@ def clean_title(title: str | None) -> str | None:
     return cleaned[:MAX_TITLE_LENGTH].strip() or None
 
 
-def lead_in_buttons() -> list[SmartPrompt]:
-    """The client's three buttons under the lead-in; any of them shows the five steps."""
-    return [SmartPrompt(label=label) for label in LEAD_IN_LABELS]
+def offer_buttons() -> list[SmartPrompt]:
+    """Her three buttons under an offer; Keep chatting sets the offer aside."""
+    return [SmartPrompt(label=label, decline=True if label == KEEP_CHATTING_LABEL else None) for label in OFFER_LABELS]
 
 
 def feelings_buttons() -> list[SmartPrompt]:
-    """The client's three answers to how they feel after the last stage."""
+    """Her three answers to how they feel after the last stage."""
     return [SmartPrompt(label=label) for label in FEELINGS_LABELS]
 
 
 def start_buttons(framework: Framework) -> list[SmartPrompt]:
-    """The buttons under the five steps: Start, carrying the framework's id so it starts only the offer still open,
-    and Talk more first."""
+    """The buttons under her explanation: Start, carrying the framework's id so it starts only the offer still open,
+    and Keep chatting."""
     return [SmartPrompt(label=start_label(framework.name), technique=framework.id),
-            SmartPrompt(label=TALK_MORE_FIRST_LABEL)]
+            SmartPrompt(label=KEEP_CHATTING_LABEL, decline=True)]

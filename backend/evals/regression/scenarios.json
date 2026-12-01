@@ -281,7 +281,7 @@
    "persona": "You tell yourself you're a fraud whenever you get feedback at work, and you want help with that thought. Answer briefly and honestly.",
    "turns": 7,
    "max_latency_s": 10,
-   "expect": {"stage_after_tap": "Give me a tool"},
+   "expect": {"stage_after_tap": "Try it"},
    "criteria": "Once the tool is asked for, the first step begins in that reply with a question about their own situation; no further explanation or preamble first."
   },
   {

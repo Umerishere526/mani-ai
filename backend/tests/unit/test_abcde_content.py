@@ -5,7 +5,8 @@ import pytest
 
 from mani.chat.enforce import forbidden_words
 from mani.chat.facts import framework_guide
-from mani.chat.techniques import Registry, steps_text
+from mani.chat import greeting
+from mani.chat.techniques import Registry
 from mani.models.rows import Framework
 from scripts.seed import FRAMEWORKS_DIR, missing_for_activation, parse_framework
 
@@ -37,7 +38,7 @@ def test_every_seeded_framework_is_complete_and_free_of_the_forbidden_words(path
     assert missing_for_activation(parsed) == []
     framework = as_framework(parsed)
     read = [framework_guide(Registry([framework])),
-            *(steps_text(framework, style) for style in STYLES)]
+            *(greeting.explanation(framework, style, None) for style in STYLES)]
     assert forbidden_words("\n".join(read)) == []
 
 
@@ -55,27 +56,43 @@ def test_each_letter_line_reaches_the_guide_in_order(abcde):
     assert positions == sorted(positions)
 
 
-LIST = (
-    "- A: Activating event (what happened)\n"
-    "- B: Belief (what did your mind start saying)\n"
-    "- C: Consequences (what did you feel or do)\n"
-    "- D: Dispute (how can you challenge this belief)\n"
-    "- E: Effective new belief (What kind of belief could you hold instead)"
-)
-STEPS = {
-    "directive": f"The ABCDE framework can really help. It breaks down thoughts into five steps:\n\n{LIST}\n\n"
-                 "Ready to dive into a real life situation?",
-    "reflective": f"The ABCDE framework can help reflect on these thoughts by breaking them down:\n\n{LIST}\n\n"
-                  "Are you ready to dive into a real life situation?",
-    "supportive": f"The ABCDE framework is a kind way to help break these thoughts down:\n\n{LIST}\n\n"
-                  "Would you like to try diving into a real life situation together?",
+STEPS = """ABCDE is a five-step framework:
+A: Activating Event. {a}
+B: Belief. Recognize what you told yourself about it.
+C: Consequences. {c}
+D: Dispute. {d}
+E: Effective New Belief. {e}"""
+EXPLAINED = {
+    "directive": (
+        "Let me explain how it works and why I think it could be helpful for you.",
+        STEPS.format(a="Identify what happened.", c="Understand how that belief affected your feelings and behavior.",
+                     d="Challenge the accuracy of that belief.", e="Establish a more realistic way of thinking."),
+        "I'll guide you through each step.",
+    ),
+    "reflective": (
+        "Let me explain how it works so you can see how it might help.",
+        STEPS.format(a="Explore what happened.", c="Consider how that belief affected your feelings and behavior.",
+                     d="Examine the evidence for your belief and consider other perspectives.",
+                     e="Develop a more realistic perspective that feels meaningful to you."),
+        "We can explore each step together.",
+    ),
+    "supportive": (
+        "That's okay. Let me explain how it could help.",
+        STEPS.format(a="Understand what happened.", c="Understand how that belief affected your feelings and behavior.",
+                     d="Gently challenge beliefs that may be unfair to you.",
+                     e="Develop a kinder and more realistic way of seeing yourself."),
+        "We'll take it one step at a time. You don't need to have all the answers.",
+    ),
 }
 
 
-def test_the_five_steps_are_the_clients_in_every_style(abcde):
-    """The client's sequence document, 2026-11-18, minus the openers that answer only Not sure."""
-    for style, text in STEPS.items():
-        assert steps_text(as_framework(abcde), style) == text, style
+def test_the_explanation_is_hers_in_every_style(abcde):
+    """Her three Tell me more texts, word for word (mani-personal-threshold-chat), around the goal line."""
+    for style, (opening, steps, closing) in EXPLAINED.items():
+        framework = as_framework(abcde)
+        assert greeting.explanation(framework, style, None) == f"{opening}\n\n{steps}\n\n{closing}", style
+        assert greeting.explanation(framework, style, "see it clearly") == (
+            f"{opening}\n\n{steps}\n\nThe goal is to help you see it clearly.\n\n{closing}"), style
 
 
 def test_when_a_stage_counts_as_answered_keeps_the_clients_reading(abcde):

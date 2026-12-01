@@ -16,15 +16,22 @@ def test_a_long_title_is_trimmed_not_rejected():
     assert repairs.clean_title('  "" ') is None
 
 
-def test_the_offer_carries_the_clients_buttons_at_each_step():
-    """The client's sequence document (2026-11-18): the lead-in's three, then Start and Talk more first."""
+def test_offer_buttons_are_hers():
+    buttons = repairs.offer_buttons()
+    assert [b.label for b in buttons] == ["Try it", "Tell me more", "Keep chatting"]
+    assert [b.decline for b in buttons] == [None, None, True]
+
+
+def test_start_buttons_are_hers():
     from tests.unit.frameworks import REGISTRY
 
-    assert [p.label for p in repairs.lead_in_buttons()] == ["Not sure", "Show me how", "Give me a tool"]
-    abcde = REGISTRY.get("abcde")
-    assert [(p.label, p.technique) for p in repairs.start_buttons(abcde)] == [
-        ("Start ABCDE", "abcde"), ("Talk more first", None),
+    assert [(p.label, p.technique, p.decline) for p in repairs.start_buttons(REGISTRY.get("abcde"))] == [
+        ("Start ABCDE", "abcde", None), ("Keep chatting", None, True),
     ]
+
+
+def test_feelings_buttons_are_hers():
+    assert [b.label for b in repairs.feelings_buttons()] == ["Feel better", "Feel the same", "I'm not sure yet"]
 
 
 @pytest.mark.parametrize(("draft", "sent"), [

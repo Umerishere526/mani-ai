@@ -27,11 +27,6 @@ def line_of(framework: Framework, stage: str) -> str:
     return (framework.stages.get(stage) or {}).get("intro", "")
 
 
-def steps_text(framework: Framework, style: str) -> str:
-    """The client's five steps for this style, with the ready question that closes them."""
-    return ((framework.stages.get(OFFERING) or {}).get("explain") or {}).get(style) or framework.summary
-
-
 class Registry:
     """The active frameworks, keyed by id.
 

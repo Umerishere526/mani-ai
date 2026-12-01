@@ -14,14 +14,14 @@ endpoint (a conversation's first message through `POST /v1/threads`, which creat
 - **Real:** every chat turn, every capsule tap, style selection (tapping one of the greeting's
   three style buttons), framework offers (the lead-in, the five steps and Start), the feelings check after the last stage, the crisis pause (the client's centred "Chat is temporary unavailable" pop-up with how long the pause runs, 988 and 911, Get help now and Go to library, and a live countdown at the bottom; the Library stays open). All of it
   goes over HTTP to the actual FastAPI app - nothing here calls the chat code directly.
-- **Real, too:** the library page (sidebar **Library**, or any **Visit library** button). Its front
+- **Real, too:** the library page (sidebar **Library**, or any **Go to Library** button). Its front
   page lists the client's topics with their blurbs (`GET /v1/exercises/topics`); a topic shows its
   exercises (`GET /v1/exercises?category=`), and Workplace Challenges groups the ones it lists from
   other topics under their subcategories. Each recorded exercise plays from its signed link in one
   player with 10-second skips; stories also get 0.5x, 1x, 1.5x or 2x speed; one not yet recorded
   says "Coming soon". Under each player 👍/👎 saves the person's rating at once, then an optional
   reason and Submit; an admin reviews every rating under **Library feedback**, filtered by email.
-  Visit library opens the section the conversation fits rather than sending a message, as the apps
+  Go to Library opens the section the conversation fits rather than sending a message, as the apps
   navigate there.
 - **Real, too:** sign-in and sign-up, through Supabase Auth with an email and password and the
   publishable (anon) key alone. The backend verifies the token exactly as it will a phone's, and it is
@@ -134,8 +134,8 @@ The three developer panels below only appear with `CHAT_TESTER_DEV_MODE=1` in `c
 **and** the sidebar's "Show developer details" toggle switched on. "What Mani knows" shows without them: Mani's notes, the
 people and events they spoke of, the replies ledger (each reply's move and gist, the question it asked and their
 answer) and the frameworks declined or finished, all sent only while `AI_DEBUG_MODE=true` in `backend/.env`. An offer
-shows the client's steps as the backend sends them: the lead-in's buttons (Not sure / Show me how / Give me a tool),
-the five steps with Start and Talk more first, and after the last stage how they feel.
+shows the client's steps as the backend sends them: her offer buttons (Try it / Tell me more / Keep chatting),
+her explanation with Start and Keep chatting, and after the last stage how they feel.
 
 - **The sidebar's "Framework state" panel** - a direct read of `thread_technique_state`,
   refreshed on every interaction. Watch `phase` move through a framework's stages as the
