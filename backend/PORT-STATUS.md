@@ -398,6 +398,27 @@ the same change as the work.**
   (muhammad, 2026-11-25). Because his tester's family-conflict chat (TC-17 review, 3/5) read "my parent want me the
   ask him for apology" as the person being sent to apologize, leaned toward "they don't respect you", and stayed
   exploratory in Directive. `mani.md`. Not yet eval-gated.
+- **A Directive reply to what they answered or added always ends with one open question; "I don't know" or a short
+  answer means ask a smaller one (how it shows up, when it started), never stop asking; Supportive and Reflective may
+  still leave the question out when they understand the person** (muhammad, 2026-11-30). Because his tester's Directive
+  chat ended on "You can say more whenever you want to" after "I am scared of life": the model read two "I don't know"
+  answers as "they have answered several questions in a row with short answers", the prompt's own reason to ask nothing.
+  The prompt's reason now needs real content, and when a Directive reply still asks nothing the repair writes one
+  question (`check._leaves_them_hanging`, the style travels on `runner._Request.style`);
+  `test_a_directive_reply_that_asks_nothing_is_named`, `test_a_directive_reply_that_asks_nothing_is_given_one_open_question`.
+- **A line that takes pressure off ("You don't have to…", "No need to…") is said once in a conversation and cut from
+  later replies; "I'm not going anywhere" is cut from ordinary replies (a guarded turn and the fixed crisis text keep
+  it); a reply that makes more than one guess about them goes to the repair to keep one** (muhammad, 2026-11-30).
+  Because his tester's fear-after-an-accident chat said five comforts in five wordings in thirteen replies, promised a
+  presence that manasa had asked to stop (R191), and stacked "I wonder if… It might be that…" three times.
+  `enforce.without_repeated_comfort`, `enforce.BANNED_PHRASES`, `check._guesses`; `test_enforce.py`, `test_check.py`.
+- **PROVISIONAL, a change to the crisis work kept as on main: two Safety-section lines, at muhammad's request
+  (2026-11-30). When a fear, a racing heart or another symptom comes while they are driving, riding or doing anything
+  that needs their full attention, Mani says once to stop somewhere safe first; when they say they feel they will die
+  soon with no reason given, Mani asks whether they fear something will happen to them or are thinking about ending
+  their life, before anything else.** Because a reviewer of the same tester chat (CHAT-43, CHAT-44, both P1) found
+  neither asked. The rest of the Safety section is main's, word for word. Clinician sign-off required before it is
+  treated as settled; the wording is ours. `mani.md` Safety, `test_seed.py`.
 - **Code takes out a statement Mani already said earlier in the conversation, word for word or nearly (five words or
   more, eight in ten words shared), unless it is a question, a stage's line, wording written for them, a guarded turn
   or the reply's only statement** (muhammad's brief of 2026-11-25). Because the root-cause count on the v15 run found

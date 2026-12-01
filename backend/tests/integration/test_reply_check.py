@@ -75,3 +75,24 @@ async def test_a_repair_that_leaves_the_question_closed_is_not_used(alice, check
     thread = await start(alice)
     turn = await send(alice, thread.id, "my friend is sick")
     assert turn.content.endswith("Is she okay?") and "reply_checked" not in turn.trace
+
+
+async def test_a_directive_reply_that_asks_nothing_is_given_one_open_question(alice, checking):
+    """muhammad's tester (2026-11-30): a scared person who said "I don't know" twice was told "You can say more
+    whenever you want to" and left with nothing to answer."""
+    model = checking(said("Scared of life itself, not of one thing in it. You can say more whenever you want to.",
+                          question={"latest": "adds_more", "ask": ""}),
+                     ("Scared of life itself, not of one thing in it.", "When it shows up, what does it feel like in your body?"))
+    thread = await start(alice, style="Directive")
+    turn = await send(alice, thread.id, "i am scared of life")
+    assert model.checks == 1 and turn.content.endswith("When it shows up, what does it feel like in your body?")
+    assert "whenever you want" not in turn.content
+    assert "asks nothing" in turn.trace["reply_checked"][0]
+
+
+async def test_a_supportive_reply_that_asks_nothing_is_left_as_it_is(alice, checking):
+    model = checking(said("That sounds like a lot to hold.", question={"latest": "adds_more", "ask": ""}),
+                     ("x", "When did it start?"))
+    thread = await start(alice, style="Supportive")
+    turn = await send(alice, thread.id, "i am scared of life")
+    assert model.checks == 0 and turn.content == "That sounds like a lot to hold."

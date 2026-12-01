@@ -87,3 +87,58 @@ def test_a_reading_the_model_lists_is_repaired_unless_it_is_said_as_a_possibilit
     soft = reply("You said she never calls. I wonder if it feels like she doesn't care.", "What would you want her to know?")
     soft = soft.model_copy(update={"readings": ["I wonder if it feels like she doesn't care."]})
     assert check.problems(soft) == []
+
+
+def test_a_reply_that_makes_more_than_one_guess_about_them_is_named():
+    """muhammad's tester (2026-11-30): "I wonder if… It might be that…" in one reply, and again in later ones."""
+    stacked = reply("I wonder if seeing that shook you. It might be that death has been on your mind since then.",
+                    "How has it been since then?")
+    named = check.problems(stacked)
+    assert len(named) == 1 and "2 guesses" in named[0]
+    assert check.problems(reply("I wonder if seeing that shook you.", "How has it been since then?")) == []
+    in_a_set = stacked.model_copy(update={"stage": "belief"})
+    assert check.problems(in_a_set) == []
+
+
+def test_a_directive_reply_to_what_they_added_that_asks_nothing_is_named():
+    """muhammad's tester (2026-11-30): "I am scared of life" after two "I don't know" was answered with "You can say more
+    whenever you want to", and the person was left with nothing to answer."""
+    hanging = reply("Scared of life itself. You can say more whenever you want to.", "")
+    hanging = hanging.model_copy(update={"question": Question(latest="adds_more", ask="")})
+    named = check.problems(hanging, directive=True)
+    assert len(named) == 1 and "asks nothing" in named[0]
+    assert check.problems(hanging) == []
+    asks = hanging.model_copy(update={"question": Question(latest="adds_more", ask="When did it start?")})
+    assert check.problems(asks, directive=True) == []
+    for latest in ("wants_to_stop", "frustrated", "asks_mani"):
+        assert check.problems(hanging.model_copy(update={"question": Question(latest=latest, ask="")}), directive=True) == []
+    assert check.problems(hanging.model_copy(update={"stage": "belief"}), directive=True) == []
+    assert check.problems(hanging.model_copy(update={"action": "offer"}), directive=True) == []
+
+
+def test_a_repair_may_add_the_open_question_a_reply_left_out_but_never_a_closed_one():
+    before = reply("Scared of life itself. You can say more whenever you want to.", "")
+    assert check.acceptable(before, check.Repaired(text="Scared of life itself.", ask="When does it show up most?"))
+    assert not check.acceptable(before, check.Repaired(text="Scared of life itself.", ask="Is it worse at night?"))
+
+
+def test_a_question_written_as_a_statement_is_named_and_a_repair_may_not_add_one():
+    """muhammad's tester (2026-11-30): "I wonder what losing his respect would look like." came before the question
+    "What would losing his respect look like?", so the reply asked it twice."""
+    doubled = reply("It might be that the risk is what he would think. I wonder what losing his respect would look like.",
+                    "What would losing his respect look like?")
+    named = check.problems(doubled)
+    assert len(named) == 1 and "question written as a statement" in named[0]
+    assert check.problems(reply("I wonder if the risk is what he would think.", "What would that look like?")) == []
+    before = reply("It might be that the risk is what he would think.", "Is that it, or something else?")
+    assert not check.acceptable(before, check.Repaired(
+        text="It might be that the risk is what he would think. I wonder what that would look like.", ask="What would that look like?"))
+
+
+def test_an_offer_is_never_counted_as_guesses_about_the_person():
+    """The same chat: "ABCDE is a short set of questions that could help" was named a guess, and the repair took the set's
+    name out of the offer."""
+    lead_in = reply("Maybe saying no feels risky. ABCDE is a short set of questions that could help with that thought.", "")
+    lead_in = lead_in.model_copy(update={"action": "offer", "framework": "abcde"})
+    assert check.problems(lead_in) == []
+    assert check._guesses("ABCDE is a short set of questions that could help with that.") == []

@@ -49,7 +49,14 @@ with what, how, when, where, which or who, about the same thing.
 - A reply named as saying he or she: change only those words to "they" (and the verb with it) or their own words for \
 the person.
 - A sentence named as repeating what they said: replace it as told, never with a question.
-- A sentence named as a reading said as fact: say it as a possibility ("I wonder if…") or say only what they said.
+- A sentence named as a question written as a statement: remove that sentence. Never write "I wonder what/how/when…" \
+in the text: a guess is "I wonder if…" or "It might be that…", and a question goes only in `ask`.
+- A reply named as asking nothing: leave the text as it is, except removing a sentence that only invites them to say \
+more, and write the one open question in `ask`.
+- A reply named as making several guesses about them: keep only the one that matters most, word for word, and remove \
+the other guesses; change nothing else.
+- A sentence named as a reading said as fact: say only what they said, or make it a guess ("I wonder if…"). Make at most \
+one sentence of the whole reply a guess; take the other flagged sentences out.
 Never add a question to the text, advice, or anything new. The text never contains the question: the question goes \
 only in `ask`."""
 
@@ -62,6 +69,26 @@ class Repaired(BaseModel):
 # A reading said as a possibility ("I wonder if…", "maybe", "it might be"): what the client asks for, never repaired.
 _TENTATIVE = re.compile(r"\b(?:wonder|maybe|perhaps|might|may|could|possibly|seems?|sounds? like|i guess|i'm guessing|"
                         r"i imagine|if i'm reading|or not|i'm not sure)\b", re.IGNORECASE)
+
+
+# A guess about the person ("I wonder if…", "It might be that…"), narrower than a tentative word: "ABCDE could help" is not
+# one. And a question written as a statement ("I wonder what losing his respect would look like."), which the reply's
+# one question, kept in `ask`, would repeat (muhammad's tester, 2026-11-30: the question appeared twice in one reply).
+_GUESS = re.compile(r"\b(?:i wonder (?:if|whether)|it (?:might|could|may) be that|maybe|perhaps)\b", re.IGNORECASE)
+_WONDERING = re.compile(r"\bi wonder (?:what|how|when|where|who|which|why|about)\b", re.IGNORECASE)
+
+
+def _leaves_them_hanging(reply: TurnReply) -> bool:
+    """Whether an open-chat reply to what they answered or added ends with nothing for them to answer: not a set, an
+    offer, a close or a stop, and not to a message that asked MANI something (the 2026-11-30 tester chat: "I am scared of
+    life" was answered with "You can say more whenever you want to")."""
+    return (reply.action == "none" and not reply.stage and not reply.framework
+            and reply.question.latest in ("answer", "adds_more") and bool(reply.text.strip()))
+
+
+def _guesses(text: str) -> list[str]:
+    """The statements of the text that offer a guess about the person ("I wonder if…", "It might be that…")."""
+    return [sentence for sentence in questions.sentences(text) if not questions.asks(sentence) and _GUESS.search(sentence)]
 
 
 def _closed(question: str) -> str | None:
@@ -92,10 +119,14 @@ def _genders_given(everything: str) -> set[str]:
     return {g for g in _PRONOUNS if _PRONOUNS[g].search(everything) or _GENDERED[g].search(everything)}
 
 
-def problems(reply: TurnReply, said: str = "", everything: str | None = None) -> list[str]:
+def problems(reply: TurnReply, said: str = "", everything: str | None = None, *, directive: bool = False) -> list[str]:
     """The client's rules this reply breaks that code can find, each as an instruction naming the exact words. Drafted
     wording written for them to send is theirs and never counted."""
     found, ask = [], reply.question.ask.strip()
+    if directive and not ask and _leaves_them_hanging(reply):
+        found.append("The reply asks nothing, so a Directive conversation stops with no way forward for them: write one "
+                     "plain open question about the most important thing they just said and put it in `ask`; remove any "
+                     "sentence of the text that only invites them to say more.")
     if why := _closed(ask):
         found.append(f'The question "{ask}" {why}.')
     elif ask and enforce.figurative(ask):
@@ -106,6 +137,9 @@ def problems(reply: TurnReply, said: str = "", everything: str | None = None) ->
         for gender in sorted(used):
             found.append(f'The reply says "{gender}" for someone whose gender they have not given: say "they", or their '
                          'own words for the person ("your boss").')
+    if len(guesses := _guesses(reply.text)) > 1 and not reply.stage and reply.action != "offer" and not reply.framework:
+        found.append("The reply makes " + str(len(guesses)) + " guesses about them (" + "; ".join(f'"{g}"' for g in guesses)
+                     + "): keep only the one that matters most and remove the others.")
     for reading in reply.readings:
         reading = " ".join(reading.split())
         in_text = reading and reading in " ".join(reply.text.split())
@@ -116,7 +150,10 @@ def problems(reply: TurnReply, said: str = "", everything: str | None = None) ->
     for sentence in questions.sentences(reply.text):
         if any(sentence in reply.text[a:b] for a, b in spans):
             continue
-        if said and not reply.stage and echoes(sentence, said):
+        if _WONDERING.search(sentence) and not questions.asks(sentence):
+            found.append(f'The sentence "{sentence}" is a question written as a statement: remove it, because the reply\'s '
+                         "one question goes only in `ask`.")
+        elif said and not reply.stage and echoes(sentence, said):
             found.append(f'The sentence "{sentence}" mostly repeats what they just said: replace it with a short line '
                          'that adds something (a link between things they said, or plain warmth), or remove it.')
         elif enforce.figurative(sentence):
@@ -153,17 +190,21 @@ def acceptable(before: TurnReply, after: Repaired) -> bool:
         return False
     if not all(n in text for n in ("911", "988", "findahelpline") if n in before.text):
         return False
-    return not (before.question.ask.strip() and (not after.ask.strip() or _closed(after.ask)))
+    if _WONDERING.search(text) and not _WONDERING.search(before.text):
+        return False
+    if after.ask.strip() and _closed(after.ask):
+        return False
+    return not (before.question.ask.strip() and not after.ask.strip())
 
 
 async def checked(call: client.Call[TurnReply], *, said: str, kwargs: dict, settings: Settings,
-                  everything: str | None = None) -> tuple[
+                  everything: str | None = None, style: str = "") -> tuple[
         client.Call[TurnReply], list[str]]:
     """The chat call with its reply repaired where code found a broken rule, and what was found. A reply with nothing
     found goes out at once, with no call; any failure, a slow answer or a repair that does more than it may leaves
     the reply exactly as the chat call wrote it."""
     reply = call.value
-    found = problems(reply, said, everything) if due(reply, settings) else []
+    found = problems(reply, said, everything, directive=style == "directive") if due(reply, settings) else []
     if not found:
         return call, []
     named = "\n".join(f"- {problem}" for problem in found)
@@ -182,6 +223,7 @@ async def checked(call: client.Call[TurnReply], *, said: str, kwargs: dict, sett
     result = dataclasses.replace(result, value=result.value.model_copy(update={"text": repaired_text}))
     if not acceptable(reply, result.value):
         return call, []
-    question = reply.question.model_copy(update={"ask": result.value.ask.strip() or reply.question.ask})
+    asked = result.value.ask.strip() or reply.question.ask
+    question = reply.question.model_copy(update={"ask": asked, "intent": reply.question.intent if reply.question.intent not in ("", "none") or not asked else "situation"})
     repaired = reply.model_copy(update={"text": result.value.text.strip(), "question": question})
     return dataclasses.replace(call, value=repaired), found

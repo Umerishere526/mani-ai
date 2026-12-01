@@ -305,3 +305,29 @@ def test_a_question_a_stage_line_a_short_line_or_all_the_reply_says_is_never_tak
     guarded = sent("You want to say what you can realistically take on. Please call 988 now.", guarded=True,
                    open_chat=False, earlier=earlier)
     assert enforce.OWN_REPEAT_REMOVED not in guarded.enforced
+
+
+def test_a_line_that_takes_pressure_off_is_said_once_in_a_conversation():
+    """muhammad's tester (2026-11-30): five comforts of the same kind in thirteen replies, in five wordings."""
+    earlier = ("Hi Mo. Good to have you here.\n\nNo need to have it sorted before you start.",
+               "Feeling scared is hard.\n\nYou don't have to explain it perfectly.")
+    reply = sent("That's okay. You don't have to know what it is to tell me it's there.\n\nSometimes the feeling shows up "
+                 "before we can put a name to it.", "When it's there, what's it like?", earlier=earlier)
+    assert reply.text == ("That's okay.\n\nSometimes the feeling shows up before we can put a name to it.\n\n"
+                          "When it's there, what's it like?")
+    assert enforce.COMFORT_REPEAT_REMOVED in reply.enforced
+    first = sent("You don't have to explain it perfectly.", "What's going on today?", earlier=("Hi. What's on your mind?",))
+    assert first.text.startswith("You don't have to explain it perfectly.") and first.enforced == []
+    alone = sent("You don't have to explain it all at once.", earlier=earlier)
+    assert alone.text == "You don't have to explain it all at once." and alone.enforced == []
+    guarded = sent("You don't have to be alone with this. Please call 988.", guarded=True, open_chat=False, earlier=earlier)
+    assert enforce.COMFORT_REPEAT_REMOVED not in guarded.enforced
+
+
+def test_a_promise_to_stay_is_cut_from_an_ordinary_reply_but_not_from_a_guarded_one():
+    """manasa (2026-11-25, R191) and muhammad's tester (2026-11-30): an AI cannot promise a presence."""
+    ordinary = sent("We can just sit here with it. I'm not going anywhere, and nothing has to be figured out.")
+    assert "not going anywhere" not in ordinary.text and enforce.BANNED_LINE_REMOVED in ordinary.enforced
+    assert sent("I’m not going anywhere. Take your time.", "What is on your mind?").text == "Take your time.\n\nWhat is on your mind?"
+    guarded = sent("I'm not going anywhere. Please call 911 now.", guarded=True, open_chat=False)
+    assert guarded.text == "I'm not going anywhere. Please call 911 now."
