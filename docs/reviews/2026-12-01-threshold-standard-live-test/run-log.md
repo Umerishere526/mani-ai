@@ -29,3 +29,11 @@ workplace-directive 19, workplace-reflective 19, workplace-supportive 19, person
 
 ## Files
 One transcript per chat, in this folder. Each turn has the USER line, the MANI text, the buttons, a one-line trace summary (phase and phased, true signals, buttons, refused, enforced, paused, safety, action) and the full trace JSON in a collapsed block. The trace keys `phased`, `refused` and `enforced` print as None when the backend did not send them that turn.
+
+## Part B: five Directive chats on proposed topics (2026-12-01)
+- Played by Claude as the person, one message per Mani reply, same account setup and client as above (new account per chat, `user3` profile, style `directive`). Replies were read before each message; no scripts. Two chats at a time at most.
+- Files: topic-1-calendar-pressure.md (16 turns), topic-2-last-minute-boss.md (19), topic-3-conference-vs-birthday.md (17), topic-4-star-employees.md (15), topic-5-family-rejection.md (15). Total 82 turns.
+- Ending: topics 1, 2, 4, 5 ended on the conclusion reply (phase effectiveness to conclusion, Continue chatting | Go to Library shown). Topic 3 ended when the close was shown from the free phase after "Keep chatting" (trace `close_shown`).
+- Buttons: Try it (topics 1, 4, 5), Tell me more then Start ABCDE (topic 2), Keep chatting (topic 3, once). Topic 2 said the framework was not helping at turn 10. Effectiveness buttons typed as labels: Feel better, Feel the same, I'm not sure yet.
+- Errors: 0. Timeouts: 0. Retries: 0. 429 rate limits: 0 (the wait-and-resend was not triggered).
+- One tool-side hiccup: a single command was not run because the permission classifier returned no verdict; it was re-sent unchanged.
