@@ -1,0 +1,482 @@
+MANI Threshold Conversation: Workplace
+Directive Style
+Topic: Struggling to set boundaries without jeopardizing your career.
+Phase 1: Understand the situation
+MANI:
+USER:
+Directive
+Hi there, NAME. It's MANI. How would you like me to speak with you today?
+MANI:
+How can I help you?
+USER:
+career.
+I am struggling at work because it is hard to set boundaries with my boss without jeopardizing my
+MANI:
+You want to establish boundaries without damaging your professional standing. The challenge is
+finding a way to protect yourself while maintaining your relationship with your boss.
+What boundary do you most need to establish right now?
+USER:
+The constant barrage of work he piles onto me at the last minute.
+MANI:
+The immediate issue is the lack of reasonable notice and the pressure that creates for you.
+Have you ever tried addressing the timing of these requests with him?
+USER:
+I have spoken to him nicely, saying I am not sure I can get it done in time. He says yes, you can. Or he
+will not tell me about a deadline until a few minutes before the deadline and say just get it done.
+MANI:
+You've already tried communicating your limitations, and he dismisses them. That tells me that simply
+asking for more time may not be enough.
+What concerns you most about being firmer with him?
+USER:
+He would punish me by ignoring me for days. I have seen him do it to others. When he stops talking
+to you, he has others give you his work. Everyone knows you are in the doghouse.
+
+MANI:
+That changes how we need to approach this. You've witnessed what happens when others challenge
+him, so being more assertive could carry professional consequences.
+How might setting a boundary affect your own performance review, compensation or career
+opportunities?
+USER:
+Yes. It will affect my work and future work. I will hear about it in my year-end review, and I might
+not get a bonus.
+MANI:
+There are two problems here: unreasonable work demands and the potential consequences of
+challenging them.
+We need to address the first without unnecessarily exposing you to the second.
+Before we work on a strategy, how is this pattern affecting you personally?
+USER:
+I hate it. I feel frustrated and annoyed. I resent doing the work.
+MANI:
+You're completing the work, but the way it's assigned is creating resentment. Continuing as you have
+carries an emotional cost, while pushing back may carry a professional cost.
+Is finding a way to protect both your well-being and your career what you want?
+USER:
+Yes.
+Phase 2: Introduce the framework
+MANI:
+There is a framework called ABCDE that can help us separate what is happening, what you know
+from experience, how it affects you and what options you have.
+The goal is not to dismiss your concerns. It is to identify where you still have some control.
+Try it | Tell me more | Keep chatting
+USER:
+Try it
+Phase 3: Apply ABCDE intelligently
+MANI:
+A is for Activating Event.
+Your boss repeatedly gives you last-minute assignments and dismisses your concerns about deadlines.
+What needs to change most: the amount of work he gives you or the lack of notice he gives you to
+complete it?
+USER:
+I would like him to give me enough notice to do the work properly instead of constantly expecting me
+to rush.
+
+MANI:
+That gives us a clear objective. You're willing to do the work. You need reasonable time to complete
+it.
+B is for Belief.
+You've seen how your boss treats colleagues who challenge him, and you're concerned that setting
+boundaries could affect your review and bonus.
+Do you believe that accommodating his demands is your only option if you want to protect your
+career?
+USER:
+Yes. The cost of setting a boundary is too high.
+MANI:
+C is for Consequences.
+By accommodating his demands, you're trying to protect your career, but you've also told me that
+you're becoming frustrated and resentful.
+Is this beginning to affect how you feel about your job overall?
+USER:
+It's beginning to affect how I feel about my job. I like my work, but I hate working this way.
+MANI:
+That's an important distinction. You enjoy your work but need a different way of working.
+D is for Dispute.
+The risk of challenging your boss is real. What we can challenge is the idea that your only options are
+to accept everything or refuse the work.
+Have you tried telling him what you can realistically deliver within the deadline rather than expressing
+uncertainty about it?
+USER:
+No. I usually tell him that I am not sure I can get it done, and he tells me that I can.
+MANI:
+When you express uncertainty, he dismisses it. Stating what you can deliver gives him more concrete
+information, although he may still dismiss it.
+E is for Effective New Belief.
+Consider this alternative:
+"I can look for ways to establish boundaries without immediately resorting to saying no."
+Does that feel like a realistic alternative given what you know about your boss?
+USER:
+I am not sure. He doesn't like anyone pushing back.
+MANI:
+Even communicating your limits differently might be seen as pushing back. Let's focus on what you
+can control while keeping that risk in mind.
+Are you open to exploring some practical options?
+
+USER:
+Okay.
+Phase 4: Explore practical possibilities
+MANI:
+Setting a boundary doesn't always mean saying no. It can mean communicating what you can
+realistically deliver.
+Consider these three approaches:
+1. When the deadline is unrealistic:
+"I can complete this portion by the deadline. The remaining work will require additional time."
+2. When you have competing priorities:
+"I can prioritize this. Which of my other assignments should I postpone?"
+3. When he dismisses your concerns:
+"I'll get started immediately and keep you updated on what can realistically be completed."
+Which of these approaches would work best with your boss?
+USER:
+Probably the third one. He doesn't respond well when anyone challenges him.
+MANI:
+That's a practical choice. You're accepting the assignment without committing to an unrealistic
+deadline.
+How do you think he will respond?
+USER:
+I still think he will tell me to just get it done.
+MANI:
+If he does, give him a concrete update on what you can complete and when. Avoid promising an
+outcome you cannot deliver.
+I'd also recommend keeping an appropriate record of your work, in line with workplace policies. What
+information could you document for your year-end review?
+USER:
+I can document when he gives me assignments, the deadlines and what I actually complete.
+MANI:
+Exactly. This gives you a factual record of your workload and performance.
+Start with these two changes: communicate what you can realistically deliver and document your
+contributions.
+Does this give you a clearer idea of what to do next?
+USER:
+Yes. I feel like I have something I can actually do now instead of just continuing to be frustrated.
+
+Phase 5: Measure the effectiveness of the conversation
+MANI:
+You've identified two practical ways to respond without relying on your boss to change.
+How do you feel now about handling the next last-minute request?
+Feel better | Feel the same | I'm not sure yet
+USER:
+Feel better
+Conclusion
+MANI:
+You've learned that setting boundaries doesn't always require confrontation. Practice the response
+you've chosen and keep a record of your contributions.
+I recommend the Boundaries section of our Library to help you strengthen your ability to
+communicate your limits.
+Remember, you can take responsibility for your work without making commitments you cannot
+realistically meet.
+Continue chatting | Go to Library
+
+MANI Threshold Conversation: Workplace
+Reflective Style
+Topic: Struggling to set boundaries without jeopardizing your career.
+Phase 1: Understand the situation
+MANI:
+USER:
+Reflective
+Hi there, NAME. It's MANI. How would you like me to speak with you today?
+MANI:
+How can I help you?
+USER:
+career.
+I am struggling at work because it is hard to set boundaries with my boss without jeopardizing my
+MANI:
+What is happening at work that makes you feel you need to set a boundary with him?
+USER:
+The constant barrage of work he piles onto me at the last minute.
+MANI:
+Have you been able to tell him that you need more time to complete the work?
+USER:
+I have spoken to him nicely, saying I am not sure I can get it done in time. He says yes, you can. Or he
+will not tell me about a deadline until a few minutes before the deadline and say just get it done.
+MANI:
+What do you think would happen if you were more direct about the deadline?
+USER:
+He would punish me by ignoring me for days. I have seen him do it to others. When he stops talking
+to you, he has others give you his work. Everyone knows you are in the doghouse.
+MANI:
+Seeing how others are treated seems to have made you careful about what you say to him.
+How might setting a boundary affect your own performance review, compensation or career
+opportunities?
+USER:
+Yes. It will affect my work and future work. I will hear about it in my year-end review, and I might
+not get a bonus.
+
+MANI:
+I can see why saying no feels risky. But saying yes every time seems to come at a price for you as
+well.
+How do you feel when you end up doing the work anyway?
+USER:
+I hate it. I feel frustrated and annoyed. I resent doing the work.
+MANI:
+You're trying to protect your career, but the way you're doing it is beginning to affect how you feel
+about your work.
+Is finding a way to protect both what you want?
+USER:
+Yes.
+Phase 2: Introduce the framework
+MANI:
+It might be helpful to look at how what you've experienced has influenced the choices you feel you
+have today.
+There's a framework called ABCDE that can help you explore this and see if there are other
+possibilities worth considering.
+Try it | Tell me more | Keep chatting
+USER:
+Try it
+Phase 3: Apply ABCDE intelligently
+MANI:
+A is for Activating Event.
+We've established that the last-minute requests are what repeatedly cause you frustration.
+If you could change one thing about how your boss gives you work, what would it be?
+USER:
+I would like him to give me enough notice to do the work properly instead of constantly expecting me
+to rush.
+MANI:
+You haven't said you want less responsibility. What you want is the opportunity to do your work well.
+B is for Belief.
+When you think about setting a boundary, do you feel that accommodating his demands is your only
+option for protecting your career?
+USER:
+Yes. The cost of setting a boundary is too high.
+
+MANI:
+C is for Consequences.
+You've told me what you might lose if you set a boundary. I'd also like you to consider what you
+might be losing by not setting one.
+How has this changed the way you feel about your job?
+USER:
+It's beginning to affect how I feel about my job. I like my work, but I hate working this way.
+MANI:
+You enjoy your work, yet the way it's assigned is taking that enjoyment away.
+D is for Dispute.
+Setting a boundary may not have to mean saying no. It could mean being clear about what you can
+realistically get done.
+Have you ever tried telling him what you can deliver within the time he gives you?
+USER:
+No. I usually tell him that I am not sure I can get it done, and he tells me that I can.
+MANI:
+When you express uncertainty, he decides for you what you can accomplish. Communicating what
+you can deliver could give you a different way to express your own judgment.
+E is for Effective New Belief.
+Could there be some truth for you in this thought?
+"There may be other ways to respect my own limits without having to refuse an assignment."
+USER:
+I am not sure. He doesn't like anyone pushing back.
+MANI:
+Even a reasonable conversation about a deadline could be seen as pushing back. You don't have to
+accept a new belief if it doesn't feel true to you.
+Would it be helpful to explore what you can do without depending on your boss to change?
+USER:
+Okay.
+
+Phase 4: Explore practical possibilities
+MANI:
+What if setting a boundary meant communicating what is possible rather than saying no?
+Consider these three approaches:
+1. When the deadline is unrealistic:
+"I can complete this portion by the deadline. The remaining work will require additional time."
+2. When you have competing priorities:
+"I can prioritize this. Which of my other assignments should I postpone?"
+3. When he dismisses your concerns:
+"I'll get started immediately and keep you updated on what can realistically be completed."
+Which of these approaches feels most realistic given what you know about your boss?
+USER:
+Probably the third one. He doesn't respond well when anyone challenges him.
+MANI:
+What seems useful about your choice is that you can accept the assignment without promising an
+unrealistic outcome.
+How do you imagine he might respond?
+USER:
+I still think he will tell me to just get it done.
+MANI:
+If he still insists, consider updating him on what you can complete and when, rather than making a
+promise you may not be able to keep.
+What information could you record, in line with workplace policies, to give yourself a clearer picture
+of your contributions before your year-end review?
+USER:
+I can document when he gives me assignments, the deadlines and what I actually complete.
+MANI:
+That could help you evaluate your performance based on what you've accomplished rather than solely
+on his reactions.
+Consider practicing the response you've chosen and keeping a record of your contributions.
+Does this give you a clearer idea of what to do next?
+USER:
+Yes. I feel like I have something I can actually do now instead of just continuing to be frustrated.
+Phase 5: Measure the effectiveness of the conversation
+MANI:
+You've recognized that even if your boss's behavior remains the same, there are aspects of your
+response you can change.
+How do you feel now about handling the next last-minute request?
+Feel better | Feel the same | I'm not sure yet
+
+USER:
+Feel better
+Conclusion
+MANI:
+As you practice the response you've chosen and record your contributions, notice what works and
+what it teaches you about your limits.
+I recommend the Boundaries section of our Library to help you build on what you've recognized
+today.
+Remember, what you need from your working environment matters as much as what is expected of
+you.
+Continue chatting | Go to Library
+
+MANI Threshold Conversation: Workplace
+Supportive Style
+Topic: Struggling to set boundaries without jeopardizing your career.
+Phase 1: Understand the situation
+MANI:
+USER:
+Supportive
+MANI:
+How can I help you?
+USER:
+career.
+Hi there, NAME. It's MANI. How would you like me to speak with you today?
+I am struggling at work because it is hard to set boundaries with my boss without jeopardizing my
+MANI:
+That's a difficult position to be in. You want to protect your career while also respecting your own
+needs, and it can be hard when those two things seem to conflict.
+What boundary are you struggling to establish with your boss?
+USER:
+The constant barrage of work he piles onto me at the last minute.
+MANI:
+Constantly accommodating unexpected demands can wear you down, especially when you're trying to
+do your best work.
+Have you been able to tell him that you need more time?
+USER:
+I have spoken to him nicely, saying I am not sure I can get it done in time. He says yes, you can. Or he
+will not tell me about a deadline until a few minutes before the deadline and say just get it done.
+MANI:
+You've tried to communicate respectfully, and it's discouraging when your concerns aren't taken
+seriously.
+What concerns you most about being firmer with him?
+USER:
+He would punish me by ignoring me for days. I have seen him do it to others. When he stops talking
+to you, he has others give you his work. Everyone knows you are in the doghouse.
+MANI:
+Knowing how he has treated others makes it understandable that you'd be cautious.
+How might setting a boundary affect your own performance review, compensation or career
+opportunities?
+
+USER:
+Yes. It will affect my work and future work. I will hear about it in my year-end review, and I might
+not get a bonus.
+MANI:
+There's a lot at stake for you. We can look for ways to help without dismissing the professional risks.
+How has continuing to accommodate his demands been affecting you personally?
+USER:
+I hate it. I feel frustrated and annoyed. I resent doing the work.
+MANI:
+You've been trying to meet expectations while repeatedly having your concerns dismissed. Your time
+and professional judgment deserve consideration, too.
+Would you like to work on a way to protect yourself while taking your career concerns seriously?
+USER:
+Yes.
+Phase 2: Introduce the framework
+MANI:
+There is a framework called ABCDE that may help us work through this together. It can help you
+understand what's happening and explore options that take your concerns seriously.
+We can work through it one step at a time.
+Try it | Tell me more | Keep chatting
+USER:
+Try it
+Phase 3: Apply ABCDE intelligently
+MANI:
+A is for Activating Event.
+You've been dealing with repeated last-minute assignments while trying to maintain the quality of
+your work. It can be frustrating when your concerns about deadlines aren't taken seriously.
+What would make the greatest difference for you: receiving fewer assignments or having enough time
+to complete them properly?
+USER:
+I would like him to give me enough notice to do the work properly instead of constantly expecting me
+to rush.
+MANI:
+That's a reasonable expectation. You care about doing your work well.
+B is for Belief.
+Given what you've seen happen to colleagues and your concerns about your own review and bonus,
+it's understandable that you're cautious.
+Has this left you feeling that accommodating his demands is your only option?
+
+USER:
+Yes. The cost of setting a boundary is too high.
+MANI:
+C is for Consequences.
+Trying to protect your career while managing your frustration can take an emotional toll, especially
+when the situation keeps repeating itself.
+Has this started to affect how you feel about your job overall?
+USER:
+It's beginning to affect how I feel about my job. I like my work, but I hate working this way.
+MANI:
+It's difficult when work you enjoy becomes a source of frustration.
+D is for Dispute.
+Your concerns are legitimate. We can explore another approach without dismissing what you've
+experienced.
+Have you tried telling your boss what you can realistically complete rather than expressing uncertainty
+about the deadline?
+USER:
+No. I usually tell him that I am not sure I can get it done, and he tells me that I can.
+MANI:
+You've been trying to communicate your concerns. Giving a clear picture of what you can complete
+may help you feel more prepared, even if his response doesn't change.
+E is for Effective New Belief.
+You don't have to convince yourself this will be easy. We can start with a perspective that leaves room
+for another approach:
+"I can look for ways to establish boundaries without immediately resorting to saying no."
+Does this feel like a perspective you could begin to consider, given what you know about your boss?
+USER:
+I am not sure. He doesn't like anyone pushing back.
+MANI:
+I understand your hesitation. You've seen how he responds, and there's a lot at stake.
+Would it help to explore some manageable options while keeping those professional risks in mind?
+USER:
+Okay.
+
+Phase 4: Explore practical possibilities
+MANI:
+Having the right words ready may help you feel more prepared under pressure. You can try
+communicating your limits without directly refusing the work.
+Here are three approaches you could try:
+1. When the deadline is unrealistic:
+"I can complete this portion by the deadline. The remaining work will require additional time."
+2. When you have competing priorities:
+"I can prioritize this. Which of my other assignments should I postpone?"
+3. When he dismisses your concerns:
+"I'll get started immediately and keep you updated on what can realistically be completed."
+Which of these approaches would you feel most comfortable using with your boss?
+USER:
+Probably the third one. He doesn't respond well when anyone challenges him.
+MANI:
+Given what you've experienced with him, that sounds like a manageable place to start.
+How do you think he might respond?
+USER:
+I still think he will tell me to just get it done.
+MANI:
+I understand your concern. If he insists, you can acknowledge the urgency and update him on what
+you can complete and when, without promising the impossible.
+Keeping an appropriate record of your work, in line with workplace policies, could help you feel
+better prepared for your year-end review. What information could you document?
+USER:
+I can document when he gives me assignments, the deadlines and what I actually complete.
+MANI:
+That's a helpful step toward making sure your hard work is accurately represented.
+Begin with the response you've chosen and keep a record of your contributions. You don't have to
+tackle everything at once.
+Does this give you a clearer idea of what to do next?
+USER:
+Yes. I feel like I have something I can do now instead of just continuing to be frustrated.
+Phase 5: Measure the effectiveness of the conversation
+MANI:
+response.
+You've found two manageable ways to address a difficult situation and feel more confident in your
+How do you feel now about handling the next last-minute request?
+Feel better | Feel the same | I'm not sure yet
+
+USER:
+Feel better
+Conclusion
+MANI:
+I'm glad you're feeling better. Start with the response you've chosen and a record of your
+contributions. You don't have to tackle everything at once.
+I recommend the Boundaries section of our Library to help you build confidence in communicating
+your needs.
+Remember, you can care about doing a good job while also taking care of yourself.
+Continue chatting | Go to Library
+________________________________________

@@ -92,3 +92,4 @@ conflict under "Conflicts" in [requirements.md](requirements.md) and update the 
 | 2026-11-25 | manasa | [Reflective chat 3, a good-day check-in: 5/10, analysis she did not need and a close she did not choose](messages/2026-11-25-reflective-positive-check-in.md) |
 | 2026-11-25 | manasa | [Reflective chat 4, crisis: 2/10, "I do not consider this conversation to meet our safety standard at all"](messages/2026-11-25-reflective-crisis-safety.md) |
 | 2026-11-25 | manasa | [Reflective testing, overall assessment: the December 10 investor demo, a deployment by end of day, and a meeting on November 30](messages/2026-11-25-reflective-overall-assessment.md) |
+| 2026-12-01 | Lolly | [Nine threshold conversations and two appendices: the standard for MANI, with MANI's own Directive versions to compare](messages/2026-12-01-threshold-standard.md) |
