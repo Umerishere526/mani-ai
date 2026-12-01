@@ -60,7 +60,7 @@ TRY_IT_LABEL = "Try it"
 TELL_ME_MORE_LABEL = "Tell me more"
 KEEP_CHATTING_LABEL = "Keep chatting"
 OFFER_LABELS = (TRY_IT_LABEL, TELL_ME_MORE_LABEL, KEEP_CHATTING_LABEL)
-# How they feel after a framework's last stage, asked before the close.
+# How they feel, after a framework's last stage and again once the practical steps are agreed.
 FEELINGS_LABELS = ("Feel better", "Feel the same", "I'm not sure yet")
 # The close.
 CONTINUE_CHATTING_LABEL = "Continue chatting"

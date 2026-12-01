@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import asyncio
 import datetime as dt
+import functools
 import logging
 import uuid
 from collections.abc import Awaitable, Callable
@@ -158,6 +159,10 @@ async def _respond(
 
     record = dict(ctx.thread.understanding or {})
     technique = ctx.technique
+    # A row of a framework no longer active (a paused one, on a thread from before) is no set at all: it is retired.
+    stale = (technique is not None and technique.phase is not None
+             and config.registry.get(technique.framework_id) is None)
+    technique = None if stale else technique
     running = technique if (technique is not None and technique.outcome is TechniqueOutcome.ACCEPTED
                             and technique.phase not in (None, OFFERING)) else None
     # An offer is open while its row stands at the offer or her explanation: one they moved past is retired (phase null).
@@ -217,6 +222,7 @@ async def _respond(
         max_tokens=parameters.get("maxTokens", client.DEFAULT_MAX_TOKENS),
         reasoning_effort=parameters.get("reasoning_effort"), routing=routing, user_id=claims.user_id,
         thread_id=ctx.thread.id, prompt_version_id=None, style=style_name,
+        concludes=functools.partial(phase.concludes, record, now),
     )
     if call is None:
         return await _unanswered(conn, ctx, content, crisis.CRISIS_REPLY if holding else crisis.TROUBLE_REPLY,
@@ -226,19 +232,20 @@ async def _respond(
                         open_offer=open_offer, check=check, answering=answering, stood=stood, holding=holding,
                         wants_title=wants_title, end_check_asked=end_check_asked, window=window, config=config,
                         client_message_id=client_message_id, settings=settings, answer_failure=answer_failure,
-                        person_messages=person_messages)
+                        person_messages=person_messages, stale=stale)
 
 
 async def _apply(
     conn, ctx: threads.TurnContext, call: client.Call, *, content, tapped, tap, record, running, open_offer, check,
     answering, stood, holding, wants_title, end_check_asked, window, config, client_message_id, settings,
-    answer_failure, person_messages,
+    answer_failure, person_messages, stale,
 ) -> Turn:
-    """What the reply decides, written in this transaction."""
+    """What the reply decides, written in this transaction. `stale`: the thread's framework row is of a framework no
+    longer active, and is retired unless this reply makes an offer in its place."""
     reply: TurnReply = call.value
     judgment = worry.step(stood, reply.safety)
     # A worry open on the thread or found in this message comes before anything the reply asks for, except the
-    # answer that settles the safety question after a framework's last stage: that one carries the close.
+    # answer that settles the safety question after a framework's last stage: that one opens how they feel.
     settles_end_check = end_check_asked and judgment.state is safety.State.CLEAR
     guarded = (holding or judgment.state is not safety.State.CLEAR) and not settles_end_check
     # A typed wish to stop is read as one, so the close follows with no question (R95).
@@ -250,6 +257,8 @@ async def _apply(
         end_check_due=bool(record.get(rec.DANGER_REACHED)) and rec.end_check(record) != rec.END_CHECK_DONE,
         end_check_asked=end_check_asked, person_messages=person_messages, resources=config.resources,
     )
+    if stale and decision.technique is None:
+        decision = replace(decision, retire_technique=True)
     ask = ""
     theirs = " ".join([*(m.content for m in window.messages if m.role is MessageRole.USER), content])
     if judgment.pausing:
@@ -268,9 +277,11 @@ async def _apply(
         said = questions.kept(reply.text, lambda _, sentence: not questions.asks(sentence))
         text = said if "988" in said else " ".join(part for part in (said, crisis.CALL_988) if part)
         ask = crisis.PLAN_QUESTION
+    elif decision.concludes:
+        # The conclusion asks nothing, in its text or after it: her closing buttons follow it.
+        text = questions.kept(reply.text, lambda _, sentence: not questions.asks(sentence))
     else:
-        # The conclusion asks nothing: her closing buttons follow it.
-        text, ask = reply.text, "" if decision.concludes else reply.question.ask
+        text, ask = reply.text, reply.question.ask
     # Every reply asks one question at most, its own, after its text; a guarded turn's words lose nothing. The open
     # chat, with no set, offer or safety worry in play, asks none after frustration and keeps the question it asked.
     # An offer code refused leaves the reply in the open chat: no buttons follow its lead-in.
@@ -298,7 +309,7 @@ async def _apply(
         logger.warning("reply on thread %s was empty; sending the fixed reply", ctx.thread.id)
         text = (crisis.CRISIS_REPLY if holding or judgment.state is not safety.State.CLEAR
                 else crisis.TROUBLE_REPLY)
-        decision = decide_mod.Decision(declined=rec.declined(record), finished=rec.finished(record))
+        decision = decide_mod.Decision.kept(record)
         # Her plan question did not go out, so it is not recorded as asked and the next turn may ask it.
         judgment = replace(judgment, plan_question=False)
     # Code's own pieces follow the reply only once it says something: the call-now line.
@@ -318,6 +329,8 @@ async def _apply(
     paused = await _pause_writes(conn, ctx, judgment, reply, answering=answering, pair=pair,
                                  seconds=settings.crisis_pause_seconds)
     trace = {key: value for key, value in {
+        "phase": phase.current(record, running, open_offer), "phased": decision.phased,
+        "signals": [name for name, value in reply.signals if value is True], "resource": decision.resource,
         "action": reply.action, "framework": reply.framework, "stage": reply.stage,
         "safety": worry.traced(reply.safety), "paused": judgment.pausing or None,
         "body_emergency": (judgment.body_emergency and not judgment.pausing) or None,
@@ -357,7 +370,7 @@ def _updates(ctx, reply: TurnReply, decision, judgment, *, record, check, answer
     phase."""
     after = rec.with_outcomes(record, notes=reply.notes, people=[p.model_dump() for p in reply.people],
                               events=[e.model_dump() for e in reply.events], declined=decision.declined,
-                              finished=decision.finished, library=decision.library)
+                              finished=decision.finished, library=decision.library, unhelped=decision.unhelped)
     after = rec.with_answer(after, reply.question.answered)
     if pending := reply.request_open.strip()[:rec.REQUEST_CHARS]:
         after[rec.PENDING_REQUEST] = pending

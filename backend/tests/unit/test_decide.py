@@ -230,12 +230,12 @@ def test_a_typed_answer_to_an_open_offer_is_decided_by_the_reply():
     """Review Focus 1: "yes let's do it" typed under her buttons starts A only when the reply opens stage A, a clear no
     declines it, and anything else lets it lapse with no buttons repeating."""
     for at in ("offering", "steps"):
-        started = decided(reply(stage="activate"), open_offer=offered("abcde", at))
+        started = decided(reply(stage="activate"), open_offer=offered("abcde", at), count_after=6)
         assert started.technique.outcome is TechniqueOutcome.ACCEPTED and started.technique.phase == "activate", at
-        no = decided(reply(action="stop"), open_offer=offered("abcde", at))
+        no = decided(reply(action="stop"), open_offer=offered("abcde", at), count_after=6)
         assert no.declined == ["abcde"] and no.technique.outcome is TechniqueOutcome.DECLINED and no.prompts == [], at
         for other in (reply(), reply(stage="belief")):
-            lapsed = decided(other, open_offer=offered("abcde", at))
+            lapsed = decided(other, open_offer=offered("abcde", at), count_after=6)
             assert lapsed.retire_technique and lapsed.technique is None and lapsed.prompts == [], at
             assert lapsed.set_aside and lapsed.declined == [], at
 
@@ -265,12 +265,16 @@ def test_a_guarded_turn_moves_no_phase():
     assert d.phased == {} and d.prompts == []
 
 
-def test_a_wish_to_stop_before_the_conclusion_gives_the_close_once():
-    """The closing buttons appear once: a stop before the conclusion counts as it, so a later conclusion shows none."""
-    d = decided(reply(question=Question(latest="wants_to_stop")), record={"phase": "practical"})
-    assert labels(d) == ["Continue chatting", "Go to Library"] and d.phased == {"concluded": True}
-    later = decided(reply(signals=Signals(ready_to_conclude=True)), record={"phase": "effectiveness", **d.phased})
-    assert labels(later) == [] and not later.concludes
+def test_a_wish_to_stop_before_the_conclusion_shows_the_close_once_and_the_conclusion_still_comes():
+    """The closing buttons appear once in a conversation. A stop before the conclusion shows them but gives no
+    conclusion, so a person who carries on still gets it, with its Library recommendation, and no buttons again."""
+    stop = Question(latest="wants_to_stop")
+    d = decided(reply(question=stop), record={"phase": "practical"})
+    assert labels(d) == ["Continue chatting", "Go to Library"] and d.phased == {"close_shown": True}
+    later = decided(reply(signals=Signals(ready_to_conclude=True), resource="Winding Down for Sleep"),
+                    record={"phase": "effectiveness", **d.phased})
+    assert later.concludes and labels(later) == [] and later.refused is None
+    assert labels(decided(reply(question=stop), record={"phase": "effectiveness", **d.phased})) == []
 
 
 def test_not_helped_while_a_set_runs_ends_it_and_steps_back():
@@ -296,3 +300,52 @@ def test_a_made_up_exercise_leaves_the_section_from_the_library_and_records_the_
     d = decided(reply(signals=Signals(ready_to_conclude=True), library="Sleep", resource="Unmaking Your Anxiety"),
                 record={"phase": "effectiveness"})
     assert d.library == "Sleep" and d.refused == "resource" and d.prompts[1].library == "Sleep"
+
+
+OFFER_LABELS = ["Try it", "Tell me more", "Keep chatting"]
+
+
+def test_not_helped_with_a_wish_to_stop_inside_a_set_ends_it_as_not_helping_and_steps_back():
+    """The final review: "this isn't helping, can we stop?" declined the set, so the conversation never stepped back
+    and practical options, how they feel and the conclusion were out of reach."""
+    unhelped = Signals(not_helped=True)
+    for told in (reply(action="stop", signals=unhelped),
+                 reply(question=Question(latest="wants_to_stop"), signals=unhelped)):
+        d = decided(told, running=running("abcde", "belief"))
+        assert d.finished == ["abcde"] and d.unhelped == ["abcde"] and d.declined == [] and d.retire_technique
+        assert d.technique is None and d.phased["phase"] == "understand" and d.phased["stepped_back"]
+
+
+def test_an_ask_for_the_framework_brings_it_back_after_a_no_or_a_set_that_was_not_helping():
+    """Spec 5.2 and 9: after Keep chatting, a typed no, or a set that was not helping, the framework comes back only
+    when they ask for it. A set they worked through to its feelings check stays finished."""
+    asked = READY.model_copy(update={"asks_for_framework": True})
+    for record in ({"declined": ["abcde"], "set_aside": True, "phase": "free"}, {"declined": ["abcde"]},
+                   {"finished": ["abcde"], "unhelped": ["abcde"], "stepped_back": True, "phase": "understand"}):
+        unasked = decided(reply(action="offer", framework="abcde", signals=READY), record=record)
+        assert unasked.refused == "offer" and unasked.prompts == [], record
+        assert labels(decided(reply(action="offer", framework="abcde", signals=asked), record=record)) == OFFER_LABELS
+    completed = decided(reply(action="offer", framework="abcde", signals=asked), record={"finished": ["abcde"]})
+    assert completed.refused == "offer" and completed.prompts == []
+
+
+def test_a_set_asked_for_again_and_worked_through_stays_finished():
+    again = {"finished": ["abcde"], "unhelped": ["abcde"], "stepped_back": True}
+    d = decided(reply(), running=running("abcde", "feelings_check"), record=again)
+    assert d.finished == ["abcde"] and d.unhelped == [] and d.retire_technique
+    assert d.phased == {"phase": "practical"}
+
+
+def test_a_typed_start_needs_the_offer_the_reply_was_told_about_and_never_comes_with_a_stop():
+    """The final review: a lead-in that is not Mani's last reply has lapsed and the facts no longer tell it, so a stage
+    the reply opens does not start it; and a reply that stops never starts the set."""
+    lapsed = decided(reply(stage="activate"), open_offer=offered("abcde"), count_after=8)
+    assert lapsed.technique is None and lapsed.retire_technique and lapsed.set_aside
+    stopped = decided(reply(action="stop", stage="activate"), open_offer=offered("abcde"), count_after=6)
+    assert stopped.declined == ["abcde"] and stopped.technique.outcome is TechniqueOutcome.DECLINED
+
+
+def test_the_recommended_exercise_is_matched_in_any_case_and_kept_by_its_exact_title():
+    d = decided(reply(signals=Signals(ready_to_conclude=True), resource="winding down for SLEEP"),
+                record={"phase": "effectiveness"})
+    assert d.refused is None and d.library == "Sleep" and d.resource == "Winding Down for Sleep"

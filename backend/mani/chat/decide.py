@@ -34,10 +34,16 @@ class Decision:
     retire_technique: bool = False
     declined: list[str] = field(default_factory=list)
     finished: list[str] = field(default_factory=list)
+    # The finished frameworks whose set ended because it was not helping (rec.UNHELPED).
+    unhelped: list[str] = field(default_factory=list)
+    # This reply ended a running set: by its feelings answer, or by saying it was not helping.
+    ended_set: bool = False
     end_check: bool = False
     refused: str | None = None
     # The library section the conversation is closest to, or None while none is known; Go to Library opens it.
     library: str | None = None
+    # The Library exercise the reply recommends, by its exact title, or None when it named none that exists.
+    resource: str | None = None
     # With an offer made: what the reply said ABCDE would help them with. None when no offer was made.
     offer_purpose: str | None = None
     # An open offer they moved past without starting it.
@@ -45,9 +51,14 @@ class Decision:
     # The phase keys this reply moves on the record (phase.after_turn); empty while the phase holds.
     phased: dict = field(default_factory=dict)
 
+    @classmethod
+    def kept(cls, record: dict) -> Decision:
+        """A decision that changes nothing: the record's frameworks declined, finished and ended as not helping."""
+        return cls(declined=rec.declined(record), finished=rec.finished(record), unhelped=rec.unhelped(record))
+
     @property
     def concludes(self) -> bool:
-        """This reply is the conclusion: the closing buttons follow it and it asks nothing."""
+        """This reply is the conclusion: it asks nothing, and the closing buttons follow it unless they were shown."""
         return self.phased.get(rec.PHASE) == phase.CONCLUSION
 
 
@@ -66,6 +77,11 @@ def offer_current(open_offer: TechniqueState, message_count: int) -> bool:
     reply. After a turn about something else (a safety exchange), the lead-in has passed and the offer lapses rather
     than pushing the five steps onto their next message (the final review, 2026-11-18)."""
     return open_offer.phase != OFFERING or open_offer.at_message_count == message_count
+
+
+def _with(ids: list[str], framework_id: str) -> list[str]:
+    """`ids` with `framework_id` added once."""
+    return ids if framework_id in ids else [*ids, framework_id]
 
 
 def library_section(named: str | None, record: dict, *, recommended: str | None = None) -> str | None:
@@ -91,13 +107,15 @@ def decide(
     end_check_due: bool, end_check_asked: bool, person_messages: int, resources: dict[str, str],
 ) -> Decision:
     """The spec's guarantees, in order: a start, a running framework's move, an open offer's answer, a new offer, the
-    library, and the phase the reply moves to. A recommended exercise not in `resources` is refused. A guarded turn (a safety worry open or found) changes no framework state,
-    makes no offer and moves no phase. When they want to stop, a running or offered set stops too, and the close follows
-    a reply that asks nothing (R95), unless the conclusion already gave it."""
-    recommended = resources.get(reply.resource) if reply.resource else None
-    base = Decision(declined=rec.declined(record), finished=rec.finished(record),
-                    library=library_section(reply.library, record, recommended=recommended),
-                    refused="resource" if reply.resource and recommended is None else None)
+    library, and the phase the reply moves to. A recommended exercise not in `resources` (matched in any case) is
+    refused. A guarded turn (a safety worry open or found) changes no framework state, makes no offer and moves no
+    phase. When they want to stop, a running or offered set stops too, and the close follows a reply that asks nothing
+    (R95), unless the closing buttons were already shown."""
+    title = _resource_title(reply.resource, resources)
+    recommended = resources.get(title) if title else None
+    base = dataclasses.replace(Decision.kept(record), resource=title,
+                               library=library_section(reply.library, record, recommended=recommended),
+                               refused="resource" if reply.resource and title is None else None)
     now = phase.current(record, running, open_offer)
     if guarded:
         decision = dataclasses.replace(base, refused="offer" if reply.action == "offer" else base.refused)
@@ -107,9 +125,11 @@ def decide(
         reply = reply.model_copy(update={"action": "stop", "stage": None})
     if tap.starting is not None:
         decision = _started(base, reply, tap.starting, thread_id, count_after)
-    elif (open_offer is not None and not tap.set_aside and (offered := registry.get(open_offer.framework_id))
+    elif (open_offer is not None and not tap.set_aside and reply.action != "stop"
+          and offer_current(open_offer, count_after - 2) and (offered := registry.get(open_offer.framework_id))
           and reply.stage == stages_of(offered)[0]):
-        # A typed yes to an open offer starts it only when the reply opens its first stage.
+        # A typed yes to the open offer the facts told (its lead-in Mani's last reply; this turn's pair is not yet in
+        # the count) starts it only when the reply opens its first stage.
         decision = _started(base, reply, offered, thread_id, count_after)
     elif running is not None and (framework := registry.get(running.framework_id)):
         decision = _moved(base, reply, framework, running, end_check_due, end_check_asked)
@@ -124,26 +144,30 @@ def decide(
     if reply.action == "library" and not decision.prompts:
         decision = dataclasses.replace(decision, prompts=[library_button(decision.library)])
     decision = _phased(decision, reply, record, now=now, guarded=False)
-    if stopping and rec.concluded(record):
+    if stopping and rec.close_shown(record):
         decision = dataclasses.replace(decision, prompts=[])
     elif stopping:
-        # The close given here is the conversation's one close: a later conclusion shows no buttons.
+        # The closing buttons show once in a conversation; the conclusion still comes if they carry on.
         decision = dataclasses.replace(decision, prompts=closing_buttons(decision.library),
-                                       phased={**decision.phased, rec.CONCLUDED: True})
+                                       phased={**decision.phased, rec.CLOSE_SHOWN: True})
     return decision
+
+
+def _resource_title(named: str | None, resources: dict[str, str]) -> str | None:
+    """The exact title of the Library exercise the reply named, matched in any case, or None when none matches."""
+    folded = (named or "").strip().casefold()
+    return next((title for title in resources if folded and title.casefold() == folded), None)
 
 
 def _phased(decision: Decision, reply: TurnReply, record: dict, *, now: str, guarded: bool) -> Decision:
     """The decision with the phase keys this reply moves, and her buttons for the phase it enters: how they feel about
-    the agreed plan, or the close under the conclusion. A set closed by this reply is one its feelings answer, or a
-    reply saying it was not helping, finished."""
-    after = phase.after_turn(record, now=now, signals=reply.signals, guarded=guarded,
-                             finished_set=len(decision.finished) > len(rec.finished(record)))
+    the agreed plan, or the close under the conclusion unless the closing buttons were already shown."""
+    after = phase.after_turn(record, now=now, signals=reply.signals, guarded=guarded, finished_set=decision.ended_set)
     phased = {key: value for key, value in after.items() if record.get(key) != value}
     entered = phased.get(rec.PHASE)
     if entered == phase.EFFECTIVENESS:
         return dataclasses.replace(decision, phased=phased, prompts=feelings_buttons())
-    if entered == phase.CONCLUSION:
+    if entered == phase.CONCLUSION and not rec.close_shown(record):
         return dataclasses.replace(decision, phased=phased, prompts=closing_buttons(decision.library))
     return dataclasses.replace(decision, phased=phased)
 
@@ -158,14 +182,18 @@ def _started(base: Decision, reply: TurnReply, framework: Framework, thread_id, 
 def _moved(base: Decision, reply: TurnReply, framework: Framework, running: TechniqueState, end_check_due: bool,
            end_check_asked: bool) -> Decision:
     if running.phase == FEELINGS:
-        # Their answer to how they feel, tapped or typed, closes the set; the practical phase follows, not the close.
-        return dataclasses.replace(base, finished=[*base.finished, framework.id], retire_technique=True)
-    if reply.action == "stop":
-        return dataclasses.replace(base, declined=[*base.declined, framework.id], technique=running.model_copy(
-            update={"outcome": TechniqueOutcome.DECLINED, "phase": None}))
+        # Their answer to how they feel, tapped or typed, closes the set as worked through; the practical phase follows,
+        # not the close.
+        return dataclasses.replace(base, finished=_with(base.finished, framework.id), retire_technique=True,
+                                   unhelped=[fid for fid in base.unhelped if fid != framework.id], ended_set=True)
     if reply.signals.not_helped:
-        # Not helping, said inside the set, ends it: it is not offered again, and the conversation steps back.
-        return dataclasses.replace(base, finished=[*base.finished, framework.id], retire_technique=True)
+        # Not helping, said inside the set (with a wish to stop or without), ends it: it comes back only if they ask,
+        # and the conversation steps back.
+        return dataclasses.replace(base, finished=_with(base.finished, framework.id), retire_technique=True,
+                                   unhelped=_with(base.unhelped, framework.id), ended_set=True)
+    if reply.action == "stop":
+        return dataclasses.replace(base, declined=_with(base.declined, framework.id), technique=running.model_copy(
+            update={"outcome": TechniqueOutcome.DECLINED, "phase": None}))
     # A finish on any stage opens the feelings check: they may have what they came for before the last one. A turn that
     # reaches decide after the safety question was asked is one whose answer settled it: it closes the set.
     if reply.action == "finish" or end_check_asked:
@@ -183,7 +211,7 @@ def _answered_offer(base: Decision, open_offer: TechniqueState, reply: TurnReply
     """An offer answered without starting it: a clear no declines it, any other answer (Keep chatting among them)
     retires it with no buttons. Either way it is set aside, so no offer comes again unless they ask."""
     if reply.action == "stop":
-        return dataclasses.replace(base, set_aside=True, declined=[*base.declined, open_offer.framework_id],
+        return dataclasses.replace(base, set_aside=True, declined=_with(base.declined, open_offer.framework_id),
                                    technique=open_offer.model_copy(
                                        update={"outcome": TechniqueOutcome.DECLINED, "phase": None}))
     return dataclasses.replace(base, set_aside=True, retire_technique=True)
@@ -192,12 +220,13 @@ def _answered_offer(base: Decision, open_offer: TechniqueState, reply: TurnReply
 def _offer(decision: Decision, reply: TurnReply, registry: Registry, thread_id, count_after: int, *, record: dict,
            person_messages: int, blocked: bool) -> Decision:
     """An offer is made once they have said what the problem is, what it costs them and that they want it to change
-    (or the ceiling made it due), and after one was set aside only when they ask for the framework."""
+    (or the ceiling made it due); after one was set aside or declined, or a set ended as not helping, only when they
+    ask for the framework; and never after a set they worked through to its feelings check."""
     if reply.action != "offer":
         return decision
-    welcome = not rec.set_aside(record) or reply.signals.asks_for_framework
+    welcome = not rec.on_ask_only(record) or reply.signals.asks_for_framework
     allowed = (not blocked and welcome and phase.ready_to_offer(record, reply.signals, person_messages)
-               and reply.framework in registry and reply.framework not in decision.declined and not decision.finished)
+               and reply.framework in registry and not rec.completed(record))
     if not allowed:
         return dataclasses.replace(decision, refused="offer")
     return dataclasses.replace(

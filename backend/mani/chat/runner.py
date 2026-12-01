@@ -15,7 +15,7 @@ import asyncpg
 from mani.auth.jwt import Claims
 from mani.chat import check, rewind, turn as chat_turn
 from mani.chat.greeting import style_label
-from mani.chat.reply import TurnReply
+from mani.chat.reply import Signals, TurnReply
 from mani.config import get_settings
 from mani.db import pool, threads
 from mani.db import messages as messages_db
@@ -38,8 +38,10 @@ class _Request:
     schema: type
     kwargs: dict[str, Any]
     version: tuple
-    # The person's style, kept for the reply repair; it is not a model setting, so it never reaches the provider.
+    # The person's style, and whether a reply with given signals is the conclusion, kept for the reply repair; neither
+    # is a model setting, so neither reaches the provider.
     style: str = ""
+    concludes: Callable[[Signals], bool] | None = None
 
 
 class _ModelNeeded(Exception):
@@ -65,8 +67,9 @@ class Model:
     async def __call__(self, messages, schema, **kwargs) -> client.Call | None:
         version = await thread_version(self.conn, self.thread_id)
         style = str(kwargs.pop("style", ""))
+        concludes = kwargs.pop("concludes", None)
         if self.request is None:
-            raise _ModelNeeded(_Request(messages, schema, kwargs, version, style))
+            raise _ModelNeeded(_Request(messages, schema, kwargs, version, style, concludes))
         if self._answered:
             raise RuntimeError("a turn asked the model twice")
         self._answered = True
@@ -141,7 +144,8 @@ async def run(
     if call is not None and isinstance(call.value, TurnReply):
         theirs = [m["content"] for m in request.messages if m.get("role") == "user"]
         call, changed = await check.checked(call, said=theirs[-1] if theirs else "", everything="\n".join(theirs),
-                                            kwargs=request.kwargs, settings=get_settings(), style=request.style)
+                                            kwargs=request.kwargs, settings=get_settings(), style=request.style,
+                                            concludes=request.concludes)
         call = replace(call, checked=tuple(changed))
     writing = time.perf_counter()
     async with pool.as_user(claims) as conn:

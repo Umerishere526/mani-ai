@@ -36,8 +36,10 @@ JOBS = {
     phase.EFFECTIVENESS: ("ask how they feel about it now; the buttons Feel better, Feel the same and I'm not sure "
                           "yet follow, so never list them."),
     phase.CONCLUSION: ("reinforce what they learned and the steps agreed, recommend one Library resource by name, "
-                       "set resource to its exact title, and ask nothing; the closing buttons follow."),
+                       "set resource to its exact title, and ask nothing."),
 }
+# Said with the conclusion's job unless the closing buttons were already shown, under a wish to stop.
+CLOSE_FOLLOWS = " The closing buttons follow it."
 # What a turn held for safety reads in place of its phase's sections: the style's safety exchanges and that job.
 SAFETY = "safety"
 # The style's sections each phase reads. The reply that offers is written in understand, so it carries the offer's
@@ -55,9 +57,8 @@ OFFERING = (phase.OFFER, phase.EXPLAIN)
 STEPPED_BACK = ("They were not helped by the set: go back to what is still unresolved for them. When they say what "
                 "they want to change, set wants_change.")
 CONCLUDED = "You gave the conclusion already: never conclude again or repeat its Library recommendation."
-# After an offer was set aside, code refuses another unless they ask for the framework.
-SET_ASIDE_OFFER = ("They set an offer aside earlier: offer a set only if they ask for it, and then set "
-                   "asks_for_framework.")
+# After an offer was set aside or declined, or a set ended as not helping, code refuses another unless they ask.
+ON_ASK = "Offer a set only if they ask for it, and then set asks_for_framework."
 
 
 def framework_guide(registry: Registry, *, fits: bool = True, stages: bool = True) -> str:
@@ -141,9 +142,11 @@ def facts(
     if open_offer is not None and not holding and (framework := config.registry.get(open_offer.framework_id)):
         lines.append(_offer_line(framework, open_offer.phase))
     if declined := rec.declined(record):
-        lines.append(f"They declined in this conversation: {', '.join(declined)}. Never offer these again.")
-    if finished := rec.finished(record):
-        lines.append(f"They finished in this conversation: {', '.join(finished)}. Never offer a set again.")
+        lines.append(f"They declined in this conversation: {', '.join(declined)}.")
+    if unhelped := rec.unhelped(record):
+        lines.append(f"Ended in this conversation because it was not helping: {', '.join(unhelped)}.")
+    if completed := rec.completed(record):
+        lines.append(f"They finished in this conversation: {', '.join(completed)}. Never offer a set again.")
     if safety != "clear":
         lines.append(f"A safety worry is open in this conversation ({safety}). Judge their message for it first.")
         if record.get(rec.PLAN_ASKED):
@@ -154,8 +157,8 @@ def facts(
                          person_messages=person_messages, resources=config.resources)
     if not may_offer:
         lines.append(NO_OFFER)
-    elif rec.set_aside(record):
-        lines.append(SET_ASIDE_OFFER)
+    elif rec.on_ask_only(record):
+        lines.append(ON_ASK)
     lines += _pause_lines(ctx, return_check, answering_return)
     if end_check_asked:
         lines.append("You asked the safety question after the last stage. If their answer settles it, acknowledge it, "
@@ -172,19 +175,19 @@ def offerable(
     holding: bool, person_messages: int, state: State,
 ) -> tuple[str, ...]:
     """The sets this reply may offer, as code knows before the call: none while a set runs or is offered, after one
-    was finished, while a safety worry is open or the turn is held, or before their 3rd message; else every active set
-    they have not declined."""
-    if (running is not None or open_offer is not None or rec.finished(record) or holding or state is not State.CLEAR
-            or person_messages < OFFER_FROM_MESSAGE):
+    was worked through, while a safety worry is open or the turn is held, or before their 3rd message; else every
+    active set, one declined or ended as not helping among them, since an ask for it brings it back."""
+    if (running is not None or open_offer is not None or rec.completed(record) or holding
+            or state is not State.CLEAR or person_messages < OFFER_FROM_MESSAGE):
         return ()
-    declined = rec.declined(record)
-    return tuple(framework_id for framework_id in config.registry.ids if framework_id not in declined)
+    return tuple(config.registry.ids)
 
 
 def phase_lines(record: dict, running: TechniqueState | None, open_offer: TechniqueState | None, *, may_offer: bool,
                 holding: bool, person_messages: int, resources: dict[str, str]) -> list[str]:
-    """The phase this turn is in; in understand, what their words have not shown yet, and the offer once the ceiling
-    makes it due; after a set, the phase's job and what moves it on. A turn held for safety is told the phase only."""
+    """The phase this turn is in; in understand, what their words have not shown yet, and the offer once all three
+    are known or the ceiling makes it due, unless it comes only when they ask; after a set, the phase's job and what
+    moves it on. A turn held for safety is told the phase only."""
     now = phase.current(record, running, open_offer)
     line = f"The conversation is in its {now} phase."
     if holding:
@@ -193,12 +196,13 @@ def phase_lines(record: dict, running: TechniqueState | None, open_offer: Techni
         return [line, *after_set_lines(record, now, resources)]
     if rec.stepped_back(record) and rec.finished(record):
         return [line, STEPPED_BACK]
+    due = may_offer and not rec.on_ask_only(record)
     if not (missing := phase.missing(record)):
-        return [line]
+        return [line, OFFER_DUE] if due else [line]
     line += f" Still to learn from their words: {'; '.join(UNDERSTOOD_WORDS[name] for name in missing)}."
     if not may_offer:
         return [line]
-    if not rec.set_aside(record) and phase.offer_due(record, person_messages):
+    if due and phase.offer_due(record, person_messages):
         return [line, OFFER_DUE]
     return [line + " Offer a set only once all three are clear."]
 
@@ -219,12 +223,13 @@ def after_set_lines(record: dict, now: str, resources: dict[str, str]) -> list[s
         return [f"{JOBS[phase.PRACTICAL]} Once they agree the steps they will take, set plan_agreed, and in that reply "
                 f"{JOBS[phase.EFFECTIVENESS]}"]
     if now == phase.EFFECTIVENESS:
-        line = ("You asked how they feel about it, and this message answers it: never ask again. If it has not helped, "
-                "or the real problem is elsewhere, set not_helped.")
+        line = ("You asked how they feel about it once the plan was agreed: never ask that again. If it has not "
+                "helped, or the real problem is elsewhere, set not_helped.")
         if rec.concluded(record):
             return [line, CONCLUDED]
         conclusion = [f"{line} Once they are settled and nothing they raised is open, set ready_to_conclude, and this "
-                      f"reply is the conclusion: {JOBS[phase.CONCLUSION]}"]
+                      f"reply is the conclusion: {JOBS[phase.CONCLUSION]}"
+                      f"{'' if rec.close_shown(record) else CLOSE_FOLLOWS}"]
         return [*conclusion, resource_line(record, resources)] if resources else conclusion
     return [CONCLUDED] if rec.concluded(record) else []
 
@@ -292,8 +297,7 @@ def _running_line(framework, phase: str | None, *, held: bool) -> str:
                 "of what they came with that the set did not reach. No praise, never calling the set a success, no "
                 "retelling of the set, and force no question: if it didn't help or they feel the same, ask what they "
                 "still need; otherwise offer a next step only if one would clearly help. If it has not helped, or the "
-                "real problem is elsewhere, set not_helped. Code closes the set; practical options come next, not the "
-                "close.")
+                "real problem is elsewhere, set not_helped. Code closes the set, and this reply is not the close.")
     stages = stages_of(framework)
     at = stages.index(phase) if phase in stages else 0
     if held:

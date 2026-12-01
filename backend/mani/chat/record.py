@@ -60,6 +60,12 @@ SET_ASIDE = "set_aside"
 # A step back to understand happened once in this conversation; the conclusion was given once.
 STEPPED_BACK = "stepped_back"
 CONCLUDED = "concluded"
+# The closing buttons went out under a wish to stop before the conclusion: they never show again, and the conclusion
+# still comes if they carry on.
+CLOSE_SHOWN = "close_shown"
+# The frameworks whose set ended because it was not helping: unlike one worked through to its feelings check, it comes
+# back when they ask for it.
+UNHELPED = "unhelped"
 
 
 def phase(record: dict) -> str | None:
@@ -97,14 +103,35 @@ def concluded(record: dict) -> bool:
     return bool(record.get(CONCLUDED))
 
 
+def close_shown(record: dict) -> bool:
+    """Whether the closing buttons were shown in this conversation: under the conclusion, or under a wish to stop."""
+    return bool(record.get(CLOSE_SHOWN)) or concluded(record)
+
+
 def declined(record: dict) -> list[str]:
-    """The frameworks declined in this conversation, never offered again."""
+    """The frameworks declined in this conversation, offered again only when they ask for one."""
     return list(record.get(DECLINED) or [])
 
 
 def finished(record: dict) -> list[str]:
-    """The frameworks finished in this conversation, after which no framework is offered."""
+    """The frameworks whose set ended in this conversation, worked through or ended as not helping."""
     return list(record.get(FINISHED) or [])
+
+
+def unhelped(record: dict) -> list[str]:
+    """The frameworks whose set ended because it was not helping, offered again only when they ask for one."""
+    return list(record.get(UNHELPED) or [])
+
+
+def completed(record: dict) -> list[str]:
+    """The frameworks worked through to the feelings check, after which no framework is offered."""
+    return [framework_id for framework_id in finished(record) if framework_id not in unhelped(record)]
+
+
+def on_ask_only(record: dict) -> bool:
+    """Whether an offer comes only when they ask for the framework: after one was set aside, declined, or ended as
+    not helping."""
+    return set_aside(record) or bool(declined(record)) or bool(unhelped(record))
 
 
 def library(record: dict) -> str | None:
@@ -190,13 +217,15 @@ def bounded_events(given: list[dict]) -> list[dict]:
 
 
 def with_outcomes(record: dict, *, notes: str | None, people: list[dict], events: list[dict], declined: list[str],
-                  finished: list[str], library: str | None = None) -> dict:
+                  finished: list[str], library: str | None = None, unhelped: list[str] | None = None) -> dict:
     """The record with this turn's outcomes. The reply rewrites its people and events whole each turn, so they replace
-    what is stored; `notes=None` and `library=None` keep what is already stored."""
+    what is stored; `notes=None`, `library=None` and `unhelped=None` keep what is already stored."""
     after = {**record, PEOPLE: bounded_people(people), EVENTS: bounded_events(events), DECLINED: declined,
              FINISHED: finished}
     if notes is not None:
         after[NOTES] = notes
     if library is not None:
         after[LIBRARY] = library
+    if unhelped is not None:
+        after[UNHELPED] = unhelped
     return after

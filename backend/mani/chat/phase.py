@@ -86,6 +86,13 @@ def after_turn(record: dict, *, now: str, signals: Signals, finished_set: bool, 
     return record
 
 
+def concludes(record: dict, now: str, signals: Signals) -> bool:
+    """Whether a reply with `signals`, written in phase `now`, is the conclusion: the one that moves the conversation
+    into it."""
+    after = after_turn(record, now=now, signals=signals, finished_set=False, guarded=False)
+    return after.get(rec.PHASE) == CONCLUSION and rec.phase(record) != CONCLUSION
+
+
 def _stepped_back(record: dict) -> dict:
     """Not helped: back to understand the first time in the conversation (her Personal conversation), to practical
     after, so it never loops."""

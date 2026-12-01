@@ -11,7 +11,7 @@ from mani.db import threads
 from mani.errors import ErrorCategory, ServiceError
 from mani.llm import client
 from mani.models.rows import TechniqueOutcome, TechniqueState
-from tests.integration.fixtures import ALICE, last_user_message_id, said, send, start, thread_row
+from tests.integration.fixtures import ALICE, last_user_message_id, put_record, said, send, start, thread_row
 
 DANGER = Safety(level="danger", about="themselves", why="took pills")
 # The problem, what it costs them and their want to change, all clear: an offer may come.
@@ -36,14 +36,6 @@ async def put_technique(thread_id, framework_id: str, outcome: TechniqueOutcome,
     async with pool.as_admin() as conn:
         await threads.apply(conn, thread_id, ALICE, threads.ThreadUpdates(technique=TechniqueState(
             thread_id=thread_id, framework_id=framework_id, outcome=outcome, phase=phase, at_message_count=4)))
-
-
-async def put_record(thread_id, record: dict, safety_state: str = "clear") -> None:
-    from mani.db import pool
-
-    async with pool.as_admin() as conn:
-        await conn.execute("update public.threads set understanding = $2::jsonb, safety = $3 where id = $1",
-                           thread_id, record, safety_state)
 
 
 async def all_hosts_down(*_, **__):
@@ -324,16 +316,21 @@ async def test_keep_chatting_sets_the_offer_aside_and_it_comes_back_only_when_th
     assert [p.label for p in again.prompts] == OFFER
 
 
-async def test_a_declined_framework_is_never_offered_again(alice, model):
+async def test_a_declined_framework_comes_back_only_when_they_ask_for_it(alice, model):
+    """Spec 5.2 and 9: after a typed no, the framework is not offered again unless they ask for it."""
+    asked = READY.model_copy(update={"asks_for_framework": True})
     scripted = model(*WARM_UP, LEAD_IN, said("Okay, we'll leave it.", action="stop"),
-          said("Offer again.", action="offer", framework="abcde", signals=READY))
+                     said("Offer again.", action="offer", framework="abcde", signals=READY),
+                     said("Here it is again.", action="offer", framework="abcde", signals=asked))
     thread = await start(alice)
     await warm_up(alice, thread.id)
     await send(alice, thread.id, "i feel like a pushover")
     await send(alice, thread.id, "no, i don't want to do any exercise")
     turn = await send(alice, thread.id, "still feel like a pushover")
-    assert offers_in(scripted.schemas[-1]) is None
+    assert offers_in(scripted.schemas[-1]) == ["abcde"] and "only if they ask for it" in facts_of(scripted)
     assert turn.prompts == [] and turn.trace["refused"] == "offer"
+    again = await send(alice, thread.id, "actually, can we try that ABCDE thing after all?")
+    assert [p.label for p in again.prompts] == ["Try it", "Tell me more", "Keep chatting"]
 
 
 async def test_a_question_asked_in_a_set_and_what_the_reply_gave_reach_the_next_turn(alice, model):
@@ -853,3 +850,61 @@ async def test_a_request_not_yet_given_is_put_to_every_later_turn_until_a_reply_
     await send(alice, thread.id, "ok")
     await send(alice, thread.id, "thanks")
     assert "have not fully given yet" not in facts_of(scripted)
+
+
+CLOSE = ["Continue chatting", "Go to Library"]
+
+
+async def test_the_conclusion_asks_nothing_even_inside_its_text_and_the_trace_says_its_phase(alice, model):
+    """The final review: only the reply's own question was dropped, so a question in the text still went out."""
+    model(said("You learned limits need not mean a fight. What will you try first? Keep the two steps you agreed.",
+               question=Question(latest="answer", ask="Anything else on your mind?"),
+               signals=Signals(ready_to_conclude=True)))
+    thread = await start(alice)
+    await put_record(thread.id, {"phase": "effectiveness", "finished": ["abcde"]})
+    turn = await send(alice, thread.id, "I feel better")
+    assert turn.content == "You learned limits need not mean a fight. Keep the two steps you agreed."
+    assert turn.prompts and [p.label for p in turn.prompts] == CLOSE
+    assert turn.trace["phase"] == "effectiveness" and turn.trace["signals"] == ["ready_to_conclude"]
+
+
+async def test_a_stop_before_the_conclusion_shows_the_close_once_and_the_conclusion_still_comes(alice, model):
+    """The controller's ruling on the final review's M8: a stop shows the closing buttons, never the conclusion; a
+    person who carries on still gets the conclusion with its Library recommendation, and no buttons again."""
+    scripted = model(said("Of course.", question=Question(latest="wants_to_stop")),
+                     said("You learned limits need not mean a fight. Try Winding Down for Sleep.",
+                          resource="Winding Down for Sleep", signals=Signals(ready_to_conclude=True)))
+    thread = await start(alice)
+    await put_record(thread.id, {"phase": "effectiveness", "finished": ["abcde"]})
+    stopped = await send(alice, thread.id, "I'm done for now")
+    assert [p.label for p in stopped.prompts] == CLOSE
+    row = await thread_row(alice, thread.id)
+    assert row.understanding.get("close_shown") and not row.understanding.get("concluded")
+    concluded = await send(alice, thread.id, "actually, I do feel better about it")
+    assert "You gave the conclusion already" not in facts_of(scripted) and "set ready_to_conclude" in facts_of(scripted)
+    assert concluded.prompts == [] and concluded.content.startswith("You learned limits")
+    assert (await thread_row(alice, thread.id)).understanding["concluded"] is True
+
+
+async def test_this_isnt_helping_can_we_stop_ends_the_set_as_not_helping_and_steps_back(alice, model):
+    """The final review: the stop declined the set, so the conversation never stepped back."""
+    model(said("Okay, we can leave it.", stage="consequence",
+               question=Question(latest="wants_to_stop"), signals=Signals(not_helped=True)))
+    thread = await start(alice)
+    await put_technique(thread.id, "abcde", TechniqueOutcome.ACCEPTED, "belief")
+    turn = await send(alice, thread.id, "this isn't helping, can we stop?")
+    record = (await thread_row(alice, thread.id)).understanding
+    assert record["finished"] == ["abcde"] and record["unhelped"] == ["abcde"] and not record.get("declined")
+    assert record["phase"] == "understand" and record["stepped_back"] is True
+    assert [p.label for p in turn.prompts] == CLOSE and (await technique_of(alice, thread.id)).phase is None
+
+
+async def test_a_running_row_of_a_framework_no_longer_active_is_retired_and_the_turn_is_in_understand(alice, model):
+    """The final review's M16: a hosted thread left with a running thought_reframe row stayed in the abcde phase for
+    good, since the registry no longer has it."""
+    scripted = model(said("Tell me more about that."))
+    thread = await start(alice)
+    await put_technique(thread.id, "thought_reframe", TechniqueOutcome.ACCEPTED, "painful")
+    await send(alice, thread.id, "work has been hard")
+    assert "The conversation is in its understand phase." in facts_of(scripted)
+    assert (await technique_of(alice, thread.id)).phase is None

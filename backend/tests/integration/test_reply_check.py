@@ -10,7 +10,8 @@ from mani.chat import check
 from mani.config import get_settings
 from mani.db import llm_calls
 from mani.llm import client
-from tests.integration.fixtures import ScriptedModel, said, send, start
+from mani.chat.reply import Signals
+from tests.integration.fixtures import ScriptedModel, put_record, said, send, start
 
 
 
@@ -89,3 +90,17 @@ async def test_a_supportive_reply_that_asks_nothing_is_left_as_it_is(alice, chec
     thread = await start(alice, style="Supportive")
     turn = await send(alice, thread.id, "i am scared of life")
     assert model.checks == 0 and turn.content == "That sounds like a lot to hold."
+
+
+async def test_the_directive_conclusion_asks_nothing_and_makes_no_repair_call(alice, checking):
+    """The final review: the conclusion asks nothing, so the check that a Directive reply leaves them a question must
+    not call the model to add one that is dropped anyway."""
+    model = checking(said("You learned limits need not mean a fight. Keep the two steps you agreed.",
+                          question={"latest": "answer", "ask": ""}, signals=Signals(ready_to_conclude=True)),
+                     ("You learned limits need not mean a fight.", "What will you try first?"))
+    thread = await start(alice, style="Directive")
+    await put_record(thread.id, {"phase": "effectiveness", "finished": ["abcde"]})
+    turn = await send(alice, thread.id, "I feel better about it")
+    assert model.checks == 0
+    assert turn.content == "You learned limits need not mean a fight. Keep the two steps you agreed."
+    assert [p.label for p in turn.prompts] == ["Continue chatting", "Go to Library"]

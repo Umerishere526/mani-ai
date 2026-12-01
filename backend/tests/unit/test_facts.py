@@ -8,7 +8,9 @@ import time
 import uuid
 
 from mani.chat import phase
-from mani.chat.facts import PLAN_ASKED_LINE, SAFETY, facts, framework_guide, offerable, prompt_phase, system_prompt
+from mani.chat.facts import (
+    OFFER_DUE, ON_ASK, PLAN_ASKED_LINE, SAFETY, facts, framework_guide, offerable, prompt_phase, system_prompt,
+)
 from mani.chat.safety import State
 from mani.db.threads import TurnContext
 from mani.models.rows import Profile, Prompt, TechniqueTried, Thread, ThreadSummary
@@ -210,10 +212,10 @@ def test_no_system_prompt_reaches_twenty_thousand_characters():
                               techniques_tried=[TechniqueTried(name="abcde", helpful=False)]))
     for style in STYLES:
         for now in EVERY_PHASE:
-            # Only understand and free may offer: elsewhere a set is open or finished, or the turn is held.
-            prompt = system_prompt(seeded(), known, summary_due=True, style=style, phase=now,
-                                   may_offer=now in (phase.UNDERSTAND, phase.FREE))
-            assert len(prompt) < 20_000, (style, now)
+            # Measured with the guide's fit lines too: an ask brings the framework back in a phase after a set.
+            for may_offer in (False, True):
+                prompt = system_prompt(seeded(), known, summary_due=True, style=style, phase=now, may_offer=may_offer)
+                assert len(prompt) < 20_000, (style, now, may_offer)
 
 
 def test_the_core_keeps_none_of_the_retired_rules():
@@ -248,6 +250,7 @@ def test_the_last_stage_asks_how_they_feel_and_the_check_in_presumes_no_success(
     assert "never calling the set a success" in check_in and "force no question" in check_in
     assert "what is still open" in check_in and "No praise" in check_in, "R172: the close names what is still open"
     assert "if it didn't help" in check_in and "only if one would clearly help" in check_in and "is for" not in check_in
+    assert "practical options come next" not in check_in, "not_helped steps back instead"
 
 
 def test_a_held_feelings_check_is_about_their_safety_and_promises_no_close():
@@ -270,17 +273,17 @@ def offerable_for(**given) -> tuple[str, ...]:
     return offerable(CONFIG, **{**base, **given})
 
 
-def test_the_sets_a_reply_may_offer_are_the_active_ones_not_declined():
+def test_the_sets_a_reply_may_offer_are_the_active_ones_with_a_declined_one_kept_for_when_they_ask():
     assert offerable_for() == ("abcde",)
-    assert offerable_for(record={"declined": ["abcde"]}) == ()
+    assert offerable_for(record={"declined": ["abcde"]}) == ("abcde",)
+    assert offerable_for(record={"finished": ["abcde"], "unhelped": ["abcde"]}) == ("abcde",)
 
 
 def test_nothing_may_be_offered_when_code_would_refuse_it_and_the_facts_say_so():
     for refused in (dict(person_messages=2), dict(record={"finished": ["abcde"]}), dict(holding=True),
-                    dict(state=State.UNSURE), dict(open_offer=offered("abcde")),
-                    dict(record={"declined": ALL_SETS})):
+                    dict(state=State.UNSURE), dict(open_offer=offered("abcde"))):
         assert offerable_for(**refused) == (), refused
-    assert "You cannot offer" in facts_for(ctx(), record={"declined": ALL_SETS})
+    assert "You cannot offer" in facts_for(ctx(), record={"finished": ALL_SETS})
 
 
 def test_the_phase_is_named_and_in_understand_what_is_still_missing():
@@ -305,9 +308,29 @@ def test_a_held_turn_is_never_pushed_to_learn_what_is_missing():
 
 def test_after_an_offer_was_set_aside_the_facts_say_another_comes_only_if_they_ask():
     """Code refuses an offer after one was set aside unless they ask, so the facts say so before the reply."""
-    aside = "They set an offer aside earlier: offer a set only if they ask for it, and then set asks_for_framework."
-    assert aside in facts_for(ctx(), record={"set_aside": True, "phase": "free"})
-    assert aside not in facts_for(ctx())
+    assert ON_ASK in facts_for(ctx(), record={"set_aside": True, "phase": "free"})
+    assert ON_ASK not in facts_for(ctx())
+
+
+def test_after_a_no_or_a_set_that_was_not_helping_the_facts_say_it_comes_back_only_if_they_ask():
+    """Spec 5.2 and 9 ("unless they ask"): the final review found the facts said never to offer it again."""
+    for record in ({"declined": ["abcde"], "set_aside": True, "phase": "free"},
+                   {"finished": ["abcde"], "unhelped": ["abcde"], "stepped_back": True, "phase": "practical"}):
+        told = facts_for(ctx(), record=record)
+        assert ON_ASK in told and "Never offer" not in told and "You cannot offer" not in told, record
+    completed = facts_for(ctx(), record={"finished": ["abcde"], "phase": "practical"})
+    assert "Never offer a set again" in completed and "You cannot offer" in completed and ON_ASK not in completed
+
+
+def test_once_the_three_signals_held_the_facts_say_to_offer_in_this_reply():
+    """The final review: with all three stuck, the facts named only the phase, so a reply that did not offer on the
+    turn that set the third signal never offered."""
+    record = {"signals": ["problem_clear", "cost_known", "wants_change"], "clear_since": 4}
+    assert OFFER_DUE in facts_for(ctx(), record=record)
+    for refused in (dict(record={**record, "set_aside": True}), dict(record={**record, "declined": ["abcde"]}),
+                    dict(record=record, holding=True), dict(record=record, person_messages=2),
+                    dict(record=record, open_offer=offered("abcde"))):
+        assert OFFER_DUE not in facts_for(ctx(), **refused), refused
 
 
 def test_after_a_set_each_phase_line_names_its_job_and_a_held_turn_gets_the_phase_only():
@@ -325,6 +348,20 @@ def test_after_the_conclusion_the_facts_never_ask_for_another():
     told = facts_for(ctx(), record={"phase": "effectiveness", "finished": ["abcde"], "concluded": True})
     assert "ready_to_conclude" not in told and "You gave the conclusion already" in told
     assert "You gave the conclusion already" in facts_for(ctx(), record={"phase": "free", "concluded": True})
+
+
+def test_after_a_wish_to_stop_showed_the_close_the_conclusion_is_still_asked_for():
+    """The controller's ruling on the final review's M8: a stop shows the closing buttons, never the conclusion."""
+    told = facts_for(ctx(), record={"phase": "effectiveness", "finished": ["abcde"], "close_shown": True})
+    assert "set ready_to_conclude" in told and "You gave the conclusion already" not in told
+    assert "closing buttons follow" not in told
+    assert "closing buttons follow" in facts_for(ctx(), record={"phase": "effectiveness", "finished": ["abcde"]})
+
+
+def test_the_effectiveness_line_never_claims_every_message_there_answers_how_they_feel():
+    """The final review's M4: "this message answers it" was false on every turn after the first."""
+    told = facts_for(ctx(), record={"phase": "effectiveness", "finished": ["abcde"]})
+    assert "You asked how they feel about it" in told and "this message answers it" not in told
 
 
 def test_after_the_step_back_the_facts_go_back_to_what_is_unresolved():

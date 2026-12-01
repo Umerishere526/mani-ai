@@ -6,11 +6,12 @@ import asyncio
 import dataclasses
 import logging
 import re
+from collections.abc import Callable
 
 from pydantic import BaseModel, Field
 
 from mani.chat import enforce, questions
-from mani.chat.reply import TurnReply
+from mani.chat.reply import Signals, TurnReply
 from mani.config import Settings
 from mani.db import llm_calls
 from mani.llm import client
@@ -81,11 +82,13 @@ def _genders_given(everything: str) -> set[str]:
     return {g for g in _PRONOUNS if _PRONOUNS[g].search(everything) or _GENDERED[g].search(everything)}
 
 
-def problems(reply: TurnReply, said: str = "", everything: str | None = None, *, directive: bool = False) -> list[str]:
+def problems(reply: TurnReply, said: str = "", everything: str | None = None, *, directive: bool = False,
+             concluding: bool = False) -> list[str]:
     """The client's rules this reply breaks that code can find, each as an instruction naming the exact words. Drafted
-    wording written for them to send is theirs and never counted."""
+    wording written for them to send is theirs and never counted. The conclusion (`concluding`) asks nothing, so it
+    is never named for leaving them no question."""
     found, ask = [], reply.question.ask.strip()
-    if directive and not ask and _leaves_them_hanging(reply):
+    if directive and not ask and not concluding and _leaves_them_hanging(reply):
         found.append("The reply asks nothing, so a Directive conversation stops with no way forward for them: write one "
                      "plain open question about the most important thing they just said and put it in `ask`; remove any "
                      "sentence of the text that only invites them to say more.")
@@ -145,13 +148,16 @@ def acceptable(before: TurnReply, after: Repaired) -> bool:
 
 
 async def checked(call: client.Call[TurnReply], *, said: str, kwargs: dict, settings: Settings,
-                  everything: str | None = None, style: str = "") -> tuple[
-        client.Call[TurnReply], list[str]]:
-    """The chat call with its reply repaired where code found a broken rule, and what was found. A reply with nothing
-    found goes out at once, with no call; any failure, a slow answer or a repair that does more than it may leaves
-    the reply exactly as the chat call wrote it."""
+                  everything: str | None = None, style: str = "",
+                  concludes: Callable[[Signals], bool] | None = None) -> tuple[client.Call[TurnReply], list[str]]:
+    """The chat call with its reply repaired where code found a broken rule, and what was found. `concludes` says
+    whether a reply with those signals is the conclusion. A reply with nothing found goes out at once, with no call;
+    any failure, a slow answer or a repair that does more than it may leaves the reply exactly as the chat call wrote
+    it."""
     reply = call.value
-    found = problems(reply, said, everything, directive=style == "directive") if due(reply, settings) else []
+    concluding = concludes is not None and concludes(reply.signals)
+    found = (problems(reply, said, everything, directive=style == "directive", concluding=concluding)
+             if due(reply, settings) else [])
     if not found:
         return call, []
     named = "\n".join(f"- {problem}" for problem in found)
