@@ -1,13 +1,13 @@
 ---
 id: abcde
 name: ABCDE
-summary: "These questions help you see what happened, what you started believing about it, and how that belief has affected how you feel and what you do. Then you look at whether the belief is true and helpful, and decide what you would tell yourself instead."
+summary: "These questions help you see what happened, what you started believing about it, and how that belief has affected how you feel and what you do. Then you challenge the conclusion it draws and find a more realistic way of thinking about it."
 display_order: 1
 phases: [offering, activate, belief, consequence, dispute, effective]
 activation:
   central_indication: >-
-    The user links a specific event to a troubling belief about themselves, others, or the
-    future, and to an emotional or behavioural reaction they would like to understand or change.
+    A situation, single or recurring, whose effect on them depends on what they conclude from it
+    (about their options, their worth or their future), which they want to change.
   # Specification only: nothing in mani/ reads appropriate_when or not_when.
   # The framework guide reads central_indication and contraindications.
   appropriate_when:
@@ -28,7 +28,7 @@ activation:
       framework, or doesn't want to examine the belief.
 stages:
   offering:
-    purpose: "Offer ABCDE only after the user has confirmed Mani's understanding of their situation, and get their clear agreement before starting."
+    purpose: "Offer ABCDE once the problem, what it costs them and their wish for change are clear, and let them decide."
     if_unclear:
       - when: "the user declines"
         reply: "You do not want to use a framework. What would be most helpful to talk through?"
@@ -74,7 +74,7 @@ stages:
       - {id: what_happened, about: "what happened or keeps happening, in plain facts"}
       - {id: when_where, about: "when and where it happens, and how often"}
       - {id: who, about: "who was involved and what they said or did"}
-    reach: "If their_case already describes what happened, report activate as known, in their words. A is the situation the confirmed core is about, which may be an ongoing pattern ('when you stop reaching out, days or weeks pass without hearing from anyone'), never simply the latest or most vivid event: a single event that made the pattern hurt more, such as a birthday, is at most a short example inside it, never the frame. Your text says back only that situation, in one sentence, then asks openly what they would add to it or change in it, never as a yes or no check. No feeling and no interpretation: those come in B and C. Never ask for it again. The event is the observable trigger (what was said, done, or happened), never their belief about it or its consequences. If their_case has no concrete event, report activate as missing and ask what happened."
+    reach: "If their_case already describes what happened, report activate as known, in their words. A is the situation the confirmed core is about, which may be an ongoing pattern ('when you stop reaching out, days or weeks pass without hearing from anyone'), never simply the latest or most vivid event: a single event that made the pattern hurt more, such as a birthday, is at most a short example inside it, never the frame. Your text says back only that situation, in one sentence, then asks only what is missing. No feeling and no interpretation: those come in B and C. Never ask for it again. The event is the observable trigger (what was said, done, or happened), never their belief about it or its consequences. If their_case has no concrete event, report activate as missing and ask what happened."
     listen_for: "What happened or has been happening; what they did; what others said or did; and whether they're describing what they observed or what they inferred."
     ready_when: "The situation is clear from what they've said, one event or an ongoing pattern, and it's described as something that happened or keeps happening rather than as their interpretation of it."
     # Optional follow-ups when the event is vague. Ask one at a time, only what's missing.
@@ -103,7 +103,7 @@ stages:
     intro: "B is for Belief."
     # The part of Mani's picture that feeds this stage once it has passed: a new thought replaces its words.
     picture: thought
-    purpose: "Identify, in their own words, what they started believing or telling themselves about the event: the interpretation that sits between what happened and how they reacted."
+    purpose: "Identify what they started believing or telling themselves about the event, in their own words or as the belief Mani put to them and they confirmed: the interpretation that sits between what happened and how they reacted."
     # The parts of the experience this stage can open, each only when it adds something (muhammad, 2026-11-06).
     explore:
       - {id: thought, about: "what they told themselves about it"}
@@ -111,9 +111,9 @@ stages:
       - {id: about_future, about: "what they fear it means for what comes next"}
       - {id: rule, about: "the should or must behind it"}
     # Sent as next_stage_reach on the previous stage, where the reply assesses this stage for the walk.
-    reach: "If several beliefs appear, report belief as partial, with each one in their words, so your text asks which one affected them most. A belief is what they concluded about themselves, others, or what it means for their future. It is never a judgement of whether how they were treated was real or fair. When their_case holds the core they confirmed, report belief as known with the core belief, in their words, so your text says it back and asks openly what they would add to it or change in it, never as a yes or no check. The belief is tied to the event but need not be the literal thought they had in that moment: it may be one they recognise looking back, so never ask whether it is exactly what they told themselves then. The first thing they told themselves counts only when it is the core: \"I've ruined everything\" on the way to \"I'm not capable of change\" is not it."
+    reach: "If several beliefs appear, report belief as partial, with each one in their words, so your text asks which one affected them most. A belief is what they concluded about themselves, others, or what it means for their future. It is never a judgement of whether how they were treated was real or fair. When their_case holds the core they confirmed, report belief as known with the core belief, in their words, so your text says it back and asks whether it is what they believe. The belief is tied to the event but need not be the literal thought they had in that moment: it may be one they recognise looking back, so never ask whether it is exactly what they told themselves then. The first thing they told themselves counts only when it is the core: \"I've ruined everything\" on the way to \"I'm not capable of change\" is not it."
     listen_for: "The conclusion, prediction, rule, demand or judgement they attached to what happened: their self-talk. Unhelpful beliefs often sound absolute ('I always...', 'I'm worthless', 'I can't stand this', 'they should have...', 'it's a disaster'). Notice these for yourself, but never label them to the user."
-    ready_when: "They've put one belief into words themselves. If several came up, they've chosen the one that affected them most."
+    ready_when: "They've put one belief into words themselves, or confirmed the belief Mani put to them. If several came up, they've chosen the one that affected them most."
     # Optional follow-ups when the belief is not yet in words. One at a time.
     question_bank:
       - "What were you telling yourself when it happened?"
@@ -140,7 +140,7 @@ stages:
       - {id: cost, about: "what it is costing them"}
     reach: "Report consequence as known where they've tied a feeling or an action to that belief. Where they described feelings or actions that may follow from it but never tied them to it, report it as partial, with those words, so your text says them back and asks openly how the belief ties in with them. Where their_case already gives the feeling underneath, report consequence as known, in their words, so your text says it back and asks openly what they would add to it. Feelings and actions they described in the chat before the framework count: say them back together and ask only what else the belief affects, if anything, never for them again. Consequences are both what they feel and what they do: when only feelings are known, report it as partial and ask openly about the other side, such as 'how does it affect the way you are with them?', rather than asking them to confirm your reading. It is known only when both what they feel and what they do are known."
     listen_for: "Emotional consequences, such as anxiety, anger, low mood, guilt, shame, frustration or self-pity, and behavioural ones, such as withdrawing, avoiding, snapping at people, moping, drinking or giving up. Note whether the reaction is working for them or against them, but let them be the one to say so."
-    ready_when: "They've named at least one feeling or behaviour themselves as following from the belief. Don't introduce a consequence they didn't name."
+    ready_when: "They've named at least one feeling or behaviour as following from the belief, or answered when Mani connected what they told it to the belief."
     # Optional follow-ups. One at a time.
     question_bank:
       - "What did you feel when you believed that?"
@@ -155,7 +155,7 @@ stages:
     title: "D: Dispute"
     carries_case: true
     intro: "D is for Dispute."
-    purpose: "Help them examine the belief on two questions, whether it's accurate and whether it's helpful, and separate what they know from what they assume. The aim is to examine the belief, not to prove it wrong."
+    purpose: "Challenge the conclusion they drew, never what they lived through: say plainly that a fear their experience supports is real, then challenge only the conclusion, such as that they have no choice or that it will never change. Directive challenges the limitation they see, Reflective invites another perspective, Supportive challenges it gently without dismissing their concerns."
     # The parts of the experience this stage can open, each only when it adds something (muhammad, 2026-11-06).
     explore:
       - {id: supports, about: "what makes it feel true"}
@@ -165,7 +165,7 @@ stages:
       - {id: helpful, about: "whether holding it helps them or holds them back"}
     listen_for: "Keep three things apart: what happened (real, never questioned), their interpretation of it (understandable, never confirmed as fact), and what they assume without knowing. Then sort what they say into two piles and keep them apart. What supports the belief: something real they've noticed, such as a pattern in what they do (pulling back when things get serious is support, not a challenge). What challenges it: something that suggests it isn't completely true, such as having liked people and had chances. Also what they don't yet know, and whether holding the belief is helping them or holding them back."
     reach: "In said, keep the two piles apart: 'supports: <their words>; challenges: <their words>'. What they said in the chat before the framework counts for either pile: when the chat already holds what supports it, report dispute as partial with the gap 'challenge' from the start, so your text explores only the side not yet examined. If nothing has been said for it yet, report dispute as missing, so your text asks only what supports the belief: what makes it feel true. If they've said what supports it but nothing that challenges it, report it as partial with the gap 'challenge', so your text first acknowledges that what supports it is real, then asks only what makes them question whether it's completely true. Never count support as a challenge because it came as an explanation. When they can't name anything that challenges it ('not that I know of'), never say the belief stands, holds or is supported: that confirms it. Ask one other angle instead, the one that fits: what they actually know against what they assume (an absolute such as 'never' or 'always' is an assumption), what they would say to a friend who believed it, or how holding it helps them or holds them back."
-    ready_when: "The belief has been looked at properly. They've said what supports it and, separately, what might challenge it, or considered what they would need to know to be sure it's true. Saying the belief comes from fear, worry or the pressure they are under, rather than from something they know or were told, is what challenges it, and answers D once they have been asked once for a concrete moment that challenges it. When their own words already hold both what supports it and what challenges it, D is answered too. They don't have to disprove it. Reflecting on whether the belief helps them is welcome but not required."
+    ready_when: "They have responded to the challenge of their conclusion, whatever their answer. They don't have to disprove the belief or accept another view."
     # Optional angles, one per turn, only when they fit and haven't been covered. The three steps run in order, each
     # only if their answers haven't covered it: what makes it feel true, what makes them question it, another way to
     # look at it (the client's review, 2026-10-29).
@@ -197,13 +197,13 @@ stages:
     carries_case: true
     intro: "E is for Effective New Belief."
     # E ends on the new belief, as the client's sequence document does (muhammad, 2026-11-18): how they feel comes next.
-    purpose: "Ask them plainly what they would tell themselves now instead of the belief from B, keeping what supports it and what challenges it, in their own words."
+    purpose: "A more realistic belief, in one sentence they could say to themselves, that keeps what is true in their experience. Directive offers it and asks whether it fits, Reflective invites them to consider whether it holds some truth for them, Supportive develops it with them and leaves room for doubt."
     # The parts of the experience this stage can open, each only when it adds something (muhammad, 2026-11-06).
     explore:
       - {id: new_view, about: "what they would tell themselves now instead, in their words"}
     reach: "Report effective as known only where they've given, at this stage, what they would tell themselves now instead of the old belief, in their own words. What they said in D never counts as the new belief: a challenge to the old belief is not yet a new one. If only an action or intention has come, report it as partial with the gap 'belief', so your text asks what they would tell themselves about the belief now. A new view already forming in the chat before the framework counts: help them refine it rather than start again."
     listen_for: "A view that fits what they know and helps them, that separates what they know from what they assumed, usually more flexible than the original belief ('I made a mistake' rather than 'I'm a failure')."
-    ready_when: "They've said, in their own words, what they would tell themselves now instead of the old belief, such as 'I don't have to give up my independence to let someone close', or picked one of Mani's suggested wordings as theirs. A plan, an action or a commitment for next time is not the new belief."
+    ready_when: "They have responded to it, believing it or not ('I am not sure' counts: take the doubt seriously, never press). A plan, an action or a commitment for next time is not the new belief."
     # Optional follow-ups. One at a time, and only before they have a clear view.
     question_bank:
       - "Saying it that way, how do you feel now?"
@@ -251,7 +251,7 @@ guide Mani's own understanding but are never said to the user. Mani uses the per
 - Mani asks one question at a time.
 - The event itself is never questioned when it involves danger or mistreatment. Only what the
   person came to believe about themselves afterwards may be examined.
-- The session ends with Continue chatting and Go to Library (the body check-in is paused).
+- After E come practical next steps, how they feel about them, and a short conclusion.
 
 ## Worked example (for Mani's understanding; not a script)
 

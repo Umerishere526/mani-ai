@@ -3,23 +3,34 @@
 
 import dataclasses
 import datetime as dt
+import functools
 import time
 import uuid
 
-from mani.chat.facts import facts, framework_guide, offerable, system_prompt
+from mani.chat import phase
+from mani.chat.facts import SAFETY, facts, framework_guide, offerable, prompt_phase, system_prompt
 from mani.chat.safety import State
 from mani.db.threads import TurnContext
-from mani.models.rows import Prompt, Thread
-from mani.prompts.cache import Config
+from mani.models.rows import Profile, Prompt, Thread, ThreadSummary
+from mani.prompts import composer
+from mani.prompts.cache import REQUIRED_PROMPTS, Config
 from scripts.seed import PROMPTS_DIR, parse_prompt
 from tests.unit.frameworks import REGISTRY, offered, running
 
 NOW = dt.datetime(2026, 11, 17, tzinfo=dt.UTC)
-MANI = parse_prompt(PROMPTS_DIR / "mani.md")
-CONFIG = Config(
-    prompts={"mani": Prompt(id=uuid.uuid4(), name="mani", content=MANI["content"])},
-    registry=REGISTRY, loaded_at=time.monotonic(),
-)
+CONFIG = Config(prompts={}, registry=REGISTRY, loaded_at=time.monotonic())
+STYLES = ("directive", "reflective", "supportive")
+EVERY_PHASE = (phase.UNDERSTAND, phase.OFFER, phase.EXPLAIN, phase.ABCDE, phase.FEELINGS, phase.PRACTICAL,
+               phase.EFFECTIVENESS, phase.CONCLUSION, phase.FREE, SAFETY)
+GUIDE = "# The sets of questions"
+
+
+@functools.cache
+def seeded() -> Config:
+    """The configuration with every prompt a turn requires, read from the files the seed loads."""
+    rows = {name: parse_prompt(PROMPTS_DIR / f"{name}.md") for name in REQUIRED_PROMPTS}
+    return dataclasses.replace(CONFIG, prompts={
+        name: Prompt(id=uuid.uuid4(), name=name, content=row["content"]) for name, row in rows.items()})
 
 
 def ctx(safety: str = "clear") -> TurnContext:
@@ -125,22 +136,64 @@ def test_a_settled_answer_to_the_check_after_a_framework_leads_to_how_they_feel(
 
 def test_the_guide_lists_every_stage_line_of_every_active_framework():
     guide = framework_guide(REGISTRY)
-    for line in ("A is for Activating Event.", "E is for Effective New Belief.", "Step 1 is Identify the Thought."):
+    for line in ("A is for Activating Event.", "E is for Effective New Belief."):
         assert line in guide
 
 
 def test_the_guide_says_when_never_to_offer_each_framework():
-    """The lines that protect the person (abuse, a fact that is never reframed, an OCD loop) are the one part of a
-    framework the model must know before it offers, not after."""
+    """The lines that protect the person (abuse or danger that is never questioned) are the one part of a framework
+    the model must know before it offers, not after."""
     guide = framework_guide(REGISTRY)
     assert "Never offer it when:" in guide
-    assert "In OCD this checking is the compulsion" in guide
     assert "The event itself is never questioned or reinterpreted as harmless" in guide
 
 
-def test_the_system_prompt_is_mani_then_the_guide_and_the_summary_only_when_due():
-    prompt = system_prompt(CONFIG, ctx(), summary_due=False)
-    assert prompt.startswith(MANI["content"][:200]) and "A is for Activating Event." in prompt
+def test_the_directive_prompt_in_practical_holds_its_examples_and_job_and_nothing_of_another_style_or_phase():
+    config = seeded()
+    prompt = system_prompt(config, ctx(), summary_due=False, style="directive", phase=phase.PRACTICAL)
+    directive, phases = config.require("style_directive").content, config.require("phases").content
+    assert prompt.startswith(config.require("mani").content)
+    assert composer.preamble(directive) in prompt
+    assert composer.section(directive, "practical") in prompt and composer.section(phases, "practical") in prompt
+    assert composer.preamble(config.require("style_reflective").content) not in prompt
+    for other in ("understand", "offer", "abcde", "conclusion", "safety"):
+        assert composer.section(directive, other) not in prompt, other
+    for other in ("understand", "abcde", "effectiveness", "conclusion", "safety"):
+        assert composer.section(phases, other) not in prompt, other
+
+
+def test_the_framework_guide_comes_only_while_the_framework_is_offered_or_running():
+    for now, shown in ((phase.UNDERSTAND, False), (phase.PRACTICAL, False), (SAFETY, False), (phase.OFFER, True),
+                       (phase.EXPLAIN, True), (phase.ABCDE, True), (phase.FEELINGS, True)):
+        prompt = system_prompt(seeded(), ctx(), summary_due=False, style="supportive", phase=now)
+        assert (GUIDE in prompt) is shown, now
+
+
+def test_no_system_prompt_reaches_twenty_thousand_characters():
+    """A small model follows only part of a long prompt (journal, 2026-11-25): the old one ran to 56,000. Measured
+    with what a long conversation adds: the person and a summary of four sentences."""
+    thread = ctx().thread
+    known = dataclasses.replace(
+        ctx(), profile=Profile(user_id=uuid.uuid4(), nickname="Sam", topics=["work", "sleep"]),
+        summary=ThreadSummary(thread_id=thread.id, user_id=thread.user_id, summary=" ".join(
+            ["The user is dealing with a manager who hands out work at the last minute and dismisses their concerns."]
+            * 4)))
+    for style in STYLES:
+        for now in EVERY_PHASE:
+            assert len(system_prompt(seeded(), known, summary_due=True, style=style, phase=now)) < 20_000, (style, now)
+
+
+def test_the_core_keeps_none_of_the_retired_rules():
+    core = seeded().require("mani").content.lower()
+    for retired in ("open question only", "it might be that", "never as a yes or no", "technique"):
+        assert retired not in core, retired
+
+
+def test_a_held_turn_reads_the_safety_sections_and_a_tap_that_starts_reads_the_frameworks():
+    assert prompt_phase({}, None, offered("abcde"), held=True, starting=True) == SAFETY
+    assert prompt_phase({}, None, offered("abcde"), held=False, starting=True) == phase.ABCDE
+    assert prompt_phase({}, None, offered("abcde"), held=False, starting=False) == phase.OFFER
+    assert prompt_phase({"phase": "practical"}, None, None, held=False, starting=False) == phase.PRACTICAL
 
 
 def test_the_open_offer_line_says_which_step_is_showing_and_a_typed_answer_decides():
@@ -151,12 +204,13 @@ def test_the_open_offer_line_says_which_step_is_showing_and_a_typed_answer_decid
     assert "Your last reply offered ABCDE" in lead_in and "explanation of ABCDE is showing" in steps
     for told in (lead_in, steps):
         assert "A clear yes in their words starts it" in told and "action to stop" in told
-        assert "from the whole story to one moment" in told
+        assert "what they already told you for that stage" in told and "one moment" not in told
 
 
 def test_the_last_stage_asks_how_they_feel_and_the_check_in_presumes_no_success():
     last = facts_for(ctx(), running=running("abcde", "effective"))
     assert "ask how they feel now" in last and "set action to finish" in last
+    assert "believing it or not" in last and "in their own words" not in last, "her E: they respond to the alternative"
     check_in = facts_for(ctx(), running=running("abcde", "feelings_check"))
     assert "never calling the set a success" in check_in and "force no question" in check_in
     assert "what is still open" in check_in and "No praise" in check_in, "R172: the close names what is still open"
@@ -175,7 +229,7 @@ def test_no_offer_is_allowed_before_their_third_message():
     assert "You cannot offer" not in facts_for(ctx(), person_messages=3)
 
 
-ALL_SETS = ["abcde", "thought_reframe"]
+ALL_SETS = ["abcde"]
 
 
 def offerable_for(**given) -> tuple[str, ...]:
@@ -184,8 +238,8 @@ def offerable_for(**given) -> tuple[str, ...]:
 
 
 def test_the_sets_a_reply_may_offer_are_the_active_ones_not_declined():
-    assert offerable_for() == ("abcde", "thought_reframe")
-    assert offerable_for(record={"declined": ["abcde"]}) == ("thought_reframe",)
+    assert offerable_for() == ("abcde",)
+    assert offerable_for(record={"declined": ["abcde"]}) == ()
 
 
 def test_nothing_may_be_offered_when_code_would_refuse_it_and_the_facts_say_so():

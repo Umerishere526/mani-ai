@@ -25,9 +25,10 @@ def as_framework(parsed: dict) -> Framework:
     )
 
 
-def test_abcde_and_thought_reframe_are_the_frameworks_seeded():
+def test_abcde_is_the_only_framework_seeded():
+    """Her standard covers ABCDE only (design, section 2): Thought Reframe waits in paused/ with the others."""
     seeded = sorted(p.stem for p in FRAMEWORKS_DIR.glob("*.md"))
-    assert seeded == ["abcde", "thought_reframe"]
+    assert seeded == ["abcde"]
 
 
 @pytest.mark.parametrize("path", sorted(FRAMEWORKS_DIR.glob("*.md")), ids=lambda p: p.stem)
@@ -102,3 +103,19 @@ def test_when_a_stage_counts_as_answered_keeps_the_clients_reading(abcde):
     assert "is not the new belief" in stages["effective"]["ready_when"], (
         "muhammad, 2026-11-18: E ends on the new belief, as the client's sequence document does")
     assert "path" not in stages["effective"]["ready_when"]
+
+
+def test_d_challenges_the_conclusion_never_the_experience_and_e_follows_the_style(abcde):
+    """Her Framework and progression (MTA 69-72) and her style table for Dispute and the Effective New Belief: D keeps
+    a fear their experience supports, E is offered, invited or developed with them, and is done once they respond."""
+    dispute, effective = abcde["stages"]["dispute"], abcde["stages"]["effective"]
+    assert "conclusion" in dispute["purpose"] and "fear their experience supports" in dispute["purpose"]
+    assert "responded" in dispute["ready_when"]
+    for way in ("Directive offers", "Reflective invites", "Supportive develops"):
+        assert way in effective["purpose"], way
+    assert "believing it or not" in effective["ready_when"]
+
+
+def test_no_stage_forbids_a_yes_or_no_check():
+    """Her B asks "Do you believe that accommodating his demands is your only option?" (W-D 79-80)."""
+    assert "yes or no" not in (FRAMEWORKS_DIR / "abcde.md").read_text()

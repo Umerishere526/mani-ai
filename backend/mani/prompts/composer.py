@@ -1,7 +1,9 @@
-# ABOUTME: What a turn's system prompt says about the person (onboarding, the summary), and which model, effort
-# ABOUTME: and hosts a prompt row names. The prompt itself is facts.system_prompt.
+# ABOUTME: What a turn's system prompt says about the person (onboarding, the summary), the parts of a prompt file it
+# ABOUTME: reads, and which model, effort and hosts a prompt row names. The prompt itself is facts.system_prompt.
 
 from __future__ import annotations
+
+import re
 
 from mani.config import get_settings
 from mani.models.rows import Profile, ThreadSummary
@@ -43,6 +45,26 @@ def summary_layer(summary: ThreadSummary | None) -> str | None:
         lines.append(f"\n**Techniques discussed**: {tried}")
 
     return "## Conversation Context\n" + "\n".join(lines) if lines else None
+
+
+# A section heading in a prompt file: "## " and its name, on a line of its own.
+_HEADING = re.compile(r"^## +(.+?) *$", re.MULTILINE)
+
+
+def preamble(content: str) -> str:
+    """A prompt file's text before its first section, which every turn reads."""
+    first = _HEADING.search(content)
+    return (content[:first.start()] if first else content).strip()
+
+
+def section(content: str, heading: str) -> str:
+    """The text under one `## heading` of a prompt file, up to the next section; empty when there is none."""
+    headings = list(_HEADING.finditer(content))
+    for at, found in enumerate(headings):
+        if found.group(1) == heading:
+            end = headings[at + 1].start() if at + 1 < len(headings) else len(content)
+            return content[found.end():end].strip()
+    return ""
 
 
 def model_settings(config: Config, name: str) -> tuple[str, dict, dict]:

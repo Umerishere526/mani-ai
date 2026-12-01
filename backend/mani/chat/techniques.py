@@ -12,9 +12,10 @@ OFFERING = "offering"
 STEPS = "steps"
 # A framework whose last stage is answered, while Mani asks how they feel now; the next answer closes it.
 FEELINGS = "feelings_check"
-# How the reply that starts a set opens, so the jump from the chat into the first stage is not abrupt.
-FIRST_STAGE_OPENING = ("one short sentence that takes them from the whole story to one moment, then its line and that "
-                       "stage's question")
+# How the reply that starts a set opens: Lolly's A uses what they already said, a moment or the pattern, and asks
+# only what is missing (Master Threshold Appendix, Framework and progression).
+FIRST_STAGE_OPENING = ("its line, then what they already told you for that stage in a sentence, and only the question "
+                       "it still needs")
 
 
 def stages_of(framework: Framework) -> list[str]:

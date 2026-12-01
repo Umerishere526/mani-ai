@@ -206,8 +206,8 @@ def test_every_stage_line_of_every_set_is_read_as_one():
 
 def test_a_reply_at_the_offer_loses_the_stage_it_began_and_its_question():
     """Manasa's Reflective Chat 2 (2026-11-25): Step 1 came with the steps, and again after she said yes."""
-    reply = sent("That's clearer. Step 1 is Identify the Thought. What goes through your head as you text her?",
-                 "What goes through your head?", open_chat=False, offered="thought_reframe")
+    reply = sent("That's clearer. A is for Activating Event. What happened the last time he did it?",
+                 "What happened the last time?", open_chat=False, offered="abcde")
     assert reply.text == "That's clearer." and reply.asked == ""
     assert reply.enforced == [enforce.STAGE_IN_OFFER]
     staged = sent("Let's look at one moment.", "What happened the last time?", open_chat=False, offered="abcde",

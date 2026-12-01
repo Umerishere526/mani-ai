@@ -23,8 +23,7 @@ CONTENT_DIR = pathlib.Path(__file__).resolve().parent.parent / "content"
 PROMPTS_DIR = CONTENT_DIR / "prompts"
 # Prompt rows no turn reads any more: switched off on every seed, kept for the calls that reference them.
 RETIRED_PROMPTS = (
-    "mani_base", "response_format", "style_directive", "style_supportive", "style_reflective",
-    "voice", "conversation", "framework", "moments", "title_generation",
+    "mani_base", "response_format", "voice", "conversation", "framework", "moments", "title_generation",
 )
 FRAMEWORKS_DIR = CONTENT_DIR / "frameworks"
 
@@ -99,9 +98,9 @@ def missing_for_activation(framework: dict) -> list[str]:
 
 
 async def seed_prompt(conn: asyncpg.Connection, prompt: dict, source: str) -> int:
-    """Write one prompt file's row and return its live version. When the text, model, parameters or routing differ
-    from the row, the row as it stood goes into admin.prompt_versions first and the version moves on, as an edit in
-    the portal does, so the history says which prompt was live when."""
+    """Write one prompt file's row, switched on, and return its live version. When the text, model, parameters or
+    routing differ from the row, the row as it stood goes into admin.prompt_versions first and the version moves on,
+    as an edit in the portal does, so the history says which prompt was live when."""
     model_parameters = json.dumps(prompt["model_parameters"])
     routing = json.dumps(prompt["routing"])
     replaced = await conn.fetchval(
@@ -117,6 +116,7 @@ async def seed_prompt(conn: asyncpg.Connection, prompt: dict, source: str) -> in
             (id, name, description, content, model_id, model_parameters, routing)
         values (coalesce($1::uuid, gen_random_uuid()), $2, $3, $4, $5, $6::jsonb, $7::jsonb)
         on conflict (name) do update set
+            is_active = true,
             description = excluded.description,
             content = excluded.content,
             model_id = excluded.model_id,

@@ -1,5 +1,5 @@
-# ABOUTME: What one turn tells the model: the system prompt (mani.md, the framework guide, the person) and the facts
-# ABOUTME: block sent after their message. Facts only; what code would refuse is said here, before the reply.
+# ABOUTME: What one turn tells the model: the system prompt (the core, the style, the phase, the framework guide, the
+# ABOUTME: person) and the facts block sent after their message. What code would refuse is said here, before the reply.
 
 from __future__ import annotations
 
@@ -37,6 +37,18 @@ JOBS = {
     phase.CONCLUSION: ("reinforce what they learned and the steps agreed, recommend one Library resource by name, "
                        "set resource to its exact title, and ask nothing; the closing buttons follow."),
 }
+# What a turn held for safety reads in place of its phase's sections: the style's safety exchanges and that job.
+SAFETY = "safety"
+# The style's sections each phase reads. The reply that offers is written in understand, so it carries the offer's
+# exchanges too; a typed yes to an open offer starts A; the reply that concludes is written in effectiveness; after
+# the conclusion the chat goes on as before the framework.
+STYLE_SECTIONS = {
+    phase.UNDERSTAND: ("understand", "offer"), phase.FREE: ("understand",), phase.OFFER: ("abcde",),
+    phase.EXPLAIN: ("abcde",), phase.ABCDE: ("abcde",), phase.FEELINGS: ("abcde",), phase.PRACTICAL: ("practical",),
+    phase.EFFECTIVENESS: ("conclusion",), phase.CONCLUSION: ("understand",), SAFETY: ("safety",),
+}
+# The phases whose reply may need the framework guide: while the framework is offered or running.
+WITH_GUIDE = (phase.OFFER, phase.EXPLAIN, phase.ABCDE, phase.FEELINGS)
 STEPPED_BACK = ("They were not helped by the set: go back to what is still unresolved for them. When they say what "
                 "they want to change, set wants_change.")
 CONCLUDED = "You gave the conclusion already: never conclude again or repeat its Library recommendation."
@@ -63,15 +75,34 @@ def framework_guide(registry: Registry) -> str:
     return "\n\n".join(parts)
 
 
-def system_prompt(config: cache.Config, ctx: TurnContext, *, summary_due: bool) -> str:
-    """mani.md, the framework guide, what is known of the person, and the summary once messages left the window."""
+def system_prompt(config: cache.Config, ctx: TurnContext, *, summary_due: bool, style: str, phase: str) -> str:
+    """The core, the style and its exchanges for this phase, this phase's job, the framework guide while the framework
+    is offered or running, what is known of the person, and the summary once messages left the window."""
+    styled = config.require(cache.STYLE_PROMPTS[style]).content
+    exchanges = [f"## Examples ({name})\n\n{text}" for name in STYLE_SECTIONS[phase]
+                 if (text := composer.section(styled, name))]
+    job = composer.section(config.require(cache.PHASES_PROMPT).content, phase)
     parts = [
         config.require("mani").content,
-        framework_guide(config.registry),
+        composer.preamble(styled),
+        *exchanges,
+        f"# Now: {phase}\n\n{job}" if job else None,
+        framework_guide(config.registry) if phase in WITH_GUIDE else None,
         composer.user_context(ctx.profile),
         composer.summary_layer(ctx.summary) if summary_due else None,
     ]
     return "\n\n".join(part for part in parts if part)
+
+
+def prompt_phase(record: dict, running: TechniqueState | None, open_offer: TechniqueState | None, *, held: bool,
+                 starting: bool) -> str:
+    """The phase whose sections this turn's system prompt carries: SAFETY when the turn is held for safety, ABCDE when
+    a tap starts the framework, else the conversation's phase."""
+    if held:
+        return SAFETY
+    if starting:
+        return phase.ABCDE
+    return phase.current(record, running, open_offer)
 
 
 def facts(
@@ -256,8 +287,8 @@ def _running_line(framework, phase: str | None, *, held: bool) -> str:
                  "have what they came for, never push on through the steps left: ask how they feel now and set action "
                  "to finish.")
     else:
-        after = (" It is the last stage: when the new belief is said in their own words, acknowledge it, ask how they "
-                 "feel now, and set action to finish.")
+        after = (" It is the last stage: once they have responded to the new belief, believing it or not, acknowledge "
+                 "it, ask how they feel now, and set action to finish.")
     return (f"{framework.name} is running. You are on stage `{stages[at]}` (its line, already said: "
             f"\"{line_of(framework, stages[at])}\"). Stay on it while it helps.{after}")
 

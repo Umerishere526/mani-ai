@@ -204,8 +204,10 @@ async def _respond(
     shape = shaped(facts.offerable(config, record=record, running=told_running, open_offer=told_offer, holding=held,
                                    person_messages=person_messages, state=before))
     model, parameters, routing = composer.model_settings(config, "mani")
+    now = facts.prompt_phase(record, told_running, told_offer, held=held, starting=tap.starting is not None)
+    system = facts.system_prompt(config, ctx, summary_due=bool(window.dropped), style=style_name, phase=now)
     call = await ask(
-        [{"role": "system", "content": facts.system_prompt(config, ctx, summary_due=bool(window.dropped))}]
+        [{"role": "system", "content": system}]
         + conversation(history)
         + [{"role": "user", "content": content}, {"role": "system", "content": told}],
         shape, model=model, purpose=llm_calls.Purpose.CHAT,

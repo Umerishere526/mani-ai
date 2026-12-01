@@ -20,7 +20,7 @@ from mani.models.rows import (
     TechniqueState,
     TechniqueTried,
 )
-from mani.prompts.cache import Config
+from mani.prompts.cache import REQUIRED_PROMPTS, Config
 from tests.integration.cleanup import remove_test_users
 
 ALICE = uuid.UUID("a0000000-0000-4000-8000-0000000000c1")
@@ -286,13 +286,13 @@ async def test_config_tables_are_readable_and_seeded(users):
         prompts = await config_tables.list_active_prompts(conn)
         frameworks = await config_tables.list_active_frameworks(conn)
 
-    # The turn's one prompt; the framework guide is generated from the registry, and the retired prompts are switched
-    # off by the seed.
+    # The turn's prompts (the core, each style and the phases); the framework guide is generated from the registry,
+    # and the retired prompts are switched off by the seed.
     names = {p.name for p in prompts}
-    assert "mani" in names
+    assert set(REQUIRED_PROMPTS) <= names
     assert not names & {"voice", "conversation", "framework", "moments", "mani_base", "framework_index"}
-    # ABCDE and Thought Reframe are offered; the others are paused, not removed.
-    assert {f.id for f in frameworks} == {"abcde", "thought_reframe"}
+    # ABCDE is offered; the others, Thought Reframe included, are paused, not removed.
+    assert {f.id for f in frameworks} == {"abcde"}
     assert all(f.phases[0] == "offering" for f in frameworks)
 
 
@@ -449,9 +449,9 @@ async def test_a_new_chat_carries_nothing_from_an_earlier_one_but_the_safety_che
 
     later = await threads.create(alice, ALICE)
     ctx = await threads.load_turn_context(alice, later.id, ALICE)
-    mani = Prompt(id=uuid.uuid4(), name="mani", content="MANI")
-    system = facts.system_prompt(Config(prompts={"mani": mani}, registry=Registry([]), loaded_at=time.monotonic()),
-                                 ctx, summary_due=False)
+    prompts = {name: Prompt(id=uuid.uuid4(), name=name, content=name.upper()) for name in REQUIRED_PROMPTS}
+    system = facts.system_prompt(Config(prompts=prompts, registry=Registry([]), loaded_at=time.monotonic()),
+                                 ctx, summary_due=False, style="supportive", phase="understand")
 
     assert "flatmate" not in system.lower()
     assert pause.return_check(ctx) is not None

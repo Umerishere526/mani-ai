@@ -1,17 +1,21 @@
-# ABOUTME: Checks what a turn's system prompt says about the person (onboarding, memory, the summary) and that the
-# ABOUTME: model, effort and hosts come from the prompt row, with a missing row refused rather than skipped.
+# ABOUTME: Checks what a turn's system prompt says about the person, the sections a prompt file is read by, that the
+# ABOUTME: style files' examples are hers and few, and that the model, effort and hosts come from the prompt row.
 
+import pathlib
+import re
 import time
 import uuid
 
 import pytest
 
+from mani.chat.enforce import banned_phrases, forbidden_words
 from mani.chat.techniques import Registry
 from mani.config import get_settings
 from mani.errors import ServiceError
 from mani.models.rows import Profile, Prompt, TechniqueTried, ThreadSummary
 from mani.prompts import composer
 from mani.prompts.cache import Config
+from scripts.seed import PROMPTS_DIR, parse_prompt
 
 USER = uuid.UUID("a0000000-0000-4000-8000-00000000000a")
 THREAD = uuid.UUID("b0000000-0000-4000-8000-00000000000b")
@@ -55,3 +59,72 @@ def test_a_missing_prompt_row_is_refused_not_skipped():
     """Deactivating the row in the portal must fail the turn, not quietly change Mani."""
     with pytest.raises(ServiceError):
         composer.model_settings(config(), "mani")
+
+
+def test_a_section_is_the_text_under_its_heading_and_nothing_when_it_is_absent():
+    content = "# Your style\nIntro.\n\n## understand\nHear them.\n\n## practical\nSteps.\n"
+    assert composer.preamble(content) == "# Your style\nIntro."
+    assert composer.section(content, "understand") == "Hear them."
+    assert composer.section(content, "practical") == "Steps."
+    assert composer.section(content, "offer") == ""
+
+
+STYLES = ("directive", "reflective", "supportive")
+SECTIONS = ("understand", "offer", "abcde", "practical", "conclusion", "safety")
+NOT_FOR_REUSE = "These show the behaviour, never lines to reuse."
+HERS = pathlib.Path(__file__).resolve().parents[3] / "docs/client/attachments/2026-12-01-threshold-standard"
+CONVERSATIONS = ("mani-threshold-workplace-chat.txt", "mani-personal-threshold-chat.txt",
+                 "mani-safety-threshold-chats.txt")
+# Where each style's conversation starts in her three documents.
+STARTS = re.compile(r"^(Directive|Reflective|Supportive) (?:Style|Safety Conversation)$", re.MULTILINE)
+# One of her Workplace practical options, word for word: the anti-copying rule allows them in one style file only.
+WORKPLACE_OPTION = "I can prioritize this. Which of my other assignments should I postpone?"
+
+
+def flat(text: str) -> str:
+    """Her text with page numbers, speaker labels and line wraps taken out, so a reply reads as one line."""
+    lines = [line.strip() for line in text.splitlines() if line.strip() and not line.strip().isdigit()]
+    joined = ""
+    for line in lines:
+        line = re.sub(r"^(MANI|USER|User):\s*", "", line)
+        joined += line if joined.endswith("-") else f" {line}"
+    return " ".join(joined.split())
+
+
+def her_conversations() -> dict[str, str]:
+    """Each style's three conversations (Workplace, Personal, Safety) as one flat text."""
+    by_style = dict.fromkeys(STYLES, "")
+    for name in CONVERSATIONS:
+        parts = STARTS.split((HERS / name).read_text())
+        for style, text in zip(parts[1::2], parts[2::2]):
+            by_style[style.lower()] += flat(text)
+    return by_style
+
+
+def exchanges(section: str) -> list[tuple[str, str]]:
+    """The section's examples as (their line, MANI's reply) pairs."""
+    lines = [line for line in section.splitlines() if line.startswith(("They: ", "MANI: "))]
+    assert [line.split(":")[0] for line in lines] == ["They", "MANI"] * (len(lines) // 2), "one line each, in turn"
+    return [(they[len("They: "):], mani[len("MANI: "):]) for they, mani in zip(lines[::2], lines[1::2])]
+
+
+@pytest.mark.parametrize("style", STYLES)
+def test_each_style_file_holds_two_or_three_of_her_exchanges_per_phase_from_its_own_conversations(style):
+    """Her examples are the standard, and the model copies examples (journal, 2026-10-29): single exchanges, a few,
+    marked as never for reuse, and only from her conversation in that style."""
+    content = parse_prompt(PROMPTS_DIR / f"style_{style}.md")["content"]
+    hers = her_conversations()[style]
+    for name in SECTIONS:
+        section = composer.section(content, name)
+        assert section.startswith(NOT_FOR_REUSE), name
+        pairs = exchanges(section)
+        assert 2 <= len(pairs) <= 3, name
+        for they, mani in pairs:
+            assert flat(they) in hers and flat(mani) in hers, (name, mani[:60])
+            assert forbidden_words(mani) == [] and banned_phrases(mani) == [], (name, mani[:60])
+
+
+def test_her_workplace_options_word_for_word_are_in_one_style_file_at_most():
+    files = {style: parse_prompt(PROMPTS_DIR / f"style_{style}.md")["content"] for style in STYLES}
+    holding = [style for style, content in files.items() if WORKPLACE_OPTION in content]
+    assert len(holding) <= 1

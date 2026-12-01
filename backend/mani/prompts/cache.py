@@ -12,7 +12,7 @@ from mani.chat.techniques import Registry
 from mani.config import get_settings
 from mani.db import config_tables, exercises, pool
 from mani.errors import ErrorCategory, ServiceError
-from mani.models.rows import Prompt
+from mani.models.rows import Prompt, SupportStyle
 
 logger = logging.getLogger(__name__)
 
@@ -20,10 +20,12 @@ logger = logging.getLogger(__name__)
 # The layers a turn cannot be composed without. The implementation this replaces pushed
 # each layer only `if (prompt)`, so a prompt renamed or deactivated in the portal simply
 # vanished from the system prompt and Mani quietly changed personality.
-# Mani's voice, which carries all three styles, and the three parts read after it: the chat, a framework's stages,
-# and the moments in between. The framework catalogue is generated from the registry rather than stored as a prompt,
-# so it is not listed here and cannot go missing.
-REQUIRED_PROMPTS = ("mani",)
+# The core every turn reads, each style's prompt (its behaviour and her exchanges per phase) and the phases' jobs. The
+# framework catalogue is generated from the registry rather than stored as a prompt, so it is not listed here and
+# cannot go missing.
+STYLE_PROMPTS = {style.value: f"style_{style.value}" for style in SupportStyle}
+PHASES_PROMPT = "phases"
+REQUIRED_PROMPTS = ("mani", *STYLE_PROMPTS.values(), PHASES_PROMPT)
 
 # Used by particular paths rather than every turn, but still misconfiguration if absent.
 EXPECTED_PROMPTS = REQUIRED_PROMPTS + ("summarization",)

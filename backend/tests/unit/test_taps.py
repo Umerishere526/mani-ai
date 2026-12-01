@@ -19,7 +19,7 @@ def test_start_starts_only_the_framework_on_the_offer_that_is_still_open():
 def test_start_tells_the_reply_the_first_stage_only():
     fact = tap_event(SmartPrompt(label="Start ABCDE", technique="abcde"), REGISTRY, offered("abcde", "steps")).fact
     assert '"A is for Activating Event."' in fact and "B is for" not in fact and "go on to" not in fact
-    assert "from the whole story to one moment" in fact
+    assert "what they already told you for that stage" in fact and "one moment" not in fact
 
 
 def test_try_it_starts_the_offered_set_and_tell_me_more_explains_it():
