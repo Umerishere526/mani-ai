@@ -22,7 +22,6 @@ CONFIG = Config(prompts={}, registry=REGISTRY, loaded_at=time.monotonic())
 STYLES = ("directive", "reflective", "supportive")
 EVERY_PHASE = (phase.UNDERSTAND, phase.OFFER, phase.EXPLAIN, phase.ABCDE, phase.FEELINGS, phase.PRACTICAL,
                phase.EFFECTIVENESS, phase.CONCLUSION, phase.FREE, SAFETY)
-GUIDE = "# The sets of questions"
 
 
 @functools.cache
@@ -150,7 +149,7 @@ def test_the_guide_says_when_never_to_offer_each_framework():
 
 def test_the_directive_prompt_in_practical_holds_its_examples_and_job_and_nothing_of_another_style_or_phase():
     config = seeded()
-    prompt = system_prompt(config, ctx(), summary_due=False, style="directive", phase=phase.PRACTICAL)
+    prompt = system_prompt(config, ctx(), summary_due=False, style="directive", phase=phase.PRACTICAL, may_offer=False)
     directive, phases = config.require("style_directive").content, config.require("phases").content
     assert prompt.startswith(config.require("mani").content)
     assert composer.preamble(directive) in prompt
@@ -162,19 +161,37 @@ def test_the_directive_prompt_in_practical_holds_its_examples_and_job_and_nothin
         assert composer.section(phases, other) not in prompt, other
 
 
-def test_the_framework_guide_comes_only_while_the_framework_is_offered_or_running():
+STAGE_LIST = "Stages, in order:"
+FITS = ("It fits when:", "Never offer it when:", "reinterpreted as harmless")
+
+
+def test_the_framework_stages_come_only_while_the_framework_is_offered_or_running():
     for now, shown in ((phase.UNDERSTAND, False), (phase.PRACTICAL, False), (SAFETY, False), (phase.OFFER, True),
                        (phase.EXPLAIN, True), (phase.ABCDE, True), (phase.FEELINGS, True)):
-        prompt = system_prompt(seeded(), ctx(), summary_due=False, style="supportive", phase=now)
-        assert (GUIDE in prompt) is shown, now
-        # When it fits and when never to offer it matter only while it is being offered.
-        assert ("Never offer it when:" in prompt) is (now in (phase.OFFER, phase.EXPLAIN)), now
+        prompt = system_prompt(seeded(), ctx(), summary_due=False, style="supportive", phase=now, may_offer=False)
+        assert (STAGE_LIST in prompt) is shown, now
+
+
+def test_when_it_fits_and_when_never_to_offer_it_reach_every_reply_that_may_offer_and_no_other():
+    """The offer is written in understand, or in free once they ask, so the never-offer lines (abuse among them) must
+    be there; code does not check them. A held turn and a running set may not offer (`offerable`)."""
+    may = bool(offerable_for())
+    held, running_set = bool(offerable_for(holding=True)), bool(offerable_for(running=running("abcde", "belief")))
+    for now, may_offer, shown in ((phase.UNDERSTAND, may, True), (phase.FREE, may, True),
+                                  (phase.UNDERSTAND, False, False), (SAFETY, held, False),
+                                  (phase.ABCDE, running_set, False), (phase.OFFER, False, True)):
+        prompt = system_prompt(seeded(), ctx(), summary_due=False, style="directive", phase=now, may_offer=may_offer)
+        assert all((line in prompt) is shown for line in FITS), (now, may_offer)
+    understand = system_prompt(seeded(), ctx(), summary_due=False, style="directive", phase=phase.UNDERSTAND,
+                               may_offer=True)
+    assert STAGE_LIST not in understand
 
 
 def test_the_stage_line_is_never_written_as_a_heading():
     """Kept until Lolly says which form is the standard (retired-decisions M25, question A5)."""
     for style in STYLES:
-        assert "never as a heading" in system_prompt(seeded(), ctx(), summary_due=False, style=style, phase=phase.ABCDE)
+        prompt = system_prompt(seeded(), ctx(), summary_due=False, style=style, phase=phase.ABCDE, may_offer=False)
+        assert "never as a heading" in prompt
 
 
 # The longest summary the summarizer writes: its 500-token ceiling, about 2,000 characters.
@@ -193,7 +210,10 @@ def test_no_system_prompt_reaches_twenty_thousand_characters():
                               techniques_tried=[TechniqueTried(name="abcde", helpful=False)]))
     for style in STYLES:
         for now in EVERY_PHASE:
-            assert len(system_prompt(seeded(), known, summary_due=True, style=style, phase=now)) < 20_000, (style, now)
+            # Only understand and free may offer: elsewhere a set is open or finished, or the turn is held.
+            prompt = system_prompt(seeded(), known, summary_due=True, style=style, phase=now,
+                                   may_offer=now in (phase.UNDERSTAND, phase.FREE))
+            assert len(prompt) < 20_000, (style, now)
 
 
 def test_the_core_keeps_none_of_the_retired_rules():

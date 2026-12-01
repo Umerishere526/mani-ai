@@ -451,7 +451,8 @@ async def test_a_new_chat_carries_nothing_from_an_earlier_one_but_the_safety_che
     ctx = await threads.load_turn_context(alice, later.id, ALICE)
     prompts = {name: Prompt(id=uuid.uuid4(), name=name, content=name.upper()) for name in REQUIRED_PROMPTS}
     system = facts.system_prompt(Config(prompts=prompts, registry=Registry([]), loaded_at=time.monotonic()),
-                                 ctx, summary_due=False, style="supportive", phase="understand")
+                                 ctx, summary_due=False, style="supportive", phase="understand",
+                                 may_offer=False)
 
     assert "flatmate" not in system.lower()
     assert pause.return_check(ctx) is not None

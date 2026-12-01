@@ -201,11 +201,13 @@ async def _respond(
         person_messages=person_messages,
     )
     # The schema offers only what the facts allow, so a reply code already knows it would refuse is never written.
-    shape = shaped(facts.offerable(config, record=record, running=told_running, open_offer=told_offer, holding=held,
-                                   person_messages=person_messages, state=before))
+    offers = facts.offerable(config, record=record, running=told_running, open_offer=told_offer, holding=held,
+                             person_messages=person_messages, state=before)
+    shape = shaped(offers)
     model, parameters, routing = composer.model_settings(config, "mani")
     now = facts.prompt_phase(record, told_running, told_offer, held=held, starting=tap.starting is not None)
-    system = facts.system_prompt(config, ctx, summary_due=bool(window.dropped), style=style_name, phase=now)
+    system = facts.system_prompt(config, ctx, summary_due=bool(window.dropped), style=style_name, phase=now,
+                                 may_offer=bool(offers))
     call = await ask(
         [{"role": "system", "content": system}]
         + conversation(history)

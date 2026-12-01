@@ -60,30 +60,34 @@ SET_ASIDE_OFFER = ("They set an offer aside earlier: offer a set only if they as
                    "asks_for_framework.")
 
 
-def framework_guide(registry: Registry, *, offering: bool = True) -> str:
-    """Each active framework: while it is being offered (`offering`), what it does, when it fits and when never to offer
-    it; and each stage's line, purpose and when it is answered."""
+def framework_guide(registry: Registry, *, fits: bool = True, stages: bool = True) -> str:
+    """Each active framework: when it fits and when never to offer it (`fits`); each stage's line, purpose and when it
+    is answered (`stages`); and, with both, what it does."""
     parts = ["# The sets of questions"]
     for framework in (registry.get(fid) for fid in registry.ids):
         lines = [f"## {framework.name} (id: {framework.id})"]
-        if offering:
+        if fits and stages:
             lines.append(framework.summary)
-            fits = " ".join(((framework.activation or {}).get("central_indication") or "").split())
-            lines.append(f"It fits when: {fits}")
+        if fits:
+            fit = " ".join(((framework.activation or {}).get("central_indication") or "").split())
+            lines.append(f"It fits when: {fit}")
             if never := (framework.activation or {}).get("contraindications"):
                 lines += ["Never offer it when:", *(f"- {' '.join(line.split())}" for line in never)]
-        lines.append("Stages, in order:")
-        for stage_id in stages_of(framework):
-            stage = framework.stages.get(stage_id) or {}
-            lines.append(f"- `{stage_id}`. Line: \"{line_of(framework, stage_id)}\" Purpose: {stage.get('purpose', '')} "
-                         f"Answered when: {stage.get('ready_when', '')}")
+        if stages:
+            lines.append("Stages, in order:")
+            for stage_id in stages_of(framework):
+                stage = framework.stages.get(stage_id) or {}
+                lines.append(f"- `{stage_id}`. Line: \"{line_of(framework, stage_id)}\" Purpose: "
+                             f"{stage.get('purpose', '')} Answered when: {stage.get('ready_when', '')}")
         parts.append("\n".join(lines))
     return "\n\n".join(parts)
 
 
-def system_prompt(config: cache.Config, ctx: TurnContext, *, summary_due: bool, style: str, phase: str) -> str:
+def system_prompt(config: cache.Config, ctx: TurnContext, *, summary_due: bool, style: str, phase: str,
+                  may_offer: bool) -> str:
     """The core, the style and its exchanges for this phase, this phase's job, the framework guide while the framework
-    is offered or running, what is known of the person, and the summary once messages left the window."""
+    is offered or running, or when it fits and when never to offer it when this reply may offer it (`may_offer`, as
+    `offerable` decides), what is known of the person, and the summary once messages left the window."""
     styled = config.require(cache.STYLE_PROMPTS[style]).content
     exchanges = [f"## Examples ({name})\n\n{text}" for name in STYLE_SECTIONS[phase]
                  if (text := composer.section(styled, name))]
@@ -93,7 +97,8 @@ def system_prompt(config: cache.Config, ctx: TurnContext, *, summary_due: bool, 
         composer.preamble(styled),
         *exchanges,
         f"# Now: {phase}\n\n{job}" if job else None,
-        framework_guide(config.registry, offering=phase in OFFERING) if phase in WITH_GUIDE else None,
+        (framework_guide(config.registry, fits=phase in OFFERING) if phase in WITH_GUIDE
+         else framework_guide(config.registry, stages=False) if may_offer else None),
         composer.user_context(ctx.profile),
         composer.summary_layer(ctx.summary) if summary_due else None,
     ]
