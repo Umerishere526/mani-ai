@@ -180,6 +180,14 @@ def test_framework_word_replaces_technique():
     assert text == "The ABCDE framework can help."
 
 
+def test_framework_word_replaces_technique_even_when_they_wrote_it():
+    """Her rule is absolute (spec 5.2): the final review found "is there a technique" let Mani say it back."""
+    text, swapped = enforce.in_plain_words("The ABCDE technique fits, and its techniques are short.",
+                                           theirs="is there a technique for this")
+    assert text == "The ABCDE framework fits, and its frameworks are short."
+    assert swapped == ["forbidden_word:technique", "forbidden_word:techniques"]
+
+
 def test_every_stage_line_of_every_set_is_read_as_one():
     for framework_id in REGISTRY.ids:
         framework = REGISTRY.get(framework_id)

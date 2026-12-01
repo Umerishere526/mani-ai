@@ -134,11 +134,20 @@ class Sent:
     enforced: list[str] = field(default_factory=list)
 
 
+# The words swapped even when the person wrote them: "framework", never "technique", in everything Mani sends (her
+# specification of the offer and buttons).
+ALWAYS_SWAPPED = frozenset({"technique", "techniques"})
+
+
+def _their_words(theirs: str) -> frozenset[str]:
+    """The forbidden words the person's own messages use, which Mani may say back, except those always swapped."""
+    return frozenset(word.lower() for *_, word in _FORBIDDEN.findall(theirs)) - ALWAYS_SWAPPED
+
+
 def forbidden_words(text: str, theirs: str = "") -> list[str]:
     """The forbidden words the text uses, each only as a whole word, leaving out those `theirs` (the person's own
-    messages) uses too."""
-    own = {word.lower() for *_, word in _FORBIDDEN.findall(theirs)}
-    return sorted({word.lower() for *_, word in _FORBIDDEN.findall(text)} - own)
+    messages) uses too, except those always swapped."""
+    return sorted({word.lower() for *_, word in _FORBIDDEN.findall(text)} - _their_words(theirs))
 
 
 def banned_phrases(text: str) -> list[str]:
@@ -248,8 +257,9 @@ def in_plain_words(text: str, theirs: str = "") -> tuple[str, list[str]]:
     """The text with each forbidden word swapped for its plain word (an article before it kept fitting), and the
     events: one per forbidden word it used. Wording written for them to send is theirs and keeps its words (the
     2026-11-25 run turned "the heating is broken" in a text to a landlord into "hurt"), and so does a word the person
-    wrote in their own messages (`theirs`): their "I can never land a man like that" is quoted back as they said it."""
-    own = frozenset(word.lower() for *_, word in _FORBIDDEN.findall(theirs))
+    wrote in their own messages (`theirs`): their "I can never land a man like that" is quoted back as they said it.
+    "Technique" is swapped whoever wrote it."""
+    own = _their_words(theirs)
     out, found, at = [], set(), 0
     for start, end in sorted(questions.drafted(text)) + [(len(text), len(text))]:
         if start < at:
