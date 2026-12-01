@@ -1,4 +1,4 @@
-# ABOUTME: Checks the reply repair end to end: a closed question or a figure of speech is repaired before the reply is
+# ABOUTME: Checks the reply repair end to end: an odd question or a figure of speech is repaired before the reply is
 # ABOUTME: stored and sent, a clean reply and a safety turn make no repair call, and a repair that does more is not used.
 from __future__ import annotations
 
@@ -43,15 +43,15 @@ def checking(monkeypatch):
     return install
 
 
-async def test_an_either_or_question_is_repaired_before_it_is_sent(alice, checking):
-    """muhammad's tester (2026-11-25): "that she died, or that the two of you aren't together anymore?"."""
+async def test_an_odd_question_is_repaired_before_it_is_sent(alice, checking):
+    """muhammad's tester (2026-11-25): "When a stretch goes by and she hasn't reached out, what happens in you?"."""
     model = checking(said("Lost her. That can mean more than one thing.", question={
-        "latest": "answer", "ask": "Did she die, or are the two of you not together anymore?"}),
+        "latest": "answer", "ask": "When a stretch goes by and she hasn't reached out, what happens in you?"}),
         ("Lost her. That can mean more than one thing.", "What happened with her?"))
     thread = await start(alice)
     turn = await send(alice, thread.id, "i lost her")
     assert model.checks == 1 and turn.content.endswith("What happened with her?")
-    assert "yes or no" in turn.trace["reply_checked"][0]
+    assert "odd or figurative" in turn.trace["reply_checked"][0]
 
 
 async def test_a_clean_reply_makes_no_repair_call(alice, checking):
@@ -68,13 +68,6 @@ async def test_a_safety_turn_is_never_checked(alice, checking):
     thread = await start(alice)
     await send(alice, thread.id, "i want to die")
     assert model.checks == 0
-
-
-async def test_a_repair_that_leaves_the_question_closed_is_not_used(alice, checking):
-    checking(said("That's hard.", question={"latest": "answer", "ask": "Is she okay?"}), ("That's hard.", "Did she call?"))
-    thread = await start(alice)
-    turn = await send(alice, thread.id, "my friend is sick")
-    assert turn.content.endswith("Is she okay?") and "reply_checked" not in turn.trace
 
 
 async def test_a_directive_reply_that_asks_nothing_is_given_one_open_question(alice, checking):

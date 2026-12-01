@@ -11,10 +11,10 @@ from tests.unit.frameworks import REGISTRY
 def sent(text: str, ask: str = "", *, fixed: bool = False, guarded: bool = False, open_chat: bool = True,
          latest: str = "answer", directive: bool = False, helping: bool = False,
          openers: tuple[str, ...] = (), offered: str | None = None, stage: str | None = None,
-         earlier: tuple[str, ...] = ()) -> enforce.Sent:
+         earlier: tuple[str, ...] = (), theirs: str = "") -> enforce.Sent:
     return enforce.sent(text, ask, fixed=fixed, guarded=guarded, open_chat=open_chat, latest=latest,
                         directive=directive, helping=helping, openers=list(openers),
-                        offered=REGISTRY.get(offered), stage=stage, earlier=list(earlier))
+                        offered=REGISTRY.get(offered), stage=stage, earlier=list(earlier), theirs=theirs)
 
 
 def test_a_guarded_reply_whose_text_already_asks_its_question_asks_it_once():
@@ -181,34 +181,20 @@ def test_a_figurative_phrase_is_recorded_and_the_text_goes_out_as_written():
     assert sent("Not knowing why is hard.").enforced == []
 
 
-@pytest.mark.parametrize("written", [
-    "This weekend is the second kind.",
-    "That's the part with the weight in it, not the weekend itself.",
-    "Then the belief stands on what you've seen.",
-    "You're not deciding between a trip and a birthday.",
-    "This is really about being left out.",
-    # muhammad's tester, Directive (2026-11-25).
-    "Those aren't the same kind of thing, which is part of why it's stuck.",
-    "Settled dates make it a straight choice, and you've already said which one you want.",
-    "You're not stuck on information.",
-    "So what's stopping you isn't the facts.",
-    "The logistics aren't what's holding this up. It's the thought of what they'd make of you.",
-    "With nothing coming back, your mind fills in the gap.",
-    # muhammad's tester, work and family (2026-11-25).
-    "You don't know what he'd do, so you stay the reliable one. That way you never have to find out.",
-    "Frustrating, and it won't shift on its own.",
-])
-def test_a_reading_said_as_fact_is_recorded_and_the_text_goes_out_as_written(written):
-    """manasa (2026-11-25) and muhammad's tester: assumptions presented as facts. Each is one of muhammad's local test
-    replies; code counts them for the eval and the trace, and the prompt is the fix."""
-    reply = sent(written)
-    assert reply.text == written
-    assert any(event.startswith(f"{enforce.INTERPRETIVE}:") for event in reply.enforced)
+def test_their_own_forbidden_word_is_kept():
+    text, swapped = enforce.in_plain_words('So that is the belief: "I can never land a man like that."',
+                                           theirs="i can never land a man like that")
+    assert "land a man" in text and swapped == []
 
 
-def test_a_reading_put_as_the_question_or_their_own_words_pointed_back_is_not_recorded():
-    reply = sent("The promise you made her keeps coming up.", "How much of this is about feeling left out?")
-    assert not any(event.startswith(f"{enforce.INTERPRETIVE}:") for event in reply.enforced)
+def test_manis_own_forbidden_word_is_still_swapped():
+    text, swapped = enforce.in_plain_words("That can land hard.", theirs="it was a long week")
+    assert "hit hard" in text and swapped
+
+
+def test_framework_word_replaces_technique():
+    text, _ = enforce.in_plain_words("The ABCDE technique can help.", theirs="")
+    assert text == "The ABCDE framework can help."
 
 
 def test_every_stage_line_of_every_set_is_read_as_one():

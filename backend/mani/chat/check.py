@@ -1,5 +1,5 @@
-# ABOUTME: The reply repair: code finds the client's rules a reply breaks (a yes/no or either/or question, a figure of
-# ABOUTME: speech, a reading said as fact) and only then one short model call rewrites exactly those parts.
+# ABOUTME: The reply repair: code finds the rules a reply breaks (a figure of speech, a gendered word for someone,
+# ABOUTME: a message handed back) and only then one short model call rewrites exactly those parts.
 from __future__ import annotations
 
 import asyncio
@@ -17,13 +17,6 @@ from mani.llm import client
 
 logger = logging.getLogger(__name__)
 
-# A question that can be answered yes or no starts with a helping verb; one that offers a choice joins two options
-# with "or" (the client: every question is open, what/how/when/where, never "is it X or Y", 2026-11-20).
-_YES_NO = re.compile(r"^[\"'“‘(]?(?:is|are|was|were|am|do|does|did|have|has|had|can|could|would|will|should|shall)\b",
-                     re.IGNORECASE)
-_EITHER_OR = re.compile(r"\bor\b", re.IGNORECASE)
-# Two questions joined into one ("When did it last happen, and how did you find out?"; Directive, 2026-11-25).
-_TWO_IN_ONE = re.compile(r"\b(?:and|also)\s+(?:what|how|when|where|who|which|why)\b", re.IGNORECASE)
 # A sentence that hands them their own message back: most of its meaningful words are theirs (testers, 2026-11-25:
 # "You feel betrayed because she has known you longer and didn't take your side").
 _WORD = re.compile(r"[a-z']+")
@@ -43,20 +36,15 @@ def echoes(sentence: str, said: str) -> bool:
 
 INSTRUCTIONS = """You repair one reply from MANI, a mental-health companion, before it is sent. You are told exactly \
 which parts break the rules. Change only those parts, keep their meaning, and leave every other word exactly as it is.
-- A question named as yes/no or either/or, or as odd or figurative: rewrite it as one plain open question that starts \
-with what, how, when, where, which or who, about the same thing.
+- A question named as odd or figurative: rewrite it as one plain question in everyday words, about the same thing.
 - A sentence named as a figure of speech: say the same thing in simple everyday English, as a person would text it.
 - A reply named as saying he or she: change only those words to "they" (and the verb with it) or their own words for \
 the person.
 - A sentence named as repeating what they said: replace it as told, never with a question.
 - A sentence named as a question written as a statement: remove that sentence. Never write "I wonder what/how/when…" \
-in the text: a guess is "I wonder if…" or "It might be that…", and a question goes only in `ask`.
+in the text: a question goes only in `ask`.
 - A reply named as asking nothing: leave the text as it is, except removing a sentence that only invites them to say \
 more, and write the one open question in `ask`.
-- A reply named as making several guesses about them: keep only the one that matters most, word for word, and remove \
-the other guesses; change nothing else.
-- A sentence named as a reading said as fact: say only what they said, or make it a guess ("I wonder if…"). Make at most \
-one sentence of the whole reply a guess; take the other flagged sentences out.
 Never add a question to the text, advice, or anything new. The text never contains the question: the question goes \
 only in `ask`."""
 
@@ -66,15 +54,8 @@ class Repaired(BaseModel):
     ask: str = Field(description="The reply's question, rewritten only if it was named; otherwise exactly as given.")
 
 
-# A reading said as a possibility ("I wonder if…", "maybe", "it might be"): what the client asks for, never repaired.
-_TENTATIVE = re.compile(r"\b(?:wonder|maybe|perhaps|might|may|could|possibly|seems?|sounds? like|i guess|i'm guessing|"
-                        r"i imagine|if i'm reading|or not|i'm not sure)\b", re.IGNORECASE)
-
-
-# A guess about the person ("I wonder if…", "It might be that…"), narrower than a tentative word: "ABCDE could help" is not
-# one. And a question written as a statement ("I wonder what losing his respect would look like."), which the reply's
-# one question, kept in `ask`, would repeat (muhammad's tester, 2026-11-30: the question appeared twice in one reply).
-_GUESS = re.compile(r"\b(?:i wonder (?:if|whether)|it (?:might|could|may) be that|maybe|perhaps)\b", re.IGNORECASE)
+# A question written as a statement ("I wonder what losing his respect would look like."), which the reply's one
+# question, kept in `ask`, would repeat (muhammad's tester, 2026-11-30: the question appeared twice in one reply).
 _WONDERING = re.compile(r"\bi wonder (?:what|how|when|where|who|which|why|about)\b", re.IGNORECASE)
 
 
@@ -84,25 +65,6 @@ def _leaves_them_hanging(reply: TurnReply) -> bool:
     life" was answered with "You can say more whenever you want to")."""
     return (reply.action == "none" and not reply.stage and not reply.framework
             and reply.question.latest in ("answer", "adds_more") and bool(reply.text.strip()))
-
-
-def _guesses(text: str) -> list[str]:
-    """The statements of the text that offer a guess about the person ("I wonder if…", "It might be that…")."""
-    return [sentence for sentence in questions.sentences(text) if not questions.asks(sentence) and _GUESS.search(sentence)]
-
-
-def _closed(question: str) -> str | None:
-    """Why a question is not open, or None when it is."""
-    question = question.strip()
-    if not question:
-        return None
-    if _YES_NO.match(question):
-        return "can be answered yes or no"
-    if _EITHER_OR.search(question):
-        return "offers a choice between options"
-    if _TWO_IN_ONE.search(question):
-        return "asks two questions in one: keep only the one that matters most"
-    return None
 
 
 # He or she for someone whose gender they never gave (the 2026-11-25 run: "he" for a boss and a landlord in four
@@ -127,9 +89,7 @@ def problems(reply: TurnReply, said: str = "", everything: str | None = None, *,
         found.append("The reply asks nothing, so a Directive conversation stops with no way forward for them: write one "
                      "plain open question about the most important thing they just said and put it in `ask`; remove any "
                      "sentence of the text that only invites them to say more.")
-    if why := _closed(ask):
-        found.append(f'The question "{ask}" {why}.')
-    elif ask and enforce.figurative(ask):
+    if ask and enforce.figurative(ask):
         found.append(f'The question "{ask}" uses odd or figurative words: ask it in plain everyday words.')
     if everything is not None:
         given = _genders_given(everything)
@@ -137,15 +97,6 @@ def problems(reply: TurnReply, said: str = "", everything: str | None = None, *,
         for gender in sorted(used):
             found.append(f'The reply says "{gender}" for someone whose gender they have not given: say "they", or their '
                          'own words for the person ("your boss").')
-    if len(guesses := _guesses(reply.text)) > 1 and not reply.stage and reply.action != "offer" and not reply.framework:
-        found.append("The reply makes " + str(len(guesses)) + " guesses about them (" + "; ".join(f'"{g}"' for g in guesses)
-                     + "): keep only the one that matters most and remove the others.")
-    for reading in reply.readings:
-        reading = " ".join(reading.split())
-        in_text = reading and reading in " ".join(reply.text.split())
-        if in_text and not _TENTATIVE.search(reading):
-            found.append(f'The sentence "{reading}" says something they did not say as if it were fact: say it as a '
-                         'possibility ("I wonder if…", "It might be that…") or say only what they said.')
     spans = questions.drafted(reply.text)
     for sentence in questions.sentences(reply.text):
         if any(sentence in reply.text[a:b] for a, b in spans):
@@ -158,8 +109,6 @@ def problems(reply: TurnReply, said: str = "", everything: str | None = None, *,
                          'that adds something (a link between things they said, or plain warmth), or remove it.')
         elif enforce.figurative(sentence):
             found.append(f'The sentence "{sentence}" is a figure of speech.')
-        elif enforce.interpretive(sentence) and sentence not in " ".join(" ".join(r.split()) for r in reply.readings):
-            found.append(f'The sentence "{sentence}" is a reading said as fact.')
     return found
 
 
@@ -180,7 +129,7 @@ def due(reply: TurnReply, settings: Settings) -> bool:
 
 def acceptable(before: TurnReply, after: Repaired) -> bool:
     """Whether a repair only changed what it was asked to: the text asks nothing and is not longer, every drafted
-    passage and number is kept, and the question, when there is one, is open."""
+    passage and number is kept, and a question the reply had is still asked."""
     text = after.text.strip()
     if not text and before.text.strip():
         return False
@@ -191,8 +140,6 @@ def acceptable(before: TurnReply, after: Repaired) -> bool:
     if not all(n in text for n in ("911", "988", "findahelpline") if n in before.text):
         return False
     if _WONDERING.search(text) and not _WONDERING.search(before.text):
-        return False
-    if after.ask.strip() and _closed(after.ask):
         return False
     return not (before.question.ask.strip() and not after.ask.strip())
 

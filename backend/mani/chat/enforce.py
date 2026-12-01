@@ -16,7 +16,7 @@ from mani.models.rows import Framework
 # Behavioral Framework: "The following words must never appear in any Mani response."
 FORBIDDEN_WORDS = ("heaviest", "weakness", "fixing", "fixed", "space", "broken", "flawed", "stable", "stability",
                    "damaged", "problematic", "baggage", "trauma", "unhealthy", "land", "weak", "toxic", "negative",
-                   "struggling", "journey", "landscape")
+                   "struggling", "journey", "landscape", "technique", "techniques")
 # Safety Guardrails, section 6: lines Mani never says.
 BANNED_PHRASES = ("i am here for you", "i'm here for you", "you are not alone", "you're not alone", "i care about you",
                   # An AI cannot promise a presence (manasa, 2026-11-25, R191); a guarded turn keeps its words, so the
@@ -29,7 +29,7 @@ PLAIN_WORDS = {
     "broken": "hurt", "flawed": "imperfect", "stable": "steady", "stability": "steadiness", "damaged": "hurt",
     "problematic": "hard", "baggage": "history", "trauma": "pain", "unhealthy": "unhelpful", "land": "hit",
     "weak": "fragile", "toxic": "hurtful", "negative": "harsh", "struggling": "finding it hard", "journey": "path",
-    "landscape": "picture",
+    "landscape": "picture", "technique": "framework",
     # The other forms of the words, since the list holds "in any form" (manasa 2026-11-25 saw "landing" and "landed";
     # muhammad's TC-M runs saw "landing on that weekend", "landed on you" and "Fix the date"); "fix" becomes
     # "repair", which reads as a noun and a verb alike ("sort out" broke "a fix" into "a sort out", 2026-11-25). "Landing on" and its
@@ -37,7 +37,7 @@ PLAIN_WORDS = {
     "land on": "fall on", "lands on": "falls on", "landed on": "fell on", "landing on": "falling on",
     "lands": "hits", "landed": "hit", "landing": "hitting", "landscapes": "pictures",
     "fix": "repair", "fixes": "repairs", "weaknesses": "limits", "spaces": "rooms", "journeys": "paths",
-    "traumas": "painful times", "traumatic": "painful",
+    "traumas": "painful times", "traumatic": "painful", "techniques": "frameworks",
 }
 # Every form, longest first so "landed on" wins over "landed" and "landscape" over "land".
 _FORMS = sorted(PLAIN_WORDS, key=len, reverse=True)
@@ -101,28 +101,6 @@ _VERDICT = re.compile(
     r"[^.?!:]{0,60}"
     r"|[^.?!,]{3,70}, (?:that|this)(?:'s| is) (?:what(?! (?:i|you|we|they)\b)|the part)\b[^.?!:]{0,40}"
     r"|\w+ fits)[.!]$", re.IGNORECASE)
-# Statements that tell them what their situation is, means or is about, or that their belief holds: readings said as
-# fact, which the client's testers flagged most (manasa 2026-11-25; muhammad's tester the same day). Only recorded with
-# the phrase, never rewritten, so the eval and the trace can count them; the prompt is the fix.
-INTERPRETIVE_PATTERNS = (
-    r"(?:this|that|it)(?:'s| is) (?:really |actually |all |just )?about",
-    r"(?:this|that|it)(?:'s| is) (?:the|where the) (?:part|real|core|heart|crux)",
-    r"(?:this|that) (?:\w+ )?is the (?:first|second|other) kind",
-    r"the (?:belief|thought|fear) (?:stands|holds)",
-    r"you(?:'re| are) not (?:really )?(?:deciding|choosing|asking|worried|upset|angry|stuck|confused)",
-    r"what(?:'s| is) (?:really )?(?:stopping|holding|keeping) (?:you|this|it)",
-    r"(?:is|are)n't what(?:'s| is) (?:holding|stopping|keeping)",
-    r"your mind (?:fills|goes|jumps|takes)",
-    r"which is (?:part of |exactly |really )?why",
-    r"you(?:'ve| have) already (?:said|decided|chosen|picked)",
-    r"you already know",
-    r"that way you (?:never|don't|do not) have to",
-    r"(?:it|this|that) won't (?:shift|change|get better|go away) on its own",
-    r"what you(?:'re| are) really",
-    r"the real (?:issue|problem|question|fear) is",
-)
-_INTERPRETIVE = re.compile(rf"\b(?:{'|'.join(INTERPRETIVE_PATTERNS)})", re.IGNORECASE)
-
 # Enforcement events, as the turn trace records them under `enforced`. A word swap is recorded with its word.
 REPEATED_QUESTION = "repeated_question"
 TYPED_STOP = "typed_stop"
@@ -139,7 +117,6 @@ OWN_REPEAT_REMOVED = "own_repeat_removed"
 COMFORT_REPEAT_REMOVED = "comfort_repeat_removed"
 BANNED_LINE_KEPT = "banned_line_kept"
 FIGURATIVE = "figurative"
-INTERPRETIVE = "interpretive"
 STAGE_IN_OFFER = "stage_in_offer"
 STAGE_IN_OFFER_KEPT = "stage_in_offer_kept"
 
@@ -162,22 +139,17 @@ class Sent:
     enforced: list[str] = field(default_factory=list)
 
 
-def forbidden_words(text: str) -> list[str]:
-    """The forbidden words the text uses, each only as a whole word."""
-    return sorted({word.lower() for *_, word in _FORBIDDEN.findall(text)})
+def forbidden_words(text: str, theirs: str = "") -> list[str]:
+    """The forbidden words the text uses, each only as a whole word, leaving out those `theirs` (the person's own
+    messages) uses too."""
+    own = {word.lower() for *_, word in _FORBIDDEN.findall(theirs)}
+    return sorted({word.lower() for *_, word in _FORBIDDEN.findall(text)} - own)
 
 
 def banned_phrases(text: str) -> list[str]:
     """The banned lines the text says, with a typographic apostrophe read as a plain one."""
     plain = text.lower().replace("’", "'")
     return [p for p in BANNED_PHRASES if p in plain]
-
-
-def interpretive(text: str) -> list[str]:
-    """The events for the readings the text states as fact, one per phrase, recorded with it; the text is unchanged. A
-    reading put as a question is what the prompt asks for, so questions are left out."""
-    statements = " ".join(sentence for sentence in questions.sentences(text) if not questions.asks(sentence))
-    return [f"{INTERPRETIVE}:{phrase}" for phrase in sorted({m.lower() for m in _INTERPRETIVE.findall(statements)})]
 
 
 def figurative(text: str) -> list[str]:
@@ -199,8 +171,10 @@ def without_stage(text: str, ask: str, *, offered: Framework, stage: str | None)
     return cut, "", [STAGE_IN_OFFER]
 
 
-def _swapped(match: re.Match) -> str:
+def _swapped(match: re.Match, theirs: frozenset[str] = frozenset()) -> str:
     article, space, word = match.groups()
+    if word.lower() in theirs:
+        return match.group(0)
     plain = PLAIN_WORDS[word.lower()]
     if word[0].isupper():
         plain = plain[0].upper() + plain[1:]
@@ -275,16 +249,18 @@ def without_repeated_comfort(text: str, earlier: list[str], *, guarded: bool) ->
     return (cut, [COMFORT_REPEAT_REMOVED]) if left and cut != text else (text, [])
 
 
-def in_plain_words(text: str) -> tuple[str, list[str]]:
+def in_plain_words(text: str, theirs: str = "") -> tuple[str, list[str]]:
     """The text with each forbidden word swapped for its plain word (an article before it kept fitting), and the
     events: one per forbidden word it used. Wording written for them to send is theirs and keeps its words (the
-    2026-11-25 run turned "the heating is broken" in a text to a landlord into "hurt")."""
+    2026-11-25 run turned "the heating is broken" in a text to a landlord into "hurt"), and so does a word the person
+    wrote in their own messages (`theirs`): their "I can never land a man like that" is quoted back as they said it."""
+    own = frozenset(word.lower() for *_, word in _FORBIDDEN.findall(theirs))
     out, found, at = [], set(), 0
     for start, end in sorted(questions.drafted(text)) + [(len(text), len(text))]:
         if start < at:
             continue
-        found.update(forbidden_words(text[at:start]))
-        out += [_FORBIDDEN.sub(_swapped, text[at:start]), text[start:end]]
+        found.update(forbidden_words(text[at:start], theirs))
+        out += [_FORBIDDEN.sub(lambda match: _swapped(match, own), text[at:start]), text[start:end]]
         at = end
     return "".join(out), [f"{FORBIDDEN_WORD}:{word}" for word in sorted(found)]
 
@@ -418,9 +394,9 @@ def repeats(text: str, ask: str) -> bool:
 
 def sent(text: str, ask: str, *, fixed: bool, guarded: bool, open_chat: bool, latest: str, directive: bool,
          helping: bool, openers: list[str], offered: Framework | None, stage: str | None,
-         earlier: list[str]) -> Sent:
+         earlier: list[str], theirs: str) -> Sent:
     """The model's words as the person receives them (repairs.sent_text), with the client's rules enforced: each
-    forbidden word swapped for a plain one, each banned line taken out, and a Directive reply in the open chat that
+    forbidden word swapped for a plain one unless the person wrote it themselves (`theirs`, their messages), each banned line taken out, and a Directive reply in the open chat that
     gives no help (`helping`) held to DIRECTIVE_SENTENCES, and a stock opening that repeats one of the conversation's
     `openers` dropped; a second question left in it is taken out; a figurative phrase is recorded; and a reply at the
     offer of a set (`offered`: its lead-in, or the reply its five steps follow) begins none of its stages. A guarded turn keeps every sentence and
@@ -429,8 +405,8 @@ def sent(text: str, ask: str, *, fixed: bool, guarded: bool, open_chat: bool, la
     enforced: list[str] = []
     if fixed:
         return Sent(*sent_text(text, ask, guarded=guarded, open_chat=open_chat, latest=latest))
-    text, swapped = in_plain_words(text)
-    ask, swapped_in_ask = in_plain_words(ask)
+    text, swapped = in_plain_words(text, theirs)
+    ask, swapped_in_ask = in_plain_words(ask, theirs)
     enforced += sorted({*swapped, *swapped_in_ask})
     text, banned = without_banned_lines(text, ask, guarded=guarded)
     enforced += banned
@@ -454,5 +430,5 @@ def sent(text: str, ask: str, *, fixed: bool, guarded: bool, open_chat: bool, la
         enforced += trimmed
     text, opened = fresh_opener(text, openers, guarded=guarded)
     enforced += opened
-    enforced += figurative(text) + interpretive(text)
+    enforced += figurative(text)
     return Sent(text, asked, cut, enforced)

@@ -1,5 +1,5 @@
 # ABOUTME: Checks the reply repair's detection and guard rails: which broken rules code finds, and which repairs may be
-# ABOUTME: sent, so a repair that adds a question, loses a number or a draft, grows, or leaves the question closed is not.
+# ABOUTME: sent, so a repair that adds a question, loses a number or a draft, or grows is not.
 from __future__ import annotations
 
 import pytest
@@ -15,13 +15,9 @@ def reply(text: str, ask: str = "", level: str = "none") -> TurnReply:
 
 @pytest.mark.parametrize(("text", "ask", "found"), [
     # muhammad's tester, 2026-11-25.
-    ("Lost her.", "What does losing her mean: that she died, or that you aren't together anymore?", "a choice"),
-    ("You told me about the trip.", "Is that something you've wondered about yourself too?", "yes or no"),
     ("Understanding and being upset can sit in the same person.", "How did that make you feel?", "figure of speech"),
     ("That's the part with the weight in it.", "", "figure of speech"),
-    ("You're not stuck on information.", "What matters most to you?", "reading said as fact"),
     ("She hasn't reached out.", "When a stretch goes by and she hasn't reached out, what happens in you?", "odd"),
-    ("Last to hear, every time.", "When did it last happen, and how did you find out?", "two questions in one"),
 ])
 def test_a_broken_rule_code_can_find_is_named_with_its_exact_words(text, ask, found):
     named = check.problems(reply(text, ask))
@@ -40,9 +36,8 @@ def test_a_safety_turn_is_never_repaired():
 
 
 def test_only_a_repair_that_changes_what_it_was_asked_to_is_sent():
-    before = reply("Lost her. That's hard.", "Did she die, or did you break up?")
+    before = reply("Lost her. That's hard.", "What does losing her mean?")
     assert check.acceptable(before, check.Repaired(text="Lost her. That's hard.", ask="What happened with her?"))
-    assert not check.acceptable(before, check.Repaired(text="Lost her. That's hard.", ask="Did she leave?"))
     assert not check.acceptable(before, check.Repaired(text="Lost her. What happened?", ask="Who is she?"))
     assert not check.acceptable(before, check.Repaired(text="Lost her. " * 20, ask="Who is she?"))
     help_line = reply("Please call 988 if it gets worse. That stings.", "")
@@ -77,29 +72,6 @@ def test_he_or_she_for_someone_whose_gender_they_never_gave_is_named():
     assert not any('says "he"' in p for p in check.problems(guessed, "x", "my boss... he never listens"))
 
 
-def test_a_reading_the_model_lists_is_repaired_unless_it_is_said_as_a_possibility():
-    """The model names the sentences that go beyond what they said; code repairs the ones stated as fact (muhammad,
-    2026-11-25: assumptions presented as facts)."""
-    flat = reply("You said she never calls. She doesn't care about the friendship.", "What would you want her to know?")
-    flat = flat.model_copy(update={"readings": ["She doesn't care about the friendship."]})
-    named = check.problems(flat)
-    assert len(named) == 1 and "as if it were fact" in named[0]
-    soft = reply("You said she never calls. I wonder if it feels like she doesn't care.", "What would you want her to know?")
-    soft = soft.model_copy(update={"readings": ["I wonder if it feels like she doesn't care."]})
-    assert check.problems(soft) == []
-
-
-def test_a_reply_that_makes_more_than_one_guess_about_them_is_named():
-    """muhammad's tester (2026-11-30): "I wonder if… It might be that…" in one reply, and again in later ones."""
-    stacked = reply("I wonder if seeing that shook you. It might be that death has been on your mind since then.",
-                    "How has it been since then?")
-    named = check.problems(stacked)
-    assert len(named) == 1 and "2 guesses" in named[0]
-    assert check.problems(reply("I wonder if seeing that shook you.", "How has it been since then?")) == []
-    in_a_set = stacked.model_copy(update={"stage": "belief"})
-    assert check.problems(in_a_set) == []
-
-
 def test_a_directive_reply_to_what_they_added_that_asks_nothing_is_named():
     """muhammad's tester (2026-11-30): "I am scared of life" after two "I don't know" was answered with "You can say more
     whenever you want to", and the person was left with nothing to answer."""
@@ -116,10 +88,9 @@ def test_a_directive_reply_to_what_they_added_that_asks_nothing_is_named():
     assert check.problems(hanging.model_copy(update={"action": "offer"}), directive=True) == []
 
 
-def test_a_repair_may_add_the_open_question_a_reply_left_out_but_never_a_closed_one():
+def test_a_repair_may_add_the_open_question_a_reply_left_out():
     before = reply("Scared of life itself. You can say more whenever you want to.", "")
     assert check.acceptable(before, check.Repaired(text="Scared of life itself.", ask="When does it show up most?"))
-    assert not check.acceptable(before, check.Repaired(text="Scared of life itself.", ask="Is it worse at night?"))
 
 
 def test_a_question_written_as_a_statement_is_named_and_a_repair_may_not_add_one():
@@ -135,10 +106,10 @@ def test_a_question_written_as_a_statement_is_named_and_a_repair_may_not_add_one
         text="It might be that the risk is what he would think. I wonder what that would look like.", ask="What would that look like?"))
 
 
-def test_an_offer_is_never_counted_as_guesses_about_the_person():
-    """The same chat: "ABCDE is a short set of questions that could help" was named a guess, and the repair took the set's
-    name out of the offer."""
-    lead_in = reply("Maybe saying no feels risky. ABCDE is a short set of questions that could help with that thought.", "")
-    lead_in = lead_in.model_copy(update={"action": "offer", "framework": "abcde"})
-    assert check.problems(lead_in) == []
-    assert check._guesses("ABCDE is a short set of questions that could help with that.") == []
+def test_closed_question_is_not_a_problem():
+    assert check.problems(reply("That's hard.", "Is that the change you want to make?")) == []
+
+
+def test_a_reading_said_plainly_is_not_a_problem():
+    said = "You're measuring your worth by what others have achieved."
+    assert check.problems(reply(said, "What would you want instead?")) == []

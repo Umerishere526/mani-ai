@@ -63,11 +63,11 @@ LIST = (
     "- E: Effective new belief (What kind of belief could you hold instead)"
 )
 STEPS = {
-    "directive": f"The ABCDE technique can really help. It breaks down thoughts into five steps:\n\n{LIST}\n\n"
+    "directive": f"The ABCDE framework can really help. It breaks down thoughts into five steps:\n\n{LIST}\n\n"
                  "Ready to dive into a real life situation?",
-    "reflective": f"The ABCDE technique can help reflect on these thoughts by breaking them down:\n\n{LIST}\n\n"
+    "reflective": f"The ABCDE framework can help reflect on these thoughts by breaking them down:\n\n{LIST}\n\n"
                   "Are you ready to dive into a real life situation?",
-    "supportive": f"The ABCDE technique is a kind way to help break these thoughts down:\n\n{LIST}\n\n"
+    "supportive": f"The ABCDE framework is a kind way to help break these thoughts down:\n\n{LIST}\n\n"
                   "Would you like to try diving into a real life situation together?",
 }
 

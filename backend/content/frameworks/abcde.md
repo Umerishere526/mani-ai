@@ -32,11 +32,11 @@ stages:
     if_unclear:
       - when: "the user declines"
         reply: "You do not want to use a framework. What would be most helpful to talk through?"
-    # The five steps, word for word from the client's sequence document (2026-11-18), minus the openers that answer
+    # The five steps, word for word from the client's sequence document (2026-11-18) but for "technique", a forbidden word, minus the openers that answer
     # only Not sure ("No worries", "It's okay to be unsure").
     explain:
       directive: |-
-        The ABCDE technique can really help. It breaks down thoughts into five steps:
+        The ABCDE framework can really help. It breaks down thoughts into five steps:
 
         - A: Activating event (what happened)
         - B: Belief (what did your mind start saying)
@@ -46,7 +46,7 @@ stages:
 
         Ready to dive into a real life situation?
       supportive: |-
-        The ABCDE technique is a kind way to help break these thoughts down:
+        The ABCDE framework is a kind way to help break these thoughts down:
 
         - A: Activating event (what happened)
         - B: Belief (what did your mind start saying)
@@ -56,7 +56,7 @@ stages:
 
         Would you like to try diving into a real life situation together?
       reflective: |-
-        The ABCDE technique can help reflect on these thoughts by breaking them down:
+        The ABCDE framework can help reflect on these thoughts by breaking them down:
 
         - A: Activating event (what happened)
         - B: Belief (what did your mind start saying)
