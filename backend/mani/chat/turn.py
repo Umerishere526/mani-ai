@@ -18,7 +18,7 @@ from mani.chat import (
     crisis, decide as decide_mod, enforce, facts, pause, phase, questions, record as rec, rewind, safety, taps, worry,
 )
 from mani.chat.greeting import (
-    COPIED_BACK, STYLE_OPTIONS, explanation, greeting, openers, resolve_style,
+    COPIED_BACK, OPENING_MESSAGES, STYLE_OPTIONS, explanation, greeting, openers, resolve_style,
 )
 from mani.chat.repairs import clean_title, start_buttons
 from mani.chat.reply import TurnReply, shaped
@@ -39,6 +39,8 @@ logger = logging.getLogger(__name__)
 Ask = Callable[..., Awaitable[client.Call | None]]
 # A title is asked for once the thread has a real exchange behind it.
 TITLE_AFTER_MESSAGES = 3
+# A conversation whose first message came without a style tap opens with the greeting alone.
+GREETING_MESSAGES = 1
 
 
 @dataclass(frozen=True)
@@ -189,7 +191,7 @@ async def _respond(
         await within_limits(conn, claims.user_id, settings)
 
     wants_title = ctx.thread.message_count >= TITLE_AFTER_MESSAGES and not ctx.thread.title
-    person_messages = _person_messages(history)
+    messages_sent = person_messages(ctx)
     end_check_asked = rec.end_check(record) == rec.END_CHECK_ASKED
     # The question after a framework's last stage holds the turn too, but its answer may close the set.
     held = holding and not end_check_asked
@@ -203,11 +205,11 @@ async def _respond(
         event=(facts.HELD_START if tap.starting else None) if held and tap.starting else tap.fact,
         wants_title=wants_title,
         return_check=check, answering_return=answering, end_check_asked=end_check_asked, holding=held, state=before,
-        person_messages=person_messages,
+        person_messages=messages_sent,
     )
     # The schema offers only what the facts allow, so a reply code already knows it would refuse is never written.
     offers = facts.offerable(config, record=record, running=told_running, open_offer=told_offer, holding=held,
-                             person_messages=person_messages, state=before)
+                             person_messages=messages_sent, state=before)
     shape = shaped(offers)
     model, parameters, routing = composer.model_settings(config, "mani")
     now = facts.prompt_phase(record, told_running, told_offer, held=held, starting=tap.starting is not None)
@@ -232,7 +234,7 @@ async def _respond(
                         open_offer=open_offer, check=check, answering=answering, stood=stood, holding=holding,
                         wants_title=wants_title, end_check_asked=end_check_asked, window=window, config=config,
                         client_message_id=client_message_id, settings=settings, answer_failure=answer_failure,
-                        person_messages=person_messages, stale=stale)
+                        person_messages=messages_sent, stale=stale)
 
 
 async def _apply(
@@ -366,8 +368,8 @@ def _ledger_entry(reply: TurnReply, text: str, asked: str, *, open_chat: bool) -
 def _updates(ctx, reply: TurnReply, decision, judgment, *, record, check, answering, end_check_asked, wants_title,
              entry: dict | None, guarded: bool, person_messages: int) -> tuple[threads.ThreadUpdates, dict]:
     """The thread's changes and its record after this turn. `entry`: what the reply asked and gave, None when the
-    fixed words went out in its place. A guarded turn, or one whose words were replaced, keeps no signals and moves no
-    phase."""
+    fixed words went out in its place. A guarded turn, or one whose words were replaced, moves no phase. A turn on which
+    the safety state returns to clear, or a held turn that ends clear, keeps their message count as SAFE_SINCE."""
     after = rec.with_outcomes(record, notes=reply.notes, people=[p.model_dump() for p in reply.people],
                               events=[e.model_dump() for e in reply.events], declined=decision.declined,
                               finished=decision.finished, library=decision.library, unhelped=decision.unhelped)
@@ -378,11 +380,11 @@ def _updates(ctx, reply: TurnReply, decision, judgment, *, record, check, answer
         after.pop(rec.PENDING_REQUEST, None)
     if entry is not None:
         after = rec.with_reply(after, **entry)
-    if entry is not None and not guarded:
-        after = phase.kept(after, reply.signals, person_messages)
     after = {**after, **decision.phased}
     after = _offer_outcome(after, decision)
     after = worry.record_after(after, judgment, check=check, answering=answering)
+    if judgment.state is safety.State.CLEAR and (guarded or judgment.settled_now):
+        after[rec.SAFE_SINCE] = person_messages
     updates = threads.ThreadUpdates()
     if judgment.state.value != ctx.thread.safety:
         updates.safety = judgment.state.value
@@ -408,12 +410,12 @@ def _updates(ctx, reply: TurnReply, decision, judgment, *, record, check, answer
 
 
 def _offer_outcome(record: dict, decision) -> dict:
-    """The record with what this turn did to an offer: the purpose of one made, or an open one set aside, after which
-    the conversation chats freely."""
+    """The record with what this turn did to an offer: one made, with its purpose, or an open one set aside, after which
+    the conversation is back in understand."""
     if decision.offer_purpose is not None:
-        record = {**record, rec.OFFER_PURPOSE: decision.offer_purpose}
+        record = {**record, rec.OFFER_PURPOSE: decision.offer_purpose, rec.OFFER_MADE: True}
     if decision.set_aside:
-        record = {**record, rec.SET_ASIDE: True, rec.PHASE: phase.FREE}
+        record = {**record, rec.SET_ASIDE: True, rec.PHASE: phase.UNDERSTAND}
     return record
 
 
@@ -511,16 +513,13 @@ async def _open_in_style(conn, ctx, content: str, style: SupportStyle, client_me
     return Turn(message_id=pair.mani_message_id, content=reply, created_at=pair.created_at, title=ctx.thread.title)
 
 
-def _person_messages(history: list[Message]) -> int:
-    """How many messages the person has sent in this conversation, this one included. The tap that chose the style
-    answers the greeting's style buttons and is not one of theirs."""
-    count, styles_shown = 1, False
-    for message in history:
-        if message.role is MessageRole.MANI:
-            styles_shown = any(option.get("style") for option in message.prompt_options or [])
-        elif not styles_shown:
-            count += 1
-    return count
+def person_messages(ctx) -> int:
+    """How many messages the person has sent in this conversation, this one included, from the thread's stored count
+    rather than the context window, which stops growing once a conversation is long. Each of their messages comes with
+    Mani's reply after the opening: the greeting, and the style they tapped with its opener when they chose one (that
+    tap answers the greeting's buttons and is not one of theirs)."""
+    opening = OPENING_MESSAGES if ctx.thread.conversation_style is not None else GREETING_MESSAGES
+    return max(ctx.thread.message_count - opening, 0) // 2 + 1
 
 
 def _summary_due(ctx, window) -> bool:

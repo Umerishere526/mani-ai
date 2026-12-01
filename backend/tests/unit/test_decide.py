@@ -8,8 +8,7 @@ from mani.models.rows import TechniqueOutcome
 from tests.unit.frameworks import REGISTRY, THREAD, offered, running
 
 ABCDE = REGISTRY.get("abcde")
-# The three understand signals, all held in this reply.
-READY = Signals(problem_clear=True, cost_known=True, wants_change=True)
+ASKS = Signals(asks_for_framework=True)
 # The Library's active exercises as the turn reads them: title to the section it sits in.
 RESOURCES = {"Strengthening Your Confidence": "BuildingHabits", "Winding Down for Sleep": "Sleep"}
 
@@ -49,7 +48,7 @@ def test_an_offer_while_a_safety_worry_is_open_is_refused():
 
 
 def test_a_clear_offer_is_the_lead_in_with_her_three_buttons():
-    d = decided(reply(action="offer", framework="abcde", signals=READY))
+    d = decided(reply(action="offer", framework="abcde"))
     assert labels(d) == ["Try it", "Tell me more", "Keep chatting"]
     assert d.technique.outcome is TechniqueOutcome.OFFERED and d.technique.phase == "offering"
 
@@ -161,18 +160,50 @@ def test_a_guarded_turn_at_either_step_of_the_offer_moves_nothing():
         assert (d.technique, d.retire_technique, d.prompts) == (None, False, []), phase
 
 
-def test_no_offer_before_their_third_message():
-    """muhammad, 2026-11-18: the same opening offered on the 2nd message one run and the 3rd the next."""
-    for early in (1, 2):
-        d = decided(reply(action="offer", framework="abcde", signals=READY), person_messages=early)
+def test_no_offer_before_their_fifth_message():
+    """Her earliest offer comes with their 5th message (spec 5.2), counted over the whole thread."""
+    for early in (1, 4):
+        d = decided(reply(action="offer", framework="abcde"), person_messages=early)
         assert d.refused == "offer" and d.prompts == [] and d.technique is None, early
-    assert labels(decided(reply(action="offer", framework="abcde", signals=READY), person_messages=3)) == [
-        "Try it", "Tell me more", "Keep chatting"]
+    assert labels(decided(reply(action="offer", framework="abcde"), person_messages=5)) == OFFER_LABELS
+
+
+def test_no_offer_until_safety_was_clear_on_each_of_their_last_three_messages():
+    """Safety Appendix and spec 8: the window counts from the message on which the safety state returned to clear, and
+    an ask for the framework does not shorten it."""
+    returned = {"safe_since": 9}
+    for soon in (10, 11):
+        for signals in (Signals(), ASKS):
+            d = decided(reply(action="offer", framework="abcde", signals=signals), record=returned,
+                        person_messages=soon)
+            assert d.refused == "offer" and d.prompts == [] and d.technique is None, soon
+    assert labels(decided(reply(action="offer", framework="abcde"), record=returned, person_messages=12)) == OFFER_LABELS
+
+
+def test_no_offer_where_her_document_bars_the_framework():
+    d = decided(reply(action="offer", framework="abcde", signals=ASKS), record={"offer_barred": True})
+    assert d.refused == "offer" and d.prompts == []
+
+
+def test_practical_steps_before_the_offer_are_refused_and_the_phase_holds():
+    """Spec 5.2: a reply that sets ready_for_steps before the offer is refused that move."""
+    for signals in (Signals(ready_for_steps=True), Signals(plan_agreed=True)):
+        d = decided(reply(signals=signals), record={"phase": "understand"})
+        assert d.refused == "steps" and d.phased == {} and d.prompts == [], signals
+    moved = decided(reply(signals=Signals(ready_for_steps=True)), record={"phase": "understand", "offer_made": True})
+    assert moved.refused is None and moved.phased == {"phase": "practical"}
+
+
+def test_a_plan_agreed_in_understand_after_keep_chatting_asks_how_they_feel_with_her_three_buttons():
+    """Review Focus 5: the model never set ready_for_steps after Keep chatting."""
+    aside = {"phase": "understand", "offer_made": True, "set_aside": True}
+    d = decided(reply(signals=Signals(plan_agreed=True)), record=aside)
+    assert labels(d) == ["Feel better", "Feel the same", "I'm not sure yet"] and d.phased == {"phase": "effectiveness"}
 
 
 def test_an_offer_the_model_made_on_a_correction_keeps_its_buttons():
     """Code cannot unsay a lead-in already written, so refusing it would leave the words with no buttons and no offer."""
-    d = decided(reply(action="offer", framework="abcde", corrected=True, signals=READY), person_messages=5)
+    d = decided(reply(action="offer", framework="abcde", corrected=True), person_messages=5)
     assert d.refused is None and labels(d) == ["Try it", "Tell me more", "Keep chatting"]
 
 
@@ -201,28 +232,16 @@ def test_closing_buttons_are_hers():
     assert closing_buttons("Boundaries")[1].library == "Boundaries"
 
 
-def test_an_offer_with_the_three_signals_is_made_and_keeps_its_purpose():
-    """Her standard: the offer comes once Mani understands the problem, what it costs them, and that they want it to
-    change. The signals stick, so two may come from earlier turns and the third from this one."""
-    told = READY.model_copy(update={"offer_purpose": "say no without the guilt"})
-    d = decided(reply(action="offer", framework="abcde", signals=told))
+def test_an_offer_keeps_what_it_said_abcde_would_help_them_with():
+    d = decided(reply(action="offer", framework="abcde", signals=Signals(offer_purpose="say no without the guilt")))
     assert labels(d) == ["Try it", "Tell me more", "Keep chatting"] and d.offer_purpose == "say no without the guilt"
-    earlier = {"signals": ["problem_clear", "cost_known"], "clear_since": 4}
-    assert labels(decided(reply(action="offer", framework="abcde", signals=Signals(wants_change=True)),
-                          record=earlier)) == ["Try it", "Tell me more", "Keep chatting"]
-
-
-def test_an_offer_without_the_three_signals_is_refused():
-    d = decided(reply(action="offer", framework="abcde", signals=Signals(problem_clear=True, cost_known=True)))
-    assert d.refused == "offer" and d.prompts == [] and d.technique is None and d.offer_purpose is None
 
 
 def test_after_keep_chatting_an_offer_comes_only_when_they_ask_for_the_framework():
     aside = {"set_aside": True}
-    d = decided(reply(action="offer", framework="abcde", signals=READY), record=aside)
+    d = decided(reply(action="offer", framework="abcde"), record=aside)
     assert d.refused == "offer" and d.prompts == []
-    asked = READY.model_copy(update={"asks_for_framework": True})
-    assert labels(decided(reply(action="offer", framework="abcde", signals=asked), record=aside)) == [
+    assert labels(decided(reply(action="offer", framework="abcde", signals=ASKS), record=aside)) == [
         "Try it", "Tell me more", "Keep chatting"]
 
 
@@ -255,7 +274,7 @@ def test_the_conclusion_shows_the_closing_buttons_and_asks_nothing():
 def test_after_the_conclusion_a_typed_stop_shows_no_buttons():
     """Review Focus 5: the closing buttons appear once, at the conclusion."""
     done = Question(latest="wants_to_stop")
-    assert labels(decided(reply(question=done), record={"phase": "free", "concluded": True})) == []
+    assert labels(decided(reply(question=done), record={"phase": "after", "concluded": True})) == []
     before = decided(reply(question=done), record={"phase": "practical"})
     assert labels(before) == ["Continue chatting", "Go to Library"]
 
@@ -319,13 +338,12 @@ def test_not_helped_with_a_wish_to_stop_inside_a_set_ends_it_as_not_helping_and_
 def test_an_ask_for_the_framework_brings_it_back_after_a_no_or_a_set_that_was_not_helping():
     """Spec 5.2 and 9: after Keep chatting, a typed no, or a set that was not helping, the framework comes back only
     when they ask for it. A set they worked through to its feelings check stays finished."""
-    asked = READY.model_copy(update={"asks_for_framework": True})
-    for record in ({"declined": ["abcde"], "set_aside": True, "phase": "free"}, {"declined": ["abcde"]},
+    for record in ({"declined": ["abcde"], "set_aside": True, "phase": "understand"}, {"declined": ["abcde"]},
                    {"finished": ["abcde"], "unhelped": ["abcde"], "stepped_back": True, "phase": "understand"}):
-        unasked = decided(reply(action="offer", framework="abcde", signals=READY), record=record)
+        unasked = decided(reply(action="offer", framework="abcde"), record=record)
         assert unasked.refused == "offer" and unasked.prompts == [], record
-        assert labels(decided(reply(action="offer", framework="abcde", signals=asked), record=record)) == OFFER_LABELS
-    completed = decided(reply(action="offer", framework="abcde", signals=asked), record={"finished": ["abcde"]})
+        assert labels(decided(reply(action="offer", framework="abcde", signals=ASKS), record=record)) == OFFER_LABELS
+    completed = decided(reply(action="offer", framework="abcde", signals=ASKS), record={"finished": ["abcde"]})
     assert completed.refused == "offer" and completed.prompts == []
 
 

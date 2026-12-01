@@ -48,11 +48,15 @@ END_CHECK_ASKED = "asked"
 END_CHECK_DONE = "done"
 
 
-# The conversation's phase as code moved it (chat/phase.py), and the understand signals that stuck once true, with the
-# count of their messages at which the problem and its cost first both held.
+# The conversation's phase as code moved it (chat/phase.py).
 PHASE = "phase"
-SIGNALS = "signals"
-CLEAR_SINCE = "clear_since"
+# An offer's buttons went out in this conversation; her ABCDE document bars the framework here (abuse or danger whose
+# reality would be the thing examined). Either lets understand move on to practical steps.
+OFFER_MADE = "offer_made"
+OFFER_BARRED = "offer_barred"
+# Their message count, over the whole thread, at which the safety state last returned to clear; unset while it never
+# left clear.
+SAFE_SINCE = "safe_since"
 # What the offer said ABCDE would help them with, for the goal line of her explanation.
 OFFER_PURPOSE = "offer_purpose"
 # An offer they moved past without starting it: no offer comes again unless they ask for the framework.
@@ -73,14 +77,19 @@ def phase(record: dict) -> str | None:
     return record.get(PHASE)
 
 
-def signals(record: dict) -> list[str]:
-    """The understand signals that held on some turn of this conversation."""
-    return list(record.get(SIGNALS) or [])
+def offer_made(record: dict) -> bool:
+    """Whether an offer's buttons went out in this conversation."""
+    return bool(record.get(OFFER_MADE))
 
 
-def clear_since(record: dict) -> int | None:
-    """Their message at which the problem and its cost first both held, or None while they have not."""
-    return record.get(CLEAR_SINCE)
+def offer_barred(record: dict) -> bool:
+    """Whether her ABCDE document bars the framework in this conversation."""
+    return bool(record.get(OFFER_BARRED))
+
+
+def safe_since(record: dict) -> int | None:
+    """Their message at which the safety state last returned to clear, or None while it never left clear."""
+    return record.get(SAFE_SINCE)
 
 
 def offer_purpose(record: dict) -> str:

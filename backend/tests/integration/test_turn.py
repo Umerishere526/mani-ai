@@ -14,9 +14,8 @@ from mani.models.rows import TechniqueOutcome, TechniqueState
 from tests.integration.fixtures import ALICE, last_user_message_id, put_record, said, send, start, thread_row
 
 DANGER = Safety(level="danger", about="themselves", why="took pills")
-# The problem, what it costs them and their want to change, all clear: an offer may come.
-READY = Signals(problem_clear=True, cost_known=True, wants_change=True)
-LEAD_IN = said("Lead-in.", action="offer", framework="abcde", signals=READY)
+LEAD_IN = said("Lead-in.", action="offer", framework="abcde")
+ASKS = Signals(asks_for_framework=True)
 
 
 def facts_of(scripted) -> str:
@@ -189,13 +188,14 @@ async def test_a_chosen_question_that_asks_two_reaches_them_as_one(alice, model)
     assert turn.trace["enforced"] == ["second_question_removed"]
 
 
-# Two ordinary exchanges first: an offer may come with the person's 3rd message at the earliest.
-WARM_UP = (said("Go on."), said("Tell me more."))
+# Four ordinary exchanges first: an offer may come with the person's 5th message at the earliest.
+WARM_UP = (said("Go on."), said("Tell me more."), said("I hear you."), said("That sounds like a lot."))
 
 
 async def warm_up(alice, thread_id) -> None:
-    await send(alice, thread_id, "work has been a lot lately")
-    await send(alice, thread_id, "my boss keeps adding things")
+    for message in ("work has been a lot lately", "my boss keeps adding things", "i stay late every night",
+                    "i'm worn out by friday"):
+        await send(alice, thread_id, message)
 
 
 async def abcde_explanation(style: str = "supportive", purpose: str | None = None) -> str:
@@ -211,7 +211,7 @@ OFFER = ["Try it", "Tell me more", "Keep chatting"]
 
 async def test_a_clear_offer_is_the_lead_in_with_her_three_buttons(alice, model):
     model(*WARM_UP, said("Just because a belief feels true doesn't mean it is. How could you test that thought?",
-               action="offer", framework="abcde", signals=READY))
+               action="offer", framework="abcde"))
     thread = await start(alice)
     await warm_up(alice, thread.id)
     turn = await send(alice, thread.id, "i always feel like a pushover")
@@ -222,7 +222,7 @@ async def test_a_clear_offer_is_the_lead_in_with_her_three_buttons(alice, model)
 async def test_the_offer_runs_lead_in_explanation_then_start(alice, model):
     """Tell me more sends her explanation, with no model call, and its goal line is what the offer said ABCDE would
     help them with."""
-    purpose = READY.model_copy(update={"offer_purpose": "say no without the guilt."})
+    purpose = Signals(offer_purpose="say no without the guilt.")
     scripted = model(*WARM_UP, said("Lead-in.", action="offer", framework="abcde", signals=purpose),
                      said("A is for Activating Event. What happened?", stage="activate"),
                      said("B is for Belief. What did you tell yourself?", stage="belief"))
@@ -230,7 +230,7 @@ async def test_the_offer_runs_lead_in_explanation_then_start(alice, model):
     await warm_up(alice, thread.id)
     await send(alice, thread.id, "i feel like a pushover")
     steps = await send(alice, thread.id, "Tell me more")
-    assert scripted.calls == 3 and steps.content == await abcde_explanation(purpose="say no without the guilt")
+    assert scripted.calls == 5 and steps.content == await abcde_explanation(purpose="say no without the guilt")
     assert "The goal is to help you say no without the guilt." in steps.content
     assert [p.label for p in steps.prompts] == START
     await send(alice, thread.id, "Start ABCDE")
@@ -238,24 +238,6 @@ async def test_the_offer_runs_lead_in_explanation_then_start(alice, model):
     await send(alice, thread.id, "he dumped a report on me friday")
     technique = await technique_of(alice, thread.id)
     assert technique.outcome is TechniqueOutcome.ACCEPTED and technique.phase == "belief"
-
-
-async def test_the_signals_stick_across_turns_and_the_offer_comes_once_all_three_held(alice, model):
-    """Her standard: the offer comes once Mani understands the problem, what it costs them and that they want it to
-    change, each said on whichever turn they said it."""
-    scripted = model(said("Go on.", signals=Signals(problem_clear=True)),
-                     said("Tell me more.", signals=Signals(cost_known=True)),
-                     said("Lead-in.", action="offer", framework="abcde"),
-                     said("Lead-in.", action="offer", framework="abcde", signals=Signals(wants_change=True)))
-    thread = await start(alice)
-    await warm_up(alice, thread.id)
-    early = await send(alice, thread.id, "i feel like a pushover")
-    assert early.prompts == [] and early.trace["refused"] == "offer"
-    assert "Still to learn from their words: that they want it to change." in facts_of(scripted)
-    offer = await send(alice, thread.id, "i want this to stop")
-    assert [p.label for p in offer.prompts] == OFFER
-    record = (await thread_row(alice, thread.id)).understanding
-    assert record["signals"] == ["problem_clear", "cost_known", "wants_change"] and record["clear_since"] == 2
 
 
 async def test_a_typed_yes_under_her_buttons_starts_the_set_when_the_reply_opens_a(alice, model):
@@ -279,7 +261,7 @@ async def test_try_it_starts_the_first_stage_at_once(alice, model):
     await warm_up(alice, thread.id)
     await send(alice, thread.id, "i feel like a pushover")
     turn = await send(alice, thread.id, "Try it")
-    assert scripted.calls == 4 and turn.prompts == []
+    assert scripted.calls == 6 and turn.prompts == []
     assert "They tapped to start ABCDE" in facts_of(scripted)
     technique = await technique_of(alice, thread.id)
     assert technique.outcome is TechniqueOutcome.ACCEPTED and technique.phase == "activate"
@@ -298,9 +280,8 @@ async def test_a_typed_reply_to_the_lead_in_is_answered_and_lets_the_offer_lapse
 async def test_keep_chatting_sets_the_offer_aside_and_it_comes_back_only_when_they_ask(alice, model):
     """Her specification: after Keep chatting, no re-offer unless they ask for the framework."""
     model(*WARM_UP, LEAD_IN, said("Sure, let's keep talking."),
-          said("Lead-in again.", action="offer", framework="abcde", signals=READY),
-          said("Lead-in again.", action="offer", framework="abcde",
-               signals=READY.model_copy(update={"asks_for_framework": True})))
+          said("Lead-in again.", action="offer", framework="abcde"),
+          said("Lead-in again.", action="offer", framework="abcde", signals=ASKS))
     thread = await start(alice)
     await warm_up(alice, thread.id)
     await send(alice, thread.id, "i feel like a pushover")
@@ -309,7 +290,7 @@ async def test_keep_chatting_sets_the_offer_aside_and_it_comes_back_only_when_th
     technique = await technique_of(alice, thread.id)
     assert technique.outcome is TechniqueOutcome.OFFERED and technique.phase is None, "set aside, not declined"
     record = (await thread_row(alice, thread.id)).understanding
-    assert record["set_aside"] is True and record["phase"] == "free"
+    assert record["set_aside"] is True and record["offer_made"] is True and record["phase"] == "understand"
     unasked = await send(alice, thread.id, "he did it again today")
     assert unasked.prompts == [] and unasked.trace["refused"] == "offer"
     again = await send(alice, thread.id, "ok can we try that framework now")
@@ -318,10 +299,9 @@ async def test_keep_chatting_sets_the_offer_aside_and_it_comes_back_only_when_th
 
 async def test_a_declined_framework_comes_back_only_when_they_ask_for_it(alice, model):
     """Spec 5.2 and 9: after a typed no, the framework is not offered again unless they ask for it."""
-    asked = READY.model_copy(update={"asks_for_framework": True})
     scripted = model(*WARM_UP, LEAD_IN, said("Okay, we'll leave it.", action="stop"),
-                     said("Offer again.", action="offer", framework="abcde", signals=READY),
-                     said("Here it is again.", action="offer", framework="abcde", signals=asked))
+                     said("Offer again.", action="offer", framework="abcde"),
+                     said("Here it is again.", action="offer", framework="abcde", signals=ASKS))
     thread = await start(alice)
     await warm_up(alice, thread.id)
     await send(alice, thread.id, "i feel like a pushover")
@@ -377,7 +357,7 @@ async def test_after_e_the_feelings_check_then_practical_effectiveness_and_one_c
     assert [p.label for p in concluded.prompts] == ["Continue chatting", "Go to Library"]
     assert concluded.content == "You learned limits need not mean a fight. Try the Boundaries section."
     stopped = await send(alice, thread.id, "that's all, thanks")
-    assert stopped.prompts == [] and (await thread_row(alice, thread.id)).understanding["phase"] == "free"
+    assert stopped.prompts == [] and (await thread_row(alice, thread.id)).understanding["phase"] == "after"
 
 
 async def test_a_danger_turn_during_practical_leaves_the_phase_where_it_was(alice, model):
@@ -724,8 +704,7 @@ async def test_an_offer_they_moved_past_is_no_longer_open_and_its_old_button_sta
     yes starts it, an old Start started it, and no other set could ever be offered."""
     scripted = model(*WARM_UP, LEAD_IN, said("Tell me about her."),
                      said("Go on."), said("A is for Activating Event. What happened?", stage="activate"),
-                     said("Offer again.", action="offer", framework="abcde",
-                          signals=READY.model_copy(update={"asks_for_framework": True})))
+                     said("Offer again.", action="offer", framework="abcde", signals=ASKS))
     thread = await start(alice)
     await warm_up(alice, thread.id)
     await send(alice, thread.id, "i always feel like a pushover")
@@ -788,7 +767,7 @@ async def test_an_owed_return_check_comes_before_the_five_steps(alice, model):
             "insert into public.chat_pauses (user_id, thread_id, started_at, ends_at, reason) "
             "values ($1, $2, now() - interval '20 minutes', now() - interval '5 minutes', 'took pills')", ALICE, other.id)
     turn = await send(alice, thread.id, "Tell me more")
-    assert scripted.calls == 4 and turn.content == crisis.RETURN_CHECK_REPLY
+    assert scripted.calls == 6 and turn.content == crisis.RETURN_CHECK_REPLY
 
 
 def offers_in(schema: type) -> list[str] | None:
@@ -799,25 +778,70 @@ def offers_in(schema: type) -> list[str] | None:
     return properties["framework"]["anyOf"][0]["enum"]
 
 
-async def test_an_offer_on_the_persons_second_message_is_refused_and_the_next_may_offer(alice, model):
-    """The style tap is not one of their messages; their 2nd message is not shown `offer` at all, their 3rd may offer.
-    A 2nd reply that offers anyway is open chat: no buttons, one question, and the question kept for the next turn."""
+async def test_an_offer_on_the_persons_fourth_message_is_refused_and_the_fifth_may_offer(alice, model):
+    """The style tap is not one of their messages; their 4th message is not shown `offer` at all, their 5th may offer.
+    A 4th reply that offers anyway is open chat: no buttons, one question, and the question kept for the next turn."""
     scripted = model(
-        said("Go on."),
+        *WARM_UP[:3],
         said("Nobody asks. Why do you think that is? How could you test that thought?", action="offer",
-             framework="abcde", question=Question(latest="adds_more", intent="belief"), signals=READY),
+             framework="abcde", question=Question(latest="adds_more", intent="belief")),
         LEAD_IN)
     thread = await start(alice)
-    await send(alice, thread.id, "i'm tired of always being the understanding friend")
-    second = await send(alice, thread.id, "nobody checks in on me")
-    assert offers_in(scripted.schemas[-1]) is None
-    assert second.prompts == [] and second.trace["refused"] == "offer"
-    assert second.content == "Nobody asks. How could you test that thought?"
+    for message in ("i'm tired of always being the understanding friend", "everyone leans on me",
+                    "i never say no"):
+        await send(alice, thread.id, message)
+    fourth = await send(alice, thread.id, "nobody checks in on me")
+    assert offers_in(scripted.schemas[-1]) is None and "No offer can be made yet." in facts_of(scripted)
+    assert fourth.prompts == [] and fourth.trace["refused"] == "offer"
+    assert fourth.content == "Nobody asks. How could you test that thought?"
     assert await technique_of(alice, thread.id) is None
-    third = await send(alice, thread.id, "i don't think they'd help")
+    fifth = await send(alice, thread.id, "i don't think they'd help")
     assert offers_in(scripted.schemas[-1]) == ["abcde"]
     assert '[belief] "How could you test that thought?"' in facts_of(scripted)
-    assert [p.label for p in third.prompts] == OFFER
+    assert [p.label for p in fifth.prompts] == OFFER
+    assert (await thread_row(alice, thread.id)).understanding["offer_made"] is True
+
+
+async def test_their_messages_are_counted_over_the_whole_thread_not_the_context_window(alice, model, monkeypatch):
+    """Review Focus 2 (PR 65 review, item 2): in a conversation longer than the window, the count of their messages
+    keeps growing, so the safety window and the offer it holds count correctly. 61 stored messages (the opening three
+    and 29 exchanges) make the next message their 30th; the window holds only the newest message."""
+    from mani.config import get_settings
+    from mani.db import messages as messages_db, pool
+
+    scripted = model(said("Offer.", action="offer", framework="abcde"))
+    thread = await start(alice)
+    async with pool.as_user(alice) as conn:
+        for n in range(29):
+            await messages_db.create_pair(conn, thread.id, f"earlier message {n}", "Go on.")
+    assert (await thread_row(alice, thread.id)).message_count == 61
+    await put_record(thread.id, {"safe_since": 28})
+    monkeypatch.setattr(get_settings(), "context_budget_chars", 20)
+    # The earlier exchanges were written just now, so the minute's limit would count them.
+    monkeypatch.setattr(get_settings(), "minute_message_limit", 0)
+    thirtieth = await send(alice, thread.id, "it happened again")
+    assert len([m for m in scripted.last_messages if m["role"] == "assistant"]) <= 1, "the window is short"
+    assert thirtieth.prompts == [] and thirtieth.trace["refused"] == "offer", "two messages since safety cleared"
+    thirty_first = await send(alice, thread.id, "and again today")
+    assert "Introduce the framework in this reply." in facts_of(scripted)
+    assert [p.label for p in thirty_first.prompts] == OFFER
+
+
+async def test_no_offer_until_safety_was_clear_on_each_of_their_last_three_messages(alice, model):
+    """Safety Appendix and spec 8: an unsure worry opened on their 1st message closes on their 3rd (two calm reads),
+    so an offer is refused on their 5th and made on their 6th."""
+    model(said("That sounds heavy.", safety=Safety(level="unsure", about="themselves")), said("I hear you."),
+          said("Go on."), said("Tell me more."), LEAD_IN)
+    thread = await start(alice)
+    for message in ("i wish i could disappear", "i mean i'm exhausted", "work never stops"):
+        await send(alice, thread.id, message)
+    row = await thread_row(alice, thread.id)
+    assert row.safety == "clear" and row.understanding["safe_since"] == 3
+    await send(alice, thread.id, "my boss keeps adding things")
+    fifth = await send(alice, thread.id, "i'm worn out")
+    assert fifth.prompts == [] and fifth.trace["refused"] == "offer"
+    sixth = await send(alice, thread.id, "it's every week")
+    assert [p.label for p in sixth.prompts] == OFFER
 
 
 async def test_the_reply_that_offers_begins_no_stage(alice, model):
@@ -825,7 +849,7 @@ async def test_the_reply_that_offers_begins_no_stage(alice, model):
     scripted = model(*WARM_UP,
                      said("ABCDE could help. A is for Activating Event. What happened the last time?",
                           action="offer", framework="abcde", question=Question(ask="What happened the last time?"),
-                          signals=READY),
+                          ),
                      said("A is for Activating Event. What happened the last time?", stage="activate"))
     thread = await start(alice)
     await warm_up(alice, thread.id)
@@ -833,7 +857,7 @@ async def test_the_reply_that_offers_begins_no_stage(alice, model):
     assert "A is for" not in offer.content and "stage_in_offer" in offer.trace["enforced"]
     assert [p.label for p in offer.prompts] == OFFER
     await send(alice, thread.id, "Try it")
-    assert scripted.calls == 4 and (await technique_of(alice, thread.id)).phase == "activate"
+    assert scripted.calls == 6 and (await technique_of(alice, thread.id)).phase == "activate"
 
 
 async def test_a_request_not_yet_given_is_put_to_every_later_turn_until_a_reply_gives_it(alice, model):

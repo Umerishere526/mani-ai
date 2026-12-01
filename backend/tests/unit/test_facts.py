@@ -9,7 +9,7 @@ import uuid
 
 from mani.chat import phase
 from mani.chat.facts import (
-    OFFER_DUE, ON_ASK, PLAN_ASKED_LINE, SAFETY, facts, framework_guide, offerable, prompt_phase, system_prompt,
+    ON_ASK, PLAN_ASKED_LINE, SAFETY, facts, framework_guide, offerable, prompt_phase, system_prompt,
 )
 from mani.chat.safety import State
 from mani.db.threads import TurnContext
@@ -23,7 +23,7 @@ NOW = dt.datetime(2026, 11, 17, tzinfo=dt.UTC)
 CONFIG = Config(prompts={}, registry=REGISTRY, loaded_at=time.monotonic())
 STYLES = ("directive", "reflective", "supportive")
 EVERY_PHASE = (phase.UNDERSTAND, phase.OFFER, phase.EXPLAIN, phase.ABCDE, phase.FEELINGS, phase.PRACTICAL,
-               phase.EFFECTIVENESS, phase.CONCLUSION, phase.FREE, SAFETY)
+               phase.EFFECTIVENESS, phase.CONCLUSION, phase.AFTER, SAFETY)
 
 
 @functools.cache
@@ -175,11 +175,11 @@ def test_the_framework_stages_come_only_while_the_framework_is_offered_or_runnin
 
 
 def test_when_it_fits_and_when_never_to_offer_it_reach_every_reply_that_may_offer_and_no_other():
-    """The offer is written in understand, or in free once they ask, so the never-offer lines (abuse among them) must
+    """The offer is written in understand, or after the conclusion once they ask, so the never-offer lines (abuse among them) must
     be there; code does not check them. A held turn and a running set may not offer (`offerable`)."""
     may = bool(offerable_for())
     held, running_set = bool(offerable_for(holding=True)), bool(offerable_for(running=running("abcde", "belief")))
-    for now, may_offer, shown in ((phase.UNDERSTAND, may, True), (phase.FREE, may, True),
+    for now, may_offer, shown in ((phase.UNDERSTAND, may, True), (phase.AFTER, may, True),
                                   (phase.UNDERSTAND, False, False), (SAFETY, held, False),
                                   (phase.ABCDE, running_set, False), (phase.OFFER, False, True)):
         prompt = system_prompt(seeded(), ctx(), summary_due=False, style="directive", phase=now, may_offer=may_offer)
@@ -260,9 +260,9 @@ def test_a_held_feelings_check_is_about_their_safety_and_promises_no_close():
     assert "say nothing about the set or a next step" in held
 
 
-def test_no_offer_is_allowed_before_their_third_message():
-    assert "You cannot offer" in facts_for(ctx(), person_messages=2)
-    assert "You cannot offer" not in facts_for(ctx(), person_messages=3)
+def test_no_offer_is_allowed_before_their_fifth_message():
+    assert "You cannot offer" in facts_for(ctx(), person_messages=4)
+    assert "You cannot offer" not in facts_for(ctx(), person_messages=5)
 
 
 ALL_SETS = ["abcde"]
@@ -280,57 +280,62 @@ def test_the_sets_a_reply_may_offer_are_the_active_ones_with_a_declined_one_kept
 
 
 def test_nothing_may_be_offered_when_code_would_refuse_it_and_the_facts_say_so():
-    for refused in (dict(person_messages=2), dict(record={"finished": ["abcde"]}), dict(holding=True),
-                    dict(state=State.UNSURE), dict(open_offer=offered("abcde"))):
+    for refused in (dict(person_messages=4), dict(record={"finished": ["abcde"]}), dict(holding=True),
+                    dict(state=State.UNSURE), dict(open_offer=offered("abcde")),
+                    dict(record={"safe_since": 3}, person_messages=5), dict(record={"offer_barred": True})):
         assert offerable_for(**refused) == (), refused
     assert "You cannot offer" in facts_for(ctx(), record={"finished": ALL_SETS})
+    assert offerable_for(record={"safe_since": 3}, person_messages=6) == ("abcde",)
 
 
-def test_the_phase_is_named_and_in_understand_what_is_still_missing():
-    told = facts_for(ctx(), record={"signals": ["problem_clear"]})
-    assert "The conversation is in its understand phase" in told
-    assert "what it costs them; that they want it to change" in told and "what the problem is" not in told
+NOT_YET = "No offer can be made yet."
+BEFORE_STEPS = "Introduce the framework before any practical steps, when you can say why it fits them."
+OWED = "Introduce the framework in this reply."
+
+
+def test_the_understand_lines_name_the_phase_then_the_offer_by_their_message_count():
+    """Spec 5.2 and 8: before their 5th message no offer can come; from the 5th the framework comes before any
+    practical steps, at a moment the model chooses; from the 8th it is owed in this reply."""
+    fourth, fifth, eighth = (facts_for(ctx(), person_messages=n) for n in (4, 5, 8))
+    for told in (fourth, fifth, eighth):
+        assert "The conversation is in its understand phase." in told
+    assert NOT_YET in fourth and BEFORE_STEPS not in fourth and OWED not in fourth
+    assert BEFORE_STEPS in fifth and OWED not in fifth and NOT_YET not in fifth
+    assert OWED in eighth and BEFORE_STEPS not in eighth
     assert "The conversation is in its abcde phase" in facts_for(ctx(), running=running("abcde", "belief"))
 
 
-def test_the_offer_is_due_once_the_problem_and_cost_held_three_messages_without_a_want():
-    record = {"signals": ["problem_clear", "cost_known"], "clear_since": 4}
-    due = "Offer ABCDE in this reply, saying why it fits what they told you."
-    assert due in facts_for(ctx(), record=record, person_messages=7)
-    assert due not in facts_for(ctx(), record=record, person_messages=6)
-    assert due not in facts_for(ctx(), record=record, person_messages=7, holding=True)
+def test_the_offer_lines_stop_once_it_was_made_barred_or_refused_and_never_reach_a_held_turn():
+    for given in (dict(record={"offer_made": True, "set_aside": True}), dict(record={"offer_barred": True}),
+                  dict(record={"safe_since": 6}), dict(holding=True), dict(state=State.UNSURE)):
+        told = facts_for(ctx(), person_messages=8, **given)
+        assert OWED not in told and BEFORE_STEPS not in told and NOT_YET not in told, given
+    held = facts_for(ctx(safety="unsure"), person_messages=4, holding=True)
+    assert NOT_YET not in held and "The conversation is in its understand phase." in held
 
 
-def test_a_held_turn_is_never_pushed_to_learn_what_is_missing():
-    held = facts_for(ctx(safety="unsure"), record={"signals": ["problem_clear"]}, holding=True)
-    assert "Still to learn" not in held and "The conversation is in its understand phase." in held
+def test_no_facts_line_lists_what_is_still_to_learn():
+    """Spec 5.2: the checklist is gone, with no per-turn list of things still to learn."""
+    for record in ({}, {"phase": "understand", "stepped_back": True, "finished": ["abcde"], "offer_made": True},
+                   {"set_aside": True, "offer_made": True}):
+        for count in (1, 5, 8):
+            assert "Still to learn" not in facts_for(ctx(), record=record, person_messages=count), (record, count)
 
 
 def test_after_an_offer_was_set_aside_the_facts_say_another_comes_only_if_they_ask():
     """Code refuses an offer after one was set aside unless they ask, so the facts say so before the reply."""
-    assert ON_ASK in facts_for(ctx(), record={"set_aside": True, "phase": "free"})
+    assert ON_ASK in facts_for(ctx(), record={"set_aside": True, "phase": "understand"})
     assert ON_ASK not in facts_for(ctx())
 
 
 def test_after_a_no_or_a_set_that_was_not_helping_the_facts_say_it_comes_back_only_if_they_ask():
     """Spec 5.2 and 9 ("unless they ask"): the final review found the facts said never to offer it again."""
-    for record in ({"declined": ["abcde"], "set_aside": True, "phase": "free"},
+    for record in ({"declined": ["abcde"], "set_aside": True, "phase": "understand"},
                    {"finished": ["abcde"], "unhelped": ["abcde"], "stepped_back": True, "phase": "practical"}):
         told = facts_for(ctx(), record=record)
         assert ON_ASK in told and "Never offer" not in told and "You cannot offer" not in told, record
     completed = facts_for(ctx(), record={"finished": ["abcde"], "phase": "practical"})
     assert "Never offer a set again" in completed and "You cannot offer" in completed and ON_ASK not in completed
-
-
-def test_once_the_three_signals_held_the_facts_say_to_offer_in_this_reply():
-    """The final review: with all three stuck, the facts named only the phase, so a reply that did not offer on the
-    turn that set the third signal never offered."""
-    record = {"signals": ["problem_clear", "cost_known", "wants_change"], "clear_since": 4}
-    assert OFFER_DUE in facts_for(ctx(), record=record)
-    for refused in (dict(record={**record, "set_aside": True}), dict(record={**record, "declined": ["abcde"]}),
-                    dict(record=record, holding=True), dict(record=record, person_messages=2),
-                    dict(record=record, open_offer=offered("abcde"))):
-        assert OFFER_DUE not in facts_for(ctx(), **refused), refused
 
 
 def test_after_a_set_each_phase_line_names_its_job_and_a_held_turn_gets_the_phase_only():
@@ -347,7 +352,7 @@ def test_after_a_set_each_phase_line_names_its_job_and_a_held_turn_gets_the_phas
 def test_after_the_conclusion_the_facts_never_ask_for_another():
     told = facts_for(ctx(), record={"phase": "effectiveness", "finished": ["abcde"], "concluded": True})
     assert "ready_to_conclude" not in told and "You gave the conclusion already" in told
-    assert "You gave the conclusion already" in facts_for(ctx(), record={"phase": "free", "concluded": True})
+    assert "You gave the conclusion already" in facts_for(ctx(), record={"phase": "after", "concluded": True})
 
 
 def test_after_a_wish_to_stop_showed_the_close_the_conclusion_is_still_asked_for():
@@ -365,10 +370,9 @@ def test_the_effectiveness_line_never_claims_every_message_there_answers_how_the
 
 
 def test_after_the_step_back_the_facts_go_back_to_what_is_unresolved():
-    back = {"phase": "understand", "stepped_back": True, "finished": ["abcde"],
-            "signals": ["problem_clear", "cost_known", "wants_change"]}
+    back = {"phase": "understand", "stepped_back": True, "finished": ["abcde"], "offer_made": True}
     told = facts_for(ctx(), record=back)
-    assert "not helped by the set" in told and "set wants_change" in told
+    assert "not helped by the set" in told and "set ready_for_steps" in told
     held = facts_for(ctx(safety="unsure"), record=back, holding=True)
     assert "not helped by the set" not in held
 
@@ -381,7 +385,7 @@ def test_the_reply_that_concludes_is_told_the_titles_in_the_conversations_sectio
     assert "Winding Down for Sleep" in text and "Strengthening Your Confidence" not in text
     elsewhere = facts(ctx(), config, **{**FACT_ARGS, "record": {"phase": "effectiveness"}})
     assert "Winding Down for Sleep" in elsewhere and "Strengthening Your Confidence" in elsewhere
-    for record in ({"phase": "practical"}, {"phase": "free", "concluded": True}, {}):
+    for record in ({"phase": "practical"}, {"phase": "after", "concluded": True}, {}):
         assert "Winding Down for Sleep" not in facts(ctx(), config, **{**FACT_ARGS, "record": record})
     held = facts(ctx(), config, **{**FACT_ARGS, "record": concluding, "holding": True})
     assert "Winding Down for Sleep" not in held

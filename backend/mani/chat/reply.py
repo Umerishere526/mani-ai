@@ -87,9 +87,12 @@ THEIR_WORDS = " Judged from their own words, their latest message included."
 class Signals(BaseModel):
     """What their words show so far, which code reads to move the conversation on. The model never sets the phase."""
 
-    problem_clear: bool = Field(default=False, description="You understand what the problem is." + THEIR_WORDS)
-    cost_known: bool = Field(default=False, description="You know what it costs them in their life." + THEIR_WORDS)
-    wants_change: bool = Field(default=False, description="They want it to change." + THEIR_WORDS)
+    ready_for_steps: bool = Field(default=False, description=(
+        "You understand their situation, its emotional impact and the problem underneath, and they want to move on "
+        "it." + THEIR_WORDS))
+    framework_barred: bool = Field(default=False, description=(
+        "The only thing left to examine would be whether abuse, threats, or a medical, legal or financial danger was "
+        "real." + THEIR_WORDS))
     not_helped: bool = Field(default=False, description=(
         "They say the framework is not helping, or that the real problem is elsewhere." + THEIR_WORDS))
     plan_agreed: bool = Field(default=False, description="They agreed the steps they will take." + THEIR_WORDS)

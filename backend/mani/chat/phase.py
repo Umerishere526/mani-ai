@@ -1,5 +1,5 @@
-# ABOUTME: The conversation's phase, owned by code: which phase a turn is in, when the understand signals the model
-# ABOUTME: returns let the offer come, and where each reply moves it after a set. The model never sets the phase.
+# ABOUTME: The conversation's phase, owned by code: which phase a turn is in, and where each reply moves it, with
+# ABOUTME: practical steps held until the offer was made or the framework is barred. The model never sets the phase.
 
 from __future__ import annotations
 
@@ -7,22 +7,17 @@ from mani.chat import record as rec, techniques
 from mani.chat.reply import Signals
 from mani.models.rows import TechniqueState
 
-# The phases kept on the record, her names.
+# The phases kept on the record, her names, and the conversation going on once the conclusion was given.
 UNDERSTAND = "understand"
 PRACTICAL = "practical"
 EFFECTIVENESS = "effectiveness"
 CONCLUSION = "conclusion"
-FREE = "free"
+AFTER = "after"
 # The phases read from the framework row, never kept on the record.
 OFFER = "offer"
 EXPLAIN = "explain"
 ABCDE = "abcde"
 FEELINGS = "feelings"
-
-# The three signals that end understand and let the offer come, in the order the facts name what still misses.
-UNDERSTOOD = ("problem_clear", "cost_known", "wants_change")
-# How many of their messages the problem and its cost may hold without a want before the offer is made anyway.
-OFFER_CEILING = 3
 
 
 def current(record: dict, running: TechniqueState | None, open_offer: TechniqueState | None) -> str:
@@ -34,55 +29,43 @@ def current(record: dict, running: TechniqueState | None, open_offer: TechniqueS
     return rec.phase(record) or UNDERSTAND
 
 
-def kept(record: dict, signals: Signals, person_messages: int) -> dict:
-    """The record with this reply's understand signals added to those that stuck, and the message at which the problem
-    and its cost first both held."""
-    held = [name for name in UNDERSTOOD if name in rec.signals(record) or getattr(signals, name)]
-    if not held:
-        return record
-    after = {**record, rec.SIGNALS: held}
-    if rec.clear_since(record) is None and {"problem_clear", "cost_known"} <= set(held):
-        after[rec.CLEAR_SINCE] = person_messages
-    return after
+def _offer_settled(record: dict, signals: Signals) -> bool:
+    """The offer was made, or the framework is barred, on the record or by this reply: understand may move on."""
+    return rec.offer_made(record) or rec.offer_barred(record) or signals.framework_barred
 
 
-def missing(record: dict) -> list[str]:
-    """The understand signals that have not held yet, in order."""
-    return [name for name in UNDERSTOOD if name not in rec.signals(record)]
-
-
-def offer_due(record: dict, person_messages: int) -> bool:
-    """The problem and its cost have held for OFFER_CEILING of their messages without a want to change."""
-    since = rec.clear_since(record)
-    return (since is not None and "wants_change" not in rec.signals(record)
-            and person_messages - since >= OFFER_CEILING)
-
-
-def ready_to_offer(record: dict, signals: Signals, person_messages: int) -> bool:
-    """The three understand signals hold, each from this reply or an earlier one, or the offer is due."""
-    after = kept(record, signals, person_messages)
-    return not missing(after) or offer_due(after, person_messages)
+def steps_refused(record: dict, now: str, signals: Signals) -> bool:
+    """Whether this reply, in understand, asks to move on to practical steps or agrees a plan before the offer was made
+    and with the framework not barred: the phase holds, and the trace records the refusal."""
+    return (now == UNDERSTAND and (signals.ready_for_steps or signals.plan_agreed)
+            and not _offer_settled(record, signals))
 
 
 def after_turn(record: dict, *, now: str, signals: Signals, finished_set: bool, guarded: bool) -> dict:
     """The record with the phase this reply moves the conversation to from `now`. A turn held for safety moves nothing.
-    After a set (`finished_set`: this reply ended it, by its feelings answer or by saying it was not helping), practical
-    options come, then how they feel about the plan, then the conclusion, given once; a reply that says it has not
-    helped steps back, and after the step back their want to change moves on to practical."""
+    A barred framework is kept. After a set (`finished_set`: this reply ended it, by its feelings answer or by saying it
+    was not helping), practical options come; once the offer was made or the framework is barred, understand moves on
+    to practical when they want to move on, or straight to how they feel when a plan is agreed; then how they feel about
+    the plan, then the conclusion, given once. A reply that says it has not helped steps back."""
     if guarded:
         return record
-    if finished_set or (now in (UNDERSTAND, FREE) and signals.not_helped and rec.finished(record)):
+    if signals.framework_barred and not rec.offer_barred(record):
+        record = {**record, rec.OFFER_BARRED: True}
+    if finished_set or (now in (UNDERSTAND, AFTER) and signals.not_helped and rec.finished(record)):
         return _stepped_back(record) if signals.not_helped else {**record, rec.PHASE: PRACTICAL}
-    if now == UNDERSTAND and signals.wants_change and rec.stepped_back(record) and rec.finished(record):
-        return {**record, rec.PHASE: PRACTICAL}
+    if now == UNDERSTAND and _offer_settled(record, signals):
+        if signals.plan_agreed:
+            return {**record, rec.PHASE: EFFECTIVENESS}
+        if signals.ready_for_steps:
+            return {**record, rec.PHASE: PRACTICAL}
     if now == PRACTICAL and signals.plan_agreed:
         return {**record, rec.PHASE: EFFECTIVENESS}
     if now == EFFECTIVENESS and signals.not_helped:
         return _stepped_back(record)
     if now == EFFECTIVENESS and signals.ready_to_conclude:
-        return {**record, rec.PHASE: FREE if rec.concluded(record) else CONCLUSION, rec.CONCLUDED: True}
+        return {**record, rec.PHASE: AFTER if rec.concluded(record) else CONCLUSION, rec.CONCLUDED: True}
     if now == CONCLUSION:
-        return {**record, rec.PHASE: FREE, rec.CONCLUDED: True}
+        return {**record, rec.PHASE: AFTER, rec.CONCLUDED: True}
     return record
 
 

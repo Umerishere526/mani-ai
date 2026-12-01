@@ -1,5 +1,5 @@
-# ABOUTME: The conversation's phase as code keeps it: when the three understand signals let the offer come, when the
-# ABOUTME: ceiling makes it due without a want, and which phase a turn is in from the framework row and the record.
+# ABOUTME: The conversation's phase as code keeps it: which phase a turn is in from the framework row and the record,
+# ABOUTME: and where each reply moves it, with practical steps held until the offer was made or the framework is barred.
 
 import pytest
 
@@ -11,30 +11,6 @@ from tests.unit.frameworks import offered, running
 @pytest.fixture
 def running_row():
     return running("abcde", "belief")
-
-
-def test_offer_waits_for_all_three():
-    assert not phase.ready_to_offer({}, Signals(problem_clear=True, cost_known=True), person_messages=5)
-
-
-def test_offer_ready_when_all_three_hold_across_turns():
-    record = phase.kept({}, Signals(problem_clear=True, cost_known=True), person_messages=4)
-    assert phase.ready_to_offer(record, Signals(wants_change=True), person_messages=5)
-
-
-def test_offer_due_after_three_messages_without_a_want():
-    record = phase.kept({}, Signals(problem_clear=True, cost_known=True), person_messages=4)
-    assert not phase.offer_due(record, person_messages=6)
-    assert phase.offer_due(record, person_messages=7)
-    assert phase.ready_to_offer(record, Signals(), person_messages=7)
-
-
-def test_signals_stick_and_the_clear_count_is_the_first_message_both_held():
-    record = phase.kept({}, Signals(problem_clear=True), person_messages=3)
-    record = phase.kept(record, Signals(cost_known=True), person_messages=4)
-    record = phase.kept(record, Signals(), person_messages=5)
-    assert record[phase.rec.CLEAR_SINCE] == 4
-    assert set(phase.rec.signals(record)) == {"problem_clear", "cost_known"}
 
 
 def test_current_phase_comes_from_the_row_first(running_row):
@@ -86,27 +62,61 @@ def test_not_helped_twice_goes_back_to_understand_then_to_practical_never_a_loop
     assert second == {"phase": "practical", "stepped_back": True}
 
 
-def test_after_the_conclusion_the_conversation_chats_freely_and_never_concludes_again():
+def test_a_concluded_conversation_that_goes_on_is_after_and_never_concludes_again():
     """Review Focus 5: the conclusion fires once per conversation."""
-    assert after({"phase": "conclusion"}, "conclusion") == {"phase": "free", "concluded": True}
+    assert after({"phase": "conclusion"}, "conclusion") == {"phase": "after", "concluded": True}
     again = after({"phase": "effectiveness", "concluded": True}, "effectiveness", ready_to_conclude=True)
-    assert again == {"phase": "free", "concluded": True}
+    assert again == {"phase": "after", "concluded": True}
 
 
-def test_not_helped_in_understand_or_free_after_a_set_steps_back_as_the_feelings_answer_does():
+def test_not_helped_in_understand_or_after_a_set_steps_back_as_the_feelings_answer_does():
     done = {"finished": ["abcde"]}
-    assert after({**done, "phase": "free"}, "free", not_helped=True)["phase"] == "understand"
+    assert after({**done, "phase": "after"}, "after", not_helped=True)["phase"] == "understand"
     assert after({**done, "phase": "understand", "stepped_back": True}, "understand",
                  not_helped=True)["phase"] == "practical"
-    assert after({"phase": "free"}, "free", not_helped=True) == {"phase": "free"}
+    assert after({"phase": "after"}, "after", not_helped=True) == {"phase": "after"}
 
 
-def test_after_the_step_back_their_want_to_change_moves_on_to_practical():
+def test_after_the_step_back_their_wish_to_move_on_goes_to_practical():
     """Her Personal conversation: "Is that the change you want to make?" "yes that is what i want", then practical."""
-    back = {"phase": "understand", "stepped_back": True, "finished": ["abcde"]}
-    assert after(back, "understand", wants_change=True)["phase"] == "practical"
+    back = {"phase": "understand", "stepped_back": True, "finished": ["abcde"], "offer_made": True}
+    assert after(back, "understand", ready_for_steps=True)["phase"] == "practical"
     assert after(back, "understand") == back
-    assert after({"phase": "understand"}, "understand", wants_change=True) == {"phase": "understand"}
+
+
+def test_understand_moves_to_practical_once_the_offer_was_made_and_they_want_to_move_on():
+    """Keep chatting skips the framework, not the arc: practical comes once the offer was made (spec 5.1)."""
+    made = {"phase": "understand", "offer_made": True, "set_aside": True}
+    assert after(made, "understand", ready_for_steps=True)["phase"] == "practical"
+    assert after(made, "understand") == made
+
+
+def test_no_practical_steps_before_the_offer_and_the_hold_is_a_refusal():
+    for signals in (dict(ready_for_steps=True), dict(plan_agreed=True)):
+        assert after({"phase": "understand"}, "understand", **signals) == {"phase": "understand"}, signals
+        assert phase.steps_refused({}, phase.UNDERSTAND, Signals(**signals)), signals
+    made = {"offer_made": True}
+    assert not phase.steps_refused(made, phase.UNDERSTAND, Signals(ready_for_steps=True))
+    assert not phase.steps_refused({}, phase.UNDERSTAND, Signals())
+    assert not phase.steps_refused({}, phase.PRACTICAL, Signals(plan_agreed=True))
+
+
+def test_a_plan_agreed_in_understand_after_the_offer_opens_the_effectiveness_check():
+    """Review Focus 5: the model never sets ready_for_steps after Keep chatting, and the plan is agreed anyway."""
+    made = {"phase": "understand", "offer_made": True, "set_aside": True}
+    assert after(made, "understand", plan_agreed=True)["phase"] == "effectiveness"
+    assert after(made, "understand", plan_agreed=True, ready_for_steps=True)["phase"] == "effectiveness"
+
+
+def test_a_barred_framework_lets_understand_move_on_without_an_offer():
+    """Her ABCDE document bars it where the reality of abuse or danger would be the thing examined (spec 5.1)."""
+    barred = after({"phase": "understand"}, "understand", framework_barred=True)
+    assert barred == {"phase": "understand", "offer_barred": True}
+    assert after(barred, "understand", ready_for_steps=True)["phase"] == "practical"
+    assert after({}, "understand", framework_barred=True, ready_for_steps=True) == {
+        "phase": "practical", "offer_barred": True}
+    assert not phase.steps_refused({}, phase.UNDERSTAND, Signals(framework_barred=True, ready_for_steps=True))
+    assert after({}, "understand", guarded=True, framework_barred=True) == {}
 
 
 def test_not_helped_while_a_set_runs_steps_back_as_the_feelings_answer_does():

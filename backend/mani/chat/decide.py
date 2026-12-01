@@ -18,11 +18,15 @@ from mani.llm.schema import LIBRARY_HOME, LibrarySection, SmartPrompt
 from mani.models.rows import Framework, TechniqueOutcome, TechniqueState
 
 
-# The person's message an offer may come with at the earliest; the style tap is not one of theirs. The same opening
-# offered on the 2nd message in one run and the 3rd in the next (muhammad, 2026-11-18). Kept as a floor against
-# premature offers, the client's most repeated complaint, though her spec sets no fixed number of exchanges
-# (PORT-STATUS, Decisions in force, provisional decision P3 of 2026-11-25).
-OFFER_FROM_MESSAGE = 3
+# The person's message an offer may come with at the earliest, counted over the whole thread; the style tap is not one
+# of theirs. Her earliest offer comes with their 5th message (the arc design of 2026-12-01, section 5.2): a floor
+# against premature offers, the client's most repeated complaint.
+OFFER_FROM_MESSAGE = 5
+# From this message of theirs, while no offer was made and none is barred, the offer is owed in the reply (her offers
+# come at their 5th and 7th messages; the arc design, section 8).
+OFFER_OWED_FROM = 8
+# How many of their latest messages safety must have been clear on before an offer (her Safety Appendix; section 8).
+SAFE_MESSAGES = 3
 
 
 @dataclass(frozen=True)
@@ -77,6 +81,14 @@ def offer_current(open_offer: TechniqueState, message_count: int) -> bool:
     reply. After a turn about something else (a safety exchange), the lead-in has passed and the offer lapses rather
     than pushing the five steps onto their next message (the final review, 2026-11-18)."""
     return open_offer.phase != OFFERING or open_offer.at_message_count == message_count
+
+
+def offer_permitted(record: dict, person_messages: int) -> bool:
+    """Whether the record lets an offer come with their `person_messages`-th message: from their OFFER_FROM_MESSAGE-th,
+    once safety was clear on each of their last SAFE_MESSAGES messages, and never where the framework is barred."""
+    since = rec.safe_since(record)
+    return (person_messages >= OFFER_FROM_MESSAGE and not rec.offer_barred(record)
+            and (since is None or person_messages - since >= SAFE_MESSAGES))
 
 
 def _with(ids: list[str], framework_id: str) -> list[str]:
@@ -137,10 +149,10 @@ def decide(
         decision = _answered_offer(base, open_offer, reply)
     else:
         decision = base
-    # An offer is refused while a set runs or is offered, and before their 3rd message: each is said in the facts first.
+    # An offer is refused while a set runs or is offered, and where the record does not permit one: each is said in the
+    # facts first.
     decision = _offer(decision, reply, registry, thread_id, count_after, record=record, person_messages=person_messages,
-                      blocked=(running is not None or open_offer is not None or tap.starting is not None
-                               or person_messages < OFFER_FROM_MESSAGE))
+                      blocked=running is not None or open_offer is not None or tap.starting is not None)
     if reply.action == "library" and not decision.prompts:
         decision = dataclasses.replace(decision, prompts=[library_button(decision.library)])
     decision = _phased(decision, reply, record, now=now, guarded=False)
@@ -161,9 +173,12 @@ def _resource_title(named: str | None, resources: dict[str, str]) -> str | None:
 
 def _phased(decision: Decision, reply: TurnReply, record: dict, *, now: str, guarded: bool) -> Decision:
     """The decision with the phase keys this reply moves, and her buttons for the phase it enters: how they feel about
-    the agreed plan, or the close under the conclusion unless the closing buttons were already shown."""
+    the agreed plan, or the close under the conclusion unless the closing buttons were already shown. Practical steps
+    asked for in understand before the offer are refused, and the phase holds."""
     after = phase.after_turn(record, now=now, signals=reply.signals, guarded=guarded, finished_set=decision.ended_set)
     phased = {key: value for key, value in after.items() if record.get(key) != value}
+    if not guarded and decision.refused is None and phase.steps_refused(record, now, reply.signals):
+        decision = dataclasses.replace(decision, refused="steps")
     entered = phased.get(rec.PHASE)
     if entered == phase.EFFECTIVENESS:
         return dataclasses.replace(decision, phased=phased, prompts=feelings_buttons())
@@ -219,13 +234,13 @@ def _answered_offer(base: Decision, open_offer: TechniqueState, reply: TurnReply
 
 def _offer(decision: Decision, reply: TurnReply, registry: Registry, thread_id, count_after: int, *, record: dict,
            person_messages: int, blocked: bool) -> Decision:
-    """An offer is made once they have said what the problem is, what it costs them and that they want it to change
-    (or the ceiling made it due); after one was set aside or declined, or a set ended as not helping, only when they
-    ask for the framework; and never after a set they worked through to its feelings check."""
+    """The offer the reply makes is accepted when nothing blocks it and the record permits it (offer_permitted); after
+    one was set aside or declined, or a set ended as not helping, only when they ask for the framework; and never after
+    a set they worked through to its feelings check."""
     if reply.action != "offer":
         return decision
     welcome = not rec.on_ask_only(record) or reply.signals.asks_for_framework
-    allowed = (not blocked and welcome and phase.ready_to_offer(record, reply.signals, person_messages)
+    allowed = (not blocked and welcome and offer_permitted(record, person_messages)
                and reply.framework in registry and not rec.completed(record))
     if not allowed:
         return dataclasses.replace(decision, refused="offer")

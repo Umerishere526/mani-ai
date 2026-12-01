@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from mani.chat import phase, record as rec
 from mani.chat import decide
-from mani.chat.decide import OFFER_FROM_MESSAGE
+from mani.chat.decide import OFFER_FROM_MESSAGE, OFFER_OWED_FROM
 from mani.chat.greeting import style_label
 from mani.chat.pause import ReturnCheck
 from mani.chat.safety import State
@@ -23,10 +23,11 @@ NO_OFFER = "You cannot offer a set of questions in this reply: never ask whether
 # What a tap on Start says while the turn is held for safety: the set does not start, so its first line is not said.
 HELD_START = ("They tapped to start the set, but this reply is about their safety: it does not start now and you never "
               "say its line.")
-# What each understand signal means, as the facts name the ones still missing.
-UNDERSTOOD_WORDS = {"problem_clear": "what the problem is", "cost_known": "what it costs them",
-                    "wants_change": "that they want it to change"}
-OFFER_DUE = "Offer ABCDE in this reply, saying why it fits what they told you."
+# What understand says of the offer, by their message count over the whole thread, while no offer was made and none
+# is barred: none before their OFFER_FROM_MESSAGE-th, then before any practical steps, then owed from OFFER_OWED_FROM.
+NO_OFFER_YET = "No offer can be made yet."
+OFFER_BEFORE_STEPS = "Introduce the framework before any practical steps, when you can say why it fits them."
+OFFER_OWED = "Introduce the framework in this reply."
 # Each phase's job after a set, from her standard conversational architecture. The reply that enters a phase does its
 # job, so effectiveness and conclusion are told on the turn before, with the signal that moves to them.
 JOBS = {
@@ -46,7 +47,7 @@ SAFETY = "safety"
 # exchanges too; the reply that concludes is written in effectiveness; after the conclusion the chat goes on as before
 # the framework.
 STYLE_SECTIONS = {
-    phase.UNDERSTAND: ("understand", "offer"), phase.FREE: ("understand",), phase.OFFER: ("offer",),
+    phase.UNDERSTAND: ("understand", "offer"), phase.AFTER: ("understand",), phase.OFFER: ("offer",),
     phase.EXPLAIN: ("offer",), phase.ABCDE: ("abcde",), phase.FEELINGS: ("abcde",), phase.PRACTICAL: ("practical",),
     phase.EFFECTIVENESS: ("conclusion",), phase.CONCLUSION: ("understand",), SAFETY: ("safety",),
 }
@@ -55,7 +56,7 @@ WITH_GUIDE = (phase.OFFER, phase.EXPLAIN, phase.ABCDE, phase.FEELINGS)
 # The phases whose reply still decides on the offer, so the guide says when it fits and when never to offer it.
 OFFERING = (phase.OFFER, phase.EXPLAIN)
 STEPPED_BACK = ("They were not helped by the set: go back to what is still unresolved for them. When they say what "
-                "they want to change, set wants_change.")
+                "they want to change, set ready_for_steps.")
 CONCLUDED = "You gave the conclusion already: never conclude again or repeat its Library recommendation."
 # After an offer was set aside or declined, or a set ended as not helping, code refuses another unless they ask.
 ON_ASK = "Offer a set only if they ask for it, and then set asks_for_framework."
@@ -175,19 +176,20 @@ def offerable(
     holding: bool, person_messages: int, state: State,
 ) -> tuple[str, ...]:
     """The sets this reply may offer, as code knows before the call: none while a set runs or is offered, after one
-    was worked through, while a safety worry is open or the turn is held, or before their 3rd message; else every
-    active set, one declined or ended as not helping among them, since an ask for it brings it back."""
+    was worked through, while a safety worry is open or the turn is held, or where the record does not permit an offer
+    (decide.offer_permitted); else every active set, one declined or ended as not helping among them, since an ask for
+    it brings it back."""
     if (running is not None or open_offer is not None or rec.completed(record) or holding
-            or state is not State.CLEAR or person_messages < OFFER_FROM_MESSAGE):
+            or state is not State.CLEAR or not decide.offer_permitted(record, person_messages)):
         return ()
     return tuple(config.registry.ids)
 
 
 def phase_lines(record: dict, running: TechniqueState | None, open_offer: TechniqueState | None, *, may_offer: bool,
                 holding: bool, person_messages: int, resources: dict[str, str]) -> list[str]:
-    """The phase this turn is in; in understand, what their words have not shown yet, and the offer once all three
-    are known or the ceiling makes it due, unless it comes only when they ask; after a set, the phase's job and what
-    moves it on. A turn held for safety is told the phase only."""
+    """The phase this turn is in; in understand, the offer by their message count while none was made, none is barred
+    and code would accept one (after a set-aside `facts` says instead that it comes only when they ask); after a set,
+    the phase's job and what moves it on. A turn held for safety is told the phase only."""
     now = phase.current(record, running, open_offer)
     line = f"The conversation is in its {now} phase."
     if holding:
@@ -196,15 +198,11 @@ def phase_lines(record: dict, running: TechniqueState | None, open_offer: Techni
         return [line, *after_set_lines(record, now, resources)]
     if rec.stepped_back(record) and rec.finished(record):
         return [line, STEPPED_BACK]
-    due = may_offer and not rec.on_ask_only(record)
-    if not (missing := phase.missing(record)):
-        return [line, OFFER_DUE] if due else [line]
-    line += f" Still to learn from their words: {'; '.join(UNDERSTOOD_WORDS[name] for name in missing)}."
-    if not may_offer:
+    if person_messages < OFFER_FROM_MESSAGE:
+        return [line, NO_OFFER_YET]
+    if not may_offer or rec.on_ask_only(record) or rec.offer_made(record) or rec.offer_barred(record):
         return [line]
-    if due and phase.offer_due(record, person_messages):
-        return [line, OFFER_DUE]
-    return [line + " Offer a set only once all three are clear."]
+    return [line, OFFER_OWED if person_messages >= OFFER_OWED_FROM else OFFER_BEFORE_STEPS]
 
 
 def resource_line(record: dict, resources: dict[str, str]) -> str:
