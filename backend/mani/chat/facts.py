@@ -116,6 +116,10 @@ def prompt_phase(record: dict, running: TechniqueState | None, open_offer: Techn
     return phase.current(record, running, open_offer)
 
 
+# Said while the open worry about themselves has had her plan question, which code asks only once in it.
+PLAN_ASKED_LINE = "Code already asked the plan question in this worry: ask your own safety question as needed."
+
+
 def facts(
     ctx: TurnContext, config: cache.Config, *, record: dict, style: str, running: TechniqueState | None,
     open_offer: TechniqueState | None, event: str | None, wants_title: bool, return_check: ReturnCheck | None,
@@ -142,6 +146,8 @@ def facts(
         lines.append(f"They finished in this conversation: {', '.join(finished)}. Never offer a set again.")
     if safety != "clear":
         lines.append(f"A safety worry is open in this conversation ({safety}). Judge their message for it first.")
+        if record.get(rec.PLAN_ASKED):
+            lines.append(PLAN_ASKED_LINE)
     may_offer = offerable(config, record=record, running=running, open_offer=open_offer, holding=holding,
                           person_messages=person_messages, state=state)
     lines += phase_lines(record, running, open_offer, may_offer=bool(may_offer), holding=holding,

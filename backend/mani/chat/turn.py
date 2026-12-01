@@ -8,7 +8,7 @@ import datetime as dt
 import logging
 import uuid
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import asyncpg
 
@@ -299,6 +299,8 @@ async def _apply(
         text = (crisis.CRISIS_REPLY if holding or judgment.state is not safety.State.CLEAR
                 else crisis.TROUBLE_REPLY)
         decision = decide_mod.Decision(declined=rec.declined(record), finished=rec.finished(record))
+        # Her plan question did not go out, so it is not recorded as asked and the next turn may ask it.
+        judgment = replace(judgment, plan_question=False)
     # Code's own pieces follow the reply only once it says something: the call-now line.
     if judgment.body_emergency and not judgment.pausing:
         text = f"{text}\n\n{crisis.BODY_EMERGENCY}"

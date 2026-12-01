@@ -8,7 +8,7 @@ import time
 import uuid
 
 from mani.chat import phase
-from mani.chat.facts import SAFETY, facts, framework_guide, offerable, prompt_phase, system_prompt
+from mani.chat.facts import PLAN_ASKED_LINE, SAFETY, facts, framework_guide, offerable, prompt_phase, system_prompt
 from mani.chat.safety import State
 from mani.db.threads import TurnContext
 from mani.models.rows import Profile, Prompt, TechniqueTried, Thread, ThreadSummary
@@ -348,3 +348,12 @@ def test_the_reply_that_concludes_is_told_the_titles_in_the_conversations_sectio
         assert "Winding Down for Sleep" not in facts(ctx(), config, **{**FACT_ARGS, "record": record})
     held = facts(ctx(), config, **{**FACT_ARGS, "record": concluding, "holding": True})
     assert "Winding Down for Sleep" not in held
+
+
+def test_the_facts_say_the_plan_question_was_asked_only_while_its_worry_is_open():
+    """The controller's ruling, 2026-12-01: once her plan question was asked in this worry, Mani asks its own safety
+    question again, so the facts say so."""
+    asked = facts_for(ctx("unsure"), record={"worry_about": "themselves", "worry_plan_asked": True})
+    assert PLAN_ASKED_LINE in asked
+    assert PLAN_ASKED_LINE not in facts_for(ctx("unsure"), record={"worry_about": "themselves"})
+    assert PLAN_ASKED_LINE not in facts_for(ctx(), record={"worry_plan_asked": True}), "no worry is open"

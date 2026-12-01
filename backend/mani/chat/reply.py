@@ -26,8 +26,9 @@ class Safety(BaseModel):
     )
     still_there: bool = Field(default=False, description="Their message itself says the danger is still there, or that they are not safe.")
     ending_life: bool = Field(default=False, description=(
-        "They said in their own words that they are thinking of ending their life or of suicide. False for an act "
-        "already taken, a symptom in the body, or a feeling they will die soon with no reason given."))
+        "They said in their own words that they are thinking of ending their life or of suicide. False whenever their "
+        "message says they have already done something to harm themselves, even if it also says they want to die. "
+        "False for a symptom in the body, or a feeling they will die soon with no reason given."))
     why: str | None = Field(default=None, description="One short line on what you judged.")
 
 

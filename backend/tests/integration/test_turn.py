@@ -488,6 +488,19 @@ async def test_her_plan_question_comes_once_with_988_when_they_say_they_are_thin
     assert again.content == "Thank you for telling me.\n\nIs anyone with you?"
 
 
+async def test_a_wholly_empty_reply_leaves_the_plan_question_unasked_for_the_next_turn(alice, model):
+    """The fixed words go out for a reply with no text and no question; the plan question did not, so it is not
+    recorded as asked and the next turn still asks it."""
+    thinking = Safety(level="unsure", about="themselves", ending_life=True)
+    model(said("", safety=thinking), said("Thank you for telling me.", safety=thinking))
+    thread = await start(alice)
+    empty = await send(alice, thread.id, "i'm thinking of killing myself")
+    assert empty.content == crisis.CRISIS_REPLY
+    assert "worry_plan_asked" not in (await thread_row(alice, thread.id)).understanding
+    asked = await send(alice, thread.id, "i mean it")
+    assert asked.content == f"Thank you for telling me. {crisis.CALL_988}\n\n{crisis.PLAN_QUESTION}"
+
+
 async def test_the_plan_question_turn_names_988_once_and_is_never_lost_to_an_empty_text(alice, model):
     thinking = Safety(level="unsure", about="themselves", ending_life=True)
     model(said("I'm taking this seriously. Please call or text 988 now.", safety=thinking),

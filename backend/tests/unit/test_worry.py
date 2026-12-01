@@ -250,7 +250,7 @@ def test_danger_that_goes_on_pauses_for_these_kinds_and_reads(about, read, pause
     (State.DANGER, "themselves", False, ORD, D(about="themselves", ending_life=True), False),
     (State.CLEAR, None, False, ASK, U(about="themselves", ending_life=True), False),
 ], ids=["opens unsure", "opens at danger", "said while a worry is held", "another kind was open",
-        "unclear words or a feeling they will die soon", "an act already taken", "already asked in this worry",
+        "ending_life false while unsure", "ending_life false at danger", "already asked in this worry",
         "pausing", "the return check is owed"])
 def test_her_plan_question_comes_once_a_worry_about_themselves_holds_thoughts_of_ending_their_life(
     state, about, asked, phase, read, asks
