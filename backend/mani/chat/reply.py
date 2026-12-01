@@ -1,5 +1,5 @@
 # ABOUTME: The turn's one reply as the model fills it: its question and plan, people and events, what Mani says and
-# ABOUTME: gives, what happens next, its safety judgment and notes. Field descriptions are what the model reads; they match mani.md.
+# ABOUTME: gives, what happens next, its safety judgment, notes and signals. Field descriptions are what the model reads; they match mani.md.
 
 from __future__ import annotations
 
@@ -77,6 +77,26 @@ class Said(BaseModel):
     gist: str = Field(default="", description="What it gives them, in 8 words or fewer.")
 
 
+THEIR_WORDS = " Judged from their own words, their latest message included."
+
+
+class Signals(BaseModel):
+    """What their words show so far, which code reads to move the conversation on. The model never sets the phase."""
+
+    problem_clear: bool = Field(default=False, description="You understand what the problem is." + THEIR_WORDS)
+    cost_known: bool = Field(default=False, description="You know what it costs them in their life." + THEIR_WORDS)
+    wants_change: bool = Field(default=False, description="They want it to change." + THEIR_WORDS)
+    not_helped: bool = Field(default=False, description=(
+        "They say the framework is not helping, or that the real problem is elsewhere." + THEIR_WORDS))
+    option_chosen: bool = Field(default=False, description="They chose one of the options you gave." + THEIR_WORDS)
+    plan_agreed: bool = Field(default=False, description="They agreed the steps they will take." + THEIR_WORDS)
+    ready_to_conclude: bool = Field(default=False, description=(
+        "They are settled and nothing they raised is left open." + THEIR_WORDS))
+    asks_for_framework: bool = Field(default=False, description="They ask for the framework." + THEIR_WORDS)
+    offer_purpose: str = Field(default="", description=(
+        "With action offer: what ABCDE would help them with, as a phrase that follows 'to help you'."))
+
+
 Action = Literal["none", "offer", "finish", "stop", "library"]
 # Mani's notes called the person "he" with no basis (2026-11-25); the fields it writes about people say otherwise.
 NO_GENDER = ' Call the person "they" unless they have said otherwise, and give no one a gender they have not given.'
@@ -113,6 +133,7 @@ class TurnReply(BaseModel):
     title: str | None = Field(default=None, description="Only when the facts ask for a title.")
     corrected: bool = Field(default=False, description=(
         "True when their latest message corrects something you said or understood about them."))
+    signals: Signals = Field(default_factory=Signals, description="What their words show so far.")
 
 
 @lru_cache

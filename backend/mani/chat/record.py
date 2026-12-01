@@ -1,5 +1,5 @@
 # ABOUTME: The thread record a turn keeps in threads.understanding: Mani's notes, the people and events they spoke of,
-# ABOUTME: what each reply asked and gave, the frameworks declined or finished, and the safety keys. Pure helpers.
+# ABOUTME: what each reply asked and gave, the frameworks declined or finished, the phase keys and the safety keys.
 
 from __future__ import annotations
 
@@ -44,6 +44,55 @@ SAFETY_END_CHECK = "safety_end_check"
 # Where the safety question after a framework's last stage stands.
 END_CHECK_ASKED = "asked"
 END_CHECK_DONE = "done"
+
+
+# The conversation's phase as code moved it (chat/phase.py), and the understand signals that stuck once true, with the
+# count of their messages at which the problem and its cost first both held.
+PHASE = "phase"
+SIGNALS = "signals"
+CLEAR_SINCE = "clear_since"
+# What the offer said ABCDE would help them with, for the goal line of her explanation.
+OFFER_PURPOSE = "offer_purpose"
+# An offer they moved past without starting it: no offer comes again unless they ask for the framework.
+SET_ASIDE = "set_aside"
+# A step back to understand happened once in this conversation; the conclusion was given once.
+STEPPED_BACK = "stepped_back"
+CONCLUDED = "concluded"
+
+
+def phase(record: dict) -> str | None:
+    """The phase code last moved the conversation to, or None before it moved."""
+    return record.get(PHASE)
+
+
+def signals(record: dict) -> list[str]:
+    """The understand signals that held on some turn of this conversation."""
+    return list(record.get(SIGNALS) or [])
+
+
+def clear_since(record: dict) -> int | None:
+    """Their message at which the problem and its cost first both held, or None while they have not."""
+    return record.get(CLEAR_SINCE)
+
+
+def offer_purpose(record: dict) -> str:
+    """What the offer said ABCDE would help them with, or "" when no offer said."""
+    return record.get(OFFER_PURPOSE) or ""
+
+
+def set_aside(record: dict) -> bool:
+    """Whether an offer in this conversation was moved past without starting."""
+    return bool(record.get(SET_ASIDE))
+
+
+def stepped_back(record: dict) -> bool:
+    """Whether the conversation already stepped back to understand once."""
+    return bool(record.get(STEPPED_BACK))
+
+
+def concluded(record: dict) -> bool:
+    """Whether the conclusion was given in this conversation."""
+    return bool(record.get(CONCLUDED))
 
 
 def declined(record: dict) -> list[str]:

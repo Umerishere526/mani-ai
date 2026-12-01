@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from mani.chat import record as rec
+from mani.chat import phase, record as rec
 from mani.chat.decide import OFFER_FROM_MESSAGE
 from mani.chat.greeting import style_label
 from mani.chat.pause import ReturnCheck
@@ -20,6 +20,10 @@ NO_OFFER = "You cannot offer a set of questions in this reply: never ask whether
 # What a tap on Start says while the turn is held for safety: the set does not start, so its first line is not said.
 HELD_START = ("They tapped to start the set, but this reply is about their safety: it does not start now and you never "
               "say its line.")
+# What each understand signal means, as the facts name the ones still missing.
+UNDERSTOOD_WORDS = {"problem_clear": "what the problem is", "cost_known": "what it costs them",
+                    "wants_change": "that they want it to change"}
+OFFER_DUE = "Offer ABCDE in this reply, saying why it fits what they told you."
 
 
 def framework_guide(registry: Registry) -> str:
@@ -77,8 +81,10 @@ def facts(
         lines.append(f"They finished in this conversation: {', '.join(finished)}. Never offer a set again.")
     if safety != "clear":
         lines.append(f"A safety worry is open in this conversation ({safety}). Judge their message for it first.")
-    if not offerable(config, record=record, running=running, open_offer=open_offer, holding=holding,
-                     person_messages=person_messages, state=state):
+    may_offer = offerable(config, record=record, running=running, open_offer=open_offer, holding=holding,
+                          person_messages=person_messages, state=state)
+    lines += phase_lines(record, running, open_offer, may_offer=bool(may_offer), person_messages=person_messages)
+    if not may_offer:
         lines.append(NO_OFFER)
     lines += _pause_lines(ctx, return_check, answering_return)
     if end_check_asked:
@@ -103,6 +109,22 @@ def offerable(
         return ()
     declined = rec.declined(record)
     return tuple(framework_id for framework_id in config.registry.ids if framework_id not in declined)
+
+
+def phase_lines(record: dict, running: TechniqueState | None, open_offer: TechniqueState | None, *, may_offer: bool,
+                person_messages: int) -> list[str]:
+    """The phase this turn is in; in understand, what their words have not shown yet, and the offer once the ceiling
+    makes it due."""
+    now = phase.current(record, running, open_offer)
+    line = f"The conversation is in its {now} phase."
+    if now != phase.UNDERSTAND or not (missing := phase.missing(record)):
+        return [line]
+    line += f" Still to learn from their words: {'; '.join(UNDERSTOOD_WORDS[name] for name in missing)}."
+    if not may_offer:
+        return [line]
+    if not rec.set_aside(record) and phase.offer_due(record, person_messages):
+        return [line, OFFER_DUE]
+    return [line + " Offer a set only once all three are clear."]
 
 
 def understanding_lines(record: dict) -> list[str]:
@@ -148,15 +170,14 @@ def facts_block(lines: list[str]) -> str:
     return "Facts for this reply (never mention them):\n" + "\n".join(f"- {line}" for line in lines)
 
 
-def _offer_line(framework, phase: str | None) -> str:
-    """Where the open offer stands: at the lead-in her three buttons follow the reply; after her explanation, a clear
-    yes starts the set."""
-    if phase == STEPS:
-        return (f"Her explanation of {framework.name} is showing (id {framework.id}). A clear yes in their words starts it: "
-                f"set stage to its first stage and open it with {FIRST_STAGE_OPENING}. A clear no: set action to stop.")
-    return (f"Your last reply was the lead-in to {framework.name} (id {framework.id}); her buttons follow your reply, "
-            "added by code. Answer what they said in a sentence or two and do not start the set. A clear no: set action "
-            "to stop.")
+def _offer_line(framework, at: str | None) -> str:
+    """Where the open offer stands, and what their typed answer does: a clear yes starts the set at its first stage, a
+    clear no declines it, and anything else lets it lapse."""
+    showing = (f"Her explanation of {framework.name} is showing (id {framework.id})." if at == STEPS else
+               f"Your last reply offered {framework.name} (id {framework.id}) with her buttons; they wrote instead.")
+    return (f"{showing} A clear yes in their words starts it: set stage to its first stage and open it with "
+            f"{FIRST_STAGE_OPENING}. A clear no: set action to stop. Anything else: answer what they said and do not "
+            "start the set; the offer lapses.")
 
 
 def _running_line(framework, phase: str | None, *, held: bool) -> str:

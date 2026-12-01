@@ -7,13 +7,13 @@ import dataclasses
 import uuid
 from dataclasses import dataclass, field
 
-from mani.chat import record as rec
+from mani.chat import phase, record as rec
 from mani.chat.questions import WANTS_TO_STOP
 from mani.chat.greeting import CONTINUE_CHATTING_LABEL, GO_TO_LIBRARY_LABEL
 from mani.chat.repairs import feelings_buttons, offer_buttons
 from mani.chat.reply import TurnReply
 from mani.chat.taps import TapEvent
-from mani.chat.techniques import FEELINGS, OFFERING, STEPS, Registry, stages_of
+from mani.chat.techniques import FEELINGS, OFFERING, Registry, stages_of
 from mani.llm.schema import LIBRARY_HOME, LibrarySection, SmartPrompt
 from mani.models.rows import Framework, TechniqueOutcome, TechniqueState
 
@@ -38,6 +38,10 @@ class Decision:
     refused: str | None = None
     # The library section the conversation is closest to, or None while none is known; Go to Library opens it.
     library: str | None = None
+    # With an offer made: what the reply said ABCDE would help them with. None when no offer was made.
+    offer_purpose: str | None = None
+    # An open offer they moved past without starting it.
+    set_aside: bool = False
 
 
 def stage_of(framework: Framework, reported: str | None, current: str | None) -> str | None:
@@ -90,8 +94,9 @@ def decide(
         reply = reply.model_copy(update={"action": "stop", "stage": None})
     if tap.starting is not None:
         decision = _started(base, reply, tap.starting, thread_id, count_after)
-    elif (open_offer is not None and open_offer.phase == STEPS and (offered := registry.get(open_offer.framework_id))
-          and stage_of(offered, reply.stage, None)):
+    elif (open_offer is not None and not tap.set_aside and (offered := registry.get(open_offer.framework_id))
+          and reply.stage == stages_of(offered)[0]):
+        # A typed yes to an open offer starts it only when the reply opens its first stage.
         decision = _started(base, reply, offered, thread_id, count_after)
     elif running is not None and (framework := registry.get(running.framework_id)):
         decision = _moved(base, reply, framework, running, end_check_due, end_check_asked)
@@ -100,7 +105,7 @@ def decide(
     else:
         decision = base
     # An offer is refused while a set runs or is offered, and before their 3rd message: each is said in the facts first.
-    decision = _offer(decision, reply, registry, thread_id, count_after,
+    decision = _offer(decision, reply, registry, thread_id, count_after, record=record, person_messages=person_messages,
                       blocked=(running is not None or open_offer is not None or tap.starting is not None
                                or person_messages < OFFER_FROM_MESSAGE))
     if reply.action == "library" and not decision.prompts:
@@ -111,9 +116,9 @@ def decide(
 
 
 def _started(base: Decision, reply: TurnReply, framework: Framework, thread_id, count_after: int) -> Decision:
-    phase = stage_of(framework, reply.stage, None) or stages_of(framework)[0]
+    first = stage_of(framework, reply.stage, None) or stages_of(framework)[0]
     return dataclasses.replace(base, technique=TechniqueState(
-        thread_id=thread_id, framework_id=framework.id, outcome=TechniqueOutcome.ACCEPTED, phase=phase,
+        thread_id=thread_id, framework_id=framework.id, outcome=TechniqueOutcome.ACCEPTED, phase=first,
         at_message_count=count_after))
 
 
@@ -140,22 +145,27 @@ def _moved(base: Decision, reply: TurnReply, framework: Framework, running: Tech
 
 
 def _answered_offer(base: Decision, open_offer: TechniqueState, reply: TurnReply) -> Decision:
-    """A clear no declines the offer. Any other answer, Keep chatting among them, sets it aside for now."""
+    """An offer answered without starting it: a clear no declines it, any other answer (Keep chatting among them)
+    retires it with no buttons. Either way it is set aside, so no offer comes again unless they ask."""
     if reply.action == "stop":
-        return dataclasses.replace(base, declined=[*base.declined, open_offer.framework_id], technique=open_offer.model_copy(
-            update={"outcome": TechniqueOutcome.DECLINED, "phase": None}))
-    return dataclasses.replace(base, retire_technique=True)
+        return dataclasses.replace(base, set_aside=True, declined=[*base.declined, open_offer.framework_id],
+                                   technique=open_offer.model_copy(
+                                       update={"outcome": TechniqueOutcome.DECLINED, "phase": None}))
+    return dataclasses.replace(base, set_aside=True, retire_technique=True)
 
 
-def _offer(decision: Decision, reply: TurnReply, registry: Registry, thread_id, count_after: int, *,
-           blocked: bool) -> Decision:
+def _offer(decision: Decision, reply: TurnReply, registry: Registry, thread_id, count_after: int, *, record: dict,
+           person_messages: int, blocked: bool) -> Decision:
+    """An offer is made once they have said what the problem is, what it costs them and that they want it to change
+    (or the ceiling made it due), and after one was set aside only when they ask for the framework."""
     if reply.action != "offer":
         return decision
-    allowed = (not blocked and reply.framework in registry and reply.framework not in decision.declined
-               and not decision.finished)
+    welcome = not rec.set_aside(record) or reply.signals.asks_for_framework
+    allowed = (not blocked and welcome and phase.ready_to_offer(record, reply.signals, person_messages)
+               and reply.framework in registry and reply.framework not in decision.declined and not decision.finished)
     if not allowed:
         return dataclasses.replace(decision, refused="offer")
     return dataclasses.replace(
-        decision, prompts=offer_buttons(), retire_technique=False,
+        decision, prompts=offer_buttons(), retire_technique=False, offer_purpose=reply.signals.offer_purpose.strip(),
         technique=TechniqueState(thread_id=thread_id, framework_id=reply.framework, outcome=TechniqueOutcome.OFFERED,
                                  phase=OFFERING, at_message_count=count_after))

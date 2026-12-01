@@ -13,7 +13,9 @@ from dataclasses import dataclass, field
 import asyncpg
 
 from mani.auth.jwt import Claims
-from mani.chat import crisis, decide as decide_mod, enforce, facts, pause, questions, record as rec, rewind, safety, taps, worry
+from mani.chat import (
+    crisis, decide as decide_mod, enforce, facts, pause, phase, questions, record as rec, rewind, safety, taps, worry,
+)
 from mani.chat.greeting import (
     COPIED_BACK, STYLE_OPTIONS, explanation, greeting, openers, resolve_style,
 )
@@ -293,7 +295,8 @@ async def _apply(
         text = f"{text}\n\n{crisis.BODY_EMERGENCY}"
     prompts = decision.prompts
     updates, after = _updates(ctx, reply, decision, judgment, record=record, check=check, answering=answering,
-                              end_check_asked=end_check_asked, wants_title=wants_title, entry=entry)
+                              end_check_asked=end_check_asked, wants_title=wants_title, entry=entry, guarded=guarded,
+                              person_messages=person_messages)
     pair = await messages_db.create_pair(
         conn, ctx.thread.id, content, text, selected_prompt=tapped.label if tapped else None,
         prompt_options=[p.model_dump(mode="json", exclude_none=True) for p in prompts] or None,
@@ -336,10 +339,10 @@ def _ledger_entry(reply: TurnReply, text: str, asked: str, *, open_chat: bool) -
             "gist": reply.said.gist, "text": text}
 
 
-def _updates(ctx, reply: TurnReply, decision, judgment, *, record, check, answering, end_check_asked,
-             wants_title, entry: dict | None) -> tuple[threads.ThreadUpdates, dict]:
+def _updates(ctx, reply: TurnReply, decision, judgment, *, record, check, answering, end_check_asked, wants_title,
+             entry: dict | None, guarded: bool, person_messages: int) -> tuple[threads.ThreadUpdates, dict]:
     """The thread's changes and its record after this turn. `entry`: what the reply asked and gave, None when the
-    fixed words went out in its place."""
+    fixed words went out in its place. A guarded turn, or one whose words were replaced, keeps no signals."""
     after = rec.with_outcomes(record, notes=reply.notes, people=[p.model_dump() for p in reply.people],
                               events=[e.model_dump() for e in reply.events], declined=decision.declined,
                               finished=decision.finished, library=decision.library)
@@ -350,6 +353,9 @@ def _updates(ctx, reply: TurnReply, decision, judgment, *, record, check, answer
         after.pop(rec.PENDING_REQUEST, None)
     if entry is not None:
         after = rec.with_reply(after, **entry)
+    if entry is not None and not guarded:
+        after = phase.kept(after, reply.signals, person_messages)
+    after = _offer_outcome(after, decision)
     after = worry.record_after(after, judgment, check=check, answering=answering)
     updates = threads.ThreadUpdates()
     if judgment.state.value != ctx.thread.safety:
@@ -373,6 +379,16 @@ def _updates(ctx, reply: TurnReply, decision, judgment, *, record, check, answer
     if wants_title and (title := clean_title(reply.title)):
         updates.title = title
     return updates, after
+
+
+def _offer_outcome(record: dict, decision) -> dict:
+    """The record with what this turn did to an offer: the purpose of one made, or an open one set aside, after which
+    the conversation chats freely."""
+    if decision.offer_purpose is not None:
+        record = {**record, rec.OFFER_PURPOSE: decision.offer_purpose}
+    if decision.set_aside:
+        record = {**record, rec.SET_ASIDE: True, rec.PHASE: phase.FREE}
+    return record
 
 
 async def _record_danger(conn, ctx, before: safety.State, judgment, pair) -> bool:
@@ -432,9 +448,11 @@ async def _arrival(conn, claims: Claims, thread_id, client_message_id) -> Turn |
 
 
 async def _explained(conn, ctx, content, framework: Framework, style: str, tapped, client_message_id) -> Turn:
-    """Tell me more: her explanation for their style, word for word, with no model call. The offer moves to its
-    steps, where the next answer starts it, sets it aside or lets it lapse."""
-    turn = await _fixed_step(conn, ctx, content, explanation(framework, style, None),
+    """Tell me more: her explanation for their style, word for word, with no model call, and the goal line from what
+    the offer said ABCDE would help them with. The offer moves to its steps, where the next answer starts it, sets it
+    aside or lets it lapse."""
+    purpose, _ = enforce.in_plain_words(rec.offer_purpose(ctx.thread.understanding or {}).strip().rstrip("."))
+    turn = await _fixed_step(conn, ctx, content, explanation(framework, style, purpose or None),
                              start_buttons(framework), tapped, client_message_id)
     if not turn.was_duplicate and ctx.technique is not None:
         await threads.apply(conn, ctx.thread.id, ctx.thread.user_id,

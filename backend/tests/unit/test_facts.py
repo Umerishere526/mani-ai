@@ -140,14 +140,15 @@ def test_the_system_prompt_is_mani_then_the_guide_and_the_summary_only_when_due(
     assert prompt.startswith(MANI["content"][:200]) and "A is for Activating Event." in prompt
 
 
-def test_the_open_offer_line_says_which_step_is_showing():
-    """At the offer her three buttons follow the reply, so a yes does not start the set yet; after her explanation, a
-    clear yes starts it and a clear no declines it."""
+def test_the_open_offer_line_says_which_step_is_showing_and_a_typed_answer_decides():
+    """Review Focus 1: typed under her buttons or her explanation, a clear yes starts the set at its first stage and a
+    clear no declines it."""
     lead_in = facts_for(ctx(), open_offer=offered("abcde"))
-    assert "buttons follow your reply" in lead_in and "starts it" not in lead_in
     steps = facts_for(ctx(), open_offer=offered("abcde", "steps"))
-    assert "A clear yes in their words starts it" in steps and "action to stop" in steps
-    assert "from the whole story to one moment" in steps
+    assert "Your last reply offered ABCDE" in lead_in and "explanation of ABCDE is showing" in steps
+    for told in (lead_in, steps):
+        assert "A clear yes in their words starts it" in told and "action to stop" in told
+        assert "from the whole story to one moment" in told
 
 
 def test_the_last_stage_asks_how_they_feel_and_the_check_in_presumes_no_success():
@@ -190,3 +191,18 @@ def test_nothing_may_be_offered_when_code_would_refuse_it_and_the_facts_say_so()
                     dict(record={"declined": ALL_SETS})):
         assert offerable_for(**refused) == (), refused
     assert "You cannot offer" in facts_for(ctx(), record={"declined": ALL_SETS})
+
+
+def test_the_phase_is_named_and_in_understand_what_is_still_missing():
+    told = facts_for(ctx(), record={"signals": ["problem_clear"]})
+    assert "The conversation is in its understand phase" in told
+    assert "what it costs them; that they want it to change" in told and "what the problem is" not in told
+    assert "The conversation is in its abcde phase" in facts_for(ctx(), running=running("abcde", "belief"))
+
+
+def test_the_offer_is_due_once_the_problem_and_cost_held_three_messages_without_a_want():
+    record = {"signals": ["problem_clear", "cost_known"], "clear_since": 4}
+    due = "Offer ABCDE in this reply, saying why it fits what they told you."
+    assert due in facts_for(ctx(), record=record, person_messages=7)
+    assert due not in facts_for(ctx(), record=record, person_messages=6)
+    assert due not in facts_for(ctx(), record=record, person_messages=7, holding=True)
