@@ -267,14 +267,102 @@ async def test_try_it_starts_the_first_stage_at_once(alice, model):
     assert technique.outcome is TechniqueOutcome.ACCEPTED and technique.phase == "activate"
 
 
-async def test_a_typed_reply_to_the_lead_in_is_answered_and_lets_the_offer_lapse(alice, model):
-    model(*WARM_UP, LEAD_IN, said("That's a fair way to start."))
+async def test_a_typed_reply_to_the_lead_in_keeps_the_offer_open_once_and_a_second_sets_it_aside(alice, model):
+    """Spec 5.3 (the live test: any typed reply made the offer lapse for good): the first is answered with her buttons
+    again under it, the second sets the offer aside with none."""
+    scripted = model(*WARM_UP, LEAD_IN, said("That's a fair way to start."), said("Let's keep talking about it."))
     thread = await start(alice)
     await warm_up(alice, thread.id)
     await send(alice, thread.id, "i feel like a pushover")
-    turn = await send(alice, thread.id, "maybe look at what i've actually managed?")
-    assert turn.content == "That's a fair way to start." and turn.prompts == []
-    assert (await technique_of(alice, thread.id)).phase is None
+    kept = await send(alice, thread.id, "maybe look at what i've actually managed?")
+    assert kept.content == "That's a fair way to start." and [p.label for p in kept.prompts] == OFFER
+    assert (await technique_of(alice, thread.id)).phase == "offering"
+    assert (await thread_row(alice, thread.id)).understanding["offer_kept"] is True
+    aside = await send(alice, thread.id, "i don't know, it's just a lot")
+    assert "Your last reply offered ABCDE" in facts_of(scripted) and "the offer is set aside" in facts_of(scripted)
+    assert aside.prompts == [] and (await technique_of(alice, thread.id)).phase is None
+    record = (await thread_row(alice, thread.id)).understanding
+    assert record["set_aside"] is True and record["phase"] == "understand" and "offer_kept" not in record
+
+
+async def test_try_it_typed_with_a_full_stop_starts_the_set(alice, model):
+    """Spec 5.3: her label typed whole acts as the tap, though it does not match the button letter for letter."""
+    scripted = model(*WARM_UP, LEAD_IN, said("A is for Activating Event. What happened?"))
+    thread = await start(alice)
+    await warm_up(alice, thread.id)
+    await send(alice, thread.id, "i feel like a pushover")
+    turn = await send(alice, thread.id, "try it.")
+    assert "They tapped to start ABCDE" in facts_of(scripted) and turn.prompts == []
+    technique = await technique_of(alice, thread.id)
+    assert technique.outcome is TechniqueOutcome.ACCEPTED and technique.phase == "activate"
+
+
+async def test_start_abcde_typed_after_keep_chatting_starts_the_set(alice, model):
+    """The live test: "Start ABCDE" typed with no live offer did nothing."""
+    scripted = model(*WARM_UP, LEAD_IN, said("Sure, let's keep talking."), said("Go on."),
+                     said("A is for Activating Event. What happened?", stage="activate"))
+    thread = await start(alice)
+    await warm_up(alice, thread.id)
+    await send(alice, thread.id, "i feel like a pushover")
+    await send(alice, thread.id, "Keep chatting")
+    await send(alice, thread.id, "he did it again today")
+    turn = await send(alice, thread.id, "Start ABCDE")
+    assert "They tapped to start ABCDE" in facts_of(scripted) and turn.prompts == []
+    technique = await technique_of(alice, thread.id)
+    assert technique.outcome is TechniqueOutcome.ACCEPTED and technique.phase == "activate"
+
+
+async def test_a_turn_after_a_safety_exchange_finds_no_open_offer_and_no_instruction_to_offer(alice, model):
+    """The final review's lapsed-offer finding: one meaning of an open offer. The safety turn leaves the offer's row as
+    it was; the next turn finds its buttons gone from under Mani's last reply, so the offer is set aside there, and no
+    later turn is told it is open or told to offer."""
+    unsure = Safety(level="unsure", about="themselves")
+    scripted = model(*WARM_UP, LEAD_IN, said("That sounds heavy. What do you mean?", safety=unsure),
+                     said("I'm glad you said."), said("Go on."), said("That's a lot."))
+    thread = await start(alice)
+    await warm_up(alice, thread.id)
+    await send(alice, thread.id, "i feel like a pushover")
+    guarded = await send(alice, thread.id, "sometimes i wish i wasn't here")
+    assert guarded.prompts == [] and (await technique_of(alice, thread.id)).phase == "offering"
+    after = await send(alice, thread.id, "i just mean i'm tired")
+    assert after.trace["phase"] == "understand" and (await technique_of(alice, thread.id)).phase is None
+    assert (await thread_row(alice, thread.id)).understanding["set_aside"] is True
+    for message in ("work is just a lot", "he added more again"):
+        await send(alice, thread.id, message)
+        told = facts_of(scripted)
+        assert "Your last reply offered" not in told and "Introduce the framework" not in told, message
+
+
+async def test_an_offer_answered_in_prose_still_reaches_practical_effectiveness_and_one_conclusion(alice, model):
+    """Review Focus 1: two typed replies set the offer aside, and the conversation still reaches practical steps, how
+    they feel about the plan, and one conclusion with the closing buttons once."""
+    model(*WARM_UP, LEAD_IN, said("That makes sense."), said("Let's stay with it then."),
+          said("Here are two options you could try.", signals=Signals(ready_for_steps=True)),
+          said("Good. How do you feel about that plan?", signals=Signals(plan_agreed=True)),
+          said("You found a way to say what you can deliver. Try the Boundaries section.",
+               signals=Signals(ready_to_conclude=True)),
+          said("Take care."))
+    thread = await start(alice)
+    await warm_up(alice, thread.id)
+    await send(alice, thread.id, "i feel like a pushover")
+
+    async def phase_after(message: str):
+        turn = await send(alice, thread.id, message)
+        return turn, (await thread_row(alice, thread.id)).understanding.get("phase")
+
+    kept, _ = await phase_after("i'm not sure what that means")
+    assert [p.label for p in kept.prompts] == OFFER
+    aside, now = await phase_after("i'd rather just talk")
+    assert aside.prompts == [] and now == "understand"
+    steps, now = await phase_after("i want to say no more often")
+    assert steps.prompts == [] and now == "practical"
+    agreed, now = await phase_after("i'll tell him what i can deliver this week")
+    assert [p.label for p in agreed.prompts] == ["Feel better", "Feel the same", "I'm not sure yet"]
+    assert now == "effectiveness"
+    concluded, now = await phase_after("Feel better")
+    assert [p.label for p in concluded.prompts] == CLOSE and now == "conclusion"
+    later, now = await phase_after("thanks, bye")
+    assert later.prompts == [] and now == "after"
 
 
 async def test_keep_chatting_sets_the_offer_aside_and_it_comes_back_only_when_they_ask(alice, model):
@@ -699,22 +787,22 @@ async def test_a_pausing_body_turn_sends_manis_reply_then_the_pause_line_with_no
     assert crisis.BODY_EMERGENCY not in paused.content
 
 
-async def test_an_offer_they_moved_past_is_no_longer_open_and_its_old_button_starts_nothing(alice, model):
+async def test_an_offer_they_moved_past_is_no_longer_open_and_comes_back_when_they_ask(alice, model):
     """The final review, 2026-11-18: a lapsed offer kept its row as offered, so every later facts block still said a
-    yes starts it, an old Start started it, and no other set could ever be offered."""
-    scripted = model(*WARM_UP, LEAD_IN, said("Tell me about her."),
-                     said("Go on."), said("A is for Activating Event. What happened?", stage="activate"),
+    yes starts it, and no other set could ever be offered. Under her explanation a typed reply keeps Start showing
+    once; the second sets the offer aside."""
+    scripted = model(*WARM_UP, LEAD_IN, said("Tell me about her."), said("Go on."), said("What does she say?"),
                      said("Offer again.", action="offer", framework="abcde", signals=ASKS))
     thread = await start(alice)
     await warm_up(alice, thread.id)
     await send(alice, thread.id, "i always feel like a pushover")
     await send(alice, thread.id, "Tell me more")
-    await send(alice, thread.id, "actually can we talk about my sister")
-    await send(alice, thread.id, "she never calls")
+    kept = await send(alice, thread.id, "actually can we talk about my sister")
+    assert [p.label for p in kept.prompts] == START
+    aside = await send(alice, thread.id, "she never calls")
+    assert aside.prompts == [] and (await technique_of(alice, thread.id)).phase is None
+    await send(alice, thread.id, "it hurts")
     assert "lead-in to ABCDE" not in facts_of(scripted) and "explanation of ABCDE is showing" not in facts_of(scripted)
-    await send(alice, thread.id, "Start ABCDE")
-    technique = await technique_of(alice, thread.id)
-    assert technique is None or technique.outcome is not TechniqueOutcome.ACCEPTED, "an old button starts nothing"
     offered = await send(alice, thread.id, "can we do that framework after all")
     assert [p.label for p in offered.prompts] == OFFER
 

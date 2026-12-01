@@ -10,10 +10,10 @@ from dataclasses import dataclass, field
 from mani.chat import phase, record as rec
 from mani.chat.questions import WANTS_TO_STOP
 from mani.chat.greeting import CONTINUE_CHATTING_LABEL, GO_TO_LIBRARY_LABEL
-from mani.chat.repairs import feelings_buttons, offer_buttons
+from mani.chat.repairs import feelings_buttons, offer_buttons, start_buttons
 from mani.chat.reply import TurnReply
 from mani.chat.taps import TapEvent
-from mani.chat.techniques import FEELINGS, OFFERING, Registry, stages_of
+from mani.chat.techniques import FEELINGS, OFFERING, STEPS, Registry, stages_of
 from mani.llm.schema import LIBRARY_HOME, LibrarySection, SmartPrompt
 from mani.models.rows import Framework, TechniqueOutcome, TechniqueState
 
@@ -52,6 +52,8 @@ class Decision:
     offer_purpose: str | None = None
     # An open offer they moved past without starting it.
     set_aside: bool = False
+    # An open offer answered with neither one of her labels nor a clear no, kept open once with its buttons again.
+    kept_open: bool = False
     # The phase keys this reply moves on the record (phase.after_turn); empty while the phase holds.
     phased: dict = field(default_factory=dict)
 
@@ -76,11 +78,22 @@ def stage_of(framework: Framework, reported: str | None, current: str | None) ->
     return stages[min(stages.index(reported), furthest, len(stages) - 1)]
 
 
-def offer_current(open_offer: TechniqueState, message_count: int) -> bool:
-    """Whether the open offer is still what they are answering: at its lead-in, only while the lead-in is Mani's last
-    reply. After a turn about something else (a safety exchange), the lead-in has passed and the offer lapses rather
-    than pushing the five steps onto their next message (the final review, 2026-11-18)."""
-    return open_offer.phase != OFFERING or open_offer.at_message_count == message_count
+def offer_live(open_offer: TechniqueState, message_count: int) -> bool:
+    """Whether the offer's buttons are under Mani's last reply, the reply that brought the thread to `message_count`:
+    the only meaning of an open offer, for the facts and for code. After a reply with none (a safety exchange), the
+    offer is no longer open (the final review, 2026-11-18)."""
+    return open_offer.at_message_count == message_count
+
+
+def set_aside_offer(record: dict, technique: TechniqueState | None, registry: Registry, *,
+                    person_messages: int) -> TechniqueState | None:
+    """The thread's framework row when it is an offer moved past (set aside, declined, or a set ended as not helping)
+    that one of her labels typed now takes up again: never after a set worked through to its feelings check, and only
+    where the record permits an offer (offer_permitted). None otherwise."""
+    if (technique is None or technique.framework_id not in registry or not rec.on_ask_only(record)
+            or rec.completed(record) or not offer_permitted(record, person_messages)):
+        return None
+    return technique
 
 
 def offer_permitted(record: dict, person_messages: int) -> bool:
@@ -119,10 +132,11 @@ def decide(
     end_check_due: bool, end_check_asked: bool, person_messages: int, resources: dict[str, str],
 ) -> Decision:
     """The spec's guarantees, in order: a start, a running framework's move, an open offer's answer, a new offer, the
-    library, and the phase the reply moves to. A recommended exercise not in `resources` (matched in any case) is
-    refused. A guarded turn (a safety worry open or found) changes no framework state, makes no offer and moves no
-    phase. When they want to stop, a running or offered set stops too, and the close follows a reply that asks nothing
-    (R95), unless the closing buttons were already shown."""
+    library, and the phase the reply moves to. `open_offer` is the offer whose buttons are under Mani's last reply
+    (offer_live). A recommended exercise not in `resources` (matched in any case) is refused. A guarded turn (a safety
+    worry open or found) changes no framework state, makes no offer and moves no phase. When they want to stop, a
+    running or offered set stops too, and the close follows a reply that asks nothing (R95), unless the closing buttons
+    were already shown."""
     title = _resource_title(reply.resource, resources)
     recommended = resources.get(title) if title else None
     base = dataclasses.replace(Decision.kept(record), resource=title,
@@ -138,15 +152,14 @@ def decide(
     if tap.starting is not None:
         decision = _started(base, reply, tap.starting, thread_id, count_after)
     elif (open_offer is not None and not tap.set_aside and reply.action != "stop"
-          and offer_current(open_offer, count_after - 2) and (offered := registry.get(open_offer.framework_id))
-          and reply.stage == stages_of(offered)[0]):
-        # A typed yes to the open offer the facts told (its lead-in Mani's last reply; this turn's pair is not yet in
-        # the count) starts it only when the reply opens its first stage.
+          and (offered := registry.get(open_offer.framework_id)) and reply.stage == stages_of(offered)[0]):
+        # A typed yes to the open offer starts it only when the reply opens its first stage.
         decision = _started(base, reply, offered, thread_id, count_after)
     elif running is not None and (framework := registry.get(running.framework_id)):
         decision = _moved(base, reply, framework, running, end_check_due, end_check_asked)
     elif open_offer is not None:
-        decision = _answered_offer(base, open_offer, reply)
+        decision = _answered_offer(base, open_offer, reply, registry, record=record, tapped_aside=tap.set_aside,
+                                   count_after=count_after)
     else:
         decision = base
     # An offer is refused while a set runs or is offered, and where the record does not permit one: each is said in the
@@ -226,14 +239,22 @@ def _moved(base: Decision, reply: TurnReply, framework: Framework, running: Tech
     return base
 
 
-def _answered_offer(base: Decision, open_offer: TechniqueState, reply: TurnReply) -> Decision:
-    """An offer answered without starting it: a clear no declines it, any other answer (Keep chatting among them)
-    retires it with no buttons. Either way it is set aside, so no offer comes again unless they ask."""
+def _answered_offer(base: Decision, open_offer: TechniqueState, reply: TurnReply, registry: Registry, *,
+                    record: dict, tapped_aside: bool, count_after: int) -> Decision:
+    """An open offer answered without starting it: a clear no declines it, and Keep chatting retires it with no
+    buttons. Any other answer keeps it open once, at the same step with the same buttons under the reply that answers
+    it; the next such answer retires it (spec 5.3). Declined or retired, it is set aside, so no offer comes again unless
+    they ask."""
     if reply.action == "stop":
         return dataclasses.replace(base, set_aside=True, declined=_with(base.declined, open_offer.framework_id),
                                    technique=open_offer.model_copy(
                                        update={"outcome": TechniqueOutcome.DECLINED, "phase": None}))
-    return dataclasses.replace(base, set_aside=True, retire_technique=True)
+    framework = registry.get(open_offer.framework_id)
+    if tapped_aside or rec.offer_kept(record) or framework is None:
+        return dataclasses.replace(base, set_aside=True, retire_technique=True)
+    return dataclasses.replace(
+        base, kept_open=True, prompts=start_buttons(framework) if open_offer.phase == STEPS else offer_buttons(),
+        technique=open_offer.model_copy(update={"at_message_count": count_after}))
 
 
 def _offer(decision: Decision, reply: TurnReply, registry: Registry, thread_id, count_after: int, *, record: dict,

@@ -1,10 +1,11 @@
-# ABOUTME: What a tapped button means for the turn: which framework starts, when her explanation is due,
-# ABOUTME: when an offer is set aside, and what the reply is told; a stale button means nothing.
+# ABOUTME: What a tapped button or one of her labels typed whole means for the turn: which framework starts, when her
+# ABOUTME: explanation is due, when an offer is set aside, and what the reply is told; a stale button means nothing.
 
-from mani.chat.taps import tap_event
+from mani.chat.taps import find_tapped_prompt, tap_event, typed_label
 from mani.chat.techniques import stages_of
 from mani.llm.schema import SmartPrompt
-from tests.unit.frameworks import REGISTRY, offered
+from mani.models.rows import Message, MessageRole
+from tests.unit.frameworks import REGISTRY, THREAD, offered
 
 
 def test_start_starts_only_the_framework_on_the_offer_that_is_still_open():
@@ -30,10 +31,47 @@ def test_try_it_starts_the_offered_set_and_tell_me_more_explains_it():
     assert more.explain.id == "abcde" and more.starting is None
 
 
-def test_an_offer_button_with_no_offer_open_means_nothing_to_the_offer():
-    for label in ("Try it", "Tell me more"):
+def test_an_offer_button_with_no_offer_to_answer_means_nothing():
+    """Typed with no offer open or set aside, her offer labels are a plain message: the reply is told of no tap."""
+    for label in ("Try it", "Tell me more", "Keep chatting", "Start ABCDE"):
         event = tap_event(SmartPrompt(label=label), REGISTRY, None)
-        assert (event.explain, event.starting, event.set_aside) == (None, None, False), label
+        assert (event.fact, event.explain, event.starting, event.set_aside) == (None, None, None, False), label
+
+
+def test_her_labels_typed_whole_are_read_in_any_case_and_with_end_punctuation():
+    """Spec 5.3 and 8: the whole message, trimmed of spaces and end punctuation, equal to one of her labels."""
+    for typed, label in (("try it.", "Try it"), ("  TELL ME MORE!! ", "Tell me more"),
+                         ("keep chatting", "Keep chatting"), ("start abcde?", "Start ABCDE"), ("Try it", "Try it")):
+        assert typed_label(typed, REGISTRY) == label, typed
+    for other in ("let's try it now", "try", "", "Start Thought Reframe", "Feel better"):
+        assert typed_label(other, REGISTRY) is None, other
+
+
+def message(role: MessageRole, content: str, prompt_options: list[dict] | None = None) -> Message:
+    return Message(id=THREAD, thread_id=THREAD, user_id=THREAD, role=role, content=content,
+                   prompt_options=prompt_options, created_at="2026-12-01T00:00:00Z")
+
+
+def test_a_typed_label_is_a_tap_whatever_buttons_the_last_reply_carried():
+    """Live test: "Start ABCDE" typed after Keep chatting did nothing, because no Start button was showing."""
+    history = [message(MessageRole.USER, "keep chatting"), message(MessageRole.MANI, "Sure.")]
+    start = find_tapped_prompt(history, "start ABCDE.", REGISTRY)
+    assert start.label == "Start ABCDE" and start.technique == "abcde"
+    assert find_tapped_prompt(history, "Keep chatting!", REGISTRY).decline is True
+    assert find_tapped_prompt(history, "try it", REGISTRY).label == "Try it"
+    assert find_tapped_prompt(history, "let's try it now", REGISTRY) is None
+    shown = [message(MessageRole.MANI, "How do you feel?", [{"label": "Feel better"}])]
+    assert find_tapped_prompt(shown, "feel better", REGISTRY).label == "Feel better"
+
+
+def test_a_typed_label_answers_an_offer_that_was_set_aside_as_it_would_an_open_one():
+    """The row of an offer moved past (phase null) is answered like an open one: Try it and Start start it, Tell me
+    more explains it, and Keep chatting keeps it aside."""
+    aside = offered("abcde", None)
+    assert tap_event(SmartPrompt(label="Try it"), REGISTRY, aside).starting.id == "abcde"
+    assert tap_event(SmartPrompt(label="Start ABCDE", technique="abcde"), REGISTRY, aside).starting.id == "abcde"
+    assert tap_event(SmartPrompt(label="Tell me more"), REGISTRY, aside).explain.id == "abcde"
+    assert tap_event(SmartPrompt(label="Keep chatting", decline=True), REGISTRY, aside).set_aside is True
 
 
 def test_a_retired_label_is_a_plain_message_and_a_current_one_names_its_button():
@@ -42,6 +80,12 @@ def test_a_retired_label_is_a_plain_message_and_a_current_one_names_its_button()
         event = tap_event(SmartPrompt(label=label), REGISTRY, offered("abcde"))
         assert (event.fact, event.starting, event.explain, event.set_aside) == (None, None, None, False), label
     assert tap_event(SmartPrompt(label="Feel better"), REGISTRY, None).fact == 'They tapped the button "Feel better".'
+
+
+def test_tell_me_more_typed_under_her_explanation_is_answered_rather_than_sent_again():
+    """Her explanation is never sent twice: under it, "tell me more" is a question the reply answers."""
+    event = tap_event(SmartPrompt(label="Tell me more"), REGISTRY, offered("abcde", "steps"))
+    assert (event.fact, event.explain, event.starting, event.set_aside) == (None, None, None, False)
 
 
 def test_keep_chatting_sets_the_offer_aside_and_never_declines_it():

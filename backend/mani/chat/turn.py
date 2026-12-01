@@ -170,8 +170,18 @@ async def _respond(
     # An offer is open while its row stands at the offer or her explanation: one they moved past is retired (phase null).
     open_offer = technique if (technique is not None and technique.outcome is TechniqueOutcome.OFFERED
                                and technique.phase in (OFFERING, STEPS)) else None
-    tapped = taps.find_tapped_prompt(history, content)
-    tap = taps.tap_event(tapped, config.registry, open_offer)
+    # An offer whose buttons are not under Mani's last reply (a safety exchange came between) is set aside now, so the
+    # facts and code never treat it as open; its row is retired with this turn.
+    lapsed = open_offer is not None and not decide_mod.offer_live(open_offer, ctx.thread.message_count)
+    if lapsed:
+        open_offer, record = None, _set_aside(record)
+        technique = technique.model_copy(update={"phase": None})
+    messages_sent = person_messages(ctx)
+    # Her offer labels answer the open offer, or take up again one they moved past.
+    answerable = open_offer or (None if running is not None else decide_mod.set_aside_offer(
+        record, technique, config.registry, person_messages=messages_sent))
+    tapped = taps.find_tapped_prompt(history, content, config.registry)
+    tap = taps.tap_event(tapped, config.registry, answerable)
     style_name = resolve_style(
         ctx.thread.conversation_style.value if ctx.thread.conversation_style else None,
         ctx.profile.support_style.value if ctx.profile and ctx.profile.support_style else None,
@@ -191,28 +201,25 @@ async def _respond(
         await within_limits(conn, claims.user_id, settings)
 
     wants_title = ctx.thread.message_count >= TITLE_AFTER_MESSAGES and not ctx.thread.title
-    messages_sent = person_messages(ctx)
     end_check_asked = rec.end_check(record) == rec.END_CHECK_ASKED
     # The question after a framework's last stage holds the turn too, but its answer may close the set.
     held = holding and not end_check_asked
     told_running = running if held or not tap.starting else None
-    told_offer = (open_offer if open_offer is None or decide_mod.offer_current(open_offer, ctx.thread.message_count)
-                  else None)
     # On a held turn the tap's fact is not said.
     told = facts.facts(
         ctx, config, record=record, style=style_name, running=told_running,
-        open_offer=told_offer,
+        open_offer=open_offer,
         event=(facts.HELD_START if tap.starting else None) if held and tap.starting else tap.fact,
         wants_title=wants_title,
         return_check=check, answering_return=answering, end_check_asked=end_check_asked, holding=held, state=before,
         person_messages=messages_sent,
     )
     # The schema offers only what the facts allow, so a reply code already knows it would refuse is never written.
-    offers = facts.offerable(config, record=record, running=told_running, open_offer=told_offer, holding=held,
+    offers = facts.offerable(config, record=record, running=told_running, open_offer=open_offer, holding=held,
                              person_messages=messages_sent, state=before)
     shape = shaped(offers)
     model, parameters, routing = composer.model_settings(config, "mani")
-    now = facts.prompt_phase(record, told_running, told_offer, held=held, starting=tap.starting is not None)
+    now = facts.prompt_phase(record, told_running, open_offer, held=held, starting=tap.starting is not None)
     system = facts.system_prompt(config, ctx, summary_due=bool(window.dropped), style=style_name, phase=now,
                                  may_offer=bool(offers))
     call = await ask(
@@ -234,16 +241,16 @@ async def _respond(
                         open_offer=open_offer, check=check, answering=answering, stood=stood, holding=holding,
                         wants_title=wants_title, end_check_asked=end_check_asked, window=window, config=config,
                         client_message_id=client_message_id, settings=settings, answer_failure=answer_failure,
-                        person_messages=messages_sent, stale=stale)
+                        person_messages=messages_sent, retired=stale or lapsed)
 
 
 async def _apply(
     conn, ctx: threads.TurnContext, call: client.Call, *, content, tapped, tap, record, running, open_offer, check,
     answering, stood, holding, wants_title, end_check_asked, window, config, client_message_id, settings,
-    answer_failure, person_messages, stale,
+    answer_failure, person_messages, retired,
 ) -> Turn:
-    """What the reply decides, written in this transaction. `stale`: the thread's framework row is of a framework no
-    longer active, and is retired unless this reply makes an offer in its place."""
+    """What the reply decides, written in this transaction. `retired`: the thread's framework row is of a framework no
+    longer active, or an offer no longer open, and is retired unless this reply starts or offers one in its place."""
     reply: TurnReply = call.value
     judgment = worry.step(stood, reply.safety)
     # A worry open on the thread or found in this message comes before anything the reply asks for, except the
@@ -259,7 +266,7 @@ async def _apply(
         end_check_due=bool(record.get(rec.DANGER_REACHED)) and rec.end_check(record) != rec.END_CHECK_DONE,
         end_check_asked=end_check_asked, person_messages=person_messages, resources=config.resources,
     )
-    if stale and decision.technique is None:
+    if retired and decision.technique is None:
         decision = replace(decision, retire_technique=True)
     ask = ""
     theirs = " ".join([*(m.content for m in window.messages if m.role is MessageRole.USER), content])
@@ -290,9 +297,10 @@ async def _apply(
     open_chat = questions.in_open_chat(
         in_play=running is not None or open_offer is not None or decision.technique is not None, guarded=guarded,
         action="none" if decision.refused == "offer" else reply.action)
-    # A reply that makes the offer begins no stage (RF-1).
-    offered = (config.registry.get(reply.framework) if decision.technique is not None
-               and decision.technique.phase == OFFERING else None)
+    # A reply that makes the offer, or answers one kept open, begins no stage (RF-1).
+    offered = (config.registry.get(decision.technique.framework_id) if decision.technique is not None
+               and decision.technique.outcome is TechniqueOutcome.OFFERED
+               and decision.technique.phase in (OFFERING, STEPS) else None)
     sent = enforce.sent(text, ask, fixed=judgment.pausing or decision.end_check or check is not None,
                         guarded=guarded, open_chat=open_chat, latest=reply.question.latest,
                         openers=[entry.get("opens", "") for entry in rec.replies(record)], offered=offered,
@@ -337,7 +345,7 @@ async def _apply(
         "safety": worry.traced(reply.safety), "paused": judgment.pausing or None,
         "body_emergency": (judgment.body_emergency and not judgment.pausing) or None,
         "buttons": [p.label for p in prompts], "latency_ms": call.latency_ms, "first_token_ms": call.first_token_ms,
-        "refused": decision.refused,
+        "refused": decision.refused, "offer_kept": decision.kept_open or None,
         "question_cut": cut, "enforced": enforced, "reply_checked": list(call.checked) or None, "question": reply.question.model_dump() if open_chat and settings.ai_debug_mode else None,
         "notes": reply.notes if settings.ai_debug_mode else None,
     }.items() if value not in (None, "", [], {})}
@@ -399,7 +407,7 @@ def _updates(ctx, reply: TurnReply, decision, judgment, *, record, check, answer
         after.pop(rec.SAFETY_END_CHECK)
     elif judgment.settled_now and rec.end_check(after) == rec.END_CHECK_DONE:
         after.pop(rec.SAFETY_END_CHECK)
-    if after != record:
+    if after != (ctx.thread.understanding or {}):
         updates.understanding = after
     if decision.technique is not None:
         updates.technique = decision.technique
@@ -410,13 +418,20 @@ def _updates(ctx, reply: TurnReply, decision, judgment, *, record, check, answer
 
 
 def _offer_outcome(record: dict, decision) -> dict:
-    """The record with what this turn did to an offer: one made, with its purpose, or an open one set aside, after which
-    the conversation is back in understand."""
+    """The record with what this turn did to an offer: one made, with its purpose; an open one kept open once, which
+    only this turn marks; or an open one set aside, after which the conversation is back in understand."""
+    record = {**rec.offer_unkept(record), rec.OFFER_KEPT: True} if decision.kept_open else rec.offer_unkept(record)
     if decision.offer_purpose is not None:
         record = {**record, rec.OFFER_PURPOSE: decision.offer_purpose, rec.OFFER_MADE: True}
     if decision.set_aside:
-        record = {**record, rec.SET_ASIDE: True, rec.PHASE: phase.UNDERSTAND}
+        record = _set_aside(record)
     return record
+
+
+def _set_aside(record: dict) -> dict:
+    """The record once an open offer is moved past without starting: set aside, back in understand, and no longer kept
+    open."""
+    return {**rec.offer_unkept(record), rec.SET_ASIDE: True, rec.PHASE: phase.UNDERSTAND}
 
 
 async def _record_danger(conn, ctx, before: safety.State, judgment, pair) -> bool:
@@ -477,14 +492,18 @@ async def _arrival(conn, claims: Claims, thread_id, client_message_id) -> Turn |
 
 async def _explained(conn, ctx, content, framework: Framework, style: str, tapped, client_message_id) -> Turn:
     """Tell me more: her explanation for their style, word for word, with no model call, and the goal line from what
-    the offer said ABCDE would help them with. The offer moves to its steps, where the next answer starts it, sets it
-    aside or lets it lapse."""
-    purpose, _ = enforce.in_plain_words(rec.offer_purpose(ctx.thread.understanding or {}).strip().rstrip("."))
+    the offer said ABCDE would help them with. The offer, open or taken up again, opens at its steps with their buttons
+    under this reply, where the next answer starts it, sets it aside, or is answered with the steps kept open once."""
+    record = ctx.thread.understanding or {}
+    purpose, _ = enforce.in_plain_words(rec.offer_purpose(record).strip().rstrip("."))
     turn = await _fixed_step(conn, ctx, content, explanation(framework, style, purpose or None),
                              start_buttons(framework), tapped, client_message_id)
     if not turn.was_duplicate and ctx.technique is not None:
-        await threads.apply(conn, ctx.thread.id, ctx.thread.user_id,
-                            threads.ThreadUpdates(technique=ctx.technique.model_copy(update={"phase": STEPS})))
+        steps = ctx.technique.model_copy(update={"outcome": TechniqueOutcome.OFFERED, "phase": STEPS,
+                                                 "at_message_count": ctx.thread.message_count + 2})
+        unkept = rec.offer_unkept(record)
+        await threads.apply(conn, ctx.thread.id, ctx.thread.user_id, threads.ThreadUpdates(
+            technique=steps, understanding=unkept if unkept != record else None))
     return turn
 
 

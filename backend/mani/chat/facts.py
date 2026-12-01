@@ -141,7 +141,7 @@ def facts(
         lines.append(_running_line(framework, running.phase, held=holding))
     lines += ledger_lines(rec.replies(record), open_chat=running is None and not holding)
     if open_offer is not None and not holding and (framework := config.registry.get(open_offer.framework_id)):
-        lines.append(_offer_line(framework, open_offer.phase))
+        lines.append(_offer_line(framework, open_offer.phase, kept=rec.offer_kept(record)))
     if declined := rec.declined(record):
         lines.append(f"They declined in this conversation: {', '.join(declined)}.")
     if unhelped := rec.unhelped(record):
@@ -275,14 +275,16 @@ def facts_block(lines: list[str]) -> str:
     return "Facts for this reply (never mention them):\n" + "\n".join(f"- {line}" for line in lines)
 
 
-def _offer_line(framework, at: str | None) -> str:
+def _offer_line(framework, at: str | None, *, kept: bool) -> str:
     """Where the open offer stands, and what their typed answer does: a clear yes starts the set at its first stage, a
-    clear no declines it, and anything else lets it lapse."""
+    clear no declines it, and anything else keeps it open once (`kept`: it already was), then sets it aside."""
     showing = (f"Her explanation of {framework.name} is showing (id {framework.id})." if at == STEPS else
                f"Your last reply offered {framework.name} (id {framework.id}) with her buttons; they wrote instead.")
+    after = ("the offer is set aside." if kept else
+             "her buttons show again under your reply, so never ask again whether they want it.")
     return (f"{showing} A clear yes in their words starts it: set stage to its first stage and open it with "
             f"{FIRST_STAGE_OPENING}. A clear no: set action to stop. Anything else: answer what they said and do not "
-            "start the set; the offer lapses.")
+            f"start the set; {after}")
 
 
 def _running_line(framework, phase: str | None, *, held: bool) -> str:

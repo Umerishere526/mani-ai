@@ -240,6 +240,13 @@ def test_the_open_offer_line_says_which_step_is_showing_and_a_typed_answer_decid
     for told in (lead_in, steps):
         assert "A clear yes in their words starts it" in told and "action to stop" in told
         assert "what they already told you for that stage" in told and "one moment" not in told
+        assert "her buttons show again under your reply" in told and "set aside" not in told
+
+
+def test_the_offer_line_says_a_second_reply_that_is_not_an_answer_sets_it_aside():
+    """Spec 5.3: the offer is kept open once; the facts say what the next untapped reply does."""
+    kept = facts_for(ctx(), open_offer=offered("abcde"), record={"offer_kept": True})
+    assert "the offer is set aside" in kept and "her buttons show again" not in kept
 
 
 def test_the_last_stage_asks_how_they_feel_and_the_check_in_presumes_no_success():

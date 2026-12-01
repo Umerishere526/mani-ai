@@ -61,6 +61,9 @@ SAFE_SINCE = "safe_since"
 OFFER_PURPOSE = "offer_purpose"
 # An offer they moved past without starting it: no offer comes again unless they ask for the framework.
 SET_ASIDE = "set_aside"
+# The open offer was answered once with neither one of her labels nor a clear no, and its buttons showed again: the
+# next such answer sets it aside. Cleared by any turn that does not keep an offer open.
+OFFER_KEPT = "offer_kept"
 # A step back to understand happened once in this conversation; the conclusion was given once.
 STEPPED_BACK = "stepped_back"
 CONCLUDED = "concluded"
@@ -100,6 +103,16 @@ def offer_purpose(record: dict) -> str:
 def set_aside(record: dict) -> bool:
     """Whether an offer in this conversation was moved past without starting."""
     return bool(record.get(SET_ASIDE))
+
+
+def offer_kept(record: dict) -> bool:
+    """Whether the open offer was already kept open once after an answer that was neither a label nor a clear no."""
+    return bool(record.get(OFFER_KEPT))
+
+
+def offer_unkept(record: dict) -> dict:
+    """The record with no offer kept open: after any turn that did not keep one open."""
+    return {key: value for key, value in record.items() if key != OFFER_KEPT}
 
 
 def stepped_back(record: dict) -> bool:

@@ -1,7 +1,7 @@
 # ABOUTME: What code does with the turn's reply: which offer is made or refused, how far a framework moves, when it
 # ABOUTME: finishes or is declined, and which buttons the person sees. The model's text is never touched here.
 
-from mani.chat.decide import closing_buttons, decide, stage_of
+from mani.chat.decide import closing_buttons, decide, offer_live, set_aside_offer, stage_of
 from mani.chat.reply import Question, Safety, Signals, TurnReply
 from mani.chat.taps import TapEvent
 from mani.chat.techniques import Registry
@@ -10,6 +10,7 @@ from tests.unit.frameworks import REGISTRY, THREAD, offered, running
 
 ABCDE = REGISTRY.get("abcde")
 ASKS = Signals(asks_for_framework=True)
+START = ["Start ABCDE", "Keep chatting"]
 # The Library's active exercises as the turn reads them: title to the section it sits in.
 RESOURCES = {"Strengthening Your Confidence": "BuildingHabits", "Winding Down for Sleep": "Sleep"}
 
@@ -256,17 +257,52 @@ def test_after_keep_chatting_an_offer_comes_only_when_they_ask_for_the_framework
 
 
 def test_a_typed_answer_to_an_open_offer_is_decided_by_the_reply():
-    """Review Focus 1: "yes let's do it" typed under her buttons starts A only when the reply opens stage A, a clear no
-    declines it, and anything else lets it lapse with no buttons repeating."""
+    """Review Focus 1: "yes let's do it" typed under her buttons starts A only when the reply opens stage A, and a
+    clear no declines it."""
     for at in ("offering", "steps"):
         started = decided(reply(stage="activate"), open_offer=offered("abcde", at), count_after=6)
         assert started.technique.outcome is TechniqueOutcome.ACCEPTED and started.technique.phase == "activate", at
         no = decided(reply(action="stop"), open_offer=offered("abcde", at), count_after=6)
         assert no.declined == ["abcde"] and no.technique.outcome is TechniqueOutcome.DECLINED and no.prompts == [], at
+
+
+def test_prose_under_an_open_offer_keeps_it_open_once_with_the_same_buttons():
+    """Spec 5.3: a reply that is neither a tap nor a clear no is answered, and her buttons show again under it."""
+    for at, buttons in (("offering", ["Try it", "Tell me more", "Keep chatting"]), ("steps", START)):
         for other in (reply(), reply(stage="belief")):
-            lapsed = decided(other, open_offer=offered("abcde", at), count_after=6)
-            assert lapsed.retire_technique and lapsed.technique is None and lapsed.prompts == [], at
-            assert lapsed.set_aside and lapsed.declined == [], at
+            kept = decided(other, open_offer=offered("abcde", at), count_after=6)
+            assert kept.kept_open and labels(kept) == buttons and not kept.set_aside, at
+            assert not kept.retire_technique and kept.declined == [], at
+            assert kept.technique.outcome is TechniqueOutcome.OFFERED and kept.technique.phase == at, at
+            assert kept.technique.at_message_count == 6, "its buttons are under this reply"
+
+
+def test_a_second_prose_reply_under_the_offer_sets_it_aside_with_no_buttons():
+    """Spec 8: a lapse is a set-aside; after two untapped replies the offer returns only when they ask."""
+    for at in ("offering", "steps"):
+        aside = decided(reply(), open_offer=offered("abcde", at), record={"offer_kept": True}, count_after=8)
+        assert aside.set_aside and aside.retire_technique and aside.prompts == [] and not aside.kept_open, at
+        assert aside.technique is None and aside.declined == [], at
+
+
+def test_an_offer_is_live_only_while_its_buttons_are_under_manis_last_reply():
+    """One meaning of an open offer for the facts and for code: a safety exchange in between leaves it behind."""
+    assert offer_live(offered("abcde"), 4) and offer_live(offered("abcde", "steps"), 4)
+    assert not offer_live(offered("abcde"), 6) and not offer_live(offered("abcde", "steps"), 6)
+
+
+def test_an_offer_moved_past_can_be_taken_up_again_unless_a_set_was_worked_through():
+    """Spec 5.3: her labels typed start the framework when one was set aside, declined, or ended as not helping; never
+    after a set worked through to its feelings check, inside the safety window, or with no offer to take up."""
+    row = offered("abcde", None)
+    for moved_past in ({"set_aside": True}, {"declined": ["abcde"], "set_aside": True},
+                       {"finished": ["abcde"], "unhelped": ["abcde"]}):
+        assert set_aside_offer(moved_past, row, REGISTRY, person_messages=6) == row, moved_past
+    aside = {"set_aside": True}
+    for record, technique in (({}, row), (aside, None), ({**aside, "finished": ["abcde"]}, row),
+                              ({**aside, "safe_since": 5}, row), ({**aside, "offer_barred": True}, row)):
+        assert set_aside_offer(record, technique, REGISTRY, person_messages=6) is None, record
+    assert set_aside_offer({"set_aside": True}, row, Registry([]), person_messages=6) is None
 
 
 def test_the_reply_that_agrees_the_plan_asks_how_they_feel_with_her_three_buttons():
@@ -364,11 +400,8 @@ def test_a_set_asked_for_again_and_worked_through_stays_finished():
     assert d.phased == {"phase": "practical"}
 
 
-def test_a_typed_start_needs_the_offer_the_reply_was_told_about_and_never_comes_with_a_stop():
-    """The final review: a lead-in that is not Mani's last reply has lapsed and the facts no longer tell it, so a stage
-    the reply opens does not start it; and a reply that stops never starts the set."""
-    lapsed = decided(reply(stage="activate"), open_offer=offered("abcde"), count_after=8)
-    assert lapsed.technique is None and lapsed.retire_technique and lapsed.set_aside
+def test_a_typed_start_never_comes_with_a_stop():
+    """The final review: a reply that stops never starts the set."""
     stopped = decided(reply(action="stop", stage="activate"), open_offer=offered("abcde"), count_after=6)
     assert stopped.declined == ["abcde"] and stopped.technique.outcome is TechniqueOutcome.DECLINED
 
