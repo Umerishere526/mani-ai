@@ -206,3 +206,15 @@ def test_the_offer_is_due_once_the_problem_and_cost_held_three_messages_without_
     assert due in facts_for(ctx(), record=record, person_messages=7)
     assert due not in facts_for(ctx(), record=record, person_messages=6)
     assert due not in facts_for(ctx(), record=record, person_messages=7, holding=True)
+
+
+def test_a_held_turn_is_never_pushed_to_learn_what_is_missing():
+    held = facts_for(ctx(safety="unsure"), record={"signals": ["problem_clear"]}, holding=True)
+    assert "Still to learn" not in held and "The conversation is in its understand phase." in held
+
+
+def test_after_an_offer_was_set_aside_the_facts_say_another_comes_only_if_they_ask():
+    """Code refuses an offer after one was set aside unless they ask, so the facts say so before the reply."""
+    aside = "They set an offer aside earlier: offer a set only if they ask for it, and then set asks_for_framework."
+    assert aside in facts_for(ctx(), record={"set_aside": True, "phase": "free"})
+    assert aside not in facts_for(ctx())

@@ -24,6 +24,9 @@ HELD_START = ("They tapped to start the set, but this reply is about their safet
 UNDERSTOOD_WORDS = {"problem_clear": "what the problem is", "cost_known": "what it costs them",
                     "wants_change": "that they want it to change"}
 OFFER_DUE = "Offer ABCDE in this reply, saying why it fits what they told you."
+# After an offer was set aside, code refuses another unless they ask for the framework.
+SET_ASIDE_OFFER = ("They set an offer aside earlier: offer a set only if they ask for it, and then set "
+                   "asks_for_framework.")
 
 
 def framework_guide(registry: Registry) -> str:
@@ -83,9 +86,12 @@ def facts(
         lines.append(f"A safety worry is open in this conversation ({safety}). Judge their message for it first.")
     may_offer = offerable(config, record=record, running=running, open_offer=open_offer, holding=holding,
                           person_messages=person_messages, state=state)
-    lines += phase_lines(record, running, open_offer, may_offer=bool(may_offer), person_messages=person_messages)
+    lines += phase_lines(record, running, open_offer, may_offer=bool(may_offer), holding=holding,
+                         person_messages=person_messages)
     if not may_offer:
         lines.append(NO_OFFER)
+    elif rec.set_aside(record):
+        lines.append(SET_ASIDE_OFFER)
     lines += _pause_lines(ctx, return_check, answering_return)
     if end_check_asked:
         lines.append("You asked the safety question after the last stage. If their answer settles it, acknowledge it, "
@@ -112,12 +118,12 @@ def offerable(
 
 
 def phase_lines(record: dict, running: TechniqueState | None, open_offer: TechniqueState | None, *, may_offer: bool,
-                person_messages: int) -> list[str]:
+                holding: bool, person_messages: int) -> list[str]:
     """The phase this turn is in; in understand, what their words have not shown yet, and the offer once the ceiling
-    makes it due."""
+    makes it due. A turn held for safety is told the phase only."""
     now = phase.current(record, running, open_offer)
     line = f"The conversation is in its {now} phase."
-    if now != phase.UNDERSTAND or not (missing := phase.missing(record)):
+    if holding or now != phase.UNDERSTAND or not (missing := phase.missing(record)):
         return [line]
     line += f" Still to learn from their words: {'; '.join(UNDERSTOOD_WORDS[name] for name in missing)}."
     if not may_offer:
