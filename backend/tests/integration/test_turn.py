@@ -165,15 +165,15 @@ async def test_a_forbidden_word_and_a_banned_line_never_reach_them_and_the_trace
     assert turn.trace["enforced"] == ["forbidden_word:land", "forbidden_word:struggling", "banned_line_removed"]
 
 
-async def test_a_long_directive_reply_reaches_them_as_three_sentences(alice, model):
-    """Directive is two or three short sentences, its question included; 7 eval replies ran to 4 or 5 (CQ-3)."""
+async def test_a_directive_reply_as_long_as_hers_reaches_them_whole(alice, model):
+    """Her Directive replies run four or five sentences (S-D 76-81), so no sentence count is held (retired, E3)."""
     model(said("A job you believe in can still cost too much. You've said it twice. That matters a lot.",
                question=Question(latest="answer", ask="What feels hardest about it?")))
     thread = await start(alice, style="Directive")
     turn = await send(alice, thread.id, "i love the work but it's eating my evenings")
-    assert turn.content == ("A job you believe in can still cost too much. You've said it twice.\n\n"
-                            "What feels hardest about it?")
-    assert turn.trace["enforced"] == ["directive_trimmed"]
+    assert turn.content == ("A job you believe in can still cost too much. You've said it twice. That matters a lot."
+                            "\n\nWhat feels hardest about it?")
+    assert "enforced" not in turn.trace
 
 
 async def test_an_opening_this_conversation_already_used_is_dropped_when_the_rest_stands(alice, model):

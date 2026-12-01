@@ -68,7 +68,7 @@ stages:
   activate:
     title: "A: Activating Event"
     intro: "A is for Activating Event."
-    purpose: "Identify the activating situation: what happened, or keeps happening, to them or around them that sets off the reaction. An ongoing pattern counts as much as a single event."
+    purpose: "Identify the activating situation: what happened, or keeps happening, to them or around them that sets off the reaction."
     # The parts of the experience this stage can open, each only when it adds something (muhammad, 2026-11-06).
     explore:
       - {id: what_happened, about: "what happened or keeps happening, in plain facts"}
@@ -103,7 +103,7 @@ stages:
     intro: "B is for Belief."
     # The part of Mani's picture that feeds this stage once it has passed: a new thought replaces its words.
     picture: thought
-    purpose: "Identify what they started believing or telling themselves about the event, in their own words or as the belief Mani put to them and they confirmed: the interpretation that sits between what happened and how they reacted."
+    purpose: "Identify what they started believing or telling themselves about the event: the interpretation that sits between what happened and how they reacted."
     # The parts of the experience this stage can open, each only when it adds something (muhammad, 2026-11-06).
     explore:
       - {id: thought, about: "what they told themselves about it"}

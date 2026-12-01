@@ -30,8 +30,9 @@ OFFER_DUE = "Offer ABCDE in this reply, saying why it fits what they told you."
 # Each phase's job after a set, from her standard conversational architecture. The reply that enters a phase does its
 # job, so effectiveness and conclusion are told on the turn before, with the signal that moves to them.
 JOBS = {
-    phase.PRACTICAL: ("Give practical options one at a time, each with words they could use: introduce one, let them "
-                      "answer, and build on their answer before the next."),
+    phase.PRACTICAL: ("Give practical direction with words they could use. Options may be set out together for them "
+                      "to consider and choose; the chosen approach's steps then come one at a time: introduce one, "
+                      "let them answer, and build on their answer before the next."),
     phase.EFFECTIVENESS: ("ask how they feel about it now; the buttons Feel better, Feel the same and I'm not sure "
                           "yet follow, so never list them."),
     phase.CONCLUSION: ("reinforce what they learned and the steps agreed, recommend one Library resource by name, "
@@ -40,15 +41,17 @@ JOBS = {
 # What a turn held for safety reads in place of its phase's sections: the style's safety exchanges and that job.
 SAFETY = "safety"
 # The style's sections each phase reads. The reply that offers is written in understand, so it carries the offer's
-# exchanges too; a typed yes to an open offer starts A; the reply that concludes is written in effectiveness; after
-# the conclusion the chat goes on as before the framework.
+# exchanges too; the reply that concludes is written in effectiveness; after the conclusion the chat goes on as before
+# the framework.
 STYLE_SECTIONS = {
-    phase.UNDERSTAND: ("understand", "offer"), phase.FREE: ("understand",), phase.OFFER: ("abcde",),
-    phase.EXPLAIN: ("abcde",), phase.ABCDE: ("abcde",), phase.FEELINGS: ("abcde",), phase.PRACTICAL: ("practical",),
+    phase.UNDERSTAND: ("understand", "offer"), phase.FREE: ("understand",), phase.OFFER: ("offer",),
+    phase.EXPLAIN: ("offer",), phase.ABCDE: ("abcde",), phase.FEELINGS: ("abcde",), phase.PRACTICAL: ("practical",),
     phase.EFFECTIVENESS: ("conclusion",), phase.CONCLUSION: ("understand",), SAFETY: ("safety",),
 }
 # The phases whose reply may need the framework guide: while the framework is offered or running.
 WITH_GUIDE = (phase.OFFER, phase.EXPLAIN, phase.ABCDE, phase.FEELINGS)
+# The phases whose reply still decides on the offer, so the guide says when it fits and when never to offer it.
+OFFERING = (phase.OFFER, phase.EXPLAIN)
 STEPPED_BACK = ("They were not helped by the set: go back to what is still unresolved for them. When they say what "
                 "they want to change, set wants_change.")
 CONCLUDED = "You gave the conclusion already: never conclude again or repeat its Library recommendation."
@@ -57,15 +60,18 @@ SET_ASIDE_OFFER = ("They set an offer aside earlier: offer a set only if they as
                    "asks_for_framework.")
 
 
-def framework_guide(registry: Registry) -> str:
-    """Each active framework: when it fits, when never to offer it, and each stage's line, purpose and when it is
-    answered."""
+def framework_guide(registry: Registry, *, offering: bool = True) -> str:
+    """Each active framework: while it is being offered (`offering`), what it does, when it fits and when never to offer
+    it; and each stage's line, purpose and when it is answered."""
     parts = ["# The sets of questions"]
     for framework in (registry.get(fid) for fid in registry.ids):
-        fits = " ".join(((framework.activation or {}).get("central_indication") or "").split())
-        lines = [f"## {framework.name} (id: {framework.id})", framework.summary, f"It fits when: {fits}"]
-        if never := (framework.activation or {}).get("contraindications"):
-            lines += ["Never offer it when:", *(f"- {' '.join(line.split())}" for line in never)]
+        lines = [f"## {framework.name} (id: {framework.id})"]
+        if offering:
+            lines.append(framework.summary)
+            fits = " ".join(((framework.activation or {}).get("central_indication") or "").split())
+            lines.append(f"It fits when: {fits}")
+            if never := (framework.activation or {}).get("contraindications"):
+                lines += ["Never offer it when:", *(f"- {' '.join(line.split())}" for line in never)]
         lines.append("Stages, in order:")
         for stage_id in stages_of(framework):
             stage = framework.stages.get(stage_id) or {}
@@ -87,7 +93,7 @@ def system_prompt(config: cache.Config, ctx: TurnContext, *, summary_due: bool, 
         composer.preamble(styled),
         *exchanges,
         f"# Now: {phase}\n\n{job}" if job else None,
-        framework_guide(config.registry) if phase in WITH_GUIDE else None,
+        framework_guide(config.registry, offering=phase in OFFERING) if phase in WITH_GUIDE else None,
         composer.user_context(ctx.profile),
         composer.summary_layer(ctx.summary) if summary_due else None,
     ]

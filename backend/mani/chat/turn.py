@@ -224,13 +224,13 @@ async def _respond(
                         open_offer=open_offer, check=check, answering=answering, stood=stood, holding=holding,
                         wants_title=wants_title, end_check_asked=end_check_asked, window=window, config=config,
                         client_message_id=client_message_id, settings=settings, answer_failure=answer_failure,
-                        style=style_name, person_messages=person_messages)
+                        person_messages=person_messages)
 
 
 async def _apply(
     conn, ctx: threads.TurnContext, call: client.Call, *, content, tapped, tap, record, running, open_offer, check,
     answering, stood, holding, wants_title, end_check_asked, window, config, client_message_id, settings,
-    answer_failure, style, person_messages,
+    answer_failure, person_messages,
 ) -> Turn:
     """What the reply decides, written in this transaction."""
     reply: TurnReply = call.value
@@ -275,7 +275,6 @@ async def _apply(
                and decision.technique.phase == OFFERING else None)
     sent = enforce.sent(text, ask, fixed=judgment.pausing or decision.end_check or check is not None,
                         guarded=guarded, open_chat=open_chat, latest=reply.question.latest,
-                        directive=style == SupportStyle.DIRECTIVE, helping=reply.said.move.strip().lower() == "help",
                         openers=[entry.get("opens", "") for entry in rec.replies(record)], offered=offered,
                         stage=reply.stage, earlier=[m.content for m in window.messages if m.role is MessageRole.MANI],
                         theirs=" ".join([*(m.content for m in window.messages if m.role is MessageRole.USER), content]))

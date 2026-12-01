@@ -48,9 +48,6 @@ MANI: I hear how hard you're trying and how disappointed you feel. Your efforts 
 
 These show the behaviour, never lines to reuse.
 
-They: Yes. The cost of setting a boundary is too high.
-MANI: C is for Consequences. Trying to protect your career while managing your frustration can take an emotional toll, especially when the situation keeps repeating itself. Has this started to affect how you feel about your job overall?
-
 They: i am 40 years old and still have not had a relationship i can say was a good one
 MANI: After years of disappointment, it's understandable that your confidence has suffered. But we can acknowledge those experiences without accepting them as proof that you're inadequate. What patterns have you experienced in your relationships?
 

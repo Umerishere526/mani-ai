@@ -11,7 +11,7 @@ from mani.chat import phase
 from mani.chat.facts import SAFETY, facts, framework_guide, offerable, prompt_phase, system_prompt
 from mani.chat.safety import State
 from mani.db.threads import TurnContext
-from mani.models.rows import Profile, Prompt, Thread, ThreadSummary
+from mani.models.rows import Profile, Prompt, TechniqueTried, Thread, ThreadSummary
 from mani.prompts import composer
 from mani.prompts.cache import REQUIRED_PROMPTS, Config
 from scripts.seed import PROMPTS_DIR, parse_prompt
@@ -167,17 +167,30 @@ def test_the_framework_guide_comes_only_while_the_framework_is_offered_or_runnin
                        (phase.EXPLAIN, True), (phase.ABCDE, True), (phase.FEELINGS, True)):
         prompt = system_prompt(seeded(), ctx(), summary_due=False, style="supportive", phase=now)
         assert (GUIDE in prompt) is shown, now
+        # When it fits and when never to offer it matter only while it is being offered.
+        assert ("Never offer it when:" in prompt) is (now in (phase.OFFER, phase.EXPLAIN)), now
+
+
+def test_the_stage_line_is_never_written_as_a_heading():
+    """Kept until Lolly says which form is the standard (retired-decisions M25, question A5)."""
+    for style in STYLES:
+        assert "never as a heading" in system_prompt(seeded(), ctx(), summary_due=False, style=style, phase=phase.ABCDE)
+
+
+# The longest summary the summarizer writes: its 500-token ceiling, about 2,000 characters.
+LONGEST_SUMMARY = ("The user is dealing with a manager who hands out work at the last minute and dismisses their "
+                   "concerns. " * 20)[:2000]
 
 
 def test_no_system_prompt_reaches_twenty_thousand_characters():
     """A small model follows only part of a long prompt (journal, 2026-11-25): the old one ran to 56,000. Measured
-    with what a long conversation adds: the person and a summary of four sentences."""
+    with the most a long conversation adds: the person, and a summary at the summarizer's ceiling with what was
+    tried."""
     thread = ctx().thread
     known = dataclasses.replace(
         ctx(), profile=Profile(user_id=uuid.uuid4(), nickname="Sam", topics=["work", "sleep"]),
-        summary=ThreadSummary(thread_id=thread.id, user_id=thread.user_id, summary=" ".join(
-            ["The user is dealing with a manager who hands out work at the last minute and dismisses their concerns."]
-            * 4)))
+        summary=ThreadSummary(thread_id=thread.id, user_id=thread.user_id, summary=LONGEST_SUMMARY,
+                              techniques_tried=[TechniqueTried(name="abcde", helpful=False)]))
     for style in STYLES:
         for now in EVERY_PHASE:
             assert len(system_prompt(seeded(), known, summary_due=True, style=style, phase=now)) < 20_000, (style, now)
@@ -280,6 +293,7 @@ def test_after_an_offer_was_set_aside_the_facts_say_another_comes_only_if_they_a
 def test_after_a_set_each_phase_line_names_its_job_and_a_held_turn_gets_the_phase_only():
     practical = facts_for(ctx(), record={"phase": "practical", "finished": ["abcde"]})
     assert "one at a time" in practical and "set plan_agreed" in practical and "how they feel" in practical
+    assert "set out together" in practical and "choose" in practical, "her cadence: options together, then steps"
     effectiveness = facts_for(ctx(), record={"phase": "effectiveness", "finished": ["abcde"]})
     assert "set ready_to_conclude" in effectiveness and "Library resource by name" in effectiveness
     assert "set not_helped" in effectiveness

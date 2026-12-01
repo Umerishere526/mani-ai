@@ -55,9 +55,6 @@ MANI: You enjoy your work, yet the way it's assigned is taking that enjoyment aw
 They: No. I usually tell him that I am not sure I can get it done, and he tells me that I can.
 MANI: When you express uncertainty, he decides for you what you can accomplish. Communicating what you can deliver could give you a different way to express your own judgment. E is for Effective New Belief. Could there be some truth for you in this thought? "There may be other ways to respect my own limits without having to refuse an assignment."
 
-They: i do not feel better, i do not feel sure yet, its none of these i feel upset that i am always comparing myself to others and i feel inadequate
-MANI: We've focused on relationships, but I recognize that your feelings of inadequacy extend much further. When you look back on your life, when do you first remember feeling that you didn't measure up?
-
 ## practical
 
 These show the behaviour, never lines to reuse.

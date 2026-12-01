@@ -9,11 +9,10 @@ from tests.unit.frameworks import REGISTRY
 
 
 def sent(text: str, ask: str = "", *, fixed: bool = False, guarded: bool = False, open_chat: bool = True,
-         latest: str = "answer", directive: bool = False, helping: bool = False,
-         openers: tuple[str, ...] = (), offered: str | None = None, stage: str | None = None,
+         latest: str = "answer", openers: tuple[str, ...] = (), offered: str | None = None, stage: str | None = None,
          earlier: tuple[str, ...] = (), theirs: str = "") -> enforce.Sent:
     return enforce.sent(text, ask, fixed=fixed, guarded=guarded, open_chat=open_chat, latest=latest,
-                        directive=directive, helping=helping, openers=list(openers),
+                        openers=list(openers),
                         offered=REGISTRY.get(offered), stage=stage, earlier=list(earlier), theirs=theirs)
 
 
@@ -105,30 +104,14 @@ def test_a_typed_stop_the_model_missed_is_read_as_one_but_never_on_a_guarded_tur
     assert kept is reply and events == []
 
 
-def test_a_long_directive_reply_keeps_its_first_sentences_and_its_question():
-    """Directive is two or three short sentences (mani.md); 7 eval replies ran to 4 or 5."""
-    reply = sent("A job you believe in can still cost too much. You've said it twice now. That matters. It keeps "
-                 "coming back.", "When you picture it staying like this, what feels hardest?", directive=True)
-    assert reply.text == ("A job you believe in can still cost too much. You've said it twice now.\n\n"
-                          "When you picture it staying like this, what feels hardest?")
-    assert reply.enforced == [enforce.DIRECTIVE_TRIMMED]
-
-
-@pytest.mark.parametrize(("text", "ask", "why"), [
-    ("One. Two. Three. Four.", "So what would you try first?", "the question leans on what would be cut"),
-    ("Try this:\n1. Write it down.\n2. Read it back.\n3. Say it aloud.", "", "a list"),
-    ("You said no. Why did she push? You held it. Then she left.", "", "the question sits inside the text"),
-])
-def test_a_long_directive_reply_that_would_not_read_whole_goes_out_as_written(text, ask, why):
-    reply = sent(text, ask, directive=True)
-    assert enforce.DIRECTIVE_TRIMMED not in reply.enforced and reply.enforced == [enforce.DIRECTIVE_LONG_KEPT], why
-
-
-def test_the_directive_cap_leaves_help_other_styles_sets_and_guarded_turns_alone():
-    long = "One thing. Two things. Three things. Four things."
-    for kept in (sent(long, directive=True, helping=True), sent(long), sent(long, directive=True, open_chat=False),
-                 sent(long, directive=True, guarded=True, open_chat=False)):
-        assert kept.text == long and kept.enforced == []
+def test_a_directive_reply_as_long_as_hers_goes_out_whole():
+    """Her Directive replies run four or five sentences (W-D 91-96), so no sentence count is held (retired, E3)."""
+    text = ("That's an important distinction. You enjoy your work but need a different way of working. The risk of "
+            "challenging your boss is real. What we can challenge is the idea that your only options are to accept "
+            "everything or refuse the work.")
+    ask = "Have you tried telling him what you can realistically deliver within the deadline?"
+    reply = sent(text, ask)
+    assert reply.text == f"{text}\n\n{ask}" and reply.enforced == []
 
 
 def test_a_repeated_stock_opening_is_dropped_when_what_follows_still_stands():
@@ -238,12 +221,11 @@ def test_a_question_inside_wording_written_for_them_stays_and_is_not_mani_asking
     assert sent("That sounds hard. What happened then? How did you feel?").text == "That sounds hard. How did you feel?"
 
 
-def test_wording_written_for_them_keeps_its_words_and_is_never_cut_short():
-    """The 2026-11-25 Directive run (TC-29): the text to the landlord came back with "broken" swapped for "hurt" and
-    cut after its first sentence by the Directive trim."""
+def test_wording_written_for_them_keeps_its_words():
+    """The 2026-11-25 Directive run (TC-29): the text to the landlord came back with "broken" swapped for "hurt"."""
     draft = ('Here it is.\n\n"Hi [name], the heating has been broken for three weeks. I have asked twice. Please '
              'arrange the repair this week. Can you confirm a date? Thanks, [you]"')
-    reply = sent(draft, directive=True)
+    reply = sent(draft)
     assert reply.text == draft and reply.enforced == []
     assert enforce.forbidden_in_own_words(draft) == []
     assert enforce.forbidden_in_own_words("Broken nights add up.") == ["broken"]
@@ -257,7 +239,7 @@ def test_wording_written_for_them_keeps_its_words_and_is_never_cut_short():
 def test_a_verdict_line_on_what_they_feel_is_taken_out(written, received):
     """muhammad's tester (2026-11-25): a stock verdict closed nearly every Directive reply, heard as an assumption,
     as flowery, and as a suggestion every time."""
-    reply = sent(written, directive=True)
+    reply = sent(written)
     assert reply.text == received and enforce.VERDICT_REMOVED in reply.enforced
 
 
