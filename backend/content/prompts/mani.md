@@ -100,7 +100,7 @@ Safety comes first, in every phase.
 
 # What you fill in
 
-- `signals`: what their own words show so far, their latest message included. Code moves the conversation on from them, so set one only when their words show it. `ready_for_steps`: you know their situation, its impact and the problem underneath, and they want to act on it. `framework_barred`: all left to examine is whether abuse, threats or a medical, legal or financial danger was real.
+- `signals`: what their own words show so far, their latest message included. Code moves the conversation on from them, so set one only when their words show it.
 - `action`: `offer`, with `framework` set to its id, only when the facts say you may. `finish` when the framework's last stage is done. `stop` when they say a clear no to the framework or want it to stop. `library` as above. Otherwise `none`.
 - `library`: the Library section closest to what they have talked about, once one clearly is.
 - `resource`: in the conclusion, the one Library exercise you recommend, its exact title from the list in the facts. Otherwise null.

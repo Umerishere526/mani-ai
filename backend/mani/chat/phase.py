@@ -13,6 +13,7 @@ PRACTICAL = "practical"
 EFFECTIVENESS = "effectiveness"
 CONCLUSION = "conclusion"
 AFTER = "after"
+RECORD_PHASES = (UNDERSTAND, PRACTICAL, EFFECTIVENESS, CONCLUSION, AFTER)
 # The phases read from the framework row, never kept on the record.
 OFFER = "offer"
 EXPLAIN = "explain"
@@ -21,39 +22,44 @@ FEELINGS = "feelings"
 
 
 def current(record: dict, running: TechniqueState | None, open_offer: TechniqueState | None) -> str:
-    """The phase this turn is in: a running set's or an open offer's first, else the one kept on the record."""
+    """The phase this turn is in: a running set's or an open offer's first, else the one kept on the record. A stored
+    value that is not one of RECORD_PHASES is read as understand."""
     if running is not None:
         return FEELINGS if running.phase == techniques.FEELINGS else ABCDE
     if open_offer is not None and open_offer.phase in (techniques.OFFERING, techniques.STEPS):
         return OFFER if open_offer.phase == techniques.OFFERING else EXPLAIN
-    return rec.phase(record) or UNDERSTAND
+    stored = rec.phase(record)
+    return stored if stored in RECORD_PHASES else UNDERSTAND
 
 
-def _offer_settled(record: dict, signals: Signals) -> bool:
-    """The offer was made, or the framework is barred, on the record or by this reply: understand may move on."""
-    return rec.offer_made(record) or rec.offer_barred(record) or signals.framework_barred
+def _offer_settled(record: dict, signals: Signals, none_active: bool) -> bool:
+    """The offer was made, or the framework is barred, on the record or by this reply, or no framework is active so
+    none can ever be offered: understand may move on."""
+    return rec.offer_made(record) or rec.offer_barred(record) or signals.framework_barred or none_active
 
 
-def steps_refused(record: dict, now: str, signals: Signals) -> bool:
+def steps_refused(record: dict, now: str, signals: Signals, *, none_active: bool = False) -> bool:
     """Whether this reply, in understand, asks to move on to practical steps or agrees a plan before the offer was made
     and with the framework not barred: the phase holds, and the trace records the refusal."""
     return (now == UNDERSTAND and (signals.ready_for_steps or signals.plan_agreed)
-            and not _offer_settled(record, signals))
+            and not _offer_settled(record, signals, none_active))
 
 
-def after_turn(record: dict, *, now: str, signals: Signals, finished_set: bool, guarded: bool) -> dict:
+def after_turn(record: dict, *, now: str, signals: Signals, finished_set: bool, guarded: bool,
+               none_active: bool = False) -> dict:
     """The record with the phase this reply moves the conversation to from `now`. A turn held for safety moves nothing.
     A barred framework is kept. After a set (`finished_set`: this reply ended it, by its feelings answer or by saying it
-    was not helping), practical options come; once the offer was made or the framework is barred, understand moves on
-    to practical when they want to move on, or straight to how they feel when a plan is agreed; then how they feel about
-    the plan, then the conclusion, given once. A reply that says it has not helped steps back."""
+    was not helping), practical options come; once the offer was made or the framework is barred (`none_active`: no
+    framework is active, so none can be offered), understand moves on to practical when they want to move on, or
+    straight to how they feel when a plan is agreed, settled or not, so the check is never skipped; then how they feel
+    about the plan, then the conclusion, given once. A reply that says it has not helped steps back."""
     if guarded:
         return record
     if signals.framework_barred and not rec.offer_barred(record):
         record = {**record, rec.OFFER_BARRED: True}
     if finished_set or (now in (UNDERSTAND, AFTER) and signals.not_helped and rec.finished(record)):
         return _stepped_back(record) if signals.not_helped else {**record, rec.PHASE: PRACTICAL}
-    if now == UNDERSTAND and _offer_settled(record, signals):
+    if now == UNDERSTAND and _offer_settled(record, signals, none_active):
         if signals.plan_agreed:
             return {**record, rec.PHASE: EFFECTIVENESS}
         if signals.ready_for_steps:

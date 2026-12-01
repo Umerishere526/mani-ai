@@ -131,7 +131,7 @@ def decide(
     now = phase.current(record, running, open_offer)
     if guarded:
         decision = dataclasses.replace(base, refused="offer" if reply.action == "offer" else base.refused)
-        return _phased(decision, reply, record, now=now, guarded=True)
+        return _phased(decision, reply, record, now=now, guarded=True, none_active=not registry.ids)
     stopping = reply.question.latest.strip().lower() == WANTS_TO_STOP
     if stopping:
         reply = reply.model_copy(update={"action": "stop", "stage": None})
@@ -155,7 +155,7 @@ def decide(
                       blocked=running is not None or open_offer is not None or tap.starting is not None)
     if reply.action == "library" and not decision.prompts:
         decision = dataclasses.replace(decision, prompts=[library_button(decision.library)])
-    decision = _phased(decision, reply, record, now=now, guarded=False)
+    decision = _phased(decision, reply, record, now=now, guarded=False, none_active=not registry.ids)
     if stopping and rec.close_shown(record):
         decision = dataclasses.replace(decision, prompts=[])
     elif stopping:
@@ -171,13 +171,17 @@ def _resource_title(named: str | None, resources: dict[str, str]) -> str | None:
     return next((title for title in resources if folded and title.casefold() == folded), None)
 
 
-def _phased(decision: Decision, reply: TurnReply, record: dict, *, now: str, guarded: bool) -> Decision:
+def _phased(decision: Decision, reply: TurnReply, record: dict, *, now: str, guarded: bool,
+            none_active: bool) -> Decision:
     """The decision with the phase keys this reply moves, and her buttons for the phase it enters: how they feel about
     the agreed plan, or the close under the conclusion unless the closing buttons were already shown. Practical steps
-    asked for in understand before the offer are refused, and the phase holds."""
-    after = phase.after_turn(record, now=now, signals=reply.signals, guarded=guarded, finished_set=decision.ended_set)
+    asked for in understand before the offer are refused, and the phase holds; with no framework active
+    (`none_active`) the offer counts as barred."""
+    after = phase.after_turn(record, now=now, signals=reply.signals, guarded=guarded, finished_set=decision.ended_set,
+                             none_active=none_active)
     phased = {key: value for key, value in after.items() if record.get(key) != value}
-    if not guarded and decision.refused is None and phase.steps_refused(record, now, reply.signals):
+    if not guarded and decision.refused is None and phase.steps_refused(record, now, reply.signals,
+                                                                         none_active=none_active):
         decision = dataclasses.replace(decision, refused="steps")
     entered = phased.get(rec.PHASE)
     if entered == phase.EFFECTIVENESS:

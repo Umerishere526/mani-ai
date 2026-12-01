@@ -844,6 +844,15 @@ async def test_no_offer_until_safety_was_clear_on_each_of_their_last_three_messa
     assert [p.label for p in sixth.prompts] == OFFER
 
 
+async def test_a_thread_holding_a_phase_that_no_longer_exists_is_answered_in_understand(alice, model):
+    """Threads from the live test hold "free"; the turn reads any stored phase it does not know as understand."""
+    scripted = model(said("Go on."))
+    thread = await start(alice)
+    await put_record(thread.id, {"phase": "free", "set_aside": True, "offer_made": True})
+    turn = await send(alice, thread.id, "it happened again")
+    assert turn.content == "Go on." and "The conversation is in its understand phase." in facts_of(scripted)
+
+
 async def test_the_reply_that_offers_begins_no_stage(alice, model):
     """Manasa's Reflective Chat 2 (2026-11-25): Step 1 came with the offer, then again once she said yes."""
     scripted = model(*WARM_UP,

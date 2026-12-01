@@ -4,6 +4,7 @@
 from mani.chat.decide import closing_buttons, decide, stage_of
 from mani.chat.reply import Question, Safety, Signals, TurnReply
 from mani.chat.taps import TapEvent
+from mani.chat.techniques import Registry
 from mani.models.rows import TechniqueOutcome
 from tests.unit.frameworks import REGISTRY, THREAD, offered, running
 
@@ -192,6 +193,15 @@ def test_practical_steps_before_the_offer_are_refused_and_the_phase_holds():
         assert d.refused == "steps" and d.phased == {} and d.prompts == [], signals
     moved = decided(reply(signals=Signals(ready_for_steps=True)), record={"phase": "understand", "offer_made": True})
     assert moved.refused is None and moved.phased == {"phase": "practical"}
+
+
+def test_with_no_active_framework_understand_moves_on_without_an_offer():
+    """Nothing can ever be offered, so the offer counts as barred for the arc and no refusal is recorded."""
+    base = dict(thread_id=THREAD, running=None, open_offer=None, tap=TapEvent(), record={"phase": "understand"},
+                guarded=False, count_after=8, end_check_due=False, end_check_asked=False, person_messages=5,
+                resources=RESOURCES)
+    d = decide(reply(signals=Signals(ready_for_steps=True)), Registry([]), **base)
+    assert d.refused is None and d.phased == {"phase": "practical"}
 
 
 def test_a_plan_agreed_in_understand_after_keep_chatting_asks_how_they_feel_with_her_three_buttons():

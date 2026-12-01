@@ -25,8 +25,34 @@ def test_current_phase_from_the_feelings_check_the_offer_and_the_record():
     assert phase.current({}, None, None) == phase.UNDERSTAND
 
 
-def after(record: dict, now: str, *, guarded: bool = False, finished_set: bool = False, **signals) -> dict:
-    return phase.after_turn(record, now=now, signals=Signals(**signals), finished_set=finished_set, guarded=guarded)
+def after(record: dict, now: str, *, guarded: bool = False, finished_set: bool = False, none_active: bool = False,
+          **signals) -> dict:
+    return phase.after_turn(record, now=now, signals=Signals(**signals), finished_set=finished_set, guarded=guarded,
+                            none_active=none_active)
+
+
+def test_a_stored_phase_that_is_not_one_of_the_record_phases_is_understand():
+    """A stored value never becomes a state: threads from the live test hold "free", a phase that no longer exists."""
+    for stored in ("free", "nonsense"):
+        assert phase.current({"phase": stored}, None, None) == phase.UNDERSTAND, stored
+    assert phase.current({"phase": "after"}, None, None) == phase.AFTER
+
+
+def test_with_no_active_framework_the_offer_counts_as_barred_and_understand_moves_on():
+    """Nothing can ever be offered, so understand is never a dead end."""
+    assert after({"phase": "understand"}, "understand", none_active=True, ready_for_steps=True)["phase"] == "practical"
+    assert after({"phase": "understand"}, "understand", none_active=True, plan_agreed=True)["phase"] == "effectiveness"
+    assert not phase.steps_refused({}, phase.UNDERSTAND, Signals(ready_for_steps=True), none_active=True)
+    assert "offer_barred" not in after({}, "understand", none_active=True, ready_for_steps=True), "nothing is stored"
+
+
+def test_ready_to_conclude_in_understand_after_the_offer_opens_the_effectiveness_check_first():
+    """Spec 8: honoured from understand once the offer was made, never skipping how they feel about the plan; settled
+    with no plan agreed moves nothing."""
+    made = {"phase": "understand", "offer_made": True, "set_aside": True}
+    moved = after(made, "understand", ready_to_conclude=True, plan_agreed=True)
+    assert moved["phase"] == "effectiveness" and not moved.get("concluded")
+    assert after(made, "understand", ready_to_conclude=True) == made
 
 
 def test_a_turn_held_for_safety_leaves_the_record_as_it_was():
