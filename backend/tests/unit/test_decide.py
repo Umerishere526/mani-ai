@@ -261,3 +261,23 @@ def test_after_the_conclusion_a_typed_stop_shows_no_buttons():
 def test_a_guarded_turn_moves_no_phase():
     d = decided(reply(signals=Signals(plan_agreed=True)), record={"phase": "practical"}, guarded=True)
     assert d.phased == {} and d.prompts == []
+
+
+def test_a_wish_to_stop_before_the_conclusion_gives_the_close_once():
+    """The closing buttons appear once: a stop before the conclusion counts as it, so a later conclusion shows none."""
+    d = decided(reply(question=Question(latest="wants_to_stop")), record={"phase": "practical"})
+    assert labels(d) == ["Continue chatting", "Go to Library"] and d.phased == {"concluded": True}
+    later = decided(reply(signals=Signals(ready_to_conclude=True)), record={"phase": "effectiveness", **d.phased})
+    assert labels(later) == [] and not later.concludes
+
+
+def test_not_helped_while_a_set_runs_ends_it_and_steps_back():
+    """Spec section 9: not helped from inside the set goes back to understand once, to practical after."""
+    told = reply(stage="consequence", signals=Signals(not_helped=True))
+    d = decided(told, running=running("abcde", "belief"))
+    assert d.retire_technique and d.finished == ["abcde"] and d.technique is None and d.prompts == []
+    assert d.phased == {"phase": "understand", "stepped_back": True}
+    again = decided(told, running=running("abcde", "belief"), record={"stepped_back": True})
+    assert again.phased == {"phase": "practical"}
+    held = decided(told, running=running("abcde", "belief"), guarded=True)
+    assert (held.retire_technique, held.finished, held.phased) == (False, [], {})

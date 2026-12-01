@@ -121,16 +121,19 @@ def decide(
     if reply.action == "library" and not decision.prompts:
         decision = dataclasses.replace(decision, prompts=[library_button(decision.library)])
     decision = _phased(decision, reply, record, now=now, guarded=False)
-    if stopping:
-        decision = dataclasses.replace(
-            decision, prompts=[] if rec.concluded(record) else closing_buttons(decision.library))
+    if stopping and rec.concluded(record):
+        decision = dataclasses.replace(decision, prompts=[])
+    elif stopping:
+        # The close given here is the conversation's one close: a later conclusion shows no buttons.
+        decision = dataclasses.replace(decision, prompts=closing_buttons(decision.library),
+                                       phased={**decision.phased, rec.CONCLUDED: True})
     return decision
 
 
 def _phased(decision: Decision, reply: TurnReply, record: dict, *, now: str, guarded: bool) -> Decision:
     """The decision with the phase keys this reply moves, and her buttons for the phase it enters: how they feel about
-    the agreed plan, or the close under the conclusion. A set closed by this reply is one its feelings answer
-    finished."""
+    the agreed plan, or the close under the conclusion. A set closed by this reply is one its feelings answer, or a
+    reply saying it was not helping, finished."""
     after = phase.after_turn(record, now=now, signals=reply.signals, guarded=guarded,
                              finished_set=len(decision.finished) > len(rec.finished(record)))
     phased = {key: value for key, value in after.items() if record.get(key) != value}
@@ -157,6 +160,9 @@ def _moved(base: Decision, reply: TurnReply, framework: Framework, running: Tech
     if reply.action == "stop":
         return dataclasses.replace(base, declined=[*base.declined, framework.id], technique=running.model_copy(
             update={"outcome": TechniqueOutcome.DECLINED, "phase": None}))
+    if reply.signals.not_helped:
+        # Not helping, said inside the set, ends it: it is not offered again, and the conversation steps back.
+        return dataclasses.replace(base, finished=[*base.finished, framework.id], retire_technique=True)
     # A finish on any stage opens the feelings check: they may have what they came for before the last one. A turn that
     # reaches decide after the safety question was asked is one whose answer settled it: it closes the set.
     if reply.action == "finish" or end_check_asked:

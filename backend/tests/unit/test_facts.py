@@ -234,3 +234,12 @@ def test_after_the_conclusion_the_facts_never_ask_for_another():
     told = facts_for(ctx(), record={"phase": "effectiveness", "finished": ["abcde"], "concluded": True})
     assert "ready_to_conclude" not in told and "You gave the conclusion already" in told
     assert "You gave the conclusion already" in facts_for(ctx(), record={"phase": "free", "concluded": True})
+
+
+def test_after_the_step_back_the_facts_go_back_to_what_is_unresolved():
+    back = {"phase": "understand", "stepped_back": True, "finished": ["abcde"],
+            "signals": ["problem_clear", "cost_known", "wants_change"]}
+    told = facts_for(ctx(), record=back)
+    assert "not helped by the set" in told and "set wants_change" in told
+    held = facts_for(ctx(safety="unsure"), record=back, holding=True)
+    assert "not helped by the set" not in held

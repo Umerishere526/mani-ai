@@ -99,3 +99,15 @@ def test_not_helped_in_understand_or_free_after_a_set_steps_back_as_the_feelings
     assert after({**done, "phase": "understand", "stepped_back": True}, "understand",
                  not_helped=True)["phase"] == "practical"
     assert after({"phase": "free"}, "free", not_helped=True) == {"phase": "free"}
+
+
+def test_after_the_step_back_their_want_to_change_moves_on_to_practical():
+    """Her Personal conversation: "Is that the change you want to make?" "yes that is what i want", then practical."""
+    back = {"phase": "understand", "stepped_back": True, "finished": ["abcde"]}
+    assert after(back, "understand", wants_change=True)["phase"] == "practical"
+    assert after(back, "understand") == back
+    assert after({"phase": "understand"}, "understand", wants_change=True) == {"phase": "understand"}
+
+
+def test_not_helped_while_a_set_runs_steps_back_as_the_feelings_answer_does():
+    assert after({}, "abcde", finished_set=True, not_helped=True) == {"phase": "understand", "stepped_back": True}

@@ -34,6 +34,8 @@ JOBS = {
     phase.CONCLUSION: ("reinforce what they learned and the steps agreed, recommend one Library resource by name, "
                        "and ask nothing; the closing buttons follow."),
 }
+STEPPED_BACK = ("They were not helped by the set: go back to what is still unresolved for them. When they say what "
+                "they want to change, set wants_change.")
 CONCLUDED = "You gave the conclusion already: never conclude again or repeat its Library recommendation."
 # After an offer was set aside, code refuses another unless they ask for the framework.
 SET_ASIDE_OFFER = ("They set an offer aside earlier: offer a set only if they ask for it, and then set "
@@ -138,6 +140,8 @@ def phase_lines(record: dict, running: TechniqueState | None, open_offer: Techni
         return [line]
     if now != phase.UNDERSTAND:
         return [line, *after_set_lines(record, now)]
+    if rec.stepped_back(record) and rec.finished(record):
+        return [line, STEPPED_BACK]
     if not (missing := phase.missing(record)):
         return [line]
     line += f" Still to learn from their words: {'; '.join(UNDERSTOOD_WORDS[name] for name in missing)}."

@@ -66,12 +66,15 @@ def ready_to_offer(record: dict, signals: Signals, person_messages: int) -> bool
 
 def after_turn(record: dict, *, now: str, signals: Signals, finished_set: bool, guarded: bool) -> dict:
     """The record with the phase this reply moves the conversation to from `now`. A turn held for safety moves nothing.
-    After a set (`finished_set`: this reply answered its feelings check), practical options come, then how they feel
-    about the plan, then the conclusion, given once; a reply that says it has not helped steps back."""
+    After a set (`finished_set`: this reply ended it, by its feelings answer or by saying it was not helping), practical
+    options come, then how they feel about the plan, then the conclusion, given once; a reply that says it has not
+    helped steps back, and after the step back their want to change moves on to practical."""
     if guarded:
         return record
     if finished_set or (now in (UNDERSTAND, FREE) and signals.not_helped and rec.finished(record)):
         return _stepped_back(record) if signals.not_helped else {**record, rec.PHASE: PRACTICAL}
+    if now == UNDERSTAND and signals.wants_change and rec.stepped_back(record) and rec.finished(record):
+        return {**record, rec.PHASE: PRACTICAL}
     if now == PRACTICAL and signals.plan_agreed:
         return {**record, rec.PHASE: EFFECTIVENESS}
     if now == EFFECTIVENESS and signals.not_helped:
