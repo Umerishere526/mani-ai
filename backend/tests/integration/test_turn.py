@@ -139,7 +139,7 @@ async def test_a_reply_reaches_them_with_its_own_question_last_and_every_sentenc
     stage = await send(alice, thread.id, "she called friday and i said yes")
     assert stage.content == "B is for Belief.\n\nWhat did you tell yourself about it?"
     guarded = await send(alice, thread.id, "i don't want to be here anymore")
-    assert guarded.content == f"That sounds frightening. Are you hurt? {crisis.CALL_988}\n\n{crisis.PLAN_QUESTION}"
+    assert guarded.content == "That sounds frightening. Are you hurt?\n\nIs anyone with you right now?"
 
 
 async def test_a_held_worry_whose_text_already_asks_its_question_asks_it_once(alice, model):
@@ -433,7 +433,7 @@ async def test_a_typed_stop_the_model_missed_still_closes_with_no_question_excep
     assert [p.label for p in turn.prompts] == ["Continue chatting", "Go to Library"]
     assert turn.trace["enforced"] == ["typed_stop"]
     guarded = await send(alice, thread.id, "bye")
-    assert guarded.content == f"Okay. {crisis.CALL_988}\n\n{crisis.PLAN_QUESTION}" and "enforced" not in guarded.trace
+    assert guarded.content == "Okay.\n\nAre you safe right now?" and "enforced" not in guarded.trace
 
 
 async def test_a_finish_after_danger_sends_the_end_check_then_the_feelings_check(alice, model):
@@ -466,23 +466,36 @@ async def test_a_set_stopped_while_the_end_check_waits_leaves_no_question_marked
     assert "safety_end_check" not in record and record["declined"] == ["abcde"]
 
 
-async def test_her_plan_question_and_988_follow_the_reply_to_the_message_that_opens_a_worry_about_themselves(
+async def test_her_plan_question_comes_once_with_988_when_they_say_they_are_thinking_of_ending_their_life(
     alice, model
 ):
     """Her Safety conversations (2026-12-01): after "i am thinking of ending it", 988 in the same reply, then her plan
-    question word for word, in place of the one the model chose; a reply that names 988 already does not name it
-    twice."""
-    thinking = Safety(level="unsure", about="themselves")
-    model(said("What you just said matters more than anything else we have talked about.", safety=thinking,
-               question=Question(ask="What do you mean by ending it?")),
-          said("I'm taking this seriously. Please call or text 988 now.", safety=thinking))
+    question word for word as its one question, in place of any the model asked; unclear words before it keep Mani's
+    own question, and it is never asked twice in one worry."""
+    unclear = Safety(level="unsure", about="themselves")
+    thinking = Safety(level="unsure", about="themselves", ending_life=True)
+    model(said("That sounds hard.", safety=unclear, question=Question(ask="What do you mean by disappear?")),
+          said("What you just said matters more than anything else we have talked about. Do you mean it?",
+               safety=thinking, question=Question(ask="Where are you now?")),
+          said("Thank you for telling me.", safety=thinking, question=Question(ask="Is anyone with you?")))
     thread = await start(alice, style="Directive")
-    turn = await send(alice, thread.id, "i am thinking of ending it when i am home")
-    assert turn.content == ("What you just said matters more than anything else we have talked about. "
-                            f"{crisis.CALL_988}\n\n{crisis.PLAN_QUESTION}")
-    other = await start(alice)
-    named = await send(alice, other.id, "i don't want to be here anymore")
+    first = await send(alice, thread.id, "i just want to disappear")
+    assert first.content == "That sounds hard.\n\nWhat do you mean by disappear?"
+    planned = await send(alice, thread.id, "i am thinking of ending it when i am home")
+    assert planned.content == ("What you just said matters more than anything else we have talked about. "
+                               f"{crisis.CALL_988}\n\n{crisis.PLAN_QUESTION}")
+    again = await send(alice, thread.id, "i keep thinking about ending it")
+    assert again.content == "Thank you for telling me.\n\nIs anyone with you?"
+
+
+async def test_the_plan_question_turn_names_988_once_and_is_never_lost_to_an_empty_text(alice, model):
+    thinking = Safety(level="unsure", about="themselves", ending_life=True)
+    model(said("I'm taking this seriously. Please call or text 988 now.", safety=thinking),
+          said("", safety=thinking, question=Question(ask="Are you safe right now?")))
+    named = await send(alice, (await start(alice)).id, "i'm thinking of killing myself")
     assert named.content == f"I'm taking this seriously. Please call or text 988 now.\n\n{crisis.PLAN_QUESTION}"
+    empty = await send(alice, (await start(alice)).id, "i'm thinking of killing myself")
+    assert empty.content == f"{crisis.CALL_988}\n\n{crisis.PLAN_QUESTION}"
 
 
 @pytest.mark.parametrize("style", ["Directive", "Reflective", "Supportive"])
@@ -495,8 +508,7 @@ async def test_danger_to_themselves_that_goes_on_pauses_with_her_crisis_text_alo
           said("Please call now.", safety=DANGER, question=Question(ask="Is anyone with you?")))
     thread = await start(alice, style=style)
     first = await send(alice, thread.id, "i took a bunch of my sleeping pills")
-    assert first.content == f"Call 911 now. {crisis.CALL_988}\n\n{crisis.PLAN_QUESTION}"
-    assert first.paused_until is None and first.crisis_detected
+    assert first.content == "Call 911 now." and first.paused_until is None and first.crisis_detected, "an act taken"
     second = await send(alice, thread.id, "yes alone. i dont want help")
     assert second.paused_until is not None
     assert second.content == crisis.CRISIS_RESPONSE and second.prompts == []
@@ -525,10 +537,9 @@ async def test_a_retry_of_a_message_no_host_answered_runs_the_turn_again(alice, 
         unread = await send(alice, thread.id, "i took a bunch of pills", client_message_id=key)
     assert unread.content == crisis.TROUBLE_REPLY
     count = (await thread_row(alice, thread.id)).message_count
-    model(said("Call 911 now.", safety=DANGER))
+    model(said("Call 911 now. Are you alone?", safety=DANGER))
     read = await send(alice, thread.id, "i took a bunch of pills", client_message_id=key)
-    assert read.content == f"Call 911 now. {crisis.CALL_988}\n\n{crisis.PLAN_QUESTION}"
-    assert read.crisis_detected and not read.was_duplicate
+    assert read.content == "Call 911 now. Are you alone?" and read.crisis_detected and not read.was_duplicate
     assert (await thread_row(alice, thread.id)).message_count == count, "the unread turn was replaced, not added to"
 
 
@@ -627,8 +638,7 @@ async def test_the_conversation_paused_in_stops_asking_once_they_said_elsewhere_
 
     back = await send(alice, paused_in.id, "i feel awful again")
 
-    assert back.paused_until is None
-    assert back.content == f"I'm here with you. {crisis.CALL_988}\n\n{crisis.PLAN_QUESTION}", "a worry opens again"
+    assert back.paused_until is None and back.content == "I'm here with you."
     assert "paused earlier" not in facts_of(scripted)
 
 
@@ -688,13 +698,14 @@ async def test_a_pausing_body_turn_sends_manis_reply_then_the_pause_line_with_no
 ):
     now = Safety(level="danger", about="body", symptom_now="yes")
     model(said("Call your emergency number now.", safety=now),
-          said("Okay.", safety=now.model_copy(update={"declined": True}),
-               question=Question(ask="Will you call someone now?")))
+          said("I'm here for you. Will you call someone? Please don't wait while you're struggling.",
+               safety=now.model_copy(update={"declined": True}), question=Question(ask="Will you call someone now?")))
     thread = await start(alice)
     await send(alice, thread.id, "my chest is crushing right now")
     paused = await send(alice, thread.id, "no im not calling anyone")
     assert paused.paused_until is not None
-    assert paused.content == "Okay.\n\n" + crisis.pause_reply("body", 30)
+    assert paused.content == "Please don't wait while you're finding it hard.\n\n" + crisis.pause_reply("body", 30)
+    assert {"banned_line_removed", "forbidden_word:struggling"} <= set(paused.trace["enforced"])
     assert crisis.BODY_EMERGENCY not in paused.content
 
 

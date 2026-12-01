@@ -80,10 +80,15 @@ def _length(seconds: int) -> str:
     return f"{count} {unit}" if count == 1 else f"{count} {unit}s"
 
 
+def keeps_own_words(about: str | None) -> bool:
+    """Whether Mani's own words go before the pause line for this kind of danger (her crisis text goes alone)."""
+    return about in _PAUSE_FOR
+
+
 def pause_reply(about: str | None, seconds: int, said: str = "") -> str:
     """What Mani says on the turn that pauses the chat, asking nothing: her crisis text alone for danger to themselves
     or of no known kind; for any other kind, Mani's own words (`said`) and then the pause line."""
-    if about not in _PAUSE_FOR:
+    if not keeps_own_words(about):
         return CRISIS_RESPONSE
     who, help_now = _PAUSE_FOR[about]
     line = f"I'm worried about {who}, so I'm pausing our chat for {_length(seconds)}. {help_now}"

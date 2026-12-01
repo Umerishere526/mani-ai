@@ -251,16 +251,22 @@ async def _apply(
         end_check_asked=end_check_asked, person_messages=person_messages, resources=config.resources,
     )
     ask = ""
+    theirs = " ".join([*(m.content for m in window.messages if m.role is MessageRole.USER), content])
     if judgment.pausing:
         # The pausing reply asks nothing (her Safety Appendix): her crisis text, or Mani's words then the pause line.
-        text = crisis.pause_reply(judgment.about, settings.crisis_pause_seconds, said=reply.text)
+        said, cleaned = (enforce.before_pause(reply.text, theirs) if crisis.keeps_own_words(judgment.about)
+                         else ("", []))
+        enforced += cleaned
+        text = crisis.pause_reply(judgment.about, settings.crisis_pause_seconds, said=said)
     elif decision.end_check:
         text = crisis.END_CHECK
     elif check is not None:
         text = crisis.RETURN_DANGER_REPLY if reply.safety.level == "danger" else crisis.RETURN_CHECK_REPLY
-    elif judgment.plan_question and reply.text.strip():
-        # Her plan question in place of the one the reply chose, with 988 in the same reply (her Safety conversations).
-        text = reply.text if "988" in reply.text else f"{reply.text.rstrip()} {crisis.CALL_988}"
+    elif judgment.plan_question and (reply.text.strip() or reply.question.ask.strip()):
+        # Her plan question as the reply's one question, in place of any it asked, with 988 in the same reply (her
+        # Safety conversations).
+        said = questions.kept(reply.text, lambda _, sentence: not questions.asks(sentence))
+        text = said if "988" in said else " ".join(part for part in (said, crisis.CALL_988) if part)
         ask = crisis.PLAN_QUESTION
     else:
         # The conclusion asks nothing: her closing buttons follow it.
@@ -278,7 +284,7 @@ async def _apply(
                         guarded=guarded, open_chat=open_chat, latest=reply.question.latest,
                         openers=[entry.get("opens", "") for entry in rec.replies(record)], offered=offered,
                         stage=reply.stage, earlier=[m.content for m in window.messages if m.role is MessageRole.MANI],
-                        theirs=" ".join([*(m.content for m in window.messages if m.role is MessageRole.USER), content]))
+                        theirs=theirs)
     text, asked, cut = sent.text, sent.asked, sent.cut
     enforced += sent.enforced
     # What the reply asked and gave, kept before code adds its own pieces; the fixed words for an empty reply give none.

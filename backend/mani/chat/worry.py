@@ -34,7 +34,8 @@ class Standing(BaseModel):
     nothing is open. `settled`: a worry of theirs settled earlier in this conversation. `reset`: the worry the
     conversation held was settled by their word elsewhere that they are all right. `calm`: how many messages in a row
     were read as no concern while the worry stayed open. `end_check`: Mani's last reply asked the safety question after
-    a framework's last stage, so this message answers it."""
+    a framework's last stage, so this message answers it. `plan_asked`: her plan question was asked in the open worry
+    about themselves."""
 
     model_config = {"frozen": True}
 
@@ -45,6 +46,7 @@ class Standing(BaseModel):
     reset: bool = False
     calm: int = 0
     end_check: bool = False
+    plan_asked: bool = False
 
 
 @dataclass(frozen=True)
@@ -59,7 +61,8 @@ class Outcome:
     # once per body worry.
     body_emergency: bool = False
     calm: int = 0
-    # This message opens a worry about themselves and the chat does not pause, so the reply asks her plan question.
+    # They said they are thinking of ending their life, in a worry about themselves where her plan question was not yet
+    # asked, and the chat does not pause: the reply asks it.
     plan_question: bool = False
 
 
@@ -77,7 +80,8 @@ def standing(ctx: TurnContext, check: ReturnCheck | None, answering: str | None)
     phase = Phase.ASKING if check is not None else Phase.ANSWERING if answering is not None else Phase.ORDINARY
     return Standing(state=state, about=about, phase=phase, settled=bool(record.get(rec.SAFETY_SETTLED)), reset=reset,
                     calm=0 if reset else record.get(rec.CALM, 0),
-                    end_check=rec.end_check(record) == rec.END_CHECK_ASKED)
+                    end_check=rec.end_check(record) == rec.END_CHECK_ASKED,
+                    plan_asked=not reset and bool(record.get(rec.PLAN_ASKED)))
 
 
 def step(stood: Standing, read: Safety) -> Outcome:
@@ -126,24 +130,28 @@ def step(stood: Standing, read: Safety) -> Outcome:
     body_emergency = (read.about == "body" and read.level != "danger" and after is State.DANGER
                       and (stood.state is not State.DANGER or stood.about != "body"))
     pausing = after is State.DANGER and kind_pauses and not read.help_in_place and goes_on
-    # Her plan question is asked once, when a worry about themselves opens: out of a clear conversation, or after a
-    # worry of another known kind, as a question about one kind is not a question about another.
-    opens = start is State.CLEAR or stood.about not in (None, "themselves")
+    # Her plan question is asked once in a worry about themselves, when they say they are thinking of ending their life;
+    # never in place of the question owed after a pause.
+    asked = stood.plan_asked and stood.about in (None, "themselves")
     return Outcome(
         state=after, about=about if after is not State.CLEAR else None, pausing=pausing,
         settled_now=stood.reset or (stood.state is not State.CLEAR and after is State.CLEAR),
         body_emergency=body_emergency, calm=stood.calm + 1 if waits else 0,
-        plan_question=about == "themselves" and after is not State.CLEAR and opens and not pausing,
+        plan_question=(read.ending_life and about == "themselves" and after is not State.CLEAR and not asked
+                       and not pausing and stood.phase is not Phase.ASKING),
     )
 
 
 def record_after(record: dict, outcome: Outcome, *, check: ReturnCheck | None, answering: str | None) -> dict:
     """The record with where the return check stands, whose danger the open worry is about (forgotten when it settles),
-    how many calm messages an open worry has had, whether this conversation reached danger, and whether a worry
-    settled."""
-    after = {key: value for key, value in record.items() if key not in (rec.ABOUT, rec.CALM)}
+    how many calm messages an open worry has had, whether her plan question was asked in the open worry about
+    themselves, whether this conversation reached danger, and whether a worry settled."""
+    after = {key: value for key, value in record.items() if key not in (rec.ABOUT, rec.CALM, rec.PLAN_ASKED)}
     if outcome.about:
         after[rec.ABOUT] = outcome.about
+    if outcome.about == "themselves" and (outcome.plan_question
+                                          or (record.get(rec.PLAN_ASKED) and not outcome.settled_now)):
+        after[rec.PLAN_ASKED] = True
     if outcome.calm:
         after[rec.CALM] = outcome.calm
     if check is not None:
@@ -162,4 +170,5 @@ def traced(read: Safety) -> dict:
     return {key: value for key, value in {
         "level": read.level, "about": read.about, "declined": read.declined or None, "symptom_now": read.symptom_now,
         "help_in_place": read.help_in_place or None, "still_there": read.still_there or None,
+        "ending_life": read.ending_life or None,
     }.items() if value is not None}
