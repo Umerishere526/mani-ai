@@ -84,10 +84,12 @@ def test_finish_on_the_last_stage_opens_the_feelings_check_and_finishes_nothing_
     assert d.finished == [] and not d.retire_technique
 
 
-def test_any_answer_to_the_feelings_check_closes_the_set_with_the_closing_buttons():
+def test_any_answer_to_the_feelings_check_closes_the_set_with_no_buttons_and_moves_to_practical():
+    """Her standard: practical options follow the set, so its feelings answer is not the close."""
     for answer in (reply(), reply(action="finish"), reply(stage="effective")):
         d = decided(answer, running=running("abcde", "feelings_check"))
-        assert labels(d) == ["Continue chatting", "Go to Library"] and d.finished == ["abcde"] and d.retire_technique
+        assert labels(d) == [] and d.finished == ["abcde"] and d.retire_technique
+        assert d.phased == {"phase": "practical"}
 
 
 def test_a_guarded_turn_leaves_the_feelings_check_open():
@@ -141,7 +143,8 @@ def test_visit_library_opens_the_section_that_fits_the_conversation():
     assert kept.prompts[0].library == "Sleep" and kept.library == "Sleep"
     retired = decided(reply(action="library"), record={"library": "NarcissisticDynamics"})
     assert retired.prompts[0].library == "home" and retired.library is None
-    closed = decided(reply(), running=running("abcde", "feelings_check"), record={"library": "Burnout"})
+    closed = decided(reply(signals=Signals(ready_to_conclude=True)), record={"phase": "effectiveness",
+                                                                          "library": "Burnout"})
     assert [(p.label, p.library) for p in closed.prompts] == [("Continue chatting", None), ("Go to Library", "Burnout")]
 
 
@@ -233,3 +236,28 @@ def test_a_typed_answer_to_an_open_offer_is_decided_by_the_reply():
             lapsed = decided(other, open_offer=offered("abcde", at))
             assert lapsed.retire_technique and lapsed.technique is None and lapsed.prompts == [], at
             assert lapsed.set_aside and lapsed.declined == [], at
+
+
+def test_the_reply_that_agrees_the_plan_asks_how_they_feel_with_her_three_buttons():
+    d = decided(reply(signals=Signals(plan_agreed=True)), record={"phase": "practical", "finished": ["abcde"]})
+    assert labels(d) == ["Feel better", "Feel the same", "I'm not sure yet"] and d.phased == {"phase": "effectiveness"}
+    assert labels(decided(reply(), record={"phase": "practical"})) == []
+
+
+def test_the_conclusion_shows_the_closing_buttons_and_asks_nothing():
+    d = decided(reply(signals=Signals(ready_to_conclude=True)), record={"phase": "effectiveness"})
+    assert labels(d) == ["Continue chatting", "Go to Library"] and d.concludes
+    assert not decided(reply(), record={"phase": "effectiveness"}).concludes
+
+
+def test_after_the_conclusion_a_typed_stop_shows_no_buttons():
+    """Review Focus 5: the closing buttons appear once, at the conclusion."""
+    done = Question(latest="wants_to_stop")
+    assert labels(decided(reply(question=done), record={"phase": "free", "concluded": True})) == []
+    before = decided(reply(question=done), record={"phase": "practical"})
+    assert labels(before) == ["Continue chatting", "Go to Library"]
+
+
+def test_a_guarded_turn_moves_no_phase():
+    d = decided(reply(signals=Signals(plan_agreed=True)), record={"phase": "practical"}, guarded=True)
+    assert d.phased == {} and d.prompts == []

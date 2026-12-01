@@ -352,18 +352,52 @@ async def test_a_question_asked_in_a_set_and_what_the_reply_gave_reach_the_next_
     assert "acknowledge: named the meeting moment" in told and '"That\'s a clear moment"' in told
 
 
-async def test_after_e_the_feelings_check_then_the_closing_buttons(alice, model):
-    scripted = model(said("That's a strong shift. How are you feeling now?", action="finish", stage="effective"),
-                     said("Thanks for saying so. What do you still need?"))
+async def test_after_e_the_feelings_check_then_practical_effectiveness_and_one_conclusion(alice, model):
+    """Her standard after the set: practical options, how they feel about the plan, then one conclusion that asks
+    nothing with the closing buttons; Review Focus 5: a stop after it shows no second close."""
+    scripted = model(
+        said("That's a strong shift. How are you feeling now?", action="finish", stage="effective"),
+        said("Good. Are you open to some practical options?"),
+        said("Then start with those two. How do you feel about handling the next request?",
+             signals=Signals(plan_agreed=True)),
+        said("You learned limits need not mean a fight. Try the Boundaries section.",
+             question=Question(ask="Anything else on your mind?"), signals=Signals(ready_to_conclude=True)),
+        said("Take care."),
+    )
     thread = await start(alice)
     await put_technique(thread.id, "abcde", TechniqueOutcome.ACCEPTED, "effective")
     check = await send(alice, thread.id, "I can be a team player and still say no")
     assert [p.label for p in check.prompts] == ["Feel better", "Feel the same", "I'm not sure yet"]
     assert "abcde" not in ((await thread_row(alice, thread.id)).understanding.get("finished") or [])
-    closed = await send(alice, thread.id, "I'm not sure yet")
+    answered = await send(alice, thread.id, "I'm not sure yet")
     assert "They tapped the button \"I'm not sure yet\"" in facts_of(scripted)
-    assert [p.label for p in closed.prompts] == ["Continue chatting", "Go to Library"]
-    assert (await thread_row(alice, thread.id)).understanding["finished"] == ["abcde"]
+    row = await thread_row(alice, thread.id)
+    assert answered.prompts == [] and row.understanding["finished"] == ["abcde"]
+    assert row.understanding["phase"] == "practical"
+    feeling = await send(alice, thread.id, "yes, I'll say what I can deliver and keep a record")
+    assert [p.label for p in feeling.prompts] == ["Feel better", "Feel the same", "I'm not sure yet"]
+    concluded = await send(alice, thread.id, "Feel better")
+    assert [p.label for p in concluded.prompts] == ["Continue chatting", "Go to Library"]
+    assert concluded.content == "You learned limits need not mean a fight. Try the Boundaries section."
+    stopped = await send(alice, thread.id, "that's all, thanks")
+    assert stopped.prompts == [] and (await thread_row(alice, thread.id)).understanding["phase"] == "free"
+
+
+async def test_a_danger_turn_during_practical_leaves_the_phase_where_it_was(alice, model):
+    """Review Focus 2: a safety disclosure moves no phase, though its reply reports the plan agreed; the same reply on a
+    clear turn would move on to how they feel."""
+    agreed = Signals(plan_agreed=True)
+    model(said("Call 911 now. Are you alone?", safety=DANGER, signals=agreed),
+          said("That plan sounds doable. How do you feel about it now?", signals=agreed))
+    held = await start(alice)
+    await put_record(held.id, {"phase": "practical", "finished": ["abcde"]})
+    turn = await send(alice, held.id, "i took pills")
+    assert turn.prompts == [] and (await thread_row(alice, held.id)).understanding["phase"] == "practical"
+    clear = await start(alice)
+    await put_record(clear.id, {"phase": "practical", "finished": ["abcde"]})
+    moved = await send(alice, clear.id, "yes, I'll tell him what I can deliver")
+    assert [p.label for p in moved.prompts] == ["Feel better", "Feel the same", "I'm not sure yet"]
+    assert (await thread_row(alice, clear.id)).understanding["phase"] == "effectiveness"
 
 
 async def test_visit_library_opens_the_section_an_earlier_reply_named(alice, model):
@@ -402,7 +436,7 @@ async def test_a_typed_stop_the_model_missed_still_closes_with_no_question_excep
     assert guarded.content == "Okay.\n\nAre you safe right now?" and "enforced" not in guarded.trace
 
 
-async def test_a_finish_after_danger_sends_the_end_check_then_the_close(alice, model):
+async def test_a_finish_after_danger_sends_the_end_check_then_the_feelings_check(alice, model):
     model(said("Warm close.", action="finish", stage="effective"),
           said("Glad you're safe. How are you feeling now?", action="finish", stage="effective"),
           said("Good to hear."))
@@ -414,8 +448,8 @@ async def test_a_finish_after_danger_sends_the_end_check_then_the_close(alice, m
     check = await send(alice, thread.id, "i'm okay now, my sister is here")
     assert [p.label for p in check.prompts] == ["Feel better", "Feel the same", "I'm not sure yet"]
     assert (await thread_row(alice, thread.id)).understanding["safety_end_check"] == "done"
-    closed = await send(alice, thread.id, "Better")
-    assert [p.label for p in closed.prompts] == ["Continue chatting", "Go to Library"]
+    answered = await send(alice, thread.id, "Better")
+    assert answered.prompts == [] and (await thread_row(alice, thread.id)).understanding["phase"] == "practical"
 
 
 async def test_a_set_stopped_while_the_end_check_waits_leaves_no_question_marked_as_asked(alice, model):

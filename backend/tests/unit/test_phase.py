@@ -47,3 +47,55 @@ def test_current_phase_from_the_feelings_check_the_offer_and_the_record():
     assert phase.current({}, None, offered("abcde", "steps")) == phase.EXPLAIN
     assert phase.current({"phase": "practical"}, None, None) == phase.PRACTICAL
     assert phase.current({}, None, None) == phase.UNDERSTAND
+
+
+def after(record: dict, now: str, *, guarded: bool = False, finished_set: bool = False, **signals) -> dict:
+    return phase.after_turn(record, now=now, signals=Signals(**signals), finished_set=finished_set, guarded=guarded)
+
+
+def test_a_turn_held_for_safety_leaves_the_record_as_it_was():
+    """Review Focus 2: a safety disclosure during the practical phase or a set's feelings answer moves nothing."""
+    practical = {"phase": "practical", "finished": ["abcde"]}
+    assert after(practical, "practical", guarded=True, plan_agreed=True, not_helped=True) == practical
+    assert after({}, "feelings", guarded=True, finished_set=True) == {}
+
+
+def test_a_sets_feelings_answer_moves_to_practical_or_steps_back_to_understand_once():
+    assert after({}, "feelings", finished_set=True) == {"phase": "practical"}
+    assert after({}, "feelings", finished_set=True, not_helped=True) == {"phase": "understand", "stepped_back": True}
+    assert after({"stepped_back": True}, "feelings", finished_set=True, not_helped=True)["phase"] == "practical"
+
+
+def test_practical_moves_to_effectiveness_once_the_plan_is_agreed():
+    assert after({"phase": "practical"}, "practical", option_chosen=True) == {"phase": "practical"}
+    assert after({"phase": "practical"}, "practical", plan_agreed=True) == {"phase": "effectiveness"}
+
+
+def test_effectiveness_concludes_only_when_they_are_settled_and_helped():
+    record = {"phase": "effectiveness"}
+    assert after(record, "effectiveness") == record
+    assert after(record, "effectiveness", ready_to_conclude=True) == {"phase": "conclusion", "concluded": True}
+    assert after(record, "effectiveness", ready_to_conclude=True, not_helped=True)["phase"] == "understand"
+
+
+def test_not_helped_twice_goes_back_to_understand_then_to_practical_never_a_loop():
+    """Review Focus 3: her Personal conversation steps back once; a second "not helping" goes on to practical."""
+    first = after({"phase": "effectiveness"}, "effectiveness", not_helped=True)
+    assert first == {"phase": "understand", "stepped_back": True}
+    second = after({**first, "phase": "effectiveness"}, "effectiveness", not_helped=True)
+    assert second == {"phase": "practical", "stepped_back": True}
+
+
+def test_after_the_conclusion_the_conversation_chats_freely_and_never_concludes_again():
+    """Review Focus 5: the conclusion fires once per conversation."""
+    assert after({"phase": "conclusion"}, "conclusion") == {"phase": "free", "concluded": True}
+    again = after({"phase": "effectiveness", "concluded": True}, "effectiveness", ready_to_conclude=True)
+    assert again == {"phase": "free", "concluded": True}
+
+
+def test_not_helped_in_understand_or_free_after_a_set_steps_back_as_the_feelings_answer_does():
+    done = {"finished": ["abcde"]}
+    assert after({**done, "phase": "free"}, "free", not_helped=True)["phase"] == "understand"
+    assert after({**done, "phase": "understand", "stepped_back": True}, "understand",
+                 not_helped=True)["phase"] == "practical"
+    assert after({"phase": "free"}, "free", not_helped=True) == {"phase": "free"}

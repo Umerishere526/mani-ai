@@ -260,7 +260,8 @@ async def _apply(
     elif check is not None:
         text = crisis.RETURN_DANGER_REPLY if reply.safety.level == "danger" else crisis.RETURN_CHECK_REPLY
     else:
-        text, ask = reply.text, reply.question.ask
+        # The conclusion asks nothing: her closing buttons follow it.
+        text, ask = reply.text, "" if decision.concludes else reply.question.ask
     # Every reply asks one question at most, its own, after its text; a guarded turn's words lose nothing. The open
     # chat, with no set, offer or safety worry in play, asks none after frustration and keeps the question it asked.
     # An offer code refused leaves the reply in the open chat: no buttons follow its lead-in.
@@ -342,7 +343,8 @@ def _ledger_entry(reply: TurnReply, text: str, asked: str, *, open_chat: bool) -
 def _updates(ctx, reply: TurnReply, decision, judgment, *, record, check, answering, end_check_asked, wants_title,
              entry: dict | None, guarded: bool, person_messages: int) -> tuple[threads.ThreadUpdates, dict]:
     """The thread's changes and its record after this turn. `entry`: what the reply asked and gave, None when the
-    fixed words went out in its place. A guarded turn, or one whose words were replaced, keeps no signals."""
+    fixed words went out in its place. A guarded turn, or one whose words were replaced, keeps no signals and moves no
+    phase."""
     after = rec.with_outcomes(record, notes=reply.notes, people=[p.model_dump() for p in reply.people],
                               events=[e.model_dump() for e in reply.events], declined=decision.declined,
                               finished=decision.finished, library=decision.library)
@@ -355,6 +357,7 @@ def _updates(ctx, reply: TurnReply, decision, judgment, *, record, check, answer
         after = rec.with_reply(after, **entry)
     if entry is not None and not guarded:
         after = phase.kept(after, reply.signals, person_messages)
+    after = {**after, **decision.phased}
     after = _offer_outcome(after, decision)
     after = worry.record_after(after, judgment, check=check, answering=answering)
     updates = threads.ThreadUpdates()

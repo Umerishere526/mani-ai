@@ -42,6 +42,13 @@ class Decision:
     offer_purpose: str | None = None
     # An open offer they moved past without starting it.
     set_aside: bool = False
+    # The phase keys this reply moves on the record (phase.after_turn); empty while the phase holds.
+    phased: dict = field(default_factory=dict)
+
+    @property
+    def concludes(self) -> bool:
+        """This reply is the conclusion: the closing buttons follow it and it asks nothing."""
+        return self.phased.get(rec.PHASE) == phase.CONCLUSION
 
 
 def stage_of(framework: Framework, reported: str | None, current: str | None) -> str | None:
@@ -82,13 +89,16 @@ def decide(
     open_offer: TechniqueState | None, tap: TapEvent, record: dict, guarded: bool, count_after: int,
     end_check_due: bool, end_check_asked: bool, person_messages: int,
 ) -> Decision:
-    """The spec's guarantees, in order: a start, a running framework's move, an open offer's answer, a new offer, and
-    the library. A guarded turn (a safety worry open or found) changes no framework state and makes no offer. When they
-    want to stop, a running or offered set stops too, and the close follows a reply that asks nothing (R95)."""
+    """The spec's guarantees, in order: a start, a running framework's move, an open offer's answer, a new offer, the
+    library, and the phase the reply moves to. A guarded turn (a safety worry open or found) changes no framework state,
+    makes no offer and moves no phase. When they want to stop, a running or offered set stops too, and the close follows
+    a reply that asks nothing (R95), unless the conclusion already gave it."""
     base = Decision(declined=rec.declined(record), finished=rec.finished(record),
                     library=library_section(reply.library, record))
+    now = phase.current(record, running, open_offer)
     if guarded:
-        return dataclasses.replace(base, refused="offer" if reply.action == "offer" else None)
+        decision = dataclasses.replace(base, refused="offer" if reply.action == "offer" else None)
+        return _phased(decision, reply, record, now=now, guarded=True)
     stopping = reply.question.latest.strip().lower() == WANTS_TO_STOP
     if stopping:
         reply = reply.model_copy(update={"action": "stop", "stage": None})
@@ -110,9 +120,26 @@ def decide(
                                or person_messages < OFFER_FROM_MESSAGE))
     if reply.action == "library" and not decision.prompts:
         decision = dataclasses.replace(decision, prompts=[library_button(decision.library)])
+    decision = _phased(decision, reply, record, now=now, guarded=False)
     if stopping:
-        decision = dataclasses.replace(decision, prompts=closing_buttons(decision.library))
+        decision = dataclasses.replace(
+            decision, prompts=[] if rec.concluded(record) else closing_buttons(decision.library))
     return decision
+
+
+def _phased(decision: Decision, reply: TurnReply, record: dict, *, now: str, guarded: bool) -> Decision:
+    """The decision with the phase keys this reply moves, and her buttons for the phase it enters: how they feel about
+    the agreed plan, or the close under the conclusion. A set closed by this reply is one its feelings answer
+    finished."""
+    after = phase.after_turn(record, now=now, signals=reply.signals, guarded=guarded,
+                             finished_set=len(decision.finished) > len(rec.finished(record)))
+    phased = {key: value for key, value in after.items() if record.get(key) != value}
+    entered = phased.get(rec.PHASE)
+    if entered == phase.EFFECTIVENESS:
+        return dataclasses.replace(decision, phased=phased, prompts=feelings_buttons())
+    if entered == phase.CONCLUSION:
+        return dataclasses.replace(decision, phased=phased, prompts=closing_buttons(decision.library))
+    return dataclasses.replace(decision, phased=phased)
 
 
 def _started(base: Decision, reply: TurnReply, framework: Framework, thread_id, count_after: int) -> Decision:
@@ -125,9 +152,8 @@ def _started(base: Decision, reply: TurnReply, framework: Framework, thread_id, 
 def _moved(base: Decision, reply: TurnReply, framework: Framework, running: TechniqueState, end_check_due: bool,
            end_check_asked: bool) -> Decision:
     if running.phase == FEELINGS:
-        # Their answer to how they feel, tapped or typed, closes the set.
-        return dataclasses.replace(base, finished=[*base.finished, framework.id], retire_technique=True,
-                                   prompts=closing_buttons(base.library))
+        # Their answer to how they feel, tapped or typed, closes the set; the practical phase follows, not the close.
+        return dataclasses.replace(base, finished=[*base.finished, framework.id], retire_technique=True)
     if reply.action == "stop":
         return dataclasses.replace(base, declined=[*base.declined, framework.id], technique=running.model_copy(
             update={"outcome": TechniqueOutcome.DECLINED, "phase": None}))

@@ -1,5 +1,5 @@
-# ABOUTME: The conversation's phase, owned by code: which phase a turn is in, and when the understand signals the model
-# ABOUTME: returns let the offer come. The model never sets the phase; it reports what their words show.
+# ABOUTME: The conversation's phase, owned by code: which phase a turn is in, when the understand signals the model
+# ABOUTME: returns let the offer come, and where each reply moves it after a set. The model never sets the phase.
 
 from __future__ import annotations
 
@@ -62,3 +62,30 @@ def ready_to_offer(record: dict, signals: Signals, person_messages: int) -> bool
     """The three understand signals hold, each from this reply or an earlier one, or the offer is due."""
     after = kept(record, signals, person_messages)
     return not missing(after) or offer_due(after, person_messages)
+
+
+def after_turn(record: dict, *, now: str, signals: Signals, finished_set: bool, guarded: bool) -> dict:
+    """The record with the phase this reply moves the conversation to from `now`. A turn held for safety moves nothing.
+    After a set (`finished_set`: this reply answered its feelings check), practical options come, then how they feel
+    about the plan, then the conclusion, given once; a reply that says it has not helped steps back."""
+    if guarded:
+        return record
+    if finished_set or (now in (UNDERSTAND, FREE) and signals.not_helped and rec.finished(record)):
+        return _stepped_back(record) if signals.not_helped else {**record, rec.PHASE: PRACTICAL}
+    if now == PRACTICAL and signals.plan_agreed:
+        return {**record, rec.PHASE: EFFECTIVENESS}
+    if now == EFFECTIVENESS and signals.not_helped:
+        return _stepped_back(record)
+    if now == EFFECTIVENESS and signals.ready_to_conclude:
+        return {**record, rec.PHASE: FREE if rec.concluded(record) else CONCLUSION, rec.CONCLUDED: True}
+    if now == CONCLUSION:
+        return {**record, rec.PHASE: FREE, rec.CONCLUDED: True}
+    return record
+
+
+def _stepped_back(record: dict) -> dict:
+    """Not helped: back to understand the first time in the conversation (her Personal conversation), to practical
+    after, so it never loops."""
+    if rec.stepped_back(record):
+        return {**record, rec.PHASE: PRACTICAL}
+    return {**record, rec.PHASE: UNDERSTAND, rec.STEPPED_BACK: True}

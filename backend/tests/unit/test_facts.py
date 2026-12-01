@@ -218,3 +218,19 @@ def test_after_an_offer_was_set_aside_the_facts_say_another_comes_only_if_they_a
     aside = "They set an offer aside earlier: offer a set only if they ask for it, and then set asks_for_framework."
     assert aside in facts_for(ctx(), record={"set_aside": True, "phase": "free"})
     assert aside not in facts_for(ctx())
+
+
+def test_after_a_set_each_phase_line_names_its_job_and_a_held_turn_gets_the_phase_only():
+    practical = facts_for(ctx(), record={"phase": "practical", "finished": ["abcde"]})
+    assert "one at a time" in practical and "set plan_agreed" in practical and "how they feel" in practical
+    effectiveness = facts_for(ctx(), record={"phase": "effectiveness", "finished": ["abcde"]})
+    assert "set ready_to_conclude" in effectiveness and "Library resource by name" in effectiveness
+    assert "set not_helped" in effectiveness
+    held = facts_for(ctx(safety="unsure"), record={"phase": "practical", "finished": ["abcde"]}, holding=True)
+    assert "The conversation is in its practical phase." in held and "plan_agreed" not in held
+
+
+def test_after_the_conclusion_the_facts_never_ask_for_another():
+    told = facts_for(ctx(), record={"phase": "effectiveness", "finished": ["abcde"], "concluded": True})
+    assert "ready_to_conclude" not in told and "You gave the conclusion already" in told
+    assert "You gave the conclusion already" in facts_for(ctx(), record={"phase": "free", "concluded": True})

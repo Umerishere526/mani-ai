@@ -24,6 +24,17 @@ HELD_START = ("They tapped to start the set, but this reply is about their safet
 UNDERSTOOD_WORDS = {"problem_clear": "what the problem is", "cost_known": "what it costs them",
                     "wants_change": "that they want it to change"}
 OFFER_DUE = "Offer ABCDE in this reply, saying why it fits what they told you."
+# Each phase's job after a set, from her standard conversational architecture. The reply that enters a phase does its
+# job, so effectiveness and conclusion are told on the turn before, with the signal that moves to them.
+JOBS = {
+    phase.PRACTICAL: ("Give practical options one at a time, each with words they could use: introduce one, let them "
+                      "answer, and build on their answer before the next."),
+    phase.EFFECTIVENESS: ("ask how they feel about it now; the buttons Feel better, Feel the same and I'm not sure "
+                          "yet follow, so never list them."),
+    phase.CONCLUSION: ("reinforce what they learned and the steps agreed, recommend one Library resource by name, "
+                       "and ask nothing; the closing buttons follow."),
+}
+CONCLUDED = "You gave the conclusion already: never conclude again or repeat its Library recommendation."
 # After an offer was set aside, code refuses another unless they ask for the framework.
 SET_ASIDE_OFFER = ("They set an offer aside earlier: offer a set only if they ask for it, and then set "
                    "asks_for_framework.")
@@ -120,10 +131,14 @@ def offerable(
 def phase_lines(record: dict, running: TechniqueState | None, open_offer: TechniqueState | None, *, may_offer: bool,
                 holding: bool, person_messages: int) -> list[str]:
     """The phase this turn is in; in understand, what their words have not shown yet, and the offer once the ceiling
-    makes it due. A turn held for safety is told the phase only."""
+    makes it due; after a set, the phase's job and what moves it on. A turn held for safety is told the phase only."""
     now = phase.current(record, running, open_offer)
     line = f"The conversation is in its {now} phase."
-    if holding or now != phase.UNDERSTAND or not (missing := phase.missing(record)):
+    if holding:
+        return [line]
+    if now != phase.UNDERSTAND:
+        return [line, *after_set_lines(record, now)]
+    if not (missing := phase.missing(record)):
         return [line]
     line += f" Still to learn from their words: {'; '.join(UNDERSTOOD_WORDS[name] for name in missing)}."
     if not may_offer:
@@ -131,6 +146,22 @@ def phase_lines(record: dict, running: TechniqueState | None, open_offer: Techni
     if not rec.set_aside(record) and phase.offer_due(record, person_messages):
         return [line, OFFER_DUE]
     return [line + " Offer a set only once all three are clear."]
+
+
+def after_set_lines(record: dict, now: str) -> list[str]:
+    """After a set: in practical its job and the plan that moves on to how they feel; in effectiveness their answer and
+    the conclusion it may bring; once the conclusion was given, that it never comes again."""
+    if now == phase.PRACTICAL:
+        return [f"{JOBS[phase.PRACTICAL]} Once they agree the steps they will take, set plan_agreed, and in that reply "
+                f"{JOBS[phase.EFFECTIVENESS]}"]
+    if now == phase.EFFECTIVENESS:
+        line = ("You asked how they feel about it, and this message answers it: never ask again. If it has not helped, "
+                "or the real problem is elsewhere, set not_helped.")
+        if rec.concluded(record):
+            return [line, CONCLUDED]
+        return [f"{line} Once they are settled and nothing they raised is open, set ready_to_conclude, and this reply "
+                f"is the conclusion: {JOBS[phase.CONCLUSION]}"]
+    return [CONCLUDED] if rec.concluded(record) else []
 
 
 def understanding_lines(record: dict) -> list[str]:
@@ -195,8 +226,9 @@ def _running_line(framework, phase: str | None, *, held: bool) -> str:
                 "sentence or two: name briefly, in their words, what moved and what is still open, including any part "
                 "of what they came with that the set did not reach. No praise, never calling the set a success, no "
                 "retelling of the set, and force no question: if it didn't help or they feel the same, ask what they "
-                "still need; otherwise offer a next step only if one would clearly help. Code closes the set and shows "
-                "the closing buttons.")
+                "still need; otherwise offer a next step only if one would clearly help. If it has not helped, or the "
+                "real problem is elsewhere, set not_helped. Code closes the set; practical options come next, not the "
+                "close.")
     stages = stages_of(framework)
     at = stages.index(phase) if phase in stages else 0
     if held:
