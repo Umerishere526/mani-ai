@@ -237,3 +237,21 @@ def test_danger_that_goes_on_pauses_for_these_kinds_and_reads(about, read, pause
     themselves, to someone else or from someone pauses without a refusal; a body symptom needs one for a symptom
     happening now (2026-11-13), and so does a danger of no known kind."""
     assert worry.step(worry.Standing(state=State.DANGER, about=about, phase=ORD), read).pausing is pauses
+
+
+@pytest.mark.parametrize(("state", "about", "phase", "read", "asks"), [
+    (State.CLEAR, None, ORD, U(about="themselves"), True),
+    (State.CLEAR, None, ORD, D(about="themselves"), True),
+    (State.UNSURE, "body", ORD, U(about="themselves"), True),
+    (State.UNSURE, "themselves", ORD, U(about="themselves"), False),
+    (State.UNSURE, None, ORD, U(about="themselves"), False),
+    (State.DANGER, "themselves", ORD, D(about="themselves"), False),
+    (State.CLEAR, None, ORD, U(about="someone_else"), False),
+    (State.CLEAR, None, ASK, U(about="themselves"), False),
+], ids=["opens unsure", "opens at danger", "another kind was open", "already asked about it", "a kind unknown was open",
+        "pausing", "about someone else", "the return check is owed"])
+def test_her_plan_question_comes_once_on_the_message_that_opens_a_worry_about_themselves(state, about, phase, read,
+                                                                                          asks):
+    """Her Safety conversations ask "Have you made a plan to act on these thoughts?" once, on the reply to the message
+    that discloses the thoughts, and never on the turn that pauses."""
+    assert worry.step(worry.Standing(state=state, about=about, phase=phase), read).plan_question is asks

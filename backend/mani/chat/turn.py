@@ -252,17 +252,16 @@ async def _apply(
     )
     ask = ""
     if judgment.pausing:
-        # Mani's own words for this danger come first, then the pause line (muhammad, 2026-11-20). A question it chose
-        # that its text already asks is not asked twice.
-        repeated = enforce.repeats(reply.text, reply.question.ask)
-        enforced += [enforce.REPEATED_QUESTION] if repeated else []
-        text = "\n\n".join(part for part in (
-            reply.text.strip(), "" if repeated else reply.question.ask.strip(),
-            crisis.pause_reply(judgment.about, settings.crisis_pause_seconds)) if part)
+        # The pausing reply asks nothing (her Safety Appendix): her crisis text, or Mani's words then the pause line.
+        text = crisis.pause_reply(judgment.about, settings.crisis_pause_seconds, said=reply.text)
     elif decision.end_check:
         text = crisis.END_CHECK
     elif check is not None:
         text = crisis.RETURN_DANGER_REPLY if reply.safety.level == "danger" else crisis.RETURN_CHECK_REPLY
+    elif judgment.plan_question and reply.text.strip():
+        # Her plan question in place of the one the reply chose, with 988 in the same reply (her Safety conversations).
+        text = reply.text if "988" in reply.text else f"{reply.text.rstrip()} {crisis.CALL_988}"
+        ask = crisis.PLAN_QUESTION
     else:
         # The conclusion asks nothing: her closing buttons follow it.
         text, ask = reply.text, "" if decision.concludes else reply.question.ask

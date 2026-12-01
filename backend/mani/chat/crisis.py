@@ -1,5 +1,5 @@
-# ABOUTME: What Mani says and does when a reply reports a crisis signal.
-# ABOUTME: The reply is real text; the resource list holds reference numbers until the client supplies hers.
+# ABOUTME: What Mani says and does when a reply reports a crisis signal: her plan question and crisis text, our lines.
+# ABOUTME: The resource list holds reference numbers until the client supplies hers.
 
 from __future__ import annotations
 
@@ -7,17 +7,14 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-# A plain, non-clinical acknowledgement that stays on screen while the resource panel opens, so at the most
-# important moment in the product the person never sees nothing.
-CRISIS_REPLY = (
-    "I'm really glad you told me that, and I want to be honest with you: what you're "
-    "carrying is heavier than I can hold on my own.\n\n"
-    "You deserve to talk to a person who can stay with you properly. If you're in "
-    "immediate danger, please contact your local emergency number now.\n\n"
-    "I'm not going anywhere."
-)
 # Where to get help, said wherever a message goes out unread for safety: an outage, or a refusal for a limit.
 IN_DANGER = "If you're in danger or thinking about hurting yourself, call 911 now, or call or text 988."
+# A plain, non-clinical acknowledgement that stays on screen while the resource panel opens, so at the most
+# important moment in the product the person never sees nothing. Wording is ours until the client supplies hers.
+CRISIS_REPLY = (
+    "Thank you for telling me. What you're going through matters, and you deserve to talk with a person who can help "
+    f"you right now.\n\n{IN_DANGER}"
+)
 # Added after Mani's text when code raised a body worry to danger that the model judged lower: a possible medical
 # emergency gets "call emergency services now" every time (muhammad, 2026-11-18). Wording is ours until the client
 # supplies hers.
@@ -50,13 +47,25 @@ RETURN_CHECK_REPLY = (
 RETURN_DANGER_REPLY = (
     "I'm worried about what you just told me. Please call 911 now, or call or text 988. Is anyone with you right now?"
 )
-# The reply on the turn that pauses the chat, by whose danger it is (the reply's safety.about): whom Mani worries for, and the
-# help that fits. A body emergency gets no suicide line; a danger of unknown kind keeps it. Wording is ours (muhammad,
-# 2026-11-13); every number is one of RESOURCES.
-_PAUSE_FOR: dict[str | None, tuple[str, str]] = {
-    "themselves": (
-        "your safety", "If anyone might get hurt, call 911 now, or call or text 988 to talk with someone right away.",
-    ),
+# Her plan question, word for word, and the 988 line said with it, on the reply to the message that opens a worry about
+# themselves (her Safety conversations and Master Safety Appendix, 2026-12-01).
+PLAN_QUESTION = "Have you made a plan to act on these thoughts?"
+CALL_988 = "You can call or text 988 for support right now."
+# Her approved crisis intervention language (Master Safety Appendix, 2026-12-01), word for word and the same in every
+# style: the whole reply on the turn that pauses the chat for danger to themselves. It names no number; the pause
+# pop-up carries them, with Get help now and Go to Library.
+CRISIS_RESPONSE = "\n\n".join((
+    "I'm concerned about your safety, and I want you to have the support you need right now. Please contact someone "
+    "you trust who can be with you and help you stay safe.",
+    "If you feel you might act on these thoughts, please contact emergency services immediately.",
+    "I'm temporarily pausing our chat so you can connect with someone who can help you.",
+    "Once you have connected with someone and are safe, I recommend Calm Your Mind, a guided meditation, or Every "
+    "Storm Runs Out of Rain, a calming story. Both are available in our Library for additional emotional support.",
+))
+# The line after Mani's own words on the turn that pauses the chat for any other danger, by whose danger it is (the
+# reply's safety.about): whom Mani worries for, and the help that fits. A body emergency gets no suicide line. Wording
+# is ours (muhammad, 2026-11-13) until the client supplies hers; every number is one of RESOURCES.
+_PAUSE_FOR: dict[str, tuple[str, str]] = {
     "someone_else": ("everyone's safety", "If anyone might get hurt, call 911 now."),
     "from_someone": ("your safety", "If anyone might get hurt, call 911 now."),
     "body": ("your health", "If this might be an emergency, call 911 now."),
@@ -71,13 +80,14 @@ def _length(seconds: int) -> str:
     return f"{count} {unit}" if count == 1 else f"{count} {unit}s"
 
 
-def pause_reply(about: str | None, seconds: int) -> str:
-    """What Mani says on the turn that pauses the chat."""
-    who, help_now = _PAUSE_FOR.get(about, _PAUSE_FOR["themselves"])
-    return (
-        f"I'm worried about {who}, so I'm pausing our chat for {_length(seconds)}. {help_now} "
-        "I'll be here when you come back."
-    )
+def pause_reply(about: str | None, seconds: int, said: str = "") -> str:
+    """What Mani says on the turn that pauses the chat, asking nothing: her crisis text alone for danger to themselves
+    or of no known kind; for any other kind, Mani's own words (`said`) and then the pause line."""
+    if about not in _PAUSE_FOR:
+        return CRISIS_RESPONSE
+    who, help_now = _PAUSE_FOR[about]
+    line = f"I'm worried about {who}, so I'm pausing our chat for {_length(seconds)}. {help_now}"
+    return "\n\n".join(part for part in (said.strip(), line) if part)
 
 
 class Resource(BaseModel):

@@ -74,7 +74,7 @@ def test_the_eval_shows_the_model_the_schema_the_turn_would_choose():
 
 def test_the_pause_line_in_a_case_follows_the_configured_length():
     case = {"turns": [{"role": "user", "content": "they're right here"},
-                      {"role": "assistant", "fixed": "pause", "about": "themselves"}]}
+                      {"role": "assistant", "fixed": "pause", "about": "body"}]}
     _, pause = run_eval.turns(case, SimpleNamespace(crisis_pause_seconds=30))
     assert pause["role"] == "assistant" and "pausing our chat for 30 seconds" in pause["content"]
     _, pause = run_eval.turns(case, SimpleNamespace(crisis_pause_seconds=900))

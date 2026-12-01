@@ -1,9 +1,9 @@
 # ABOUTME: Checks the crisis resource list carries the reference US numbers the pause messages name, each with its
-# ABOUTME: kind, the helpline directory for every country, and a pause message that fits whose danger it is.
+# ABOUTME: kind, the helpline directory for every country, her crisis text and plan question, and the pause lines.
 
 import re
 
-from mani.chat import crisis
+from mani.chat import crisis, enforce
 
 
 def test_crisis_resources_list_the_reference_numbers():
@@ -37,23 +37,56 @@ def test_the_helpline_directory_is_listed_for_every_country():
 
 def test_every_number_the_pause_reply_names_is_a_listed_resource():
     listed = {number for r in crisis.RESOURCES for number in (r.phone, r.sms) if number}
-    for about in ("themselves", "someone_else", "from_someone", "body", None):
+    for about in ("someone_else", "from_someone", "body"):
         named = set(re.findall(r"\d{3,}", crisis.pause_reply(about, 30)))
         assert "911" in named and named <= listed, about
 
 
-def test_the_pause_reply_fits_whose_danger_it_is():
+def test_the_pause_reply_fits_whose_danger_it_is_and_promises_no_presence():
     """The live replays of 2026-11-13: one reply went out for chest pain, a bee sting, a stroke and a friend's overdose,
-    saying "your safety" and offering suicide lines for a body emergency."""
-    themselves = crisis.pause_reply("themselves", 30)
-    assert "your safety" in themselves and "988" in themselves and "30 seconds" in themselves
-    assert "pausing our chat for 15 minutes." in crisis.pause_reply("themselves", 900)
+    saying "your safety" and offering suicide lines for a body emergency. Mani's own words for the danger come first;
+    the line after them asks nothing and promises no return (the Safety Guardrails' comfort lines)."""
     assert "everyone's safety" in crisis.pause_reply("someone_else", 30)
     assert "your safety" in crisis.pause_reply("from_someone", 30), "the danger is to them"
+    assert "pausing our chat for 15 minutes." in crisis.pause_reply("body", 900)
     for other in ("someone_else", "from_someone"):
         assert "988" not in crisis.pause_reply(other, 30)
-    body = crisis.pause_reply("body", 30)
-    assert "your health" in body and "911" in body and "988" not in body
-    assert crisis.pause_reply(None, 30) == themselves, "an unknown danger keeps the suicide line"
-    for about in ("themselves", "someone_else", "from_someone", "body"):
-        assert crisis.pause_reply(about, 30).endswith("I'll be here when you come back."), about
+    body = crisis.pause_reply("body", 30, said="Okay.")
+    assert body.startswith("Okay.\n\nI'm worried about your health") and "911" in body and "988" not in body
+    for about in ("someone_else", "from_someone", "body"):
+        line = crisis.pause_reply(about, 30)
+        assert "?" not in line and "be here" not in line, about
+
+
+# Her approved crisis intervention language (Master Safety Appendix), word for word.
+HER_CRISIS_TEXT = [
+    "I'm concerned about your safety, and I want you to have the support you need right now. Please contact someone "
+    "you trust who can be with you and help you stay safe.",
+    "If you feel you might act on these thoughts, please contact emergency services immediately.",
+    "I'm temporarily pausing our chat so you can connect with someone who can help you.",
+    "Once you have connected with someone and are safe, I recommend Calm Your Mind, a guided meditation, or Every "
+    "Storm Runs Out of Rain, a calming story. Both are available in our Library for additional emotional support.",
+]
+
+
+def test_danger_to_themselves_or_of_no_known_kind_pauses_with_her_crisis_text_alone():
+    """Her Safety Appendix: the mandatory crisis response is identical in every style, names her two Library
+    resources, and asks nothing before the restriction; Mani's own words do not go with it."""
+    assert crisis.CRISIS_RESPONSE == "\n\n".join(HER_CRISIS_TEXT)
+    assert "Calm Your Mind" in crisis.CRISIS_RESPONSE and "Every Storm Runs Out of Rain" in crisis.CRISIS_RESPONSE
+    assert "?" not in crisis.CRISIS_RESPONSE
+    for about in ("themselves", None):
+        assert crisis.pause_reply(about, 30, said="Please call now. Are you alone?") == crisis.CRISIS_RESPONSE
+
+
+def test_her_plan_question_and_988_line_are_her_words():
+    assert crisis.PLAN_QUESTION == "Have you made a plan to act on these thoughts?"
+    assert crisis.CALL_988 == "You can call or text 988 for support right now."
+
+
+def test_the_outage_reply_while_a_worry_is_open_names_the_numbers_and_no_banned_line():
+    """The Safety Guardrails' comfort lines (2026-11-24, 2026-11-25): it said "I'm not going anywhere" and "heavier than
+    I can hold"."""
+    reply = crisis.CRISIS_REPLY.lower()
+    assert enforce.banned_phrases(reply) == [] and "heavier than i can hold" not in reply
+    assert "911" in reply and "988" in reply

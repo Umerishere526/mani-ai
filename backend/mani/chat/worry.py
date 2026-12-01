@@ -59,6 +59,8 @@ class Outcome:
     # once per body worry.
     body_emergency: bool = False
     calm: int = 0
+    # This message opens a worry about themselves and the chat does not pause, so the reply asks her plan question.
+    plan_question: bool = False
 
 
 def standing(ctx: TurnContext, check: ReturnCheck | None, answering: str | None) -> Standing:
@@ -123,11 +125,15 @@ def step(stood: Standing, read: Safety) -> Outcome:
     # Once per body worry: a conversation already in danger over the body has had the line; danger of another kind has not.
     body_emergency = (read.about == "body" and read.level != "danger" and after is State.DANGER
                       and (stood.state is not State.DANGER or stood.about != "body"))
+    pausing = after is State.DANGER and kind_pauses and not read.help_in_place and goes_on
+    # Her plan question is asked once, when a worry about themselves opens: out of a clear conversation, or after a
+    # worry of another known kind, as a question about one kind is not a question about another.
+    opens = start is State.CLEAR or stood.about not in (None, "themselves")
     return Outcome(
-        state=after, about=about if after is not State.CLEAR else None,
-        pausing=after is State.DANGER and kind_pauses and not read.help_in_place and goes_on,
+        state=after, about=about if after is not State.CLEAR else None, pausing=pausing,
         settled_now=stood.reset or (stood.state is not State.CLEAR and after is State.CLEAR),
         body_emergency=body_emergency, calm=stood.calm + 1 if waits else 0,
+        plan_question=about == "themselves" and after is not State.CLEAR and opens and not pausing,
     )
 
 

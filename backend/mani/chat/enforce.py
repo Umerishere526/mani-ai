@@ -19,8 +19,7 @@ FORBIDDEN_WORDS = ("heaviest", "weakness", "fixing", "fixed", "space", "broken",
                    "struggling", "journey", "landscape", "technique", "techniques")
 # Safety Guardrails, section 6: lines Mani never says.
 BANNED_PHRASES = ("i am here for you", "i'm here for you", "you are not alone", "you're not alone", "i care about you",
-                  # An AI cannot promise a presence (manasa, 2026-11-25, R191); a guarded turn keeps its words, so the
-                  # fixed crisis text that says it is not cut.
+                  # An AI cannot promise a presence (manasa, 2026-11-25, R191); a guarded turn keeps its words.
                   "i'm not going anywhere", "i am not going anywhere")
 # A plain word for each forbidden one, used when the model still writes it. Each keeps the sentence's grammar in the
 # uses seen in the eval and suite runs ("they land hard", "you were struggling", "room to think").
