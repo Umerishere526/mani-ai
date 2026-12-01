@@ -292,6 +292,16 @@ def test_the_offer_line_says_a_second_reply_that_is_not_an_answer_sets_it_aside(
     assert "the offer is set aside" in kept and "her buttons show again" not in kept
 
 
+def test_the_yes_that_starts_a_set_never_skips_its_first_stage():
+    """muhammad's tester: a first "yes" that already describes the activating event skipped straight past A to a
+    later stage. The fact names the first stage and its line, so the model opens there even when their message
+    already told it."""
+    steps = facts_for(ctx(), open_offer=offered("abcde", "steps"))
+    assert "set stage to its first stage, `activate`" in steps and "A is for Activating Event." in steps
+    assert "even when their message already tells the event or a later step" in steps
+    assert "Never open with a later stage's line" in steps
+
+
 def test_the_last_stage_asks_how_they_feel_and_the_check_in_presumes_no_success():
     last = facts_for(ctx(), running=running("abcde", "effective"))
     assert "ask how they feel now" in last and "set action to finish" in last

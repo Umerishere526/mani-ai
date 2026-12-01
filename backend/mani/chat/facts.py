@@ -304,9 +304,11 @@ def _offer_line(framework, at: str | None, *, kept: bool) -> str:
                f"Your last reply offered {framework.name} (id {framework.id}) with her buttons; they wrote instead.")
     after = ("the offer is set aside." if kept else
              "her buttons show again under your reply, so never ask again whether they want it.")
-    return (f"{showing} A clear yes in their words starts it: set stage to its first stage and open it with "
-            f"{FIRST_STAGE_OPENING}. A clear no: set action to stop. Anything else: answer what they said and do not "
-            f"start the set; {after}")
+    first = stages_of(framework)[0]
+    return (f"{showing} A clear yes in their words starts it: set stage to its first stage, `{first}`, and open it "
+            f"with {FIRST_STAGE_OPENING} (its line: \"{line_of(framework, first)}\"), even when their message already "
+            "tells the event or a later step. Never open with a later stage's line. A clear no: set action to stop. "
+            f"Anything else: answer what they said and do not start the set; {after}")
 
 
 def _running_line(framework, phase: str | None, *, held: bool) -> str:
