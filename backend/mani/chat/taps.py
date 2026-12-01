@@ -5,7 +5,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from mani.chat.greeting import CONTINUE_CHATTING_LABEL, TELL_ME_MORE_LABEL, TRY_IT_LABEL
+from mani.chat.greeting import (
+    CONTINUE_CHATTING_LABEL, FEELINGS_LABELS, GO_TO_LIBRARY_LABEL, OFFER_LABELS, TELL_ME_MORE_LABEL, TRY_IT_LABEL,
+)
 from mani.chat.techniques import FIRST_STAGE_OPENING, Registry, line_of, stages_of
 from mani.llm.schema import SmartPrompt
 from mani.models.rows import Framework, Message, MessageRole, SupportStyle, TechniqueState
@@ -13,6 +15,8 @@ from mani.models.rows import Framework, Message, MessageRole, SupportStyle, Tech
 TRY_IT = TRY_IT_LABEL.lower()
 TELL_ME_MORE = TELL_ME_MORE_LABEL.lower()
 CONTINUE_CHATTING = CONTINUE_CHATTING_LABEL.lower()
+# The buttons Mani shows today whose tap the reply is told as a tap; an older message may carry a retired one.
+CURRENT_LABELS = frozenset(label.lower() for label in (*OFFER_LABELS, *FEELINGS_LABELS, GO_TO_LIBRARY_LABEL))
 
 
 @dataclass(frozen=True)
@@ -78,4 +82,6 @@ def tap_event(tapped: SmartPrompt | None, registry: Registry, open_offer: Techni
         return TapEvent(explain=offered)
     if label == CONTINUE_CHATTING:
         return TapEvent(fact="They chose to continue chatting.")
-    return TapEvent(fact=f'They tapped the button "{tapped.label}".')
+    if label in CURRENT_LABELS:
+        return TapEvent(fact=f'They tapped the button "{tapped.label}".')
+    return TapEvent()

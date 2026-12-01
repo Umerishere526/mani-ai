@@ -36,10 +36,12 @@ def test_an_offer_button_with_no_offer_open_means_nothing_to_the_offer():
         assert (event.explain, event.starting, event.set_aside) == (None, None, False), label
 
 
-def test_a_retired_label_is_a_plain_message():
+def test_a_retired_label_is_a_plain_message_and_a_current_one_names_its_button():
+    """The final review: a tap on an old "Show me how" was told to the reply as a button tap."""
     for label in ("Show me how", "Give me a tool", "Not sure", "Talk more first"):
         event = tap_event(SmartPrompt(label=label), REGISTRY, offered("abcde"))
-        assert (event.starting, event.explain, event.set_aside) == (None, None, False), label
+        assert (event.fact, event.starting, event.explain, event.set_aside) == (None, None, None, False), label
+    assert tap_event(SmartPrompt(label="Feel better"), REGISTRY, None).fact == 'They tapped the button "Feel better".'
 
 
 def test_keep_chatting_sets_the_offer_aside_and_never_declines_it():

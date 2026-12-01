@@ -67,7 +67,7 @@ def test_a_sets_feelings_answer_moves_to_practical_or_steps_back_to_understand_o
 
 
 def test_practical_moves_to_effectiveness_once_the_plan_is_agreed():
-    assert after({"phase": "practical"}, "practical", option_chosen=True) == {"phase": "practical"}
+    assert after({"phase": "practical"}, "practical") == {"phase": "practical"}
     assert after({"phase": "practical"}, "practical", plan_agreed=True) == {"phase": "effectiveness"}
 
 

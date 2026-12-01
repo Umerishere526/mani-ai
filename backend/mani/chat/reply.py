@@ -92,7 +92,6 @@ class Signals(BaseModel):
     wants_change: bool = Field(default=False, description="They want it to change." + THEIR_WORDS)
     not_helped: bool = Field(default=False, description=(
         "They say the framework is not helping, or that the real problem is elsewhere." + THEIR_WORDS))
-    option_chosen: bool = Field(default=False, description="They chose one of the options you gave." + THEIR_WORDS)
     plan_agreed: bool = Field(default=False, description="They agreed the steps they will take." + THEIR_WORDS)
     ready_to_conclude: bool = Field(default=False, description=(
         "They are settled and nothing they raised is left open." + THEIR_WORDS))
