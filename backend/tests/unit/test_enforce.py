@@ -305,6 +305,20 @@ def test_a_line_that_takes_pressure_off_is_said_once_in_a_conversation():
     assert enforce.COMFORT_REPEAT_REMOVED not in guarded.enforced
 
 
+def test_a_line_said_twice_in_one_reply_is_kept_once():
+    """muhammad's tester (2026-11-30): "C is for Consequences." opened the stage line and then said it again,
+    word for word, later in the same reply."""
+    reply = sent('C is for Consequences.\n\nYou already said the deadline keeps moving.\n\nC is for Consequences.\n\n'
+                 "What happens when it does?")
+    assert reply.text == ('C is for Consequences.\n\nYou already said the deadline keeps moving.\n\n'
+                          "What happens when it does?")
+    assert enforce.DOUBLED_REMOVED in reply.enforced
+    guarded = sent("Please call 988 now.\n\nPlease call 988 now.", guarded=True)
+    assert enforce.DOUBLED_REMOVED not in guarded.enforced
+    once = sent("C is for Consequences.\n\nWhat happens when it does?")
+    assert once.text == "C is for Consequences.\n\nWhat happens when it does?" and once.enforced == []
+
+
 def test_a_promise_to_stay_is_cut_from_an_ordinary_reply_but_not_from_a_guarded_one():
     """manasa (2026-11-25, R191) and muhammad's tester (2026-11-30): an AI cannot promise a presence."""
     ordinary = sent("We can just sit here with it. I'm not going anywhere, and nothing has to be figured out.")

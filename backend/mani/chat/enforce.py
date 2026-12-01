@@ -107,6 +107,7 @@ FORBIDDEN_WORD = "forbidden_word"
 BANNED_LINE_REMOVED = "banned_line_removed"
 VERDICT_REMOVED = "verdict_removed"
 OWN_REPEAT_REMOVED = "own_repeat_removed"
+DOUBLED_REMOVED = "doubled_removed"
 COMFORT_REPEAT_REMOVED = "comfort_repeat_removed"
 BANNED_LINE_KEPT = "banned_line_kept"
 FIGURATIVE = "figurative"
@@ -273,6 +274,26 @@ def without_sentence_naming(text: str, name: str) -> str:
     return questions.kept(text, lambda _, sentence: not names(sentence))
 
 
+def without_doubled_lines(text: str, *, guarded: bool) -> tuple[str, list[str]]:
+    """The text without a statement it already said earlier in the same reply, word for word, and the event: the work
+    and boss chat of 2026-11-30 said "C is for Consequences." twice in a row. Only a line of two words or more, never a
+    question, wording written for them or a guarded turn."""
+    if guarded:
+        return text, []
+    spans, seen = questions.drafted(text), set()
+
+    def keep(_: int, sentence: str) -> bool:
+        key = " ".join(_WORDS.findall(sentence.lower().replace("\u2019", "'")))
+        if questions.asks(sentence) or len(key.split()) < 2 or any(sentence in text[a:b] for a, b in spans):
+            return True
+        if key in seen:
+            return False
+        seen.add(key)
+        return True
+    cut = questions.kept(text, keep)
+    return (cut, [DOUBLED_REMOVED]) if cut and cut != text else (text, [])
+
+
 def in_plain_words(text: str, theirs: str = "") -> tuple[str, list[str]]:
     """The text with each forbidden word swapped for its plain word (an article before it kept fitting), and the
     events: one per forbidden word it used. Wording written for them to send is theirs and keeps its words (the
@@ -423,6 +444,8 @@ def sent(text: str, ask: str, *, fixed: bool, guarded: bool, latest: str, opener
     enforced += repeated
     text, comforted = without_repeated_comfort(text, earlier, guarded=guarded)
     enforced += comforted
+    text, doubled = without_doubled_lines(text, guarded=guarded)
+    enforced += doubled
     if offered is not None and not guarded:
         text, ask, staged = without_stage(text, ask, offered=offered, stage=stage)
         enforced += staged
