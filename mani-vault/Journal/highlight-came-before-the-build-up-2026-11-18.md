@@ -6,6 +6,7 @@ summary: "Supportive and Reflective gave the highlight in the first reply becaus
 failed:
   - "Tried an insight in the first reply (the R73 overrule, 2026-11-17); failed because the client found the highlight came before the person built up to it"
 ---
+> Superseded 2026-12-01 (replies growing longer as the chat grows; the build-up stays) — see [[lolly-threshold-standard-2026-12-01]]
 
 # The highlight came before the build-up (2026-11-18)
 

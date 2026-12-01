@@ -5,6 +5,7 @@ apps: [backend, chat-tester]
 tags: [journal, directive, questions, prompt]
 summary: "Branch fixing-directive-in-chat, cut from main: each open-chat question now has a job chosen before the words, code keeps a ledger of the questions and their jobs and cuts any extra question or a question after frustration, and Directive is two or three short, human sentences."
 ---
+> Superseded 2026-12-01 (Directive in two or three sentences, a Directive that never says sorry, and Feel stronger / Feel more focused; the question jobs and the ledger stay) — see [[lolly-threshold-standard-2026-12-01]]
 
 2026-11-24. muhammad asked for a shorter Directive that leads forward, and a "question engine" that knows what it asked, why, and whether a question fits where it is.
 

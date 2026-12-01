@@ -11,7 +11,8 @@
   - `mani-workplace-personal-and-crisis-chat`: MANI's own Directive versions of the three topics, 21 pages.
 - **Ruling by muhammad, 2026-12-01:** these documents are binding. Every decision in force that conflicts with them is
   retired, and the chat is rebuilt toward her phases. Design: [2026-12-01-lolly-threshold-standard-design.md](../../superpowers/specs/2026-12-01-lolly-threshold-standard-design.md).
-- **Requirements drawn from it:** not yet added to [requirements.md](../requirements.md); muhammad sees the rows first.
+- **Requirements drawn from it:** R195 to R219 in [requirements.md](../requirements.md), added 2026-12-01 after muhammad
+  approved [the retirement list](../../superpowers/specs/2026-12-01-retired-decisions.md).
 - **Left out for privacy:** email addresses; nothing else. The comparison PDF names the tester's first name in MANI's greeting.
 
 ## Lolly's email

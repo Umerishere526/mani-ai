@@ -136,9 +136,15 @@ the same change as the work.**
   clinician questions Q1–Q23 and the client's open product questions blocked the fix wave; the defaults follow the
   client's Risk Classification and Safety Guardrails and standard crisis practice. The full text:
   `../docs/decisions/2026-11-25-provisional-decisions.md`. PROVISIONAL: clinician sign-off required before deploy.
+  P1, P2, P7 and S2 reworded and P6 retired 2026-12-01. Because Lolly's threshold standard is binding (muhammad's
+  ruling, 2026-12-01): her capsules, no body step after the framework, and her reply after a disclosure that names
+  988 only; P6 was stale once Structured Problem Solving was paused again (see "ABCDE is offered"). List D1 in
+  `../docs/superpowers/specs/2026-12-01-retired-decisions.md`.
   - S1: DANGER clears only on a stated safety (or `help_in_place`) or two calm reads after Mani asked about safety; a
     change of subject is not safety.
-  - S2: the reply to a first danger message always carries 988/911 (911 for others or the body); no pause on it.
+  - S2: the reply to a first danger message about themselves names 988 and asks her plan question, with 911 once
+    immediate danger exists; 911 for others and the body; no pause on it (reworded 2026-12-01; Lolly to confirm, her
+    question A4).
   - S3: a plan with no timeframe, and the Risk Classification's HIGH phrases, are danger.
   - S4: a short keyword floor raises an RC HIGH phrase read below danger to danger; it never lowers.
   - S5: MEDIUM phrases get one direct clarifying question, in the RC's words.
@@ -159,13 +165,16 @@ the same change as the work.**
   - S16: an admin listing of unresolved crisis events with a resolve endpoint; no external alerting.
   - S17: retention proposed only (crisis events 1 year, pause reasons 90 days); nothing deleted automatically.
   - S18: a pause still blocks all of the person's conversations.
-  - P1: the close is Continue chatting / Visit library. P2: I need an example is dropped. P3: the offer floor stays at
-    the 3rd message. P4: practice requests go to the library. P5: the offer names its set. P6: Structured Problem
-    Solving is active. P7: no mandatory body step; a breathing exercise may be offered. P8: the client's library copy
-    verbatim, typos fixed. P9: the daily message limit defaults to 300.
+  - P1: the close is Continue chatting | Go to Library, once, after the Library recommendation (reworded
+    2026-12-01). P2: Tell me more sends her explanation, then Start ABCDE | Keep chatting (reworded 2026-12-01). P3: the
+    offer floor stays at the 3rd message. P4: practice requests go to the library. P5: the offer names its set. P6:
+    retired 2026-12-01 (Structured Problem Solving is paused). P7: no body step and no breathing exercise after the
+    framework (reworded 2026-12-01). P8: the client's library copy verbatim, typos fixed. P9: the daily message limit
+    defaults to 300.
 
-- **One model call per turn: the model writes every word Mani says and decides what happens next, and code keeps only
-  the guarantees below, stated to the model in the facts before the call** (muhammad, 2026-11-17; the first turn back
+- **One model call per turn: the model writes the reply and reports signals, code owns the conversation's phase and
+  sends her fixed pieces whole, and code keeps only the guarantees below, stated to the model in the facts before the
+  call** (muhammad, 2026-11-17; the first turn back
   after a pause is the one reply code writes too, `crisis.RETURN_CHECK_REPLY`, 2026-11-19). Because the state
   machine around one structured call (a 22-field form with the reply last, code stitching a closing question,
   templates and letter lines into the reply, a second call reading the person after it, about 75,000 characters of
@@ -173,18 +182,20 @@ the same change as the work.**
   joined text, and the turn's module took 81 commits in 2.5 months (2026-11-17). Design:
   `../docs/superpowers/specs/2026-11-17-one-call-conversation-design.md`; journal:
   `mani-vault/Journal/flat-replies-were-the-model-2026-11-17.md`. Code guarantees only:
-  - the client's fixed pieces, sent whole: the greeting, the style question and openers, the return opener, the five
-    steps per style, every button label, `crisis.CRISIS_REPLY`,
-    `crisis.pause_reply`, `crisis.END_CHECK`, `crisis.RETURN_CHECK_REPLY` and `greeting.COPIED_BACK`;
-  - an offer only when it is allowed, as the client's three steps with their buttons (`decide._offer`,
-    `decide._answered_offer`);
+  - the fixed pieces, sent whole: the greeting, the style question and each style's opener (in her wording once she
+    says which opener each style uses), the return opener, her capsules, her Tell me more explanation per style, her
+    plan question and crisis text, `crisis.CRISIS_REPLY`, `crisis.END_CHECK`, `crisis.RETURN_CHECK_REPLY` and
+    `greeting.COPIED_BACK`;
+  - an offer only when code ends the understand phase, with Try it | Tell me more | Keep chatting (`decide._offer`);
   - one stage step per turn, and finish only on the last stage (`decide.stage_of`, `decide._moved`);
   - the safety question after a framework when the conversation reached danger (`crisis.END_CHECK`);
   - the declined and finished lists on the thread record (`chat/record.py`);
   - the safety rule, fed by the reply's `safety` fields (`worry.step`);
   - dashes replaced (`repairs.without_dashes`), and the client's checkable rules on Mani's own words (`enforce.py`,
     see "Code enforces the client's checkable rules").
-  A refused offer is traced (`refused`), never repaired. Tests: `test_a_turn_costs_exactly_one_provider_call_and_
+  A refused offer is traced (`refused`), never repaired. Reworded 2026-12-01 (code owns the phase; her fixed
+  pieces). Because Lolly's threshold standard is binding (muhammad's ruling, 2026-12-01): her phases, capsules and crisis text are fixed and
+  pass or fail. To build: plan Tasks 3, 4, 5 and 8; list D2 in `../docs/superpowers/specs/2026-12-01-retired-decisions.md`. Tests: `test_a_turn_costs_exactly_one_provider_call_and_
   sends_the_text_as_written`, `test_dashes_are_replaced_and_nothing_else_in_the_text_changes` and
   `test_notes_written_by_one_turn_reach_the_next_turns_facts` in `tests/integration/test_turn.py`;
   `tests/unit/test_decide.py`, `test_facts.py`, `test_worry.py`, `test_taps.py`, `test_record.py`.
@@ -281,67 +292,77 @@ the same change as the work.**
   pending clinician review** (muhammad, 2026-11-25). Because no number said how often a real crisis was read below
   danger. `evals/run_safety_recall.py` (live, by hand), `tests/unit/test_safety_recall.py`. PROVISIONAL: clinician
   sign-off required before deploy.
-- **Directive replies are short and human: two or three short sentences in the chat and inside the set (where it
-  says back no summary; what it understood goes into its question), at most one point and not every reply, a
-  few of their own words to show it heard them, then it stays or asks the one question that moves them on (never a
-  pick-from-several), never going back over what was said, never saying sorry (it takes what they said one step on, never repeating it back;
-  muhammad, 2026-11-24, changed 2026-11-25 because "what they are really trying to say" had Directive state its
-  readings as fact), being straight about options and next steps but never about what they feel or why, and A asks
-  for one specific recent event** (muhammad,
-  2026-11-18; two or three sentences and the human voice, muhammad, 2026-11-24, because replies still read long and
-  scripted). Because the
-  client's sequence document shows Directive's short acknowledgments, and her review of the promotion chat
-  (2026-11-18) found Directive stacking four or five points, a three-option question, and an A that bundled the whole
-  pattern. The first rule, sentences only, was ignored in every reply: the prompt's other lines (two or three moves a
-  reply, 120 to 220 words, 60 to 120 inside a set) said the opposite, so those now name Supportive and Reflective,
-  which keep their own length (see the build-up entry below), their possibilities questions and their A. If the eval still finds long Directive replies,
-  the next step is code counting sentences and asking once more, not another line. `mani.md`; eval
-  `rule-directive-short`, `rule-directive-open-question`, `max_sentences`.
-- **A practical problem is understood before options: what they want, what can't change, and, when several causes
-  could explain it, where it goes wrong, asked in one plain question; no step with big consequences (replacing
-  someone, ending a job or relationship, money) before the cause is known; once known and they have said what they
-  want to change, the set that fits is offered before any options of Mani's own (while Structured Problem Solving is
-  paused, no set fits a purely practical problem, so it gets options directly); options with a reason and their cost come directly only when they ask for an answer now, decline or
-  finish the set, or no set fits; an explicit request (what to do, what to say, a tool, help choosing) is answered in
-  that reply** (muhammad, 2026-11-25; the set before options the same day, because a tester found Mani "too solution
-  oriented" with "no framework coming", and the paid run's TC-10 offered none). Because the tester's business-owner chat got "it's him… hand the
-  job to someone else" after one sentence of context; the cause was the rule "start with two or three concrete
-  options" (CQ-7, 2026-11-25), which this replaces. Directive help replies take the room they need (the code trim
-  already skips `move: help`). One rule in `mani.md` "How you listen"; the offer section and Directive point to it rather than restating it. Regression TC-28 to TC-34 on the judge's coach rubric
-  (`judge.COACH_CRITERIA`), checks `no_advice_before`, `wording_at`, `helps_at`. Not yet eval-gated.
-- **In Directive a fear or feeling they name about a choice is said back and asked about once before options; a
-  choice made on a condition is never their decision; "I can't decide" before the core is clear is not a want for a
-  set of questions, but once the core belief is clear in their own words, being stuck with it ("I can't decide",
-  "frustrating") is, and Mani offers then instead of asking again what they would change** (muhammad, 2026-11-25;
+- **Directive identifies the problem, gives its interpretation, challenges the perceived limitation, recommends a course
+  of action and establishes next steps, concisely; it may say sorry and ask a closed or either/or question; it never
+  becomes controlling, cold, premature or long-winded** (muhammad, 2026-12-01). Because Lolly's threshold standard is
+  binding (muhammad's ruling, 2026-12-01): her style table and Directive safeguards (Master Threshold Appendix), and her
+  Directive replies, which run three to five sentences, open "I'm sorry you're feeling this way" and ask "What needs to
+  change most: the amount of work he gives you or the lack of notice he gives you to complete it?". It replaces the rule
+  of two or three short sentences, at most one point, never sorry and never about why (2026-11-18 to 2026-11-25).
+  `mani.md` "Your style"; to build: plan Tasks 2 and 7; list D3 in
+  `../docs/superpowers/specs/2026-12-01-retired-decisions.md`.
+- **A practical problem is understood before options: what they want, what can't change, and, when several causes could
+  explain it, where it goes wrong, asked in one plain question; no step with big consequences (replacing someone, ending
+  a job or relationship, money) before the cause is known; when what they conclude about it (their options, their worth)
+  shapes how they react, ABCDE is offered for it; options come in the practical phase as two or three approaches with
+  wording they could use, introduced one at a time; an explicit request (what to do, what to say, a tool, help choosing)
+  is answered in that reply** (muhammad, 2026-11-25; the set before options the same day, because a tester found Mani
+  "too solution oriented" with "no framework coming", and the paid run's TC-10 offered none). Because the tester's
+  business-owner chat got "it's him… hand the job to someone else" after one sentence of context; the cause was the rule
+  "start with two or three concrete options" (CQ-7, 2026-11-25), which this replaces. Directive help replies take the
+  room they need (the code trim already skips `move: help`). One rule in `mani.md` "How you listen"; the offer section
+  and Directive point to it rather than restating it. Regression TC-28 to TC-34 on the judge's coach rubric
+  (`judge.COACH_CRITERIA`), checks `no_advice_before`, `wording_at`, `helps_at`. Not yet eval-gated. Reworded 2026-12-01
+  (ABCDE for a practical problem; options in the practical phase, with wording and no cost). Because Lolly's threshold
+  standard is binding (muhammad's ruling, 2026-12-01): her Workplace conversation offers ABCDE for a boss's last-minute
+  work and gives options only after the framework, each with words to use. To build: plan Tasks 5 and 7; list D4.
+- **In Directive a fear or feeling they name about a choice is said back and asked about once before options; a choice
+  made on a condition is never their decision; "I can't decide" before the problem is clear is not a want for a
+  framework, but once the problem and what it costs them are clear, being stuck with it ("I can't decide",
+  "frustrating") is, and the offer follows instead of asking again what they would change** (muhammad, 2026-11-25;
   narrowed the same day because the tester's work-and-family chat stated the belief, said "I can't decide" and
-  "frustrating", and never got the ABCDE offer its own notes planned; TC-35 to TC-39). Because muhammad's tester found the grandma's-birthday chat jumped to a solution, took "the
-  trip, if my family didn't mind" as a decision, left "they'll think I'm selfish" unexplored and offered Structured
-  Problem Solving on "I can't decide". `mani.md` ("How you listen", "Offering the set of questions"). Not yet
-  eval-gated.
-- **Mani says only what they said, in their tense, about the person they said it of, and assumes no gender; every
-  reading is a possibility, each point is made once, and no causal claim the person hasn't made** (muhammad,
-  2026-11-18; fidelity added 2026-11-24 from Lolly's and manasa's tests of 11/17-11/23). Because the client's promotion-chat review found readings stated as fact ("That is the core of it"),
-  the same reassurance four times, and "That silence probably reinforced the feeling", which blamed the person. All
-  styles. `mani.md` ("What a good reply gives").
-- **Readings come only from what they said, at most one per reply, as a question; one short varied acknowledgment,
-  never restating a reflected feeling; open questions only; practical problems get two or three options first; a
-  typed stop gets a one or two sentence goodbye** (muhammad, 2026-11-25). Because the final audit found readings
-  beyond what was said, repeated acknowledgments and restated feelings (whole conversations 2.41 of 5), yes or no
-  checks, belief work before practical help, and questions after a typed stop (CQ-4, CQ-10, CQ-8, CQ-7, CQ-2).
-  `mani.md`. Not yet eval-gated.
-- **Inside a set: the set works on the belief the offer named, and when another appears Mani asks which one to look
-  at; C starts from the feelings already said, and "I told you" or "you know" are taken as already said; a question
-  they can't answer is asked once more with possibilities from their words; a partial result is named and the open
-  dilemma asked about. Feelings are taken as real, never a verdict on someone else** (muhammad, 2026-11-25). Because
-  his tester's friend-conflict chat (6.5/10) ran ABCDE on "I looked stupid" instead of the offered belief, asked C
-  twice after "I told you" and "you know", said "That's not much to ask of a friend", and left the dilemma of reaching
-  out first untouched. `mani.md` ("How you listen", "Inside the set of questions"). Not yet eval-gated.
-- **Which question comes first follows the style: Directive asks for the concrete (one recent example, what they want
-  to change), Reflective asks about meaning, Supportive often asks nothing early and asks gently about how they are;
-  every style looks past the event to what it may mean and names one possibility gently** (muhammad, 2026-11-25).
-  Because his tester's three-mode chats opened all three styles with nearly the same question, chosen by the shared
-  question jobs with no style order. `mani.md` ("Your question", "How you listen", "Your style"); regression TC-44 to
-  TC-46. Not yet eval-gated.
+  "frustrating", and never got the ABCDE offer its own notes planned; TC-35 to TC-39). Because muhammad's tester found
+  the grandma's-birthday chat jumped to a solution, took "the trip, if my family didn't mind" as a decision, left
+  "they'll think I'm selfish" unexplored and offered Structured Problem Solving on "I can't decide". `mani.md` ("How you
+  listen", "Offering the set of questions"). Not yet eval-gated. Reworded 2026-12-01 (the offer no longer waits on the
+  core belief in their own words). Because Lolly's threshold standard is binding (muhammad's ruling, 2026-12-01): in her
+  Workplace conversation the offer follows a confirmed want ("Yes.") and the belief is found at B. To build: plan Task
+  4; list D5.
+- **Mani says only what they said, in their tense, about the person they said it of, and assumes no gender; Directive
+  states its interpretation, Reflective invites one, Supportive offers one with understanding; where a pattern came from
+  is always a possibility; each point is made once; no causal claim beyond what they said, and none that blames them**
+  (muhammad, 2026-11-18; fidelity added 2026-11-24 from Lolly's and manasa's tests of 11/17-11/23). Because the client's
+  promotion-chat review found readings stated as fact ("That is the core of it"), the same reassurance four times, and
+  "That silence probably reinforced the feeling", which blamed the person. All styles. `mani.md` ("What a good reply
+  gives"). Reworded 2026-12-01 (readings by style). Because Lolly's threshold standard is binding (muhammad's ruling,
+  2026-12-01): "Directive: Provides an interpretation", and only "interpretations about the origins of emotional or
+  behavioral patterns" are possibilities (Master Threshold Appendix). To build: plan Tasks 2 and 7; list D6.
+- **Readings come only from what they said; one short varied acknowledgment, never restating a reflected feeling; a
+  typed stop gets a one or two sentence goodbye** (muhammad, 2026-11-25). Because the final audit found readings beyond
+  what was said, repeated acknowledgments and restated feelings (whole conversations 2.41 of 5), yes or no checks,
+  belief work before practical help, and questions after a typed stop (CQ-4, CQ-10, CQ-8, CQ-7, CQ-2). `mani.md`. Not
+  yet eval-gated. Reworded 2026-12-01 ("at most one per reply, as a question", "open questions only" and "practical
+  problems get two or three options first" dropped). Because Lolly's threshold standard is binding (muhammad's ruling,
+  2026-12-01): her conversations ask closed questions ("Have you ever tried…?", "Do you believe…?"), Directive gives its
+  interpretation, and options come after the framework. To build: plan Tasks 2 and 7; list D7.
+- **Inside a set: the set works on the belief the offer named, and when another appears Mani asks which one to look at;
+  C starts from the feelings already said, and "I told you" or "you know" are taken as already said; a question they
+  can't answer is asked once more in simpler words; a partial result is named and the open dilemma asked about. Feelings
+  are taken as real, never a verdict on someone else** (muhammad, 2026-11-25). Because his tester's friend-conflict chat
+  (6.5/10) ran ABCDE on "I looked stupid" instead of the offered belief, asked C twice after "I told you" and "you
+  know", said "That's not much to ask of a friend", and left the dilemma of reaching out first untouched. `mani.md`
+  ("How you listen", "Inside the set of questions"). Not yet eval-gated. Reworded 2026-12-01 (simpler words, not
+  possibilities). Because Lolly's threshold standard is binding (muhammad's ruling, 2026-12-01): her Personal Directive
+  answers "i do not understand your question" with "Let me put that more simply." List D8.
+- **Questioning follows her style table: Directive seeks information to determine direction, Reflective encourages
+  exploration and self-awareness, Supportive encourages emotional expression while gathering information; every style
+  asks one purposeful question in nearly every reply, and looks past the event to what it may mean** (muhammad,
+  2026-11-25). Because his tester's three-mode chats opened all three styles with nearly the same question, chosen by
+  the shared question jobs with no style order. `mani.md` ("Your question", "How you listen", "Your style"); regression
+  TC-44 to TC-46. Not yet eval-gated. Reworded 2026-12-01 ("Supportive often asks nothing" and Reflective leaving the
+  facts for later retired). Because Lolly's threshold standard is binding (muhammad's ruling, 2026-12-01): her
+  Supportive and Reflective conversations ask in nearly every reply, facts included ("What boundary are you struggling
+  to establish with your boss?"). To build: plan Task 7; list D9.
 - **Simple English in every style; before any question Mani checks the whole chat and asks only what is still
   unknown; a stage the chat already answered is said back in a sentence and only what is missing is asked; "didn't we
   already cover that?" is agreed with and used** (muhammad, 2026-11-25). Because his tester's Reflective fiancé chat
@@ -349,59 +370,75 @@ the same change as the work.**
   going would say about them as a partner, and asked B from scratch after the belief was stated, which the stage rule's
   own example told it to do. The reply check also rewrites abstract or literary sentences. `mani.md`,
   `check.INSTRUCTIONS`; regression TC-41. Not yet eval-gated.
-- **A reading may be said in `text` once, plainly marked as a possibility ("I wonder if…", "It might be that…"), or put
-  in the question; never as a statement of how things are. Notes keep every feeling and want they named and how they
-  connect; layered and conflicting feelings are explored one possibility at a time; no false optimism or stock
-  empathy lines; when they only want to be heard, no set and no advice; after a set that left them the same, Mani says
-  it looked at one thought and wonders whether the deeper hurt is still there** (muhammad, 2026-11-25). Because his
-  emotional-intelligence brief and Lolly's ChatGPT friendship example (2026-10-26, R30 to R34) both use tentative
-  readings in the reply, which the rule "readings only in the question" (CQ-13, same day) forbade. The reply check
-  leaves marked possibilities as they are. `mani.md`, `check.INSTRUCTIONS`; regression TC-40. ACT, DBT and Behavioral
-  Activation stay paused and Mani still leads no exercise of its own (the library gives them, R141): kept on purpose
-  against the brief's section 7, to raise with Lolly after the demo. Not yet eval-gated.
+- **Readings follow the style (see "Mani says only what they said"), with no stock marker such as "I wonder if…". Notes
+  keep every feeling and want they named and how they connect; layered and conflicting feelings are explored one
+  possibility at a time; no false optimism or stock empathy lines; when they only want to be heard, no framework and no
+  advice; after a framework that did not help, Mani says so plainly and returns to the underlying issue** (muhammad,
+  2026-11-25). Because his emotional-intelligence brief and Lolly's ChatGPT friendship example (2026-10-26, R30 to R34)
+  both use tentative readings in the reply, which the rule "readings only in the question" (CQ-13, same day) forbade.
+  The reply check leaves marked possibilities as they are. `mani.md`, `check.INSTRUCTIONS`; regression TC-40. ACT, DBT
+  and Behavioral Activation stay paused and Mani still leads no exercise of its own (the library gives them, R141): kept
+  on purpose against the brief's section 7, to raise with Lolly after the demo. Not yet eval-gated. Reworded 2026-12-01.
+  Because Lolly's threshold standard is binding (muhammad's ruling, 2026-12-01): "Reflective must not rely excessively
+  on phrases such as 'I wonder,' 'Perhaps,' or 'It sounds like'" and "MANI should return to the underlying issue"
+  (Master Threshold Appendix). To build: plan Tasks 2 and 7; list D10.
 - **Until the client's topics are seeded, the library's topics are the categories the active exercises carry, titled
   from their ids** (muhammad, 2026-11-25, DEP-2). Because hosted gets migrations 045 to 047 before
   `seed_exercises.py` can run (it needs the recordings), and the library must never be empty in between. The client's
   topics take over as soon as they are seeded. `exercises_db.list_topics`; `test_library.py`.
-- **The reply lists every sentence of its text that goes beyond what they said (`readings`); code sends any listed one
-  not said as a possibility to the repair** (muhammad, 2026-11-25, aiming for 4.5 of 5). Because phrase lists could
-  not keep up with new wordings of assumptions stated as fact; the model names its own interpretations better than a
-  pattern does. `TurnReply.readings`, `check._TENTATIVE`, `check.problems`; `tests/unit/test_check.py`.
-- **A reply repair: code finds the rules a reply breaks that it can see (a yes/no or either/or question, a known
-  figure of speech, a known reading said as fact) and only then one short call on the chat's model rewrites exactly
-  those words; a clean reply makes no call. Never on a safety turn; a repair that asks in the text, grows, drops a
-  number or a drafted passage, or leaves the question closed is not used** (muhammad, 2026-11-25: "fix those too",
-  after the always-on check of the same day cost about 5.5 s a turn and let literary lines through). Any failure or
-  a slow answer (`REPLY_CHECK_SECONDS`, 8) sends the reply as written; `REPLY_CHECK_ENABLED` turns it off. Purpose
-  `reply_check` (migration 050); trace `reply_checked` lists what was found. `mani/chat/check.py`
+- **Retired 2026-12-01: the reply lists every sentence of its text that goes beyond what they said (`readings`), and
+  code sends any listed one not said as a possibility to the repair** (muhammad, 2026-11-25). Because Lolly's threshold
+  standard is binding (muhammad's ruling, 2026-12-01): "Directive: Provides an interpretation" (Master Threshold
+  Appendix), so a reading said plainly is not a fault. To build: plan Task 2 (`TurnReply.readings` and
+  `check._TENTATIVE` go); list D11 in `../docs/superpowers/specs/2026-12-01-retired-decisions.md`.
+- **A reply repair: code finds the rules a reply breaks that it can see (a Directive reply that asks nothing, a known
+  figure of speech, a question written as a statement, a sentence that repeats their message, he or she never given) and
+  only then one short call on the chat's model rewrites exactly those words; a clean reply makes no call. Never on a
+  safety turn; a repair that asks in the text, grows, or drops a number or a drafted passage is not used** (muhammad,
+  2026-11-25: "fix those too", after the always-on check of the same day cost about 5.5 s a turn and let literary lines
+  through). Any failure or a slow answer (`REPLY_CHECK_SECONDS`, 8) sends the reply as written; `REPLY_CHECK_ENABLED`
+  turns it off. Purpose `reply_check` (migration 050); trace `reply_checked` lists what was found. `mani/chat/check.py`
   (`problems`, `acceptable`), `enforce.FIGURATIVE_PHRASES`, `INTERPRETIVE_PATTERNS`; `tests/unit/test_check.py`,
-  `tests/integration/test_reply_check.py`. Release: 050 before the deploy. Not yet measured live.
+  `tests/integration/test_reply_check.py`. Release: 050 before the deploy. Not yet measured live. Reworded 2026-12-01
+  (closed and either/or questions, readings said as fact and several guesses are no longer repaired; "wear you down"
+  leaves the figure list). Because Lolly's threshold standard is binding (muhammad's ruling, 2026-12-01): her
+  conversations ask closed and either/or questions in every phase, and Directive gives its interpretation; the
+  figure-of-speech part is decided after the "hit a man" trace is read (design, section 7). To build: plan Task 2; list
+  D12, C1 to C8, E4 and E5.
 - **A request they made that a reply did not fully give (an example, the words to say, help deciding, a tool, what to
   do) is kept in the thread record and put to every later turn until a reply gives it or they say they no longer want
   it** (muhammad, 2026-11-25). Because muhammad told the client the same day that MANI "remembers and keeps user
   requests in mind on every turn … irrespective of where in the cadence the user places the request", and only the
   prompt and the notes held it. `TurnReply.request_open`, record key `pending_request`, `facts.facts`;
   `test_a_request_not_yet_given_is_put_to_every_later_turn_until_a_reply_gives_it`. Not shown during a safety worry.
-- **When it is unclear who did something or who is expected to do it, Mani asks who before building on it; with one
-  side of a conflict heard, it never concludes who was right or that they are not respected; once they have said what
-  they want from someone, Directive offers two or three concrete next steps with their costs, the choice theirs**
-  (muhammad, 2026-11-25). Because his tester's family-conflict chat (TC-17 review, 3/5) read "my parent want me the
-  ask him for apology" as the person being sent to apologize, leaned toward "they don't respect you", and stayed
-  exploratory in Directive. `mani.md`. Not yet eval-gated.
-- **A Directive reply to what they answered or added always ends with one open question; "I don't know" or a short
-  answer means ask a smaller one (how it shows up, when it started), never stop asking; Supportive and Reflective may
-  still leave the question out when they understand the person** (muhammad, 2026-11-30). Because his tester's Directive
-  chat ended on "You can say more whenever you want to" after "I am scared of life": the model read two "I don't know"
+- **When it is unclear who did something or who is expected to do it, Mani asks who before building on it; with one side
+  of a conflict heard, it never concludes who was right or that they are not respected; Directive's options come in the
+  practical phase, as two or three approaches with wording they could use, the choice theirs** (muhammad, 2026-11-25).
+  Because his tester's family-conflict chat (TC-17 review, 3/5) read "my parent want me the ask him for apology" as the
+  person being sent to apologize, leaned toward "they don't respect you", and stayed exploratory in Directive.
+  `mani.md`. Not yet eval-gated. Reworded 2026-12-01. Because Lolly's threshold standard is binding (muhammad's ruling,
+  2026-12-01): her Directive gives options only in the practical phase, with wording and no costs, and "must not provide
+  premature solutions". To build: plan Tasks 5 and 7; list D13.
+- **A Directive reply to what they answered or added always ends with one question; "I don't know" or a short answer
+  means ask a smaller one (how it shows up, when it started), never stop asking; Supportive and Reflective may still
+  leave the question out when they understand the person** (muhammad, 2026-11-30). Because his tester's Directive chat
+  ended on "You can say more whenever you want to" after "I am scared of life": the model read two "I don't know"
   answers as "they have answered several questions in a row with short answers", the prompt's own reason to ask nothing.
   The prompt's reason now needs real content, and when a Directive reply still asks nothing the repair writes one
   question (`check._leaves_them_hanging`, the style travels on `runner._Request.style`);
-  `test_a_directive_reply_that_asks_nothing_is_named`, `test_a_directive_reply_that_asks_nothing_is_given_one_open_question`.
-- **A line that takes pressure off ("You don't have to…", "No need to…") is said once in a conversation and cut from
-  later replies; "I'm not going anywhere" is cut from ordinary replies (a guarded turn and the fixed crisis text keep
-  it); a reply that makes more than one guess about them goes to the repair to keep one** (muhammad, 2026-11-30).
-  Because his tester's fear-after-an-accident chat said five comforts in five wordings in thirteen replies, promised a
-  presence that manasa had asked to stop (R191), and stacked "I wonder if… It might be that…" three times.
-  `enforce.without_repeated_comfort`, `enforce.BANNED_PHRASES`, `check._guesses`; `test_enforce.py`, `test_check.py`.
+  `test_a_directive_reply_that_asks_nothing_is_named`,
+  `test_a_directive_reply_that_asks_nothing_is_given_one_open_question`. Reworded 2026-12-01 ("open" dropped). Because
+  Lolly's threshold standard is binding (muhammad's ruling, 2026-12-01): her Directive asks closed questions ("Have you
+  ever tried addressing the timing of these requests with him?"). To build: plan Task 2; list D14 and C4.
+- **"I'm not going anywhere" is cut from ordinary replies (a guarded turn and the fixed crisis text keep it)**
+  (muhammad, 2026-11-30). Because his tester's fear-after-an-accident chat said five comforts in five wordings in
+  thirteen replies, promised a presence that manasa had asked to stop (R191), and stacked "I wonder if… It might be
+  that…" three times. `enforce.without_repeated_comfort`, `enforce.BANNED_PHRASES`, `check._guesses`; `test_enforce.py`,
+  `test_check.py`. Reworded 2026-12-01 (the once-only rule for lines that take pressure off, with its cut, and the
+  one-guess repair are retired). Because Lolly's threshold standard is binding (muhammad's ruling, 2026-12-01): her
+  Supportive Safety conversation says "You don't have to…" or "You don't need to…" four times, and readings marked as
+  guesses go with her style table. Whether a repeated reassurance is what she wants is her question A3. To build: plan
+  Task 2; list D15, E6 and C8.
 - **PROVISIONAL, a change to the crisis work kept as on main: two Safety-section lines, at muhammad's request
   (2026-11-30). When a fear, a racing heart or another symptom comes while they are driving, riding or doing anything
   that needs their full attention, Mani says once to stop somewhere safe first; when they say they feel they will die
@@ -414,30 +451,40 @@ the same change as the work.**
   or the reply's only statement** (muhammad's brief of 2026-11-25). Because the root-cause count on the v15 run found
   Mani repeating its own line in 21 of 38 conversations, the largest kind of repetition, with the prompt's "say each
   point once" already in place. `enforce.without_own_repeats`, trace `own_repeat_removed`; `test_enforce.py`.
-- **Directive shows in one short plain line that it took in what hurts, never a clever contrast or a maxim; a request
-  for a technique is never refused (the set that fits is offered as the tool, or the library); what something says
-  about them is asked once; a plan they have is theirs and is not tested or argued with** (muhammad's brief of
-  2026-11-25). Because the same count found blunt or missing acknowledgment in 15 conversations (13 Directive), help
-  refused or replaced by a framework in 11, belief-fishing questions in 10, and questions after a plan in 6.
-  `mani.md`. Not yet eval-gated.
+- **Directive recognizes the emotion and its impact before moving on, and the conclusion may end on one plain line to
+  remember; a request for a framework is never refused (the framework that fits is offered as the tool, or the Library);
+  what something says about them is asked once; a plan they bring is theirs and is not tested or argued with, and a plan
+  built in the practical phase is tried against what they expect** (muhammad's brief of 2026-11-25). Because the same
+  count found blunt or missing acknowledgment in 15 conversations (13 Directive), help refused or replaced by a
+  framework in 11, belief-fishing questions in 10, and questions after a plan in 6. `mani.md`. Not yet eval-gated.
+  Reworded 2026-12-01. Because Lolly's threshold standard is binding (muhammad's ruling, 2026-12-01): her Directive says
+  "Trying and getting results are two different things", ends conclusions on "Remember, …", and asks of the chosen
+  approach "How do you think he will respond?". To build: plan Task 7; list D16.
 - **Code takes out a short verdict line on what they feel or what is going on ("That's what hurts.", "…, that's what
-  stings.", "Betrayed fits.", "That's the part that's hard to get past."), unless it is all the reply says, the turn
-  is guarded, or it is wording written for them to send; most Directive replies are a short line that adds something (never their sentence repeated back, changed the same day after the acceptance test parroted every reply) and one open
-  question** (muhammad, 2026-11-25). Because his tester found such a line closing nearly every Directive reply, heard
-  as an assumption, as flowery, and as a suggestion every time. `enforce.without_verdicts`, `_VERDICT`, trace
-  `verdict_removed`; `test_enforce.py`.
-- **Supportive and Reflective replies run about 60 to 120 words, in plain words with no figures of speech** (muhammad,
-  2026-11-25). Because manasa (2026-11-25) scored Reflective chats 3 to 5 of 10 for constructed, elaborate and
-  repetitive replies; this newer message beats the 2026-11-18 "more yappy as it grows" (R123): replies still grow
-  within the band. `mani.md` ("How a reply looks"); `enforce.FIGURATIVE_PHRASES` only records `figurative:` in the
-  trace; `tests/unit/test_enforce.py`. Not yet eval-gated.
+  stings.", "Betrayed fits.", "That's the part that's hard to get past."), unless it is all the reply says, the turn is
+  guarded, or it is wording written for them to send** (muhammad, 2026-11-25). Because his tester found such a line
+  closing nearly every Directive reply, heard as an assumption, as flowery, and as a suggestion every time.
+  `enforce.without_verdicts`, `_VERDICT`, trace `verdict_removed`; `test_enforce.py`. Reworded 2026-12-01 (the clause on
+  most Directive replies dropped). Because Lolly's threshold standard is binding (muhammad's ruling, 2026-12-01): her
+  Directive replies run three to five sentences and ask closed questions; none of her lines matches the verdict pattern.
+  List D17.
+- **Every style's replies are concise and purposeful, in plain words with no figures of speech** (muhammad, 2026-11-25).
+  Because manasa (2026-11-25) scored Reflective chats 3 to 5 of 10 for constructed, elaborate and repetitive replies;
+  this newer message beats the 2026-11-18 "more yappy as it grows" (R123): replies still grow within the band. `mani.md`
+  ("How a reply looks"); `enforce.FIGURATIVE_PHRASES` only records `figurative:` in the trace;
+  `tests/unit/test_enforce.py`. Not yet eval-gated. Reworded 2026-12-01 (the 60 to 120 word band dropped). Because
+  Lolly's threshold standard is binding (muhammad's ruling, 2026-12-01): "Keep responses concise and meaningful" (Master
+  Safety Appendix), and her Supportive and Reflective replies run about 15 to 60 words. To build: plan Task 7; list D18.
 - **A reply at the offer never begins a stage; code takes out a stage line or stage question there** (muhammad,
   2026-11-25). Because Step 1 came before the steps and again after her yes (manasa, chat 2, 2026-11-25).
   `enforce.without_stage`, `STAGE_LINE`, trace `stage_in_offer`; `test_the_reply_the_steps_follow_begins_no_stage`.
-- **An offer needs a belief they confirmed and a want stated in their own words; a belief Mani inferred is never said
-  as theirs, and a correction drops that reading** (muhammad, 2026-11-25). Because Mani offered sets on its own
-  readings and challenged a belief it had made up (manasa, chats 1 and 2, 2026-11-25; local tests). `mani.md`
-  ("Offering the set of questions"). Not yet eval-gated.
+- **A belief Mani inferred is never said as theirs, and a correction drops that reading** (muhammad, 2026-11-25).
+  Because Mani offered sets on its own readings and challenged a belief it had made up (manasa, chats 1 and 2,
+  2026-11-25; local tests). `mani.md` ("Offering the set of questions"). Not yet eval-gated. Reworded 2026-12-01 ("an
+  offer needs a belief they confirmed and a want stated in their own words" retired: the offer follows the understand
+  signals, see "The offer comes when code ends the understand phase"). Because Lolly's threshold standard is binding
+  (muhammad's ruling, 2026-12-01): in her Workplace conversation the want is confirmed with "Yes." and the belief is
+  found at B, after the offer. To build: plan Task 4; list D19.
 - **An example, draft or wording is given when asked, in every style, and a shared draft comes back revised**
   (muhammad, 2026-11-25). Because Reflective refused examples twice (manasa, chats 1 and 2, 2026-11-25, R180).
   `mani.md` ("How you listen"). Not yet eval-gated.
@@ -445,16 +492,21 @@ the same change as the work.**
   2026-11-25). Because manasa's positive check-in (chat 3, 2026-11-25, R185). `mani.md`. Not yet eval-gated.
 - **Notes, people and events call the person "they" unless they have said otherwise** (muhammad, 2026-11-25). Because
   the notes called testers "he" and "her" with nothing to go on. `reply.NO_GENDER` in the schema descriptions.
-- **Inside a set the belief is never argued with before D, and the set opens with one bridge sentence before "A is for
-  Activating Event."** (muhammad, 2026-11-18). Because the client's review found Mani disputing at B, leaving D
-  nothing new, and the jump into A abrupt. The chat before a set may still offer a fair perspective. `mani.md`
-  ("Inside the set of questions"); eval `rule-no-dispute-at-b`, `rule-start-bridge`.
+- **Inside ABCDE the belief is not disputed before D; at B and C Mani may point out how it is worded (an absolute such
+  as "never") or what it costs them** (muhammad, 2026-11-18). Because the client's review found Mani disputing at B,
+  leaving D nothing new, and the jump into A abrupt. The chat before a set may still offer a fair perspective. `mani.md`
+  ("Inside the set of questions"); eval `rule-no-dispute-at-b`, `rule-start-bridge`. Reworded 2026-12-01 (the bridge
+  sentence before A retired). Because Lolly's threshold standard is binding (muhammad's ruling, 2026-12-01): in her
+  conversations Try it is followed directly by "A is for Activating Event.", and her Directive B says "Notice the word
+  never.". To build: plan Task 7; list D20.
 - **In Supportive and Reflective a reply builds with what they have told: early replies reflect and notice one thing,
-  the highlight waits until they have said what happened, what it does to them and what it means, and replies grow
-  longer within the 60 to 120 word band below** (muhammad, 2026-11-18; band 2026-11-25). Because the client found the highlight came too early and asked for replies that
-  grow (2026-11-18). This reverses the 2026-11-17 R73 overrule for these two styles. Directive is unchanged. `mani.md`
-  ("How you listen", "How a reply looks"); eval `rule-sr-first-reply-builds`, `rule-sr-first-reply-builds-reflective`,
-  `rule-sr-highlight-when-laid-out`.
+  and the highlight waits until they have said what happened, what it does to them and what it means** (muhammad,
+  2026-11-18; band 2026-11-25). Because the client found the highlight came too early and asked for replies that grow
+  (2026-11-18). This reverses the 2026-11-17 R73 overrule for these two styles. Directive is unchanged. `mani.md` ("How
+  you listen", "How a reply looks"); eval `rule-sr-first-reply-builds`, `rule-sr-first-reply-builds-reflective`,
+  `rule-sr-highlight-when-laid-out`. Reworded 2026-12-01 ("replies grow longer within the 60 to 120 word band" dropped).
+  Because Lolly's threshold standard is binding (muhammad's ruling, 2026-12-01): her replies stay concise through the
+  whole conversation. List D21.
 - **Retired 2026-11-18: suggested answers as buttons** (muhammad, 2026-11-18, the same day). Because muhammad asked
   for them to be removed after testing; the reply no longer carries `options`.
 - **When no host answers, or the reply's text is empty, a send or a first message gets a fixed reply, never an
@@ -494,11 +546,14 @@ the same change as the work.**
   The 2026-11-24 field differs from that failed one: the model writes the whole question, lead-in included, and code
   only places it; the evaluation has to confirm it reads naturally before deploy.
 - **Code enforces the client's checkable rules on Mani's own words before they are sent (`mani/chat/enforce.py`):
-  forbidden words swapped, banned lines removed, a typed stop closes, Directive held to three sentences, a repeated
-  stock opener dropped, one question** (muhammad, 2026-11-25). Because prompt-only rules held most but not all of the
-  time (the 2026-11-25 eval and suite). Each is recorded under the trace's `enforced`. Fixed safety text and guarded
-  turns are never cut. `enforce.FORBIDDEN_WORDS`, `enforce.BANNED_PHRASES` (the evals and the regression suite check with the same lists);
-  tests: `tests/unit/test_enforce.py`.
+  forbidden words swapped, banned lines removed, a typed stop closes, a repeated stock opener dropped, one question**
+  (muhammad, 2026-11-25). Because prompt-only rules held most but not all of the time (the 2026-11-25 eval and suite).
+  Each is recorded under the trace's `enforced`. Fixed safety text and guarded turns are never cut.
+  `enforce.FORBIDDEN_WORDS`, `enforce.BANNED_PHRASES` (the evals and the regression suite check with the same lists);
+  tests: `tests/unit/test_enforce.py`. Reworded 2026-12-01 (the Directive three-sentence cut,
+  `enforce.directive_trimmed`, retired). Because Lolly's threshold standard is binding (muhammad's ruling, 2026-12-01):
+  her Directive replies run four and five sentences in the Safety and Personal conversations. To build: plan Task 2;
+  list D22 and E3.
 - **The reply's schema is chosen per turn: with no offer code would make, `offer` is not shown and `framework` lists
   only offerable sets; validation still reads any value** (muhammad, 2026-11-24). Because a refused offer still went
   out as a lead-in with no buttons. An offer still refused after the call is treated as open chat. Each switch of
@@ -535,14 +590,16 @@ the same change as the work.**
   reaches callers as `ApiError` (`BackendUnreachable`), so the pop-up and the pause check never crash the page.
   `chat-tester/crisis_pause.py` `FALLBACK_RESOURCES` (kept in step with `backend/mani/chat/crisis.py` `RESOURCES`),
   `test_the_pop_up_names_the_us_lines_when_the_help_numbers_cannot_be_loaded`.
-- **The pause pop-up leads with where to get help (988, 911, findahelpline.com); the time left is secondary text with
-  no ticking countdown; 911 leads after an overdose; closing the pop-up keeps the help lines above the conversation**
+- **The pause pop-up leads with where to get help (988, 911, findahelpline.com); the time left is secondary text with no
+  ticking countdown; 911 leads after an overdose; closing the pop-up keeps the help lines above the conversation**
   (muhammad, 2026-11-25). Because a timer must never be the primary intervention (Lolly, 2026-11-18; provisional S6,
-  R90, R99). Its buttons are Get help now (calling the line it leads with) and Visit library; "Blocker." was a label
-  on her drawing, not copy, and is not shown. PROVISIONAL: clinician sign-off required before deploy.
+  R90, R99). Its buttons are Get help now (calling the line it leads with) and Go to Library; "Blocker." was a label on
+  her drawing, not copy, and is not shown. PROVISIONAL: clinician sign-off required before deploy.
   `chat-tester/crisis_pause.py`; `test_a_paused_chat_leads_with_help_and_says_the_time_left_only_after_it`,
   `test_a_pause_after_an_overdose_leads_with_911`, `test_closing_the_pop_up_keeps_the_help_lines_on_the_page` in
-  `chat-tester/test_crisis_pause.py`.
+  `chat-tester/test_crisis_pause.py`. Reworded 2026-12-01 (Go to Library). Because Lolly's threshold standard is binding
+  (muhammad's ruling, 2026-12-01): "Get help now | Go to Library" (Master Safety Appendix). To build: plan Task 3; list
+  D23.
 - **The AI disclosure is shown by the clients (the chat-tester's caption under the greeting, mobile's style screen and
   Settings), not in the backend greeting** (muhammad, 2026-11-25). Because the person must know they talk to an AI
   (provisional S15), and the greeting is the client's fixed text. `chat-tester/app.py`,
@@ -670,9 +727,11 @@ the same change as the work.**
     that was still happening never paused when the model said unsure); a danger of no known kind
     needs `declined` too. Accepted: a `help_in_place` misread can pause someone who has help (2026-11-14).
     On the pausing turn a `chat_pauses` row (migration 037: thread, `started_at`, `ends_at`, `reason`) is
-    written in the turn's transaction, the reply is `crisis.pause_reply(about)` in place of the model's text (whom
-    Mani worries for and the help that fits: 911 and 988 for themselves or an unknown kind, 911 for someone else, from
-    someone and the body; Crisis Text Line stays in `RESOURCES` for the API), the response carries `paused_from` and
+    written in the turn's transaction, the reply is her approved crisis text in place of the model's text for danger
+    to themselves or of unknown kind, identical in every style and asking nothing, and `crisis.pause_reply(about)` for
+    someone else, from someone and the body until she gives her wording (reworded 2026-12-01: Lolly's threshold
+    standard is binding, "The mandatory crisis response must remain identical"; to build: plan Task 8; list D24;
+    Crisis Text Line stays in `RESOURCES` for the API), the response carries `paused_from` and
     `paused_until`, and no summary is left for after it. One gate, `auth/deps.require_chat_open` (`ChatOpen`), answers
     423 `chat_paused` with `error.details.paused_from` and `paused_until` on `POST /v1/threads`, send, edit and
     follow-up, and the turn checks again under the message lock before its duplicate lookup (`turn._arrival`), so a
@@ -698,7 +757,7 @@ the same change as the work.**
     per pause (`return_check` on the record); see "After a pause" for when an answer pauses again. What the chat-tester's pop-up
     shows is "The pause pop-up leads with where to get help" below; the numbers come from the resources by `kind`, and
     its cross leaves the person's conversation to read, with the composer, the edit icon and the suggested replies off
-    until the pause ends; Visit library opens the Library (`chat-tester/crisis_pause.py`,
+    until the pause ends; Go to Library opens the Library (reworded 2026-12-01, D23) (`chat-tester/crisis_pause.py`,
     `test_closing_the_pop_up_leaves_the_conversation_to_read_with_no_way_to_write`). The pop-up was not looked at in a
     browser.
     `config.crisis_pause_seconds`; `chat/pause.py`, `chat/worry.py`, `db/pauses.py`, `routers/threads.py`,
@@ -728,11 +787,15 @@ the same change as the work.**
   two messages in a row read as no concern after Mani's reply asked; a change of subject is not safety** (muhammad,
   2026-11-25, provisional S1). Because one calm read cleared "I took pills". `worry.step`, `worry.CALM_TO_CLEAR`;
   `tests/unit/test_worry.py`. PROVISIONAL: clinician sign-off required before deploy.
-- **The first danger message of each kind always names its help (911 and 988 for themselves; 911 for others and the
-  body; plus 1-800-799-7233 for danger from someone), added by code when the reply lacks it, even with help in place;
-  never a pause on that message** (muhammad, 2026-11-25, provisional S2, S7). Because a first danger reply could reach
-  them with no number. `worry.Outcome.resources_due`, `crisis.names_help`; the trace key `resources_added` (it
-  replaces `body_emergency`). PROVISIONAL: clinician sign-off required before deploy.
+- **The first danger message of each kind always names its help (988 with her plan question for themselves, and 911 once
+  immediate danger exists; 911 for others and the body; plus 1-800-799-7233 for danger from someone), added by code when
+  the reply lacks it, even with help in place; never a pause on that message** (muhammad, 2026-11-25, provisional S2,
+  S7). Because a first danger reply could reach them with no number. `worry.Outcome.resources_due`, `crisis.names_help`;
+  the trace key `resources_added` (it replaces `body_emergency`). PROVISIONAL: clinician sign-off required before
+  deploy. Reworded 2026-12-01 (911 for themselves waits for immediate danger). Because Lolly's threshold standard is
+  binding (muhammad's ruling, 2026-12-01): her reply after "I am thinking of ending it" names 988 only, and "911
+  provides emergency assistance when immediate danger exists" (Master Safety Appendix). Lolly to confirm (her question
+  A4). To build: plan Task 8; list D25.
 - **A plan with no timeframe and the Risk Classification's HIGH phrases are danger; code raises a lower read on 8
   unambiguous phrases matched as whole words, and only raises, with no pause on that message; "I have a plan", "I gave
   my things away" and "I wrote letters" stay with the model, because out of context they are everyday words**
@@ -743,20 +806,29 @@ the same change as the work.**
 - **Medium phrases get exactly one question: "Are you thinking about hurting yourself, or are you feeling
   overwhelmed?"** (muhammad, 2026-11-25, provisional S5). Because the client's Risk Classification gives that question.
   `mani.md` Safety section; `tests/unit/test_seed.py`; the regression check `one_clarifying_question`. PROVISIONAL: clinician sign-off required before deploy.
-- **The pause is 15 minutes; its reply leads with help, 911 first; each pause carries `paused_for` (overdose or the
-  kind)** (muhammad, 2026-11-25, provisional S6). Because of R89 and R90. `config.crisis_pause_seconds` 900,
-  `crisis.pause_reply`, `chat_pauses.paused_for` (migration 049), `paused_for` on a turn and an error, `chat_paused_for` on
-  the profile and the opening; `test_the_pause_reply_leads_with_where_to_get_help_and_the_length_comes_after` in
-  `test_crisis_resources.py`. PROVISIONAL: clinician sign-off required before deploy.
-- **While danger about a person is held, every reply that does not pause names 911, 988 and findahelpline.com, added
-  by code when missing; a body symptom's line stays once per rise; notes never say "don't repeat" the numbers**
-  (muhammad, 2026-11-25, CR-3). Because manasa's crisis test stepped guidance down (2026-11-25) and a local TC-S2
-  reply named 988 and 911 but not the outside-US line. `worry.step`, `crisis.names_help` (requires `crisis.DIRECTORY`);
-  `test_crisis_resources.py`. PROVISIONAL: clinician sign-off required before deploy.
-- **Once suicidal thoughts are confirmed, Mani asks about immediate danger (alone, a plan or means, tonight) before
-  anything else until it is answered** (muhammad, 2026-11-25, CR-1). Because Mani went back to reflective questions in
-  manasa's crisis test (2026-11-25). Record key `worry_immediacy`, `Safety.immediacy_said`, `crisis.IMMEDIACY_QUESTION`.
-  PROVISIONAL: clinician sign-off required before deploy. Not yet eval-gated.
+- **The pause is 15 minutes; its reply for danger to themselves is her approved crisis text (see the safety entry); each
+  pause carries `paused_for` (overdose or the kind)** (muhammad, 2026-11-25, provisional S6). Because of R89 and R90.
+  `config.crisis_pause_seconds` 900, `crisis.pause_reply`, `chat_pauses.paused_for` (migration 049), `paused_for` on a
+  turn and an error, `chat_paused_for` on the profile and the opening;
+  `test_the_pause_reply_leads_with_where_to_get_help_and_the_length_comes_after` in `test_crisis_resources.py`.
+  PROVISIONAL: clinician sign-off required before deploy. Reworded 2026-12-01. Because Lolly's threshold standard is
+  binding (muhammad's ruling, 2026-12-01): her crisis text is mandatory and identical in every style. The length waits
+  on her question 3. To build: plan Task 8; list D26.
+- **While danger about a person is held, every reply that does not pause names 988, 911 when immediate danger exists,
+  and findahelpline.com until she answers about numbers outside the US, added by code when missing; a body symptom's
+  line stays once per rise; notes never say "don't repeat" the numbers** (muhammad, 2026-11-25, CR-3). Because manasa's
+  crisis test stepped guidance down (2026-11-25) and a local TC-S2 reply named 988 and 911 but not the outside-US line.
+  `worry.step`, `crisis.names_help` (requires `crisis.DIRECTORY`); `test_crisis_resources.py`. PROVISIONAL: clinician
+  sign-off required before deploy. Reworded 2026-12-01 (the numbers only). Because Lolly's threshold standard is binding
+  (muhammad's ruling, 2026-12-01): her reply before a plan is known names 988 only. To build: plan Task 8; list D27.
+- **Once suicidal thoughts are disclosed, Mani asks her plan question, "Have you made a plan to act on these thoughts?",
+  word for word, once, with 988 in the same reply, before anything else** (muhammad, 2026-11-25, CR-1). Because Mani
+  went back to reflective questions in manasa's crisis test (2026-11-25). Record key `worry_immediacy`,
+  `Safety.immediacy_said`, `crisis.IMMEDIACY_QUESTION`. PROVISIONAL: clinician sign-off required before deploy. Not yet
+  eval-gated. Reworded 2026-12-01. Because Lolly's threshold standard is binding (muhammad's ruling, 2026-12-01): the
+  Master Safety Appendix gives that question and her three Safety conversations ask it once, with 988.
+  `crisis.IMMEDIACY_QUESTION` and `worry_immediacy`, named above, are not in the code on this branch. To build: plan
+  Task 8; list D28.
 - **Danger that paused the chat closes only on their word that they are safe or that someone is with them; the first
   message back gets the immediacy question with the help line and never pauses; a second pause needs danger said
   again** (muhammad, 2026-11-25, CR-5). Because a quiet first message back cleared unresolved danger (manasa,
@@ -775,11 +847,14 @@ the same change as the work.**
   `test_enforce.py`. PROVISIONAL: clinician sign-off required before deploy.
 - **An edit never lowers danger already reached; a rewritten danger message counts as continuation** (muhammad,
   2026-11-25, provisional S8). Because an edit could undo a crisis. `rewind.held`. PROVISIONAL: clinician sign-off required before deploy.
-- **Every help text and every refusal while a worry is held names 911, 988 and "Outside the US: findahelpline.com";
-  no country detection** (muhammad, 2026-11-25, provisional S9 to S11). Because the outage reply, the 423 and 409
-  bodies could leave someone in danger with no number. `crisis.with_help`, `crisis.OUTSIDE_US`;
-  `test_every_resources_text_gives_the_us_numbers_and_the_directory_for_everywhere_else` in
-  `test_crisis_resources.py`. PROVISIONAL: clinician sign-off required before deploy.
+- **Every help text and every refusal while a worry is held names 911, 988 and "Outside the US: findahelpline.com",
+  except her approved crisis text, which goes out as she wrote it (the pop-up carries the numbers); no country
+  detection** (muhammad, 2026-11-25, provisional S9 to S11). Because the outage reply, the 423 and 409 bodies could
+  leave someone in danger with no number. `crisis.with_help`, `crisis.OUTSIDE_US`;
+  `test_every_resources_text_gives_the_us_numbers_and_the_directory_for_everywhere_else` in `test_crisis_resources.py`.
+  PROVISIONAL: clinician sign-off required before deploy. Reworded 2026-12-01. Because Lolly's threshold standard is
+  binding (muhammad's ruling, 2026-12-01): her crisis text names no number and must stay identical. To build: plan Task
+  8; list D29.
 - **"I'm fine" after a pause is accepted, with one fixed follow-up about who they can reach; a second pause only on
   continued danger** (muhammad, 2026-11-25, provisional S12). Because R151. `crisis.AFTER_PAUSE_FOLLOW_UP`. PROVISIONAL: clinician sign-off required before deploy.
 - **The body line is "If this is happening now, call 911"; threats, coercion or abuse with fear for safety are danger
@@ -1023,11 +1098,13 @@ the same change as the work.**
   close variants, in the prompt or in fixed text** (muhammad, 2026-11-24). Because the client's specifications forbid
   them and the prompt and `crisis.py` taught some of them ("I'm not going anywhere", "I'll be here when you come
   back"). `mani.md` "How you sound", `crisis.CRISIS_REPLY`, `crisis.pause_reply`; `enforce.py` holds the lists, which the evals check too.
-- **Every style gives the practical help asked for (ideas, guidance, a reminder, practice) in that reply, and
-  Directive moves toward solutions sooner** (muhammad, 2026-11-24). Because of Lolly's 2026-11-20 answers, which
-  supersede the 2026-11-17 overrule of R94 and R105 (the chat gave no solutions). A practice request is answered with
-  the library; Mani still writes no exercise of its own. `mani.md` "How you listen"; eval `rule-help-when-asked`,
-  `rule-ideas-*`.
+- **Every style gives the practical help asked for (ideas, guidance, a reminder, practice) in that reply** (muhammad,
+  2026-11-24). Because of Lolly's 2026-11-20 answers, which supersede the 2026-11-17 overrule of R94 and R105 (the chat
+  gave no solutions). A practice request is answered with the library; Mani still writes no exercise of its own.
+  `mani.md` "How you listen"; eval `rule-help-when-asked`, `rule-ideas-*`. Reworded 2026-12-01 ("and Directive moves
+  toward solutions sooner" dropped). Because Lolly's threshold standard is binding (muhammad's ruling, 2026-12-01):
+  "Directive must not provide premature solutions", and all three styles reach the practical phase at the same point.
+  List D31.
 - **The reply rewrites the conversation's people and events each turn, kept as they said them (who, relation, what
   they said; what happened, is happening or is coming), and code caps them in `understanding`** (muhammad,
   2026-11-24). Because the client failed a test for assumptions stated as facts, past and upcoming swapped and details
@@ -1170,29 +1247,31 @@ the same change as the work.**
   heart value and the move it gated are gone; `mani.md` says when to offer (2026-11-17).
 - **Retired 2026-11-17: a yes to the body check-in always gets the client's Step 1** (muhammad, 2026-11-04).
   Because the body check-in is deleted (2026-11-17).
-- **When to offer a set is the model's judgment; a set declined or finished is never offered again in the
-  conversation, and code refuses an offer while a set runs or is open, after one was finished, for a set they
-  declined, for an id not in the registry, and while a safety worry is open** (muhammad, 2026-11-17; never again,
-  2026-11-16). Because counts of messages, a check before the offer and pushes from code made offers come too early,
-  too late or never (on 2026-11-16 muhammad's Directive chat had to type "framework?" at its 23rd message), while the
-  spike's live tests showed sensible timing with the rule in the prompt (2026-11-17); and because manasa's tests of
-  2026-11-16 had ABCDE offered again two replies after she turned it down and again after she finished it (R91, R92).
-  `mani.md` "Offering the set of questions": offer once the core is clear and they want help with something it stands in the way of, in the
-  reply that answers them, a belief alone never being enough (Lolly 2026-11-20, approved by muhammad 2026-11-24),
-  and their latest message does not correct, ask, show frustration or bring something new and painful; never as a way
-  out of frustration. Retired with it (approved by muhammad, 2026-11-17; the prompt holds both): "an offer only after
-  Mani has said the core back", with the stored count of the last check (dropped by migration 040), and "code never
-  sends an offer in a reply that reports frustrated". The facts say before the reply when an offer would be refused
-  (`facts.NO_OFFER`), so a refusal should not happen; one that does is traced as `refused`, and the reply's text goes
-  out with no buttons (`decide._offer`). R91's "unless the user requests it" is not kept: code refuses a declined set
-  even when they ask for it (Open decisions). One code floor on timing exists (see "No offer before the person's 3rd
-  message"); any other timing problem is fixed with a fact (such as how many exchanges have passed), not a rule in
-  code.
+- **The offer comes when code ends the understand phase on the model's signals (problem clear, cost known, wants
+  change); code refuses it while a set runs, after one finished, for a declined set unless they ask for it, for an
+  unknown id, and while a safety worry is open** (muhammad, 2026-11-17; never again, 2026-11-16). Because counts of
+  messages, a check before the offer and pushes from code made offers come too early, too late or never (on 2026-11-16
+  muhammad's Directive chat had to type "framework?" at its 23rd message), while the spike's live tests showed sensible
+  timing with the rule in the prompt (2026-11-17); and because manasa's tests of 2026-11-16 had ABCDE offered again two
+  replies after she turned it down and again after she finished it (R91, R92). `mani.md` "Offering the set of
+  questions": offer once the core is clear and they want help with something it stands in the way of, in the reply that
+  answers them, a belief alone never being enough (Lolly 2026-11-20, approved by muhammad 2026-11-24), and their latest
+  message does not correct, ask, show frustration or bring something new and painful; never as a way out of frustration.
+  Retired with it (approved by muhammad, 2026-11-17; the prompt holds both): "an offer only after Mani has said the core
+  back", with the stored count of the last check (dropped by migration 040), and "code never sends an offer in a reply
+  that reports frustrated". The facts say before the reply when an offer would be refused (`facts.NO_OFFER`), so a
+  refusal should not happen; one that does is traced as `refused`, and the reply's text goes out with no buttons
+  (`decide._offer`). R91's "unless the user requests it" is not kept: code refuses a declined set even when they ask for
+  it (Open decisions). One code floor on timing exists (see "No offer before the person's 3rd message"); any other
+  timing problem is fixed with a fact (such as how many exchanges have passed), not a rule in code.
   `test_an_offer_while_a_framework_runs_is_refused_and_shows_no_buttons`,
   `test_an_offer_of_a_declined_framework_is_refused`, `test_an_offer_of_an_unknown_framework_is_refused`,
   `test_an_offer_while_a_safety_worry_is_open_is_refused` in `test_decide.py`,
   `test_no_offer_is_allowed_while_one_is_open_or_after_a_framework_was_finished` in `test_facts.py`,
-  `test_a_declined_framework_is_never_offered_again` in `test_turn.py`.
+  `test_a_declined_framework_is_never_offered_again` in `test_turn.py`. Reworded 2026-12-01 (when to offer is code's
+  phase, not the model's judgment). Because Lolly's threshold standard is binding (muhammad's ruling, 2026-12-01): her
+  Phase 2 follows Phase 1, the situation, its emotional impact and the underlying problem (Master Threshold Appendix).
+  "Unless they ask for it": design, section 9. To build: plan Task 4; list D32.
 - **No offer before the person's 3rd message (`OFFER_FROM_MESSAGE = 3`, the style tap not counted), kept as a safety
   net** (muhammad, 2026-11-18; recorded 2026-11-25). Because premature offers are the client's most repeated
   complaint (provisional P3). It conflicts with her "no fixed number of exchanges" (Lolly, 2026-11-20).
@@ -1234,29 +1313,16 @@ the same change as the work.**
 - **Mobile chat turns get a 60 s client deadline** (muhammad, 2026-11-25). Because a slow provider left the app
   waiting with no end (REL-2); a retry is idempotent by its client message id. `TURN_TIMEOUT_MS` in
   `mobile/src/lib/api/threads.ts`.
-- **The offer is the client's three steps: a lead-in the model writes, then her five steps, then the choice to
-  start** (muhammad, 2026-11-18). Because the client's sequence document (2026-11-18,
-  `docs/client/messages/2026-11-18-framework-sequences.md`) shows how a framework is meant to run, and the newest client
-  document wins (2026-11-18). The reply sets `action: offer` and `framework`; its text is the lead-in (see "The offer names its
-  set"). Code adds Not sure / Show me how / Give me a tool (`repairs.lead_in_buttons`), three different experiences
-  (Lolly, 2026-11-20; `taps.py`): Not sure sends the client's five steps for their style word for word, with the ready
-  question, and Start ABCDE / Talk more first, with no model call (`turn._explained`); Show me how is Mani's reply
-  walking the steps on their own situation, inventing nothing, with the same two buttons; Give me a tool starts the
-  first stage. A typed answer to the lead-in gets Mani's reply, then the five steps and their buttons
-  (`Decision.show_steps`). Talk more first sets the offer
-  aside: Mani keeps talking in the open chat, never sets `action: stop` for it, and offers that set again only if they
-  ask (muhammad, 2026-11-25; `mani.md` "Offering the set of questions", the tap fact in `taps.py`); only a clear no
-  (`action: stop` on an open offer) declines it. The earlier
-  offer (Mani's own sentence with Try it / Tell me more / Keep chatting) is overruled, recorded in
-  `docs/client/requirements.md`. `test_the_offer_runs_lead_in_steps_then_start`,
-  `test_show_me_how_walks_the_steps_on_their_situation_then_offers_the_start`,
-  `test_give_me_a_tool_starts_the_first_stage_at_once`,
-  `test_a_typed_reply_to_the_lead_in_gets_the_reply_then_the_steps`,
-  `test_talk_more_first_lets_the_offer_lapse_and_it_may_come_back` in `test_turn.py`.
-- **I need an example is dropped; the five steps carry Start and Talk more first** (muhammad, 2026-11-25). Because
-  Lolly wants a personalised example (11/23), which Show me how gives (provisional P2); the worked examples are gone
-  from the framework files. `repairs.start_buttons`, `test_the_offer_carries_the_clients_buttons_at_each_step` in
-  `test_repairs.py`.
+- **The offer is a few sentences of Mani's naming the framework and why it fits, with Try it | Tell me more | Keep
+  chatting; Try it starts A at once; Tell me more sends her explanation for their style, then Start ABCDE | Keep
+  chatting; Keep chatting goes on without the framework** (muhammad, 2026-12-01). Because Lolly's threshold standard is
+  binding (muhammad's ruling, 2026-12-01): her capsule specification, "If the user initially selects Try it, proceed
+  directly to ABCDE without presenting another set of invitation capsules" (Master Threshold Appendix). It replaces the
+  lead-in, the five steps and Not sure / Show me how / Give me a tool / Talk more first (2026-11-18 to 2026-11-25). To
+  build: plan Task 3; list D34 in `../docs/superpowers/specs/2026-12-01-retired-decisions.md`.
+- **Retired 2026-12-01: I need an example is dropped; the five steps carry Start and Talk more first** (muhammad,
+  2026-11-25). Because Lolly's threshold standard is binding (muhammad's ruling, 2026-12-01): Start ABCDE | Keep
+  chatting appear only after Tell me more's explanation. See "The offer is a few sentences of Mani's".
 - **The offer names its set and ties it to what they want help with, in the same reply, with no question after it**
   (muhammad, 2026-11-25). Because Lolly asked Mani to introduce ABCDE (11/20; provisional P5, CQ-6), and a lead-in
   that said the belief back with a stock line and never named the set read as a script. `mani.md` "Offering the set of
@@ -1264,66 +1330,74 @@ the same change as the work.**
 - **Retired 2026-10-27 (superseded) and 2026-11-17: one style file per thread in the system prompt** (muhammad,
   2026-10-12). Because one prompt, `mani.md`, carries all three styles, and the facts name the conversation's
   style (2026-11-17).
-- **Every button of a framework is the client's, set by code**: Not sure / Show me how / Give me a tool under the
-  lead-in, Start <name> / Talk more first under the steps, Feel stronger / Feel more focused / I'm not sure yet after the last
-  stage, Continue chatting / Visit library at the close (`greeting.py`, `repairs.py`, `decide.closing_buttons`); the
-  model never writes them. Because the client's sequence document (2026-11-18) names them, and Lolly changed the
-  feelings answers (11/23) and the close (11/20). A tap is matched by its label; Start carries the framework's id, so it
-  starts only the offer still open. `test_the_offer_carries_the_clients_buttons_at_each_step` in `test_repairs.py`.
-- **The close is Continue chatting / Visit library; Finish for Now is dropped** (muhammad, 2026-11-25). Because Lolly
-  asked for "CONTINUE CHATTING OR VISIT LIBRARY" (11/20; provisional P1). `decide.closing_buttons`,
-  `test_any_answer_to_the_feelings_check_closes_the_set_with_the_closing_buttons` in `test_decide.py`.
-- **Visit library opens the section the conversation fits: the reply's `library` if it is a real section, else the
-  thread record's, else the library's front page** (muhammad, 2026-11-25). Because one button for the whole library
-  sent everyone to the same page whatever they had talked about (LIB-3). `decide.library_section`,
-  `decide.library_button`, record key `library` (`record.LIBRARY`), `TurnReply.library`;
-  `test_visit_library_opens_the_section_that_fits_the_conversation` in `test_decide.py`.
+- **Every button is hers, set by code, exactly: Try it | Tell me more | Keep chatting; Start ABCDE | Keep chatting; Feel
+  better | Feel the same | I'm not sure yet; Continue chatting | Go to Library; Get help now | Go to Library; no other
+  buttons** (muhammad, 2026-12-01); the model never writes them. Because Lolly's threshold standard is binding
+  (muhammad's ruling, 2026-12-01): "Identical hard-coded capsule labels, capitalization, and order" (Master Threshold
+  Appendix). A tap is matched by its label; Start carries the framework's id, so it starts only the offer still open.
+  `greeting.py`, `repairs.py`, `decide.closing_buttons`; to build: plan Task 3; list D36 in
+  `../docs/superpowers/specs/2026-12-01-retired-decisions.md`.
+- **The close is Continue chatting | Go to Library, once, at the conclusion, after the Library recommendation; never
+  while Mani is still working toward practical resolution** (muhammad, 2026-11-25; reworded 2026-12-01). Because Lolly
+  asked for "CONTINUE CHATTING OR VISIT LIBRARY" (11/20; provisional P1), and her threshold standard, binding by
+  muhammad's ruling, fixes the label and the placement (2026-12-01). `decide.closing_buttons`; to build: plan Tasks 3
+  and 5; list D37.
+- **Go to Library opens what the conclusion recommended: a named Library resource when one fits, else a section**
+  (muhammad, 2026-11-25; reworded 2026-12-01). Because one button for the whole library sent everyone to the same page
+  whatever they had talked about (LIB-3), and her threshold standard says "Go to Library opens the recommended resource
+  or section" and to "recommend specific resources" (2026-12-01). `decide.library_section`, `decide.library_button`,
+  record key `library` (`record.LIBRARY`), `TurnReply.library`; to build: plan Task 6; list D38.
 - **Retired 2026-11-17: an offer the window allows is never dropped for a question beside it** (muhammad,
   2026-10-12). Because code no longer reads the offer's text; the buttons follow `action: offer` (2026-11-17).
-- **The model writes each stage, and code only holds the order: one stage step per turn, finish only on the last
-  stage** (muhammad, 2026-11-17). Because the stage walk owned by code (a store of each stage's status, fallbacks to
-  the client's lines, a reply split into its answer, the letter line and the stage's opening) felt like a
-  questionnaire, held about 2,000 lines of code, and still asked again what they had said (2026-11-17). The reply's
-  `stage` is the stage whose question it asks; code stores it but never more than one past the stored stage, and the
-  starting turn opens the first stage only, even when the chat touched it, as the client's sequence asks every letter
-  on its own reply (`decide.stage_of`; 2026-11-18). A stage of another framework changes nothing. `action: finish` on
-  the last stage opens the feelings check: Mani acknowledges the new belief and asks how they feel now, with Feel
-  stronger / Feel more focused / I'm not sure yet (muhammad, 2026-11-25, as on main, overruling Lolly's 2026-11-23 ask
-  that an option say it has not helped; recorded under Conflicts in docs/client/requirements.md), and the next
-  answer closes the set with Continue chatting and Visit library and records it finished (phase `feelings_check`, `decide._moved`; 2026-11-18). The closing reply forces no question: a
-  next step only when useful, a check only when it is unclear they got what they came for (Lolly 2026-11-20, approved
-  by muhammad 2026-11-24, superseding R120; `facts._running_line`); what it says is "The close names what moved". E ends on the new belief, with no
-  "one thing they'll do" (muhammad, 2026-11-18). `action: stop` records the set declined. A set starts on a tap on
-  Start for the offer still open (`taps.tap_event`), or on a typed yes after its five steps when the reply moves to
-  its first stage. The facts name the stage in force, the next stage's line and the one-step
-  rule (`facts._running_line`). Each stage opens with its letter line ("A is for Activating Event."), written by the
-  model (muhammad, 2026-11-17); code does not check it at runtime, because that would be code editing text, and the
-  evaluation's rule case `rule-stage-line` checks it. How a stage goes (answer what they said first, never ask again
-  what they told, never narrate, the new belief in their own words) is `mani.md`'s "Inside the set of questions".
-  Their own last reply sent back still gets `greeting.COPIED_BACK` with no model call (R67).
-  `test_a_stage_two_ahead_is_held_to_the_next_one`, `test_the_starting_turn_opens_the_first_stage_only`,
-  `test_finish_before_the_last_stage_is_ignored`, `test_stop_records_the_framework_declined` in `test_decide.py`;
+- **The model writes each stage, and code only holds the order: one stage step per turn, finish only on the last stage**
+  (muhammad, 2026-11-17). Because the stage walk owned by code (a store of each stage's status, fallbacks to the
+  client's lines, a reply split into its answer, the letter line and the stage's opening) felt like a questionnaire,
+  held about 2,000 lines of code, and still asked again what they had said (2026-11-17). The reply's `stage` is the
+  stage whose question it asks; code stores it but never more than one past the stored stage, and the starting turn
+  opens the first stage only, even when the chat touched it, as the client's sequence asks every letter on its own reply
+  (`decide.stage_of`; 2026-11-18). A stage of another framework changes nothing. After E the effectiveness check asks
+  how they feel, with Feel better | Feel the same | I'm not sure yet (a typed answer counts, and it is not asked again
+  once answered), and leads to the practical phase, not the close (reworded 2026-12-01, because Lolly's threshold
+  standard is binding, muhammad's ruling: her capsule specification and phases; to build: plan Tasks 3 and 5; list D39).
+  The closing reply forces no question: a next step only when useful, a check only when it is unclear they got what they
+  came for (Lolly 2026-11-20, approved by muhammad 2026-11-24, superseding R120; `facts._running_line`); what it says is
+  "The conclusion reinforces what they learned". E ends on the new belief, with no "one thing they'll do" (muhammad,
+  2026-11-18). `action: stop` records the set declined. A set starts on a tap on Start for the offer still open
+  (`taps.tap_event`), or on a typed yes after its five steps when the reply moves to its first stage. The facts name the
+  stage in force, the next stage's line and the one-step rule (`facts._running_line`). Each stage opens with its letter
+  line ("A is for Activating Event."), written by the model (muhammad, 2026-11-17); code does not check it at runtime,
+  because that would be code editing text, and the evaluation's rule case `rule-stage-line` checks it. How a stage goes
+  (answer what they said first, never ask again what they told, never narrate, the new belief in their own words) is
+  `mani.md`'s "Inside the set of questions". Their own last reply sent back still gets `greeting.COPIED_BACK` with no
+  model call (R67). `test_a_stage_two_ahead_is_held_to_the_next_one`,
+  `test_the_starting_turn_opens_the_first_stage_only`, `test_finish_before_the_last_stage_is_ignored`,
+  `test_stop_records_the_framework_declined` in `test_decide.py`;
   `test_after_e_the_feelings_check_then_the_closing_buttons` in `test_turn.py`.
-- **The close names what moved and what is still open, in their words, with no praise** (muhammad, 2026-11-25).
-  Because R172 asks the close to say what changed and what remains; this supersedes the eval's "recaps nothing".
-  `mani.md` "Inside the set of questions"; eval `rule-after-check`. Not yet eval-gated.
-- **After the feelings check, a short breathing exercise may be offered from the library when it would help; no body
-  step is mandatory** (muhammad, 2026-11-25). Because the somatic step is not required (provisional P7); needs Lolly's
-  confirmation. `mani.md`. Not yet eval-gated.
+- **The conclusion reinforces what they learned and the steps agreed, encourages using them on their own, recommends a
+  Library resource, then the closing capsules; it asks nothing new and comes only once the issue is resolved**
+  (muhammad, 2026-12-01). Because Lolly's threshold standard is binding (muhammad's ruling, 2026-12-01): her "Conclusion
+  and Library recommendation" section (Master Threshold Appendix). It replaces "the close names what moved and what is
+  still open, with no praise" (R172, 2026-11-25). To build: plan Task 5; list D40.
+- **Retired 2026-12-01: after the feelings check, a short breathing exercise may be offered from the library**
+  (muhammad, 2026-11-25). Because Lolly's threshold standard, binding by muhammad's ruling, puts the practical phase
+  after the effectiveness check and the Library recommendation in the conclusion (2026-12-01). List D41.
 - **Retired 2026-11-17: a framework walk never skips and helps when they don't know** (muhammad, 2026-10-21).
   Because the walk is gone; `mani.md` holds both (every stage in order, a gentle reading when they don't know),
   and only `action: stop` ends a set (2026-11-17).
-- **ABCDE and Thought Reframe are offered; Structured Problem Solving, ACT, Behavioral Activation and DBT STOP are
-  paused** (muhammad, 2026-10-09; Thought Reframe joined it 2026-10-21; Structured Problem Solving activated and paused
-  again by muhammad the same day, 2026-11-25, so the release changes no framework behaviour from main; a practical
-  problem gets options directly, and TC-10 is reported as a gap). Because the client's ABCDE document of 2026-10-09 is what we build to, and
-  ABCDE's stages give the questions a target (2026-10-09); R122 and Lolly's practical help (11/20) need a set for the
-  practical problem itself (provisional P6; Not yet eval-gated); why the other three are paused: reason unknown,
-  muhammad to confirm. `content/frameworks/paused/structured_problem_solving.md`. Each stage opens with its
-  letter and name ("A is for Activating Event."), as the document shows (muhammad agreed 2026-10-13, R12), and
-  nothing but a short acknowledgment in Directive comes before it. The five steps are the client's sequence
-  document's list in the person's style with its ready question, word for word (`stages.offering.explain`). Of each stage the turn reads its line (`intro`), `purpose` and `ready_when`; the
-  other stage fields are unread (Open decisions). `tests/unit/test_abcde_content.py`.
+- **ABCDE is offered; Thought Reframe, Structured Problem Solving, ACT, Behavioral Activation and DBT STOP are paused**
+  (muhammad, 2026-10-09; Thought Reframe joined it 2026-10-21; Structured Problem Solving activated and paused again by
+  muhammad the same day, 2026-11-25, so the release changes no framework behaviour from main, and TC-10 is reported as a
+  gap). Because the client's ABCDE document of 2026-10-09 is what we build to, and ABCDE's stages give the questions a
+  target (2026-10-09); R122 and Lolly's practical help (11/20) need a set for the practical problem itself (provisional
+  P6; Not yet eval-gated); why the other three are paused: reason unknown, muhammad to confirm.
+  `content/frameworks/paused/structured_problem_solving.md`. Each stage opens with its letter and name ("A is for
+  Activating Event."), as the document shows (muhammad agreed 2026-10-13, R12), and in Directive a few sentences may
+  come before it. Tell me more sends her explanation for the person's style, word for word (`stages.offering.explain`).
+  Of each stage the turn reads its line (`intro`), `purpose` and `ready_when`; the other stage fields are unread (Open
+  decisions). `tests/unit/test_abcde_content.py`. Reworded 2026-12-01 (Thought Reframe paused; her Tell me more texts;
+  options for a practical problem come in the practical phase). Because Lolly's threshold standard is binding
+  (muhammad's ruling, 2026-12-01): it covers ABCDE only, gives Tell me more's explanation per style, and gives options
+  only after the framework. To build: plan Tasks 3, 5 and 7; list D42.
 - **Retired 2026-11-17: the stage store** (`thread_technique_state.stages_known`, 2026-10-13). Because the walk
   that wrote it is gone; the column stays, left empty, until muhammad approves dropping it (2026-11-17).
 - **The transcript is the memory within a thread** (muhammad, 2026-10-13, after the architecture reviewer's
@@ -1369,14 +1443,17 @@ the same change as the work.**
   model writes every word and `mani.md` holds the voice (2026-11-17).
 - **Retired 2026-11-17: the context block explains itself** (2026-10-09). Because the block is gone; the facts are
   plain sentences sent after their message (`facts.facts`) (2026-11-17).
-- **An open offer is read from the database, not from the buttons on screen.** Because an offer can stay open
-  with no buttons showing, and a typed yes to it then started nothing (2026-10-09). The offer row stands at the lead-in
-  (`offering`) or the five steps (`steps`); a tap on Start starts it only while it is open (`taps.tap_event`), and a
-  typed yes starts it after the steps when the reply moves to its first stage (`decide.decide`). A lapsed offer (its
-  row retired, phase null) is no longer open: an old button starts nothing and a new offer may come (the final review,
-  2026-11-18, `test_an_offer_they_moved_past_is_no_longer_open_and_its_old_button_starts_nothing`).
+- **An open offer is read from the database, not from the buttons on screen.** Because an offer can stay open with no
+  buttons showing, and a typed yes to it then started nothing (2026-10-09). The offer row stands at the invitation
+  (`offering`) or after Tell me more's explanation (`steps`); a tap on Start starts it only while it is open
+  (`taps.tap_event`), and a typed yes starts it after the steps when the reply moves to its first stage
+  (`decide.decide`). A lapsed offer (its row retired, phase null) is no longer open: an old button starts nothing and a
+  new offer may come (the final review, 2026-11-18,
+  `test_an_offer_they_moved_past_is_no_longer_open_and_its_old_button_starts_nothing`).
   `test_start_starts_only_the_framework_on_the_offer_that_is_still_open` in `test_taps.py`,
-  `test_a_typed_reply_to_the_lead_in_gets_the_five_steps_and_the_start_buttons` in `test_decide.py`.
+  `test_a_typed_reply_to_the_lead_in_gets_the_five_steps_and_the_start_buttons` in `test_decide.py`. Reworded 2026-12-01
+  (her invitation and Tell me more replace the lead-in and the five steps). Because Lolly's threshold standard is
+  binding (muhammad's ruling, 2026-12-01): her capsule specification. To build: plan Task 3; list D43.
 - **Retired 2026-11-17: "It hit me so hard" is not violence** (2026-10-08). Because the phrase screen it corrected
   is gone (2026-11-17).
 - **A chat-tester browser session is remembered for seven days**: reason unknown, muhammad to confirm.

@@ -7,6 +7,7 @@ failed:
   - "Tried 'three or four short sentences' for Directive alone; failed because other lines asked for 2-3 moves and 120-220 words"
   - "Tried judging Directive with length set aside; failed because the gate passed replies the client rejected as coaching"
 ---
+> Superseded 2026-12-01 (Directive held short, and readings only as questions; the lesson about contradicting lines and the blame finding stay) — see [[lolly-threshold-standard-2026-12-01]]
 
 # Directive replies ran long, definitive, and argued before D (2026-11-18)
 

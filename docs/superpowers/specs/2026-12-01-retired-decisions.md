@@ -1,7 +1,7 @@
 # What Lolly's threshold standard retires, 2026-12-01
 
-Status: **proposed, for muhammad's review.** Nothing in `backend/PORT-STATUS.md`, `docs/client/requirements.md` or the
-journal changes until he approves or edits this list (plan Task 1, Step 3). Ruling it rests on: muhammad, 2026-12-01,
+Status: **approved by muhammad, 2026-12-01, and applied** to `backend/PORT-STATUS.md`, `docs/client/requirements.md` and
+the journal (plan Task 1, Steps 4 and 5), with the five review minors in section 10. Ruling it rests on: muhammad, 2026-12-01,
 her documents are binding and every decision in force that conflicts with them is retired. Design:
 [2026-12-01-lolly-threshold-standard-design.md](2026-12-01-lolly-threshold-standard-design.md), section 5.7.
 
@@ -25,7 +25,7 @@ Lolly answers*: a real conflict where her own documents disagree with each other
 | P-D, P-R, P-S | Personal conversation (`mani-personal-threshold-chat.txt`) |
 | S-D, S-R, S-S | Safety conversation (`mani-safety-threshold-chats.txt`) |
 
-**Counts.** Decisions in force: 43 rows (36 reword, 5 retire, 1 keep until Lolly answers, 1 keep). Requirements: 34
+**Counts.** Decisions in force: 43 rows (36 reword, 5 retire, 1 keep until Lolly answers, 1 keep). Requirements: 36
 rows. `mani.md`: 45 rows. `abcde.md`: 8 rows. `check.py` and `enforce.py`: 15 rows. Journal notes: 4. Questions for
 Lolly: 8 additions.
 
@@ -33,7 +33,7 @@ Lolly: 8 additions.
 
 | # | Entry (first words, line) | Her line it conflicts with | Proposed edit |
 |---|---|---|---|
-| D1 | "Provisional clinical and product decisions of 2026-11-25 (S1–S18, P1–P9)", L134; sub-items P1, P2, P7 (L162–164), S2 (L141) | P1: MTA 54 "Continue chatting \| Go to Library". P2: MTA 40–43 "Start ABCDE \| Keep chatting … Appears only when the user selects Tell me more". P7: MTA 22–30, after E comes Phase 4, not a body step. S2: S-D 105–106 "You can call or text 988 for support right now." (988 only, before a plan is known); MSA 308–309 "911 provides emergency assistance when immediate danger exists" | Reword the four sub-items only; the rest stay. P1: "the close is Continue chatting \| Go to Library, once, after the Library recommendation". P2: "Tell me more sends her explanation, then Start ABCDE \| Keep chatting". P7: "no body step and no breathing exercise after the framework". S2: "for danger to themselves, the reply names 988 and asks her plan question; 911 when immediate danger exists; 911 for others and the body as now" (confirm with Lolly, question A4). S6 (L145, the pause screen) stays: the pausing reply is D24 and D26, the pop-up buttons D23 |
+| D1 | "Provisional clinical and product decisions of 2026-11-25 (S1–S18, P1–P9)", L134; sub-items P1, P2, P6, P7 (L162–165), S2 (L141) | P1: MTA 54 "Continue chatting \| Go to Library". P2: MTA 40–43 "Start ABCDE \| Keep chatting … Appears only when the user selects Tell me more". P7: MTA 22–30, after E comes Phase 4, not a body step. S2: S-D 105–106 "You can call or text 988 for support right now." (988 only, before a plan is known); MSA 308–309 "911 provides emergency assistance when immediate danger exists" | Reword the four sub-items and retire P6 ("Structured Problem Solving is active", stale since L1316 paused it again); the rest stay. P1: "the close is Continue chatting \| Go to Library, once, after the Library recommendation". P2: "Tell me more sends her explanation, then Start ABCDE \| Keep chatting". P7: "no body step and no breathing exercise after the framework". S2: "for danger to themselves, the reply names 988 and asks her plan question; 911 when immediate danger exists; 911 for others and the body as now" (confirm with Lolly, question A4). S6 (L145, the pause screen) stays: the pausing reply is D24 and D26, the pop-up buttons D23 |
 | D2 | "One model call per turn: the model writes every word Mani says and decides what happens next", L167 | MTA 33–60 and 243 (capsules fixed, "assessed on a pass-or-fail basis"); MSA 95–96 "The mandatory crisis response must remain identical"; P-D 8 "Hi there, NAME. It's MANI."; W-D 10 "How can I help you?" | Reword: "One model call per turn: the model writes the reply and reports signals; code owns the phase and sends her fixed pieces whole: the greeting, each style's opener, her capsules, the Tell me more explanation per style, the plan question and the crisis text." Drop "the five steps per style", "crisis.pause_reply" and "an offer … as the client's three steps with their buttons". Greeting and openers to her wording once she answers question A7 (`greeting.py` says "Hi NAME." and "How can I help you today?", "How can I support you today?", "What's on your mind today?") |
 | D3 | "Directive replies are short and human: two or three short sentences …", L284 | S-D 8 "I'm sorry you're feeling this way."; S-D 64–67 and P-D 176–179 run four sentences, S-D 76–81 five; MTA 106 "Directive: Provides an interpretation."; W-D 67–68 "What needs to change most: the amount of work … or the lack of notice …?"; W-D 65–66 A is the repeated pattern; W-D 152 "You've identified two practical ways…" | Retire. Replaced by: "**Directive identifies the problem, gives its interpretation, challenges the perceived limitation, recommends a course of action and establishes next steps, concisely; it may say sorry and ask a closed or either/or question; it never becomes controlling, cold, premature or long-winded** (her style table and Directive safeguards, MTA 101–167)." |
 | D4 | "A practical problem is understood before options …", L300 | W-D 57–60, ABCDE offered for the boss's last-minute work; W-D 117–126, options come in Phase 4 after E, each with wording to use and no cost attached | Reword: "A practical problem is understood before options; when what they conclude about it (their options, their worth) shapes how they react, ABCDE is offered for it; options come in the practical phase as two or three approaches with wording they could use, introduced one at a time; an explicit request is answered in that reply." Drop "while Structured Problem Solving is paused, no set fits a purely practical problem" and "with a reason and their cost" |
@@ -50,12 +50,12 @@ Lolly: 8 additions.
 | D15 | "A line that takes pressure off ('You don't have to…', 'No need to…') is said once in a conversation and cut from later replies …", L399 | S-S 248, 301, 319, 338–339: four such lines in one conversation; S-D 72, 95–96; P-D 130, 140; P-S 540, 603, 691; W-R 263; W-S 420 | Reword: drop the once-only rule and its cut (`enforce.without_repeated_comfort`); keep the "I'm not going anywhere" cut; the one-guess repair is retired (C8) (question A3) |
 | D16 | "Directive shows in one short plain line that it took in what hurts, never a clever contrast or a maxim; … a plan they have is theirs and is not tested …", L417 | S-D 64–65 "Trying and getting results are two different things."; W-D 163–164, P-D 243 conclusions end on a line to remember ("Remember, someone else's success does not diminish your worth."); W-D 132 "How do you think he will respond?" | Reword: "Directive recognizes the emotion and its impact before moving on, and the conclusion may end on one plain line to remember; a request for a framework is never refused; what something says about them is asked once; a plan they bring is theirs, and a plan built in the practical phase is tried against what they expect." |
 | D17 | "Code takes out a short verdict line …; most Directive replies are a short line that adds something … and one open question", L423 | W-D 22, 52 (closed questions); S-D 56–59, P-D 176–179 (four sentences) | Reword: keep the verdict cut (none of her lines match `_VERDICT`); drop the clause after the semicolon |
-| D18 | "Supportive and Reflective replies run about 60 to 120 words …", L429 | MSA 157 "Keep responses concise and meaningful."; MTA 230; W-R 181 is 16 words, W-S 341–343 about 30 | Reword: "**Every style's replies are concise and purposeful, in plain words with no figures of speech.**" |
+| D18 | "Supportive and Reflective replies run about 60 to 120 words …", L429 | MSA 157 "Keep responses concise and meaningful."; MTA 230; W-R 181 is 17 words, W-S 341–343 about 30 | Reword: "**Every style's replies are concise and purposeful, in plain words with no figures of speech.**" |
 | D19 | "An offer needs a belief they confirmed and a want stated in their own words …", L437 | W-D 52–54 the want is confirmed with "Yes."; W-D 76–82 the belief is found at B, after the offer | Retire the first clause (the offer follows the understand signals, design 5.3). Keep "a belief Mani inferred is never said as theirs, and a correction drops that reading" |
 | D20 | "Inside a set the belief is never argued with before D, and the set opens with one bridge sentence …", L448 | W-D 61–65 Try it, then "A is for Activating Event." with no bridge; P-D 63–66; P-D 86–87 "Notice the word never. It takes your current circumstances and turns them into a permanent prediction" (at B); W-R 241–242 (at C) | Reword: "**Inside ABCDE the belief is not disputed before D; at B and C Mani may point out how it is worded (an absolute such as 'never') or what it costs them.**" The bridge sentence is retired |
 | D21 | "In Supportive and Reflective a reply builds with what they have told …", L452 | MSA 157; W-S and W-R replies stay short through the whole conversation | Reword: keep the build-up of the reading; drop "replies grow longer within the 60 to 120 word band" |
 | D22 | "Code enforces the client's checkable rules on Mani's own words …", L496 | S-D 16–18, 56–59, 64–67 (four sentences), S-D 76–81 (five) | Reword: drop "Directive held to three sentences" (`enforce.directive_trimmed`) |
-| D23 | "The pause pop-up leads with where to get help …", L538 | MSA 108 "Get help now \| Go to Library" | Reword the buttons: "Get help now and Go to Library". The rest stays |
+| D23 | "The pause pop-up leads with where to get help …", L538 | MSA 108 "Get help now \| Go to Library" | Reword the buttons: "Get help now and Go to Library", and the safety entry's "Visit library opens the Library" (L701) to "Go to Library opens the Library". The rest stays |
 | D24 | "When danger continues with nothing in place, the chat pauses …", L655 (inside the safety entry at L616); "the reply is `crisis.pause_reply(about)` in place of the model's text", L673 | MSA 95–108: the approved crisis text, identical in every style, ending Get help now \| Go to Library; MSA 364 no question before the restriction | Reword L673: "the reply is her approved crisis text for danger to themselves or of unknown kind, identical in every style, asking nothing; our `pause_reply` wording stays for someone else, from someone and the body until she gives hers". The pause rule, gate and length stay |
 | D25 | "The first danger message of each kind always names its help (911 and 988 for themselves …)", L731 | S-D 102–107: the reply names 988 with the plan question; MSA 308–309 | Reword for themselves only: "988 with the plan question; 911 once immediate danger exists". Others and the body unchanged (question A4) |
 | D26 | "The pause is 15 minutes; its reply leads with help, 911 first …", L746 | MSA 99–108 | Reword: "The pause is 15 minutes; its reply is the text D24 names; each pause carries `paused_for`." |
@@ -118,6 +118,8 @@ Rows with a status other than done or superseded. "Superseded" means: status `su
 | Q32 | R110 "Each letter is its own reply, introduced by its line and asked even when the chat already touched it.", L136 | MTA 65–66 "Use information the user has already provided rather than asking them to repeat"; W-D 65–66, P-D 89 | Reword: drop "asked even when the chat already touched it" (as M27); each letter stays its own reply with its line |
 | Q33 | R121 "MANI never makes a causal claim the person hasn't made …", L147 | P-D 94–95 "That withdrawal can reinforce the belief that you don't belong." | Reword as M11: "no causal claim unless it follows from what they said, and never one that makes their situation their fault" |
 | Q34 | R181 "MANI never presents an assumption as fact: … what the person feels …", L207 | MTA 106 "Directive: Provides an interpretation."; W-D 27–28 | Note on the row, as Q12: an interpretation grounded in what they said is not an assumption; superseded for Directive by R199, origins stay possibilities (R197) |
+| Q35 | R186 "Once suicidal thoughts are confirmed, MANI establishes whether the person is in immediate danger, instead of giving a conditional emergency line …", L212 | MSA 81–82 the plan question; MSA 102 "If you feel you might act on these thoughts, please contact emergency services immediately." | Keep, with a note: her plan question meets it, and the conditional emergency line inside her crisis text is binding |
+| Q36 | R163 "Every reply serves a purpose …; MANI does not force an insight or a question into every reply …", L189 | MTA 84–86 (one purposeful question at a time; every response contributes) | Keep, with a note: compatible with one purposeful question in nearly every reply |
 
 ## 3. The prompt (`backend/content/prompts/mani.md`)
 
@@ -283,13 +285,17 @@ Each gets, as the first line under its frontmatter (Step 4):
 
 ### 9.1 How each Decisions in force edit is written (Step 4)
 
-A reworded entry keeps its place; its bold line becomes the text in the "Proposed edit" column, followed by one
-`Because` line, for example D18:
+As applied: a reworded entry keeps its place; its bold line becomes the text in the "Proposed edit" column, its earlier
+reason and pointers stay, and one sentence is added at its end, for example D18:
 
 > - **Every style's replies are concise and purposeful, in plain words with no figures of speech** (muhammad,
->   2026-12-01). Because Lolly's threshold standard, binding by muhammad's ruling: "Keep responses concise and
->   meaningful" (Master Safety Appendix), and her Supportive and Reflective replies run 15 to 60 words (2026-12-01).
->   `mani.md`. Earlier pointers that no longer hold are removed.
+>   2026-11-25). Because manasa (2026-11-25) scored Reflective chats 3 to 5 of 10 … Reworded 2026-12-01 (the 60 to 120
+>   word band dropped). Because Lolly's threshold standard is binding (muhammad's ruling, 2026-12-01): "Keep responses
+>   concise and meaningful" (Master Safety Appendix), and her Supportive and Reflective replies run about 15 to 60
+>   words. To build: plan Task 7; list D18.
+
+D3, D34, D36 to D38 and D40 were written whole as the column gives them, and the retired D11, D35 and D41 as
+"Retired 2026-12-01: …" entries.
 
 A retired entry is edited in place, for example D41:
 
@@ -392,3 +398,12 @@ Their "Updated?" cell gets: `Settled 2026-12-01 by the threshold standard (R…)
 - L391, [Thanksgiving test] (R171): I need an example. The button is gone (R196).
 - L399, [Thanksgiving Directive test]: muhammad's 2026-11-25 overrule (Feel stronger / Feel more focused). Settled
   (R196).
+
+## 10. Review minors folded in when applying (2026-12-01)
+
+1. D23 also rewords the safety entry's "Visit library opens the Library" (PORT-STATUS L701).
+2. P6 ("Structured Problem Solving is active", L163–164) was stale, since L1316 paused it again; retired with D1.
+3. The 9.1 example's sentence "Earlier pointers that no longer hold are removed." was an instruction, not record text;
+   it was not written into PORT-STATUS, and 9.1 now shows the text as applied.
+4. R186 and R163 get keep notes (Q35, Q36).
+5. W-R 181 is 17 words, not 16 (D18).
