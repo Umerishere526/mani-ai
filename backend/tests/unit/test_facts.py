@@ -432,3 +432,11 @@ def test_after_didnt_help_at_the_feelings_check_the_facts_say_only_the_step_back
               "offer_made": True}
     told = facts_for(ctx(), record=record)
     assert STEPPED_BACK in told and "They finished in this conversation" not in told and "Never offer" not in told
+
+
+def test_after_feel_the_same_a_plan_is_agreed_only_for_steps_added_or_changed_since_the_check():
+    """The review of Task 3: back in practical, the plan already agreed must not reopen the check by itself."""
+    line = "set plan_agreed only for steps added or changed since you asked how they feel"
+    assert line in facts_for(ctx(), record={"phase": "practical", "finished": ["abcde"], "unsettled": True})
+    assert line not in facts_for(ctx(), record={"phase": "practical", "finished": ["abcde"]})
+    assert line not in facts_for(ctx(), record={"phase": "practical", "unsettled": False})

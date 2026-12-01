@@ -153,9 +153,10 @@ def test_feel_the_same_or_not_sure_yet_returns_to_practical_and_a_wish_to_stop_m
     neither settled nor not helped goes back to practical, where only a further plan agreed asks again. A wish to stop
     there is no answer: the conclusion still comes if they carry on."""
     record = {"phase": "effectiveness"}
-    assert after(record, "effectiveness") == {"phase": "practical"}
+    returned = after(record, "effectiveness")
+    assert returned == {"phase": "practical", "unsettled": True}
     assert after(record, "effectiveness", stopping=True) == record
-    assert after({"phase": "practical"}, "practical", plan_agreed=True) == {"phase": "effectiveness"}
+    assert after(returned, "practical", plan_agreed=True) == {"phase": "effectiveness", "unsettled": False}
 
 
 def test_a_plan_agreed_with_a_wish_to_stop_is_remembered_and_its_check_comes_with_their_next_message():

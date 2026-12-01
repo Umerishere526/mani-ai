@@ -73,6 +73,9 @@ CLOSE_SHOWN = "close_shown"
 # A plan was agreed on a reply whose close went out in place of the feelings buttons: how they feel about it is asked
 # with their next reply. False once it was asked.
 PLAN_AGREED = "plan_agreed"
+# Their answer to how they feel about the plan neither settled them nor said it did not help (Feel the same, I'm not
+# sure yet), and the conversation went back to practical. False once how they feel is asked again.
+UNSETTLED = "unsettled"
 # The frameworks whose set ended because it was not helping: unlike one worked through to its feelings check, it comes
 # back when they ask for it.
 UNHELPED = "unhelped"
@@ -131,6 +134,11 @@ def concluded(record: dict) -> bool:
 def plan_agreed(record: dict) -> bool:
     """Whether a plan agreed in this conversation still waits for how they feel about it to be asked."""
     return bool(record.get(PLAN_AGREED))
+
+
+def unsettled(record: dict) -> bool:
+    """Whether the conversation went back to practical after an answer to how they feel that did not settle them."""
+    return bool(record.get(UNSETTLED))
 
 
 def close_shown(record: dict) -> bool:

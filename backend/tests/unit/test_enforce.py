@@ -315,3 +315,12 @@ def test_the_sentence_naming_a_title_not_in_the_library_is_removed_and_the_rest_
     assert enforce.without_sentence_naming(text, "unmaking your anxiety") == (
         "You learned limits need not mean a fight.\n\nKeep the two steps you agreed.")
     assert enforce.without_sentence_naming(text, "") == text
+
+
+def test_a_title_is_matched_as_whole_words_with_curly_apostrophes_and_quotes_folded():
+    """The review of Task 3: "Calm" removed "You sounded calmer today.", and a curly apostrophe missed the sentence."""
+    calmer = "You sounded calmer today. Try Calm tonight."
+    assert enforce.without_sentence_naming(calmer, "Calm") == "You sounded calmer today."
+    curly = "Keep the steps. Try “Don’t Feed the Worry” tonight."
+    assert enforce.without_sentence_naming(curly, "Don't Feed the Worry") == "Keep the steps."
+    assert enforce.without_sentence_naming("Keep the steps.", "Calm") == "Keep the steps."

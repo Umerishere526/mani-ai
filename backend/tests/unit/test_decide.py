@@ -434,7 +434,7 @@ def test_a_plan_agreed_with_a_goodbye_shows_the_close_and_asks_how_they_feel_whe
 def test_feel_the_same_or_not_sure_yet_goes_back_to_practical_and_never_concludes():
     """The controller's ruling: the check comes again only after a further plan agreed."""
     d = decided(reply(), record={"phase": "effectiveness", "finished": ["abcde"]})
-    assert d.phased == {"phase": "practical"} and not d.concludes and labels(d) == []
+    assert d.phased == {"phase": "practical", "unsettled": True} and not d.concludes and labels(d) == []
     again = decided(reply(signals=Signals(plan_agreed=True)), record={"phase": "practical", "finished": ["abcde"]})
     assert labels(again) == FEELINGS
 
@@ -452,3 +452,14 @@ def test_a_refused_offer_does_not_hide_a_refused_library_title():
     d = decided(reply(action="offer", framework="abcde", resource="Unmaking Your Anxiety"),
                 running=running("abcde", "belief"))
     assert d.refused == ["resource", "offer"]
+
+
+def test_an_ask_for_the_framework_wins_over_a_plan_waiting_for_its_check():
+    """The review of Task 3: the feelings buttons replaced the offer they asked for. The plan keeps waiting."""
+    waiting = {"phase": "understand", "offer_made": True, "set_aside": True, "plan_agreed": True}
+    offer = decided(reply(action="offer", framework="abcde", signals=ASKS), record=waiting)
+    assert labels(offer) == OFFER_LABELS and offer.technique.outcome is TechniqueOutcome.OFFERED
+    assert "phase" not in offer.phased and "plan_agreed" not in offer.phased
+    start = decided(reply(stage="activate"), record=waiting, tap=TapEvent(starting=ABCDE))
+    assert start.technique.outcome is TechniqueOutcome.ACCEPTED and labels(start) == []
+    assert "phase" not in start.phased and "plan_agreed" not in start.phased

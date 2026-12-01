@@ -46,7 +46,7 @@ def steps_refused(record: dict, now: str, signals: Signals, *, none_active: bool
 
 
 def after_turn(record: dict, *, now: str, signals: Signals, finished_set: bool, guarded: bool,
-               none_active: bool = False, stopping: bool = False) -> dict:
+               none_active: bool = False, stopping: bool = False, offers_or_starts: bool = False) -> dict:
     """The record with the phase this reply moves the conversation to from `now`. A turn held for safety moves nothing.
     A barred framework is kept. After a set (`finished_set`: this reply ended it, by its feelings answer or by saying it
     was not helping), practical options come; once the offer was made or the framework is barred (`none_active`: no
@@ -55,14 +55,15 @@ def after_turn(record: dict, *, now: str, signals: Signals, finished_set: bool, 
     about the plan, then the conclusion, given once. A reply that says it has not helped steps back; an answer that
     neither settles them nor says it has not helped (Feel the same, I'm not sure yet) goes back to practical. A wish to
     stop (`stopping`) shows the close in place of the feelings buttons, so a plan agreed with it waits for their next
-    reply, and in effectiveness it is no answer."""
+    reply, and in effectiveness it is no answer. A reply that offers or starts a set (`offers_or_starts`, as they asked)
+    leaves a waiting plan waiting."""
     if guarded:
         return record
     if signals.framework_barred and not rec.offer_barred(record):
         record = {**record, rec.OFFER_BARRED: True}
     if finished_set or (now in (UNDERSTAND, AFTER) and signals.not_helped and rec.finished(record)):
         return _stepped_back(record) if signals.not_helped else {**record, rec.PHASE: PRACTICAL}
-    agreed = signals.plan_agreed or rec.plan_agreed(record)
+    agreed = signals.plan_agreed or (rec.plan_agreed(record) and not offers_or_starts)
     if now == UNDERSTAND and _offer_settled(record, signals, none_active):
         if agreed:
             return _asked_how_they_feel(record, stopping)
@@ -75,7 +76,7 @@ def after_turn(record: dict, *, now: str, signals: Signals, finished_set: bool, 
     if now == EFFECTIVENESS and signals.ready_to_conclude:
         return {**record, rec.PHASE: AFTER if rec.concluded(record) else CONCLUSION, rec.CONCLUDED: True}
     if now == EFFECTIVENESS and not stopping:
-        return {**record, rec.PHASE: PRACTICAL}
+        return {**record, rec.PHASE: PRACTICAL, rec.UNSETTLED: True}
     if now == CONCLUSION:
         return {**record, rec.PHASE: AFTER, rec.CONCLUDED: True}
     return record
@@ -86,12 +87,12 @@ def _asked_how_they_feel(record: dict, stopping: bool) -> dict:
     stop, the close goes out in their place (PR 65 review), so the plan waits for their next reply."""
     if stopping:
         return {**record, rec.PLAN_AGREED: True}
-    return {**_plan_answered(record), rec.PHASE: EFFECTIVENESS}
+    return {**_cleared(record, rec.PLAN_AGREED, rec.UNSETTLED), rec.PHASE: EFFECTIVENESS}
 
 
-def _plan_answered(record: dict) -> dict:
-    """The record with no agreed plan waiting for how they feel about it."""
-    return {**record, rec.PLAN_AGREED: False} if rec.plan_agreed(record) else record
+def _cleared(record: dict, *keys: str) -> dict:
+    """The record with each of `keys` that is set written False."""
+    return {**record, **{key: False for key in keys if record.get(key)}}
 
 
 def concludes(record: dict, now: str, signals: Signals) -> bool:
@@ -104,7 +105,7 @@ def concludes(record: dict, now: str, signals: Signals) -> bool:
 def _stepped_back(record: dict) -> dict:
     """Not helped: back to understand the first time in the conversation (her Personal conversation), to practical
     after, so it never loops. A plan waiting for how they feel about it waits no more."""
-    record = _plan_answered(record)
+    record = _cleared(record, rec.PLAN_AGREED)
     if rec.stepped_back(record):
         return {**record, rec.PHASE: PRACTICAL}
     return {**record, rec.PHASE: UNDERSTAND, rec.STEPPED_BACK: True}

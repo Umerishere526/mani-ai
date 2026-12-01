@@ -11,7 +11,7 @@ from collections.abc import Callable
 from pydantic import BaseModel, Field
 
 from mani.chat import enforce, questions
-from mani.chat.reply import Signals, TurnReply
+from mani.chat.reply import TurnReply
 from mani.config import Settings
 from mani.db import llm_calls
 from mani.llm import client
@@ -82,11 +82,13 @@ def _genders_given(everything: str) -> set[str]:
     return {g for g in _PRONOUNS if _PRONOUNS[g].search(everything) or _GENDERED[g].search(everything)}
 
 
-def problems(reply: TurnReply, said: str = "", everything: str | None = None, *, directive: bool = False) -> list[str]:
+def problems(reply: TurnReply, said: str = "", everything: str | None = None, *, directive: bool = False,
+             question_dropped: bool = False) -> list[str]:
     """The client's rules this reply breaks that code can find, each as an instruction naming the exact words. Drafted
-    wording written for them to send is theirs and never counted."""
-    found, ask = [], reply.question.ask.strip()
-    if directive and not ask and _leaves_them_hanging(reply):
+    wording written for them to send is theirs and never counted. A question code drops (`question_dropped`: the
+    conclusion, a reply to a wish to stop) is read as none, and the reply is never named for asking nothing."""
+    found, ask = [], "" if question_dropped else reply.question.ask.strip()
+    if directive and not ask and not question_dropped and _leaves_them_hanging(reply):
         found.append("The reply asks nothing, so a Directive conversation stops with no way forward for them: write one "
                      "plain open question about the most important thing they just said and put it in `ask`; remove any "
                      "sentence of the text that only invites them to say more.")
@@ -122,14 +124,10 @@ def _without_question(text: str, ask: str) -> str:
     return questions.kept(text, lambda _, sentence: sentence != folded)
 
 
-def due(reply: TurnReply, settings: Settings, *, concluding: bool = False, said: str = "") -> bool:
+def due(reply: TurnReply, settings: Settings) -> bool:
     """Whether the reply may be repaired: never a safety turn, whose wording is not to be touched (its fixed safety
-    question is either/or on purpose), and never a reply whose question code drops: the conclusion (`concluding`), or
-    one to a wish to stop, as the reply reads their message or as they typed it (`said`)."""
-    drops_question = (concluding or reply.question.latest.strip().lower() == questions.WANTS_TO_STOP
-                      or enforce.typed_stop(said))
-    return (settings.reply_check_enabled and reply.safety.level == "none" and not drops_question
-            and bool(reply.text.strip() or reply.question.ask))
+    question is either/or on purpose)."""
+    return settings.reply_check_enabled and reply.safety.level == "none" and bool(reply.text.strip() or reply.question.ask)
 
 
 def acceptable(before: TurnReply, after: Repaired) -> bool:
@@ -151,15 +149,16 @@ def acceptable(before: TurnReply, after: Repaired) -> bool:
 
 async def checked(call: client.Call[TurnReply], *, said: str, kwargs: dict, settings: Settings,
                   everything: str | None = None, style: str = "",
-                  concludes: Callable[[Signals], bool] | None = None) -> tuple[client.Call[TurnReply], list[str]]:
-    """The chat call with its reply repaired where code found a broken rule, and what was found. `concludes` says
-    whether a reply with those signals is the conclusion. A reply with nothing found goes out at once, with no call;
-    any failure, a slow answer or a repair that does more than it may leaves the reply exactly as the chat call wrote
-    it."""
+                  drops_question: Callable[[TurnReply], bool] | None = None,
+                  ) -> tuple[client.Call[TurnReply], list[str]]:
+    """The chat call with its reply repaired where code found a broken rule, and what was found. `drops_question` says
+    whether code will drop the reply's question, so no repair is paid for it. A reply with nothing found goes out at
+    once, with no call; any failure, a slow answer or a repair that does more than it may leaves the reply exactly as
+    the chat call wrote it."""
     reply = call.value
-    concluding = concludes is not None and concludes(reply.signals)
-    found = (problems(reply, said, everything, directive=style == "directive")
-             if due(reply, settings, concluding=concluding, said=said) else [])
+    dropped = drops_question is not None and drops_question(reply)
+    found = (problems(reply, said, everything, directive=style == "directive", question_dropped=dropped)
+             if due(reply, settings) else [])
     if not found:
         return call, []
     named = "\n".join(f"- {problem}" for problem in found)

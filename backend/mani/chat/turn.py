@@ -231,7 +231,7 @@ async def _respond(
         max_tokens=parameters.get("maxTokens", client.DEFAULT_MAX_TOKENS),
         reasoning_effort=parameters.get("reasoning_effort"), routing=routing, user_id=claims.user_id,
         thread_id=ctx.thread.id, prompt_version_id=None, style=style_name,
-        concludes=functools.partial(phase.concludes, record, now),
+        drops_question=functools.partial(_drops_question, record, now, content, holding=holding),
     )
     if call is None:
         return await _unanswered(conn, ctx, content, crisis.CRISIS_REPLY if holding else crisis.TROUBLE_REPLY,
@@ -361,14 +361,26 @@ async def _apply(
     )
 
 
+def _drops_question(record: dict, now: str, content: str, reply: TurnReply, *, holding: bool) -> bool:
+    """Whether code will drop the reply's question: on a turn not held for safety, the conclusion asks nothing, and
+    neither does a reply to a wish to stop, as the reply reads their message or as they typed it (enforce.read_stop).
+    A held turn keeps its question."""
+    if holding:
+        return False
+    return (phase.concludes(record, now, reply.signals) or enforce.typed_stop(content)
+            or reply.question.latest.strip().lower() == questions.WANTS_TO_STOP)
+
+
 def _listed_only(text: str, reply: TurnReply, decision) -> str:
     """The text without the sentence naming a Library title code refused, with her section line standing in when the
-    conversation has a section (the arc design, 5.5)."""
+    conversation has a section (the arc design, 5.5). Nothing removed adds nothing; a text that would be left empty
+    with no section to stand in goes out as written, its refusal traced."""
     if "resource" not in decision.refused:
         return text
-    text = enforce.without_sentence_naming(text, reply.resource or "")
-    line = section_line(decision.library) if decision.library else ""
-    return "\n\n".join(part for part in (text, line) if part)
+    kept = enforce.without_sentence_naming(text, reply.resource or "")
+    if kept == text or not (kept or decision.library):
+        return text
+    return "\n\n".join(part for part in (kept, section_line(decision.library) if decision.library else "") if part)
 
 
 def _ledger_entry(reply: TurnReply, text: str, asked: str, *, open_chat: bool) -> dict:

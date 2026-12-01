@@ -195,11 +195,13 @@ def _phased(decision: Decision, reply: TurnReply, record: dict, *, now: str, gua
             none_active: bool) -> Decision:
     """The decision with the phase keys this reply moves, and her buttons for the phase it enters: how they feel about
     the agreed plan, or the close under the conclusion unless the closing buttons were already shown. A wish to stop
-    (`stopping`) never enters effectiveness, since the close goes out in place of its buttons. Practical steps asked
+    (`stopping`) never enters effectiveness, since the close goes out in place of its buttons, and a set offered or
+    started on this reply leaves a waiting plan waiting: their ask wins. Practical steps asked
     for in understand before the offer are refused, and the phase holds; with no framework active (`none_active`) the
     offer counts as barred."""
     after = phase.after_turn(record, now=now, signals=reply.signals, guarded=guarded, finished_set=decision.ended_set,
-                             none_active=none_active, stopping=stopping)
+                             none_active=none_active, stopping=stopping,
+                             offers_or_starts=decision.technique is not None)
     phased = {key: value for key, value in after.items() if record.get(key) != value}
     if not guarded and phase.steps_refused(record, now, reply.signals, none_active=none_active):
         decision = _refused(decision, "steps")

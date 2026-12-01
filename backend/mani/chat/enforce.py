@@ -254,11 +254,16 @@ def without_repeated_comfort(text: str, earlier: list[str], *, guarded: bool) ->
 
 
 def without_sentence_naming(text: str, name: str) -> str:
-    """The text without each sentence that names `name`, matched in any case; the text as written for no name."""
-    folded = " ".join(name.split()).casefold()
-    if not folded:
+    """The text without each sentence that names `name` as whole words, in any case, with curly apostrophes and quotes
+    folded; the text exactly as written when no sentence names it."""
+    named = f" {_plain(name)} "
+
+    def names(sentence: str) -> bool:
+        return named.strip() != "" and named in f" {_plain(sentence)} "
+
+    if not any(names(sentence) for sentence in questions.sentences(text)):
         return text
-    return questions.kept(text, lambda _, sentence: folded not in sentence.casefold())
+    return questions.kept(text, lambda _, sentence: not names(sentence))
 
 
 def in_plain_words(text: str, theirs: str = "") -> tuple[str, list[str]]:

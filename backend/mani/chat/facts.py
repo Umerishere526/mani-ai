@@ -220,12 +220,14 @@ def resource_line(record: dict, resources: dict[str, str]) -> str:
 
 
 def after_set_lines(record: dict, now: str, resources: dict[str, str]) -> list[str]:
-    """After a set: in practical its job and the plan that moves on to how they feel; in effectiveness their answer and
-    the conclusion it may bring, with the exercises it may recommend; once the conclusion was given, that it never
-    comes again."""
+    """After a set: in practical its job and the plan that moves on to how they feel (after an answer that did not
+    settle them, only steps added or changed since); in effectiveness their answer and the conclusion it may bring,
+    with the exercises it may recommend; once the conclusion was given, that it never comes again."""
     if now == phase.PRACTICAL:
-        return [f"{JOBS[phase.PRACTICAL]} Once they agree the steps they will take, set plan_agreed, and in that reply "
-                f"{JOBS[phase.EFFECTIVENESS]}"]
+        agree = ("They were not settled when you asked how they feel: set plan_agreed only for steps added or changed "
+                 "since you asked how they feel" if rec.unsettled(record)
+                 else "Once they agree the steps they will take, set plan_agreed")
+        return [f"{JOBS[phase.PRACTICAL]} {agree}, and in that reply {JOBS[phase.EFFECTIVENESS]}"]
     if now == phase.EFFECTIVENESS:
         line = ("You asked how they feel about it once the plan was agreed: never ask that again. If it has not "
                 "helped, or the real problem is elsewhere, set not_helped. With Feel the same or I'm not sure yet, ask "

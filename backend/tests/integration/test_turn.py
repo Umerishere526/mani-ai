@@ -1089,3 +1089,21 @@ async def test_a_conclusion_naming_a_title_not_in_the_library_loses_that_sentenc
     assert turn.content == ("You learned limits need not mean a fight. Keep the two steps.\n\n"
                             "I recommend the Sleep section of our Library.")
     assert turn.trace["refused"] == ["resource"] and [p.label for p in turn.prompts] == CLOSE
+
+
+async def test_a_refused_title_the_text_never_names_adds_no_section_line_and_a_lone_one_keeps_the_text(alice, model):
+    """The review of Task 3: the section line stood in where nothing was removed, and a conclusion that was only the
+    title's sentence became empty and failed the turn."""
+    model(said("You learned limits need not mean a fight. Keep the two steps.", resource="Unmaking Your Anxiety",
+               library="Sleep", signals=Signals(ready_to_conclude=True)),
+          said("Try Unmaking Your Anxiety tonight.", resource="Unmaking Your Anxiety",
+               signals=Signals(ready_to_conclude=True)))
+    unnamed = await start(alice)
+    await put_record(unnamed.id, {"phase": "effectiveness", "finished": ["abcde"]})
+    turn = await send(alice, unnamed.id, "Feel better")
+    assert turn.content == "You learned limits need not mean a fight. Keep the two steps."
+    assert turn.trace["refused"] == ["resource"]
+    lone = await start(alice)
+    await put_record(lone.id, {"phase": "effectiveness", "finished": ["abcde"]})
+    kept = await send(alice, lone.id, "Feel better")
+    assert kept.content == "Try Unmaking Your Anxiety tonight." and kept.trace["refused"] == ["resource"]
