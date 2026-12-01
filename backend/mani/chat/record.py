@@ -38,7 +38,8 @@ RETURN_CHECK = "return_check"
 SAFETY_SETTLED = "safety_settled"
 DANGER_REACHED = "danger_reached"
 ABOUT = "worry_about"
-# Her plan question was asked in the open worry about themselves (only while that worry is open).
+# Her plan question was asked, or a plan they stated closed it, in the open worry about themselves or of no known kind
+# (only while that worry is open).
 PLAN_ASKED = "worry_plan_asked"
 # How many messages in a row were read as no concern while an unsure worry stayed open (worry.CALM_TO_CLEAR).
 CALM = "worry_calm"

@@ -29,6 +29,8 @@ class Safety(BaseModel):
         "They said in their own words that they are thinking of ending their life or of suicide. False whenever their "
         "message says they have already done something to harm themselves, even if it also says they want to die. "
         "False for a symptom in the body, or a feeling they will die soon with no reason given."))
+    plan_stated: bool = Field(default=False, description=(
+        "Their message states a plan, the means or a time for ending their life. False for thoughts with no plan."))
     why: str | None = Field(default=None, description="One short line on what you judged.")
 
 

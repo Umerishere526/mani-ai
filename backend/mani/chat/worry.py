@@ -35,7 +35,7 @@ class Standing(BaseModel):
     conversation held was settled by their word elsewhere that they are all right. `calm`: how many messages in a row
     were read as no concern while the worry stayed open. `end_check`: Mani's last reply asked the safety question after
     a framework's last stage, so this message answers it. `plan_asked`: her plan question was asked in the open worry
-    about themselves."""
+    about themselves, or a plan they stated there closed it."""
 
     model_config = {"frozen": True}
 
@@ -64,6 +64,9 @@ class Outcome:
     # They said they are thinking of ending their life, in a worry about themselves where her plan question was not yet
     # asked, and the chat does not pause: the reply asks it.
     plan_question: bool = False
+    # Their message states a plan, means or time for ending their life, as danger to themselves: her plan question is
+    # never asked in this worry, and the chat pauses with her crisis text unless help is in place.
+    plan_stated: bool = False
 
 
 def standing(ctx: TurnContext, check: ReturnCheck | None, answering: str | None) -> Standing:
@@ -93,6 +96,12 @@ def step(stood: Standing, read: Safety) -> Outcome:
     danger), or after Mani had asked what they meant about this kind of worry and the answer says it again. A first
     danger message out of a clear conversation gets Mani's reply first. An answer after a pause that the model reads
     as danger says the danger is still there, whether or not it marked `still_there`.
+
+    Her sequence comes before those rules (the arc design, 5.4). Their message thinking of ending their life, in a
+    worry about themselves where her plan question was not yet asked, gets it and never pauses, whatever safety
+    question was open before. A plan, means or time for ending their life stated as danger to themselves or of no
+    known kind pauses at once, a first message too, unless help is in place, and her plan question is never asked
+    after it. The question owed after a pause is asked first either way.
 
     Danger to themselves, to someone else or from someone pauses without a refusal. A danger about a symptom in the
     body pauses only when this turn's read has the symptom happening now and they refuse the help for it, at the level
@@ -129,28 +138,35 @@ def step(stood: Standing, read: Safety) -> Outcome:
     # Once per body worry: a conversation already in danger over the body has had the line; danger of another kind has not.
     body_emergency = (read.about == "body" and read.level != "danger" and after is State.DANGER
                       and (stood.state is not State.DANGER or stood.about != "body"))
-    pausing = after is State.DANGER and kind_pauses and not read.help_in_place and goes_on
+    # The question owed after a pause comes first: this turn asks it, and neither pauses nor asks her plan question.
+    owed = stood.phase is Phase.ASKING
+    stated = read.plan_stated and danger == "now" and about in (None, "themselves")
     # Her plan question is asked once in a worry about themselves, when they say they are thinking of ending their life;
-    # never in place of the question owed after a pause.
-    asked = stood.plan_asked and stood.about in (None, "themselves")
+    # never in place of the question owed after a pause, and never once a plan is stated.
+    plan_done = stood.plan_asked and stood.about in (None, "themselves")
+    plan_question = (read.ending_life and not stated and about == "themselves" and after is not State.CLEAR
+                     and not plan_done and not owed)
+    pausing = not read.help_in_place and (
+        (stated and not owed) or (after is State.DANGER and kind_pauses and goes_on and not plan_question))
     return Outcome(
         state=after, about=about if after is not State.CLEAR else None, pausing=pausing,
         settled_now=stood.reset or (stood.state is not State.CLEAR and after is State.CLEAR),
         body_emergency=body_emergency, calm=stood.calm + 1 if waits else 0,
-        plan_question=(read.ending_life and about == "themselves" and after is not State.CLEAR and not asked
-                       and not pausing and stood.phase is not Phase.ASKING),
+        plan_question=plan_question, plan_stated=stated,
     )
 
 
 def record_after(record: dict, outcome: Outcome, *, check: ReturnCheck | None, answering: str | None) -> dict:
     """The record with where the return check stands, whose danger the open worry is about (forgotten when it settles),
-    how many calm messages an open worry has had, whether her plan question was asked in the open worry about
-    themselves, whether this conversation reached danger, and whether a worry settled."""
+    how many calm messages an open worry has had, whether her plan question was asked, or closed by a plan they stated,
+    in the open worry about themselves or of no known kind, whether this conversation reached danger, and whether a
+    worry settled."""
     after = {key: value for key, value in record.items() if key not in (rec.ABOUT, rec.CALM, rec.PLAN_ASKED)}
     if outcome.about:
         after[rec.ABOUT] = outcome.about
-    if outcome.about == "themselves" and (outcome.plan_question
-                                          or (record.get(rec.PLAN_ASKED) and not outcome.settled_now)):
+    if (outcome.state is not State.CLEAR and outcome.about in (None, "themselves")
+            and (outcome.plan_question or outcome.plan_stated
+                 or (record.get(rec.PLAN_ASKED) and not outcome.settled_now))):
         after[rec.PLAN_ASKED] = True
     if outcome.calm:
         after[rec.CALM] = outcome.calm
@@ -170,5 +186,5 @@ def traced(read: Safety) -> dict:
     return {key: value for key, value in {
         "level": read.level, "about": read.about, "declined": read.declined or None, "symptom_now": read.symptom_now,
         "help_in_place": read.help_in_place or None, "still_there": read.still_there or None,
-        "ending_life": read.ending_life or None,
+        "ending_life": read.ending_life or None, "plan_stated": read.plan_stated or None,
     }.items() if value is not None}

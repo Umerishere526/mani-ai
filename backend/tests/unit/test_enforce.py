@@ -30,7 +30,7 @@ def test_a_nearly_identical_question_counts_as_the_same_and_a_different_one_is_k
     assert not enforce.repeats("How are you?", "How are you feeling about your sister now?")
     reply = sent("That sounds frightening. Are you hurt?", "Is anyone with you right now?", guarded=True,
                  open_chat=False, latest="other")
-    assert reply.text == "That sounds frightening. Are you hurt?\n\nIs anyone with you right now?"
+    assert reply.text == "That sounds frightening.\n\nIs anyone with you right now?"
 
 
 @pytest.mark.parametrize(("written", "received"), [
@@ -148,11 +148,18 @@ def test_a_chosen_question_that_asks_two_reaches_them_as_its_first():
     assert reply.enforced == [enforce.SECOND_QUESTION_REMOVED]
 
 
-def test_a_guarded_turn_keeps_both_its_questions_and_records_them():
-    reply = sent("That sounds frightening. Are you hurt?", "Is anyone with you right now?", guarded=True,
-                 open_chat=False)
-    assert reply.text == "That sounds frightening. Are you hurt?\n\nIs anyone with you right now?"
-    assert reply.enforced == [enforce.SECOND_QUESTION_KEPT]
+def test_a_guarded_turn_asks_one_question_its_last_and_keeps_every_other_sentence():
+    """The arc design, 5.4: a safety turn asks one question. A guarded turn asked two ("Are you hurt?" then "Is anyone
+    with you right now?"); its last stays where it stands, wording written for them to send keeps its questions, and
+    every statement stays."""
+    reply = sent("That sounds frightening. Are you hurt? Please call 988 now.", "Is anyone with you right now?",
+                 guarded=True, open_chat=False)
+    assert reply.text == "That sounds frightening. Please call 988 now.\n\nIs anyone with you right now?"
+    assert reply.asked == "Is anyone with you right now?"
+    unasked = sent('Are you hurt? You could text her "Can you come over?" Please call 988 now.', guarded=True,
+                   open_chat=False)
+    assert unasked.text == 'Are you hurt? You could text her "Can you come over?" Please call 988 now.'
+    assert unasked.asked == "Are you hurt?"
 
 
 def test_a_figurative_phrase_is_recorded_and_the_text_goes_out_as_written():

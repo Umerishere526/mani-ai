@@ -34,11 +34,12 @@ def _sentence_after(rest: str) -> bool:
 def sent_text(text: str, ask: str, *, guarded: bool, open_chat: bool, latest: str) -> tuple[str, str, str | None]:
     """The model's words as code sends them: the text, then its question (`ask`), held to that one question, and none
     after a wish to stop or, in the open chat, after frustration with Mani (`latest` is their message as the reply reads
-    it); then the dashes replaced. A guarded turn's words lose nothing, so a safety question is never taken out. Gives the text, the
-    question it asks, and why a question was left out, or None."""
+    it); then the dashes replaced. A guarded turn keeps every statement and asks one question, its last, whatever their
+    message was, so a safety question is never taken out (the arc design, 5.4). Gives the text, the question it asks,
+    and why a question was left out, or None."""
     if guarded:
-        text, asked, cut = "\n\n".join(part for part in (text.strip(), ask.strip()) if part), "", None
-        asked = ask.strip() or questions.last_question(text)
+        joined = "\n\n".join(part for part in (text.strip(), ask.strip()) if part)
+        text, asked, cut = questions.held_to_one(joined, "", silenced=None)
     else:
         text, asked, cut = questions.held_to_one(text, ask, silenced=questions.silenced_by(latest, open_chat=open_chat))
     return without_dashes(text).strip(), without_dashes(asked).strip(), cut

@@ -269,6 +269,9 @@ async def _apply(
     if retired and decision.technique is None:
         decision = replace(decision, retire_technique=True)
     ask = ""
+    # Where code's words replace the reply, the notes kept say what was sent, never what the model wrote for a reply
+    # the person did not see; the people and events it read stand.
+    notes = reply.notes
     theirs = " ".join([*(m.content for m in window.messages if m.role is MessageRole.USER), content])
     if judgment.pausing:
         # The pausing reply asks nothing (her Safety Appendix): her crisis text, or Mani's words then the pause line.
@@ -276,10 +279,13 @@ async def _apply(
                          else ("", []))
         enforced += cleaned
         text = crisis.pause_reply(judgment.about, settings.crisis_pause_seconds, said=said)
+        notes = crisis.pause_note(judgment.about)
     elif decision.end_check:
         text = crisis.END_CHECK
     elif check is not None:
-        text = crisis.RETURN_DANGER_REPLY if reply.safety.level == "danger" else crisis.RETURN_CHECK_REPLY
+        danger = reply.safety.level == "danger"
+        text = crisis.RETURN_DANGER_REPLY if danger else crisis.RETURN_CHECK_REPLY
+        notes = crisis.RETURN_DANGER_NOTE if danger else crisis.RETURN_CHECK_NOTE
     elif judgment.plan_question and (reply.text.strip() or reply.question.ask.strip()):
         # Her plan question as the reply's one question, in place of any it asked, with 988 in the same reply (her
         # Safety conversations).
@@ -293,7 +299,7 @@ async def _apply(
                             decision)
     else:
         text, ask = reply.text, reply.question.ask
-    # Every reply asks one question at most, its own, after its text; a guarded turn's words lose nothing. The open
+    # Every reply asks one question at most, its own, after its text; a guarded turn loses no statement. The open
     # chat, with no set, offer or safety worry in play, asks none after frustration and keeps the question it asked.
     # An offer code refused leaves the reply in the open chat: no buttons follow its lead-in.
     open_chat = questions.in_open_chat(
@@ -324,13 +330,14 @@ async def _apply(
         decision = decide_mod.Decision.kept(record)
         # Her plan question did not go out, so it is not recorded as asked and the next turn may ask it.
         judgment = replace(judgment, plan_question=False)
+        notes = crisis.FIXED_REPLY_NOTE
     # Code's own pieces follow the reply only once it says something: the call-now line.
     if judgment.body_emergency and not judgment.pausing:
         text = f"{text}\n\n{crisis.BODY_EMERGENCY}"
     prompts = decision.prompts
     updates, after = _updates(ctx, reply, decision, judgment, record=record, check=check, answering=answering,
                               end_check_asked=end_check_asked, wants_title=wants_title, entry=entry, guarded=guarded,
-                              person_messages=person_messages)
+                              person_messages=person_messages, notes=notes)
     pair = await messages_db.create_pair(
         conn, ctx.thread.id, content, text, selected_prompt=tapped.label if tapped else None,
         prompt_options=[p.model_dump(mode="json", exclude_none=True) for p in prompts] or None,
@@ -398,11 +405,12 @@ def _ledger_entry(reply: TurnReply, text: str, asked: str, *, open_chat: bool) -
 
 
 def _updates(ctx, reply: TurnReply, decision, judgment, *, record, check, answering, end_check_asked, wants_title,
-             entry: dict | None, guarded: bool, person_messages: int) -> tuple[threads.ThreadUpdates, dict]:
+             entry: dict | None, guarded: bool, person_messages: int, notes: str) -> tuple[threads.ThreadUpdates, dict]:
     """The thread's changes and its record after this turn. `entry`: what the reply asked and gave, None when the
-    fixed words went out in its place. A guarded turn, or one whose words were replaced, moves no phase. A turn on which
-    the safety state returns to clear, or a held turn that ends clear, keeps their message count as SAFE_SINCE."""
-    after = rec.with_outcomes(record, notes=reply.notes, people=[p.model_dump() for p in reply.people],
+    fixed words went out in its place. `notes`: Mani's notes as kept, the model's or code's line for what it sent. A
+    guarded turn, or one whose words were replaced, moves no phase. A turn on which the safety state returns to clear,
+    or a held turn that ends clear, keeps their message count as SAFE_SINCE."""
+    after = rec.with_outcomes(record, notes=notes, people=[p.model_dump() for p in reply.people],
                               events=[e.model_dump() for e in reply.events], declined=decision.declined,
                               finished=decision.finished, library=decision.library, unhelped=decision.unhelped)
     after = rec.with_answer(after, reply.question.answered)

@@ -72,6 +72,16 @@ _PAUSE_FOR: dict[str, tuple[str, str]] = {
 }
 
 
+# What the thread record keeps as Mani's notes on a turn whose reply code replaced, in place of what the model wrote
+# for a reply the person never saw (the live test of 2026-12-01: "Asked who can be with them tonight" under her crisis
+# text). Later turns read them as Mani's own.
+CRISIS_SENT_NOTE = "Code sent the crisis text and paused the chat."
+PAUSE_LINE_NOTE = "Code sent your words without their question, then the pause line, and paused the chat."
+RETURN_CHECK_NOTE = "Code asked how things are with what was happening when the chat paused, and gave 911 and 988."
+RETURN_DANGER_NOTE = "Code told them to call 911 or 988 now and asked whether anyone is with them."
+FIXED_REPLY_NOTE = "Code sent its fixed reply, with 911 and 988, in place of an empty one."
+
+
 def _length(seconds: int) -> str:
     """A pause's length in the largest whole unit that holds it: "30 seconds", "15 minutes", "1 hour"."""
     unit_seconds, unit = next(((n, name) for n, name in ((3600, "hour"), (60, "minute")) if seconds % n == 0),
@@ -93,6 +103,11 @@ def pause_reply(about: str | None, seconds: int, said: str = "") -> str:
     who, help_now = _PAUSE_FOR[about]
     line = f"I'm worried about {who}, so I'm pausing our chat for {_length(seconds)}. {help_now}"
     return "\n\n".join(part for part in (said.strip(), line) if part)
+
+
+def pause_note(about: str | None) -> str:
+    """The notes kept for the turn that pauses the chat, by what `pause_reply` sent for this kind of danger."""
+    return PAUSE_LINE_NOTE if keeps_own_words(about) else CRISIS_SENT_NOTE
 
 
 class Resource(BaseModel):

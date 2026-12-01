@@ -146,7 +146,7 @@ Read `mani-vault/Journal/failure-classes-from-later-branches-2026-10-21.md`, the
 1. State the root cause in one sentence before the fix. A second fix to the same class goes to the `architecture-reviewer` agent.
 2. No new gate, window, deadline or cooldown, in code or prompt. If one seems needed, stop and run `/architect`.
 3. Cut or swap prompt text; do not add. Every turn speaks from `content/prompts/mani.md` (the core), its style's `style_<style>.md` (the text before its first `##` and the sections for the phase) and `phases.md` (the phase's section), composed by `facts.system_prompt`. A prompt or model change passes `python evals/run_eval.py` (no drop of more than 0.15 overall against a side-by-side run, and every rule case passing) before it ships.
-4. Mani's text goes out as the model wrote it, except for dashes (`repairs.without_dashes`) and the rules in `enforce.py` (forbidden words swapped, banned lines removed, a typed stop closed, a repeated stock opener dropped, one question); fixed safety text and guarded turns are never cut.
+4. Mani's text goes out as the model wrote it, except for dashes (`repairs.without_dashes`) and the rules in `enforce.py` (forbidden words swapped, banned lines removed, a typed stop closed, a repeated stock opener dropped, one question); fixed safety text is never cut, and a guarded turn keeps every statement and asks one question, its last.
 5. Free tests first (`pytest tests/unit tests/integration`); a live run costs the client's tokens, so ask muhammad.
 6. Reseed (`python scripts/seed.py`) after content edits, and read the chat against the client's requirements.
 

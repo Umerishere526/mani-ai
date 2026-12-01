@@ -90,3 +90,13 @@ def test_the_outage_reply_while_a_worry_is_open_names_the_numbers_and_no_banned_
     reply = crisis.CRISIS_REPLY.lower()
     assert enforce.banned_phrases(reply) == [] and "heavier than i can hold" not in reply
     assert "911" in reply and "988" in reply
+
+
+def test_the_notes_kept_for_a_pausing_turn_say_what_the_person_was_sent():
+    """The live test of 2026-12-01: notes on a crisis turn said "Gave 988 ... Asked who can be with them tonight" when
+    the person saw only her crisis text, and later turns read them. Her text alone is noted as such; for any other kind
+    the model's words went out without their question, then the pause line."""
+    for about in ("themselves", None):
+        assert crisis.pause_note(about) == "Code sent the crisis text and paused the chat."
+    for about in ("someone_else", "from_someone", "body"):
+        assert "pause line" in crisis.pause_note(about) and "crisis text" not in crisis.pause_note(about)
