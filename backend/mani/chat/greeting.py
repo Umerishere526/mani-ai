@@ -1,7 +1,8 @@
-# ABOUTME: Mani's fixed, client-authored lines: the greeting, the style choice, each style's
-# ABOUTME: opener, and the offer explanation. Written here rather than generated, so they cost nothing.
+# ABOUTME: Mani's fixed, client-authored lines: the greeting, the style choice, each style's opener, the offer
+# ABOUTME: explanation and the Library section line. Written here rather than generated, so they cost nothing.
 
 from mani.chat.techniques import OFFERING
+from mani.llm.schema import section_title
 from mani.models.rows import Framework
 
 DEFAULT_NAME = "there"
@@ -67,6 +68,16 @@ CONTINUE_CHATTING_LABEL = "Continue chatting"
 GO_TO_LIBRARY_LABEL = "Go to Library"
 
 
+# Her conclusions' Library line (style_*.md, the conclusion exchanges): it stands in for a recommended title that is not
+# in the Library.
+SECTION_LINE = "I recommend the {section} section of our Library."
+
+
+def section_line(section: str) -> str:
+    """Her line recommending a Library section, such as "I recommend the Boundaries section of our Library."."""
+    return SECTION_LINE.format(section=section_title(section))
+
+
 def start_label(framework_name: str) -> str:
     """The button that starts a set after its five steps, such as "Start ABCDE"."""
     return f"Start {framework_name}"
@@ -74,8 +85,10 @@ def start_label(framework_name: str) -> str:
 
 def explanation(framework: Framework, style: str, purpose: str | None) -> str:
     """Her Tell me more text for the style: her opening line, the framework's steps, the goal line when a purpose is
-    known, and her closing line."""
+    known, and her closing line; the framework's summary when the style has no steps."""
     explain = ((framework.stages.get(OFFERING) or {}).get("explain") or {}).get(style) or {}
+    if not explain.get("steps"):
+        return framework.summary
     goal = f"The goal is to help you {purpose}." if purpose else None
     parts = (explain.get("opening"), explain["steps"], goal, explain.get("closing"))
     return "\n\n".join(part for part in parts if part)

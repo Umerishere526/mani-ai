@@ -54,3 +54,14 @@ def test_the_explanation_has_no_goal_line_until_a_purpose_is_given(abcde):
     reflective = greeting.explanation(abcde, "reflective", "see the difference")
     assert reflective.endswith("We can explore each step together.")
     assert "The goal is to help you see the difference.\n\nWe can explore" in reflective
+
+
+def test_tell_me_more_for_a_style_with_no_steps_gives_the_frameworks_summary(abcde):
+    """PR 65 review 4: a framework row with no explanation for the style raised."""
+    bare = abcde.model_copy(update={"stages": {**abcde.stages, "offering": {}}})
+    assert greeting.explanation(bare, "directive", "say no") == abcde.summary
+
+
+def test_the_library_section_line_names_the_section_as_her_conclusions_do():
+    assert greeting.section_line("Boundaries") == "I recommend the Boundaries section of our Library."
+    assert greeting.section_line("BuildingHabits") == "I recommend the Building Habits section of our Library."

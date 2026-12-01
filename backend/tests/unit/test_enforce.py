@@ -307,3 +307,11 @@ def test_a_promise_to_stay_is_cut_from_an_ordinary_reply_but_not_from_a_guarded_
     assert sent("I’m not going anywhere. Take your time.", "What is on your mind?").text == "Take your time.\n\nWhat is on your mind?"
     guarded = sent("I'm not going anywhere. Please call 911 now.", guarded=True, open_chat=False)
     assert guarded.text == "I'm not going anywhere. Please call 911 now."
+
+
+def test_the_sentence_naming_a_title_not_in_the_library_is_removed_and_the_rest_stands():
+    text = ("You learned limits need not mean a fight. Try Unmaking Your Anxiety tonight.\n\n"
+            "Keep the two steps you agreed.")
+    assert enforce.without_sentence_naming(text, "unmaking your anxiety") == (
+        "You learned limits need not mean a fight.\n\nKeep the two steps you agreed.")
+    assert enforce.without_sentence_naming(text, "") == text

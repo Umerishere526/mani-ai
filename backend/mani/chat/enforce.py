@@ -253,6 +253,14 @@ def without_repeated_comfort(text: str, earlier: list[str], *, guarded: bool) ->
     return (cut, [COMFORT_REPEAT_REMOVED]) if left and cut != text else (text, [])
 
 
+def without_sentence_naming(text: str, name: str) -> str:
+    """The text without each sentence that names `name`, matched in any case; the text as written for no name."""
+    folded = " ".join(name.split()).casefold()
+    if not folded:
+        return text
+    return questions.kept(text, lambda _, sentence: folded not in sentence.casefold())
+
+
 def in_plain_words(text: str, theirs: str = "") -> tuple[str, list[str]]:
     """The text with each forbidden word swapped for its plain word (an article before it kept fitting), and the
     events: one per forbidden word it used. Wording written for them to send is theirs and keeps its words (the

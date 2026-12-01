@@ -26,9 +26,9 @@ def test_current_phase_from_the_feelings_check_the_offer_and_the_record():
 
 
 def after(record: dict, now: str, *, guarded: bool = False, finished_set: bool = False, none_active: bool = False,
-          **signals) -> dict:
+          stopping: bool = False, **signals) -> dict:
     return phase.after_turn(record, now=now, signals=Signals(**signals), finished_set=finished_set, guarded=guarded,
-                            none_active=none_active)
+                            none_active=none_active, stopping=stopping)
 
 
 def test_a_stored_phase_that_is_not_one_of_the_record_phases_is_understand():
@@ -75,7 +75,6 @@ def test_practical_moves_to_effectiveness_once_the_plan_is_agreed():
 
 def test_effectiveness_concludes_only_when_they_are_settled_and_helped():
     record = {"phase": "effectiveness"}
-    assert after(record, "effectiveness") == record
     assert after(record, "effectiveness", ready_to_conclude=True) == {"phase": "conclusion", "concluded": True}
     assert after(record, "effectiveness", ready_to_conclude=True, not_helped=True)["phase"] == "understand"
 
@@ -147,3 +146,27 @@ def test_a_barred_framework_lets_understand_move_on_without_an_offer():
 
 def test_not_helped_while_a_set_runs_steps_back_as_the_feelings_answer_does():
     assert after({}, "abcde", finished_set=True, not_helped=True) == {"phase": "understand", "stepped_back": True}
+
+
+def test_feel_the_same_or_not_sure_yet_returns_to_practical_and_a_wish_to_stop_moves_nothing():
+    """The controller's ruling on Task 3: her appendix adapts rather than assumes improvement, so an answer that is
+    neither settled nor not helped goes back to practical, where only a further plan agreed asks again. A wish to stop
+    there is no answer: the conclusion still comes if they carry on."""
+    record = {"phase": "effectiveness"}
+    assert after(record, "effectiveness") == {"phase": "practical"}
+    assert after(record, "effectiveness", stopping=True) == record
+    assert after({"phase": "practical"}, "practical", plan_agreed=True) == {"phase": "effectiveness"}
+
+
+def test_a_plan_agreed_with_a_wish_to_stop_is_remembered_and_its_check_comes_with_their_next_message():
+    """PR 65 review 1: the close replaces the feelings buttons on a stop, so the phase holds with the plan remembered,
+    and their next reply that is not held for safety asks how they feel, whatever it signals."""
+    for now, record in (("practical", {"phase": "practical"}),
+                        ("understand", {"phase": "understand", "offer_made": True})):
+        waiting = after(record, now, plan_agreed=True, stopping=True)
+        assert waiting == {**record, "plan_agreed": True}, now
+        assert after(waiting, now) == {**record, "phase": "effectiveness", "plan_agreed": False}, now
+        assert after(waiting, now, ready_to_conclude=True)["phase"] == "effectiveness", now
+        assert after(waiting, now, guarded=True) == waiting, now
+        assert after(waiting, now, stopping=True) == waiting, now
+    assert after({"phase": "practical"}, "practical", stopping=True) == {"phase": "practical"}

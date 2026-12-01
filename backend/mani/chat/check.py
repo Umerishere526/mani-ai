@@ -82,13 +82,11 @@ def _genders_given(everything: str) -> set[str]:
     return {g for g in _PRONOUNS if _PRONOUNS[g].search(everything) or _GENDERED[g].search(everything)}
 
 
-def problems(reply: TurnReply, said: str = "", everything: str | None = None, *, directive: bool = False,
-             concluding: bool = False) -> list[str]:
+def problems(reply: TurnReply, said: str = "", everything: str | None = None, *, directive: bool = False) -> list[str]:
     """The client's rules this reply breaks that code can find, each as an instruction naming the exact words. Drafted
-    wording written for them to send is theirs and never counted. The conclusion (`concluding`) asks nothing, so it
-    is never named for leaving them no question."""
+    wording written for them to send is theirs and never counted."""
     found, ask = [], reply.question.ask.strip()
-    if directive and not ask and not concluding and _leaves_them_hanging(reply):
+    if directive and not ask and _leaves_them_hanging(reply):
         found.append("The reply asks nothing, so a Directive conversation stops with no way forward for them: write one "
                      "plain open question about the most important thing they just said and put it in `ask`; remove any "
                      "sentence of the text that only invites them to say more.")
@@ -124,10 +122,14 @@ def _without_question(text: str, ask: str) -> str:
     return questions.kept(text, lambda _, sentence: sentence != folded)
 
 
-def due(reply: TurnReply, settings: Settings) -> bool:
+def due(reply: TurnReply, settings: Settings, *, concluding: bool = False, said: str = "") -> bool:
     """Whether the reply may be repaired: never a safety turn, whose wording is not to be touched (its fixed safety
-    question is either/or on purpose)."""
-    return settings.reply_check_enabled and reply.safety.level == "none" and bool(reply.text.strip() or reply.question.ask)
+    question is either/or on purpose), and never a reply whose question code drops: the conclusion (`concluding`), or
+    one to a wish to stop, as the reply reads their message or as they typed it (`said`)."""
+    drops_question = (concluding or reply.question.latest.strip().lower() == questions.WANTS_TO_STOP
+                      or enforce.typed_stop(said))
+    return (settings.reply_check_enabled and reply.safety.level == "none" and not drops_question
+            and bool(reply.text.strip() or reply.question.ask))
 
 
 def acceptable(before: TurnReply, after: Repaired) -> bool:
@@ -156,8 +158,8 @@ async def checked(call: client.Call[TurnReply], *, said: str, kwargs: dict, sett
     it."""
     reply = call.value
     concluding = concludes is not None and concludes(reply.signals)
-    found = (problems(reply, said, everything, directive=style == "directive", concluding=concluding)
-             if due(reply, settings) else [])
+    found = (problems(reply, said, everything, directive=style == "directive")
+             if due(reply, settings, concluding=concluding, said=said) else [])
     if not found:
         return call, []
     named = "\n".join(f"- {problem}" for problem in found)

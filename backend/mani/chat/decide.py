@@ -43,7 +43,8 @@ class Decision:
     # This reply ended a running set: by its feelings answer, or by saying it was not helping.
     ended_set: bool = False
     end_check: bool = False
-    refused: str | None = None
+    # What code refused of the reply, each traced: "resource" (a Library title not in the list), "offer", "steps".
+    refused: list[str] = field(default_factory=list)
     # The library section the conversation is closest to, or None while none is known; Go to Library opens it.
     library: str | None = None
     # The Library exercise the reply recommends, by its exact title, or None when it named none that exists.
@@ -141,11 +142,11 @@ def decide(
     recommended = resources.get(title) if title else None
     base = dataclasses.replace(Decision.kept(record), resource=title,
                                library=library_section(reply.library, record, recommended=recommended),
-                               refused="resource" if reply.resource and title is None else None)
+                               refused=["resource"] if reply.resource and title is None else [])
     now = phase.current(record, running, open_offer)
     if guarded:
-        decision = dataclasses.replace(base, refused="offer" if reply.action == "offer" else base.refused)
-        return _phased(decision, reply, record, now=now, guarded=True, none_active=not registry.ids)
+        decision = _refused(base, "offer") if reply.action == "offer" else base
+        return _phased(decision, reply, record, now=now, guarded=True, stopping=False, none_active=not registry.ids)
     stopping = reply.question.latest.strip().lower() == WANTS_TO_STOP
     if stopping:
         reply = reply.model_copy(update={"action": "stop", "stage": None})
@@ -168,7 +169,8 @@ def decide(
                       blocked=running is not None or open_offer is not None or tap.starting is not None)
     if reply.action == "library" and not decision.prompts:
         decision = dataclasses.replace(decision, prompts=[library_button(decision.library)])
-    decision = _phased(decision, reply, record, now=now, guarded=False, none_active=not registry.ids)
+    decision = _phased(decision, reply, record, now=now, guarded=False, stopping=stopping,
+                       none_active=not registry.ids)
     if stopping and rec.close_shown(record):
         decision = dataclasses.replace(decision, prompts=[])
     elif stopping:
@@ -184,18 +186,23 @@ def _resource_title(named: str | None, resources: dict[str, str]) -> str | None:
     return next((title for title in resources if folded and title.casefold() == folded), None)
 
 
-def _phased(decision: Decision, reply: TurnReply, record: dict, *, now: str, guarded: bool,
+def _refused(decision: Decision, what: str) -> Decision:
+    """The decision with `what` refused, alongside anything refused before it."""
+    return dataclasses.replace(decision, refused=[*decision.refused, what])
+
+
+def _phased(decision: Decision, reply: TurnReply, record: dict, *, now: str, guarded: bool, stopping: bool,
             none_active: bool) -> Decision:
     """The decision with the phase keys this reply moves, and her buttons for the phase it enters: how they feel about
-    the agreed plan, or the close under the conclusion unless the closing buttons were already shown. Practical steps
-    asked for in understand before the offer are refused, and the phase holds; with no framework active
-    (`none_active`) the offer counts as barred."""
+    the agreed plan, or the close under the conclusion unless the closing buttons were already shown. A wish to stop
+    (`stopping`) never enters effectiveness, since the close goes out in place of its buttons. Practical steps asked
+    for in understand before the offer are refused, and the phase holds; with no framework active (`none_active`) the
+    offer counts as barred."""
     after = phase.after_turn(record, now=now, signals=reply.signals, guarded=guarded, finished_set=decision.ended_set,
-                             none_active=none_active)
+                             none_active=none_active, stopping=stopping)
     phased = {key: value for key, value in after.items() if record.get(key) != value}
-    if not guarded and decision.refused is None and phase.steps_refused(record, now, reply.signals,
-                                                                         none_active=none_active):
-        decision = dataclasses.replace(decision, refused="steps")
+    if not guarded and phase.steps_refused(record, now, reply.signals, none_active=none_active):
+        decision = _refused(decision, "steps")
     entered = phased.get(rec.PHASE)
     if entered == phase.EFFECTIVENESS:
         return dataclasses.replace(decision, phased=phased, prompts=feelings_buttons())
@@ -213,16 +220,16 @@ def _started(base: Decision, reply: TurnReply, framework: Framework, thread_id, 
 
 def _moved(base: Decision, reply: TurnReply, framework: Framework, running: TechniqueState, end_check_due: bool,
            end_check_asked: bool) -> Decision:
+    if reply.signals.not_helped:
+        # Not helping, said inside the set or as its feelings answer (with a wish to stop or without), ends it: it comes
+        # back only if they ask, and the conversation steps back.
+        return dataclasses.replace(base, finished=_with(base.finished, framework.id), retire_technique=True,
+                                   unhelped=_with(base.unhelped, framework.id), ended_set=True)
     if running.phase == FEELINGS:
         # Their answer to how they feel, tapped or typed, closes the set as worked through; the practical phase follows,
         # not the close.
         return dataclasses.replace(base, finished=_with(base.finished, framework.id), retire_technique=True,
                                    unhelped=[fid for fid in base.unhelped if fid != framework.id], ended_set=True)
-    if reply.signals.not_helped:
-        # Not helping, said inside the set (with a wish to stop or without), ends it: it comes back only if they ask,
-        # and the conversation steps back.
-        return dataclasses.replace(base, finished=_with(base.finished, framework.id), retire_technique=True,
-                                   unhelped=_with(base.unhelped, framework.id), ended_set=True)
     if reply.action == "stop":
         return dataclasses.replace(base, declined=_with(base.declined, framework.id), technique=running.model_copy(
             update={"outcome": TechniqueOutcome.DECLINED, "phase": None}))
@@ -268,7 +275,7 @@ def _offer(decision: Decision, reply: TurnReply, registry: Registry, thread_id, 
     allowed = (not blocked and welcome and offer_permitted(record, person_messages)
                and reply.framework in registry and not rec.completed(record))
     if not allowed:
-        return dataclasses.replace(decision, refused="offer")
+        return _refused(decision, "offer")
     return dataclasses.replace(
         decision, prompts=offer_buttons(), retire_technique=False, offer_purpose=reply.signals.offer_purpose.strip(),
         technique=TechniqueState(thread_id=thread_id, framework_id=reply.framework, outcome=TechniqueOutcome.OFFERED,

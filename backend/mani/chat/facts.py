@@ -58,6 +58,9 @@ OFFERING = (phase.OFFER, phase.EXPLAIN)
 STEPPED_BACK = ("They were not helped by the set: go back to what is still unresolved for them. When they say what "
                 "they want to change, set ready_for_steps.")
 CONCLUDED = "You gave the conclusion already: never conclude again or repeat its Library recommendation."
+# A plan agreed on a reply that showed the close instead of the feelings buttons: this reply asks how they feel.
+PLAN_WAITING = ("They agreed the steps they will take, and how they feel about them was not asked yet: in this reply "
+                f"{JOBS[phase.EFFECTIVENESS]}")
 # After an offer was set aside or declined, or a set ended as not helping, code refuses another unless they ask.
 ON_ASK = "Offer a set only if they ask for it, and then set asks_for_framework."
 
@@ -189,11 +192,14 @@ def phase_lines(record: dict, running: TechniqueState | None, open_offer: Techni
                 holding: bool, person_messages: int, resources: dict[str, str]) -> list[str]:
     """The phase this turn is in; in understand, the offer by their message count while none was made, none is barred
     and code would accept one (after a set-aside `facts` says instead that it comes only when they ask); after a set,
-    the phase's job and what moves it on. A turn held for safety is told the phase only."""
+    the phase's job and what moves it on; while a plan agreed waits for how they feel, that this reply asks it. A turn
+    held for safety is told the phase only."""
     now = phase.current(record, running, open_offer)
     line = f"The conversation is in its {now} phase."
     if holding:
         return [line]
+    if now in (phase.UNDERSTAND, phase.PRACTICAL) and rec.plan_agreed(record):
+        return [line, PLAN_WAITING]
     if now != phase.UNDERSTAND:
         return [line, *after_set_lines(record, now, resources)]
     if rec.stepped_back(record) and rec.finished(record):
@@ -222,12 +228,13 @@ def after_set_lines(record: dict, now: str, resources: dict[str, str]) -> list[s
                 f"{JOBS[phase.EFFECTIVENESS]}"]
     if now == phase.EFFECTIVENESS:
         line = ("You asked how they feel about it once the plan was agreed: never ask that again. If it has not "
-                "helped, or the real problem is elsewhere, set not_helped.")
+                "helped, or the real problem is elsewhere, set not_helped. With Feel the same or I'm not sure yet, ask "
+                "what is still unresolved for them.")
         if rec.concluded(record):
             return [line, CONCLUDED]
-        conclusion = [f"{line} Once they are settled and nothing they raised is open, set ready_to_conclude, and this "
-                      f"reply is the conclusion: {JOBS[phase.CONCLUSION]}"
-                      f"{'' if rec.close_shown(record) else CLOSE_FOLLOWS}"]
+        conclusion = [f"{line} The conclusion follows only when they say this helped or they are settled and nothing "
+                      f"they raised is open: then set ready_to_conclude, and this reply is the conclusion: "
+                      f"{JOBS[phase.CONCLUSION]}{'' if rec.close_shown(record) else CLOSE_FOLLOWS}"]
         return [*conclusion, resource_line(record, resources)] if resources else conclusion
     return [CONCLUDED] if rec.concluded(record) else []
 

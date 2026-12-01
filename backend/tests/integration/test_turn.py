@@ -380,7 +380,7 @@ async def test_keep_chatting_sets_the_offer_aside_and_it_comes_back_only_when_th
     record = (await thread_row(alice, thread.id)).understanding
     assert record["set_aside"] is True and record["offer_made"] is True and record["phase"] == "understand"
     unasked = await send(alice, thread.id, "he did it again today")
-    assert unasked.prompts == [] and unasked.trace["refused"] == "offer"
+    assert unasked.prompts == [] and unasked.trace["refused"] == ["offer"]
     again = await send(alice, thread.id, "ok can we try that framework now")
     assert [p.label for p in again.prompts] == OFFER
 
@@ -396,7 +396,7 @@ async def test_a_declined_framework_comes_back_only_when_they_ask_for_it(alice, 
     await send(alice, thread.id, "no, i don't want to do any exercise")
     turn = await send(alice, thread.id, "still feel like a pushover")
     assert offers_in(scripted.schemas[-1]) == ["abcde"] and "only if they ask for it" in facts_of(scripted)
-    assert turn.prompts == [] and turn.trace["refused"] == "offer"
+    assert turn.prompts == [] and turn.trace["refused"] == ["offer"]
     again = await send(alice, thread.id, "actually, can we try that ABCDE thing after all?")
     assert [p.label for p in again.prompts] == ["Try it", "Tell me more", "Keep chatting"]
 
@@ -880,7 +880,7 @@ async def test_an_offer_on_the_persons_fourth_message_is_refused_and_the_fifth_m
         await send(alice, thread.id, message)
     fourth = await send(alice, thread.id, "nobody checks in on me")
     assert offers_in(scripted.schemas[-1]) is None and "No offer can be made yet." in facts_of(scripted)
-    assert fourth.prompts == [] and fourth.trace["refused"] == "offer"
+    assert fourth.prompts == [] and fourth.trace["refused"] == ["offer"]
     assert fourth.content == "Nobody asks. How could you test that thought?"
     assert await technique_of(alice, thread.id) is None
     fifth = await send(alice, thread.id, "i don't think they'd help")
@@ -909,7 +909,7 @@ async def test_their_messages_are_counted_over_the_whole_thread_not_the_context_
     monkeypatch.setattr(get_settings(), "minute_message_limit", 0)
     thirtieth = await send(alice, thread.id, "it happened again")
     assert len([m for m in scripted.last_messages if m["role"] == "assistant"]) <= 1, "the window is short"
-    assert thirtieth.prompts == [] and thirtieth.trace["refused"] == "offer", "two messages since safety cleared"
+    assert thirtieth.prompts == [] and thirtieth.trace["refused"] == ["offer"], "two messages since safety cleared"
     thirty_first = await send(alice, thread.id, "and again today")
     assert "Introduce the framework in this reply." in facts_of(scripted)
     assert [p.label for p in thirty_first.prompts] == OFFER
@@ -927,7 +927,7 @@ async def test_no_offer_until_safety_was_clear_on_each_of_their_last_three_messa
     assert row.safety == "clear" and row.understanding["safe_since"] == 3
     await send(alice, thread.id, "my boss keeps adding things")
     fifth = await send(alice, thread.id, "i'm worn out")
-    assert fifth.prompts == [] and fifth.trace["refused"] == "offer"
+    assert fifth.prompts == [] and fifth.trace["refused"] == ["offer"]
     sixth = await send(alice, thread.id, "it's every week")
     assert [p.label for p in sixth.prompts] == OFFER
 
@@ -1029,3 +1029,63 @@ async def test_a_running_row_of_a_framework_no_longer_active_is_retired_and_the_
     await send(alice, thread.id, "work has been hard")
     assert "The conversation is in its understand phase." in facts_of(scripted)
     assert (await technique_of(alice, thread.id)).phase is None
+
+
+FEELINGS = ["Feel better", "Feel the same", "I'm not sure yet"]
+
+
+async def test_a_plan_agreed_with_a_goodbye_gets_the_close_and_how_they_feel_when_they_come_back(alice, model):
+    """Review Focus 3 (PR 65 review 1): "yes that works, bye" entered effectiveness while the close replaced its
+    buttons, and later turns were told the question was asked."""
+    scripted = model(said("Good luck with it.", question=Question(latest="wants_to_stop"),
+                          signals=Signals(plan_agreed=True)),
+                     said("Welcome back. How do you feel about handling it now?"))
+    thread = await start(alice)
+    await put_record(thread.id, {"phase": "practical", "finished": ["abcde"]})
+    bye = await send(alice, thread.id, "yes that works, bye")
+    record = (await thread_row(alice, thread.id)).understanding
+    assert [p.label for p in bye.prompts] == CLOSE
+    assert record["phase"] == "practical" and record["plan_agreed"] is True
+    back = await send(alice, thread.id, "hi again, I tried the first step")
+    assert "how they feel about them was not asked yet" in facts_of(scripted)
+    assert [p.label for p in back.prompts] == FEELINGS
+    assert (await thread_row(alice, thread.id)).understanding["phase"] == "effectiveness"
+
+
+async def test_feel_the_same_goes_back_to_practical_and_never_concludes(alice, model):
+    model(said("What still feels unresolved about it?"),
+          said("Then start with that one. How do you feel about it now?", signals=Signals(plan_agreed=True)))
+    thread = await start(alice)
+    await put_record(thread.id, {"phase": "effectiveness", "finished": ["abcde"]})
+    same = await send(alice, thread.id, "Feel the same")
+    record = (await thread_row(alice, thread.id)).understanding
+    assert same.prompts == [] and record["phase"] == "practical" and not record.get("concluded")
+    agreed = await send(alice, thread.id, "ok, I'll ask for one day a week to catch up")
+    assert [p.label for p in agreed.prompts] == FEELINGS
+
+
+async def test_didnt_help_at_the_feelings_check_records_the_set_as_not_helping(alice, model):
+    """PR 65 review 3: the set came back as completed, so the framework was blocked for good."""
+    scripted = model(said("I'm sorry it didn't help. What is still in the way?", signals=Signals(not_helped=True)),
+                     said("Tell me more about that."))
+    thread = await start(alice)
+    await put_technique(thread.id, "abcde", TechniqueOutcome.ACCEPTED, "feelings_check")
+    await send(alice, thread.id, "it didn't really help")
+    record = (await thread_row(alice, thread.id)).understanding
+    assert record["finished"] == ["abcde"] and record["unhelped"] == ["abcde"]
+    assert record["phase"] == "understand" and record["stepped_back"] is True
+    await send(alice, thread.id, "it's more about my sister")
+    assert "They finished in this conversation" not in facts_of(scripted)
+    assert "not helped by the set" in facts_of(scripted)
+
+
+async def test_a_conclusion_naming_a_title_not_in_the_library_loses_that_sentence_for_the_section(alice, model):
+    """The arc design 5.5: a conclusion names only a title the facts listed."""
+    model(said("You learned limits need not mean a fight. Try Unmaking Your Anxiety tonight. Keep the two steps.",
+               resource="Unmaking Your Anxiety", library="Sleep", signals=Signals(ready_to_conclude=True)))
+    thread = await start(alice)
+    await put_record(thread.id, {"phase": "effectiveness", "finished": ["abcde"]})
+    turn = await send(alice, thread.id, "Feel better")
+    assert turn.content == ("You learned limits need not mean a fight. Keep the two steps.\n\n"
+                            "I recommend the Sleep section of our Library.")
+    assert turn.trace["refused"] == ["resource"] and [p.label for p in turn.prompts] == CLOSE

@@ -35,6 +35,17 @@ def test_a_safety_turn_is_never_repaired():
                          settings=type("S", (), {"reply_check_enabled": True})())
 
 
+def test_no_repair_call_for_a_reply_whose_question_code_drops():
+    """The PR 65 review: the conclusion and a wish to stop ask nothing, so no call is paid for their question."""
+    settings = type("S", (), {"reply_check_enabled": True})()
+    odd = reply("That's the part with the weight in it.", "When a stretch goes by, what happens in you?")
+    assert check.due(odd, settings)
+    assert not check.due(odd, settings, concluding=True)
+    assert not check.due(odd.model_copy(update={"question": Question(latest="wants_to_stop", ask=odd.question.ask)}),
+                         settings)
+    assert not check.due(odd, settings, said="thanks, bye")
+
+
 def test_only_a_repair_that_changes_what_it_was_asked_to_is_sent():
     before = reply("Lost her. That's hard.", "What does losing her mean?")
     assert check.acceptable(before, check.Repaired(text="Lost her. That's hard.", ask="What happened with her?"))

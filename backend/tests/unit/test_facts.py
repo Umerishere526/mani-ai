@@ -9,7 +9,8 @@ import uuid
 
 from mani.chat import phase
 from mani.chat.facts import (
-    ON_ASK, PLAN_ASKED_LINE, SAFETY, facts, framework_guide, offerable, prompt_phase, system_prompt,
+    ON_ASK, PLAN_ASKED_LINE, PLAN_WAITING, SAFETY, STEPPED_BACK, facts, framework_guide, offerable, prompt_phase,
+    system_prompt,
 )
 from mani.chat.safety import State
 from mani.db.threads import TurnContext
@@ -405,3 +406,29 @@ def test_the_facts_say_the_plan_question_was_asked_only_while_its_worry_is_open(
     assert PLAN_ASKED_LINE in asked
     assert PLAN_ASKED_LINE not in facts_for(ctx("unsure"), record={"worry_about": "themselves"})
     assert PLAN_ASKED_LINE not in facts_for(ctx(), record={"worry_plan_asked": True}), "no worry is open"
+
+
+def test_the_conclusion_follows_only_when_it_helped_or_they_are_settled_and_otherwise_asks_what_is_unresolved():
+    told = facts_for(ctx(), record={"phase": "effectiveness", "finished": ["abcde"]})
+    assert "only when they say this helped or they are settled" in told and "set ready_to_conclude" in told
+    assert "Feel the same or I'm not sure yet" in told and "still unresolved" in told
+    concluded = facts_for(ctx(), record={"phase": "effectiveness", "concluded": True})
+    assert "still unresolved" in concluded and "ready_to_conclude" not in concluded
+
+
+def test_a_plan_agreed_before_a_goodbye_is_asked_about_when_they_return():
+    """PR 65 review 1: their next reply enters effectiveness, so it is told the job."""
+    for record in ({"phase": "practical", "plan_agreed": True},
+                   {"phase": "understand", "offer_made": True, "plan_agreed": True}):
+        told = facts_for(ctx(), record=record)
+        assert PLAN_WAITING in told and "ask how they feel about it now" in told, record
+        assert PLAN_WAITING not in facts_for(ctx(safety="unsure"), record=record, holding=True), record
+    assert PLAN_WAITING not in facts_for(ctx(), record={"phase": "practical", "plan_agreed": False})
+
+
+def test_after_didnt_help_at_the_feelings_check_the_facts_say_only_the_step_back():
+    """PR 65 review 3: the facts said both that the set was worked through and that it did not help."""
+    record = {"phase": "understand", "stepped_back": True, "finished": ["abcde"], "unhelped": ["abcde"],
+              "offer_made": True}
+    told = facts_for(ctx(), record=record)
+    assert STEPPED_BACK in told and "They finished in this conversation" not in told and "Never offer" not in told

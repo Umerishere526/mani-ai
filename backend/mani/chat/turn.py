@@ -18,7 +18,7 @@ from mani.chat import (
     crisis, decide as decide_mod, enforce, facts, pause, phase, questions, record as rec, rewind, safety, taps, worry,
 )
 from mani.chat.greeting import (
-    COPIED_BACK, OPENING_MESSAGES, STYLE_OPTIONS, explanation, greeting, openers, resolve_style,
+    COPIED_BACK, OPENING_MESSAGES, STYLE_OPTIONS, explanation, greeting, openers, resolve_style, section_line,
 )
 from mani.chat.repairs import clean_title, start_buttons
 from mani.chat.reply import TurnReply, shaped
@@ -287,8 +287,10 @@ async def _apply(
         text = said if "988" in said else " ".join(part for part in (said, crisis.CALL_988) if part)
         ask = crisis.PLAN_QUESTION
     elif decision.concludes:
-        # The conclusion asks nothing, in its text or after it: her closing buttons follow it.
-        text = questions.kept(reply.text, lambda _, sentence: not questions.asks(sentence))
+        # The conclusion asks nothing, in its text or after it: her closing buttons follow it. It names only a Library
+        # title the facts listed.
+        text = _listed_only(questions.kept(reply.text, lambda _, sentence: not questions.asks(sentence)), reply,
+                            decision)
     else:
         text, ask = reply.text, reply.question.ask
     # Every reply asks one question at most, its own, after its text; a guarded turn's words lose nothing. The open
@@ -296,7 +298,7 @@ async def _apply(
     # An offer code refused leaves the reply in the open chat: no buttons follow its lead-in.
     open_chat = questions.in_open_chat(
         in_play=running is not None or open_offer is not None or decision.technique is not None, guarded=guarded,
-        action="none" if decision.refused == "offer" else reply.action)
+        action="none" if "offer" in decision.refused else reply.action)
     # A reply that makes the offer, or answers one kept open, begins no stage (RF-1).
     offered = (config.registry.get(decision.technique.framework_id) if decision.technique is not None
                and decision.technique.outcome is TechniqueOutcome.OFFERED
@@ -357,6 +359,16 @@ async def _apply(
         llm_call_id=call.call_id, understanding=after if settings.ai_debug_mode else None, trace=trace,
         raw_reply=call.value.model_dump(mode="json") if settings.ai_debug_mode else None,
     )
+
+
+def _listed_only(text: str, reply: TurnReply, decision) -> str:
+    """The text without the sentence naming a Library title code refused, with her section line standing in when the
+    conversation has a section (the arc design, 5.5)."""
+    if "resource" not in decision.refused:
+        return text
+    text = enforce.without_sentence_naming(text, reply.resource or "")
+    line = section_line(decision.library) if decision.library else ""
+    return "\n\n".join(part for part in (text, line) if part)
 
 
 def _ledger_entry(reply: TurnReply, text: str, asked: str, *, open_chat: bool) -> dict:

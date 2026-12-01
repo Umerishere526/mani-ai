@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import re
 from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -22,6 +23,11 @@ class LibrarySection(StrEnum):
     BURNOUT = "Burnout"
     STRESS = "Stress"
     WORKPLACE_CHALLENGES = "WorkplaceChallenges"
+
+
+def section_title(section: str) -> str:
+    """A section as people read it: "WorkplaceChallenges" reads "Workplace Challenges"."""
+    return re.sub(r"(?<=[a-z])(?=[A-Z])", " ", section)
 
 
 # The library's front page, where a library button goes when no section fits. Not a section: no exercise sits in it.

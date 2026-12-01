@@ -70,6 +70,9 @@ CONCLUDED = "concluded"
 # The closing buttons went out under a wish to stop before the conclusion: they never show again, and the conclusion
 # still comes if they carry on.
 CLOSE_SHOWN = "close_shown"
+# A plan was agreed on a reply whose close went out in place of the feelings buttons: how they feel about it is asked
+# with their next reply. False once it was asked.
+PLAN_AGREED = "plan_agreed"
 # The frameworks whose set ended because it was not helping: unlike one worked through to its feelings check, it comes
 # back when they ask for it.
 UNHELPED = "unhelped"
@@ -123,6 +126,11 @@ def stepped_back(record: dict) -> bool:
 def concluded(record: dict) -> bool:
     """Whether the conclusion was given in this conversation."""
     return bool(record.get(CONCLUDED))
+
+
+def plan_agreed(record: dict) -> bool:
+    """Whether a plan agreed in this conversation still waits for how they feel about it to be asked."""
+    return bool(record.get(PLAN_AGREED))
 
 
 def close_shown(record: dict) -> bool:

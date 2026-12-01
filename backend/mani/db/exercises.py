@@ -4,13 +4,13 @@
 from __future__ import annotations
 
 import datetime as dt
-import re
 import uuid
 from typing import Any
 
 import asyncpg
 from pydantic import BaseModel, ConfigDict
 
+from mani.llm.schema import section_title
 from mani.models.rows import Exercise, Row
 
 _EXERCISE_COLUMNS = (
@@ -107,13 +107,8 @@ async def list_topics(conn: asyncpg.Connection) -> list[LibraryTopic]:
     categories = await conn.fetch(
         "select distinct category from admin.exercises where is_active and category is not null order by category"
     )
-    return [LibraryTopic(id=row["category"], title=_titled(row["category"]), display_order=place)
+    return [LibraryTopic(id=row["category"], title=section_title(row["category"]), display_order=place)
             for place, row in enumerate(categories)]
-
-
-def _titled(category: str) -> str:
-    """A category id as a title: "WorkplaceChallenges" reads "Workplace Challenges"."""
-    return re.sub(r"(?<=[a-z])(?=[A-Z])", " ", category)
 
 
 async def get(conn: asyncpg.Connection, exercise_id: uuid.UUID | str) -> Exercise | None:

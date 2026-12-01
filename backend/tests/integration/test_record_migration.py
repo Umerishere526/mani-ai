@@ -51,7 +51,7 @@ async def test_a_thread_mid_framework_keeps_its_stage_and_is_never_offered_its_d
         guarded=False, count_after=6, end_check_due=False, end_check_asked=False, person_messages=5,
         resources=config.resources,
     )
-    assert refused.refused == "offer" and refused.prompts == []
+    assert refused.refused == ["offer"] and refused.prompts == []
 
 
 async def test_a_thread_left_at_the_body_check_in_is_retired_and_counted_finished(alice, model):
