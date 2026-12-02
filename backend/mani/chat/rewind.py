@@ -23,9 +23,9 @@ _REFUSALS = {
 
 
 # The record keys an edit never takes back (muhammad, 2026-12-01: editing a message must not erase previously
-# established safety information).
-_SAFETY_KEYS = (rec.SAFETY_TRACK, rec.ACTED, rec.PLAN_ASKED, rec.PLAN_OWED, rec.PLAN_CLOSED, rec.THOUGHTS_SAID,
-                rec.DANGER_REACHED)
+# established safety information). Her plan question is not one: the edit deletes the reply that asked it, so it
+# stands as asked only when a reply before that one asked it.
+_SAFETY_KEYS = (rec.SAFETY_TRACK, rec.ACTED, rec.PLAN_CLOSED, rec.THOUGHTS_SAID, rec.DANGER_REACHED)
 _RANK = {State.CLEAR.value: 0, State.UNSURE.value: 1, State.DANGER.value: 2}
 
 

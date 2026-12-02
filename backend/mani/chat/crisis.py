@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Literal
 
 from pydantic import BaseModel
@@ -19,10 +20,10 @@ CRISIS_REPLY = (
 # emergency gets "call emergency services now" every time (muhammad, 2026-11-18). Wording is ours until the client
 # supplies hers.
 BODY_EMERGENCY = "If this is happening now, please call 911 or get to the nearest emergency room now."
-# Said to someone who has just acted to harm themselves, wherever their reply needs it: after Mani's words that do not
-# name 911, and in the pause line for an act (muhammad, 2026-12-01).
+# Said on every reply once they have acted to harm themselves, in these exact words, and after Mani's words about a
+# danger to themselves that name 988 but no 911 (muhammad, 2026-12-01).
 CALL_911_NOW = "Please call 911 now."
-# Added after Mani's words on the first message of danger from someone or to someone else that names no 911 (muhammad,
+# Added after Mani's words on a message read as danger from someone or to someone else that names no 911 (muhammad,
 # 2026-12-01). Wording is ours, as in the pause line for those kinds.
 OTHER_DANGER_LINE = "If anyone might get hurt, call 911 now."
 # What goes out when no host answered and no safety worry was open, so a first message about danger during an outage
@@ -32,6 +33,13 @@ TROUBLE_REPLY = f"I'm having trouble replying right now, so please try again in 
 # The fixed words that stand in for a reply the model never gave. A retry of a message answered with one runs the turn
 # again, so a message nobody read gets read (turn._arrival).
 UNREAD_REPLIES = (CRISIS_REPLY, TROUBLE_REPLY)
+
+
+def unread(reply: str) -> bool:
+    """Whether a stored reply is the fixed words for a message the model never answered, with or without the help
+    lines code put after them."""
+    return reply.startswith(UNREAD_REPLIES)
+
 
 # What Mani asks after a framework's last stage when a turn of the conversation reached danger
 # (record.DANGER_REACHED), as a reply of its own before the closing choices (muhammad, 2026-11-11). Wording is ours
@@ -47,9 +55,9 @@ RETURN_CHECK_REPLY = (
     "Before anything else, I want to ask about what was happening when I paused our chat. How are things with that "
     f"right now? {IN_DANGER}"
 )
-# What Mani says on the first turn back when that message itself is read as danger: the way to help, with no question
-# about the pause and no agreement to carry on (muhammad, 2026-11-20: "I just took the pills" got the question above and
-# lost Mani's own reply). Wording is ours until the client supplies hers.
+# What Mani says on the first turn back when that message itself is read as danger or as an act: the way to help, with
+# no question about the pause and no agreement to carry on (muhammad, 2026-11-20: "I just took the pills" got the
+# question above and lost Mani's own reply). Wording is ours until the client supplies hers.
 RETURN_DANGER_REPLY = (
     "I'm worried about what you just told me. Please call 911 now. You can also call or text 988. Is anyone with you "
     "right now?"
@@ -59,8 +67,8 @@ RETURN_DANGER_REPLY = (
 PLAN_QUESTION = "Have you made a plan to act on these thoughts?"
 CALL_988 = "You can call or text 988 for support right now."
 # Her approved crisis intervention language (Master Safety Appendix, 2026-12-01), word for word and the same in every
-# style: the whole reply on the turn that pauses the chat for danger to themselves. It names no number; the pause
-# pop-up carries them, with Get help now and Go to Library.
+# style: the reply on the turn that pauses the chat for a stated plan, alone unless an act is recorded
+# (`pause_reply`). It names no number; the pause pop-up carries them, with Get help now and Go to Library.
 CRISIS_RESPONSE = "\n\n".join((
     "I'm concerned about your safety, and I want you to have the support you need right now. Please contact someone "
     "you trust who can be with you and help you stay safe.",
@@ -70,7 +78,7 @@ CRISIS_RESPONSE = "\n\n".join((
     "Storm Runs Out of Rain, a calming story. Both are available in our Library for additional emotional support.",
 ))
 # The line after Mani's own words on the turn that pauses the chat for any danger but a plan, by the pause's kind
-# (worry.Outcome.pause_kind): whom Mani worries for, and the help that fits. Danger to themselves with nothing about
+# (worry.pause): whom Mani worries for, and the help that fits. Danger to themselves with nothing about
 # ending their life, an act already taken, someone else, someone hurting them, the body. A body emergency gets no
 # suicide line. Wording is ours (muhammad, 2026-11-13; for danger to themselves restored and for an act, 2026-12-01)
 # until the client supplies hers; every number is one of RESOURCES.
@@ -110,43 +118,65 @@ def keeps_own_words(kind: str | None) -> bool:
 
 
 def pause_reply(kind: str | None, seconds: int, said: str = "", *, acted: bool = False) -> str:
-    """What Mani says on the turn that pauses the chat, asking nothing: her crisis text alone for a plan to end their
-    life (kind "plan"); for any other kind, Mani's own words (`said`) and then the pause line. After an act (`acted`)
-    the words say "Please call 911 now." first if they do not already (muhammad, 2026-12-01: the pause never withholds
-    urgent guidance)."""
+    """What Mani says on the turn that pauses the chat, asking nothing: her crisis text for a plan to end their life
+    (kind "plan"), word for word; for any other kind, Mani's own words (`said`) and then the pause line. While an act
+    is recorded (`acted`) "Please call 911 now." comes first: before her crisis text, or in Mani's words when they do
+    not already say it (muhammad, 2026-12-01: the pause never withholds urgent guidance)."""
     if not keeps_own_words(kind):
-        return CRISIS_RESPONSE
+        return f"{CALL_911_NOW}\n\n{CRISIS_RESPONSE}" if acted else CRISIS_RESPONSE
     said = said.strip()
     if acted and CALL_911_NOW not in said:
         said = " ".join(part for part in (said, CALL_911_NOW) if part)
     who, help_now = _PAUSE_FOR[kind]
     line = f"I'm worried about {who}, so I'm pausing our chat for {_length(seconds)}. {help_now}"
-    return "\n\n".join(part for part in (said.strip(), line) if part)
+    return "\n\n".join(part for part in (said, line) if part)
 
 
-def call_now(text: str, *, acted: bool, body_emergency: bool, self_danger: bool = False,
-             other_danger: bool = False) -> str:
-    """The reply with the help it must name after it (muhammad, 2026-12-01): while an act is recorded, "Please call
-    911 now." exactly; a body worry code raised gets the call-now line; danger from or to another person that names no
-    911 gets the line for it; danger to themselves gets 911 and 988, each only when the reply does not name it."""
-    if acted and CALL_911_NOW not in text:
-        text = f"{text}\n\n{CALL_911_NOW}"
-    elif body_emergency:
-        text = f"{text}\n\n{BODY_EMERGENCY}"
-    if other_danger and "911" not in text:
-        text = f"{text}\n\n{OTHER_DANGER_LINE}"
-    if self_danger:
-        missing = [number for number in ("911", "988") if number not in text]
-        line = {2: IN_DANGER, 1: CALL_911_NOW if missing == ["911"] else CALL_988}.get(len(missing))
-        if line:
-            text = f"{text}\n\n{line}"
+@dataclass(frozen=True)
+class Help:
+    """The help a reply must name, whatever it asks (worry.help_owed). `act_sentence`: "Please call 911 now.", in
+    those words. `own_danger`: 911 and 988, for a danger to themselves. `others_danger`: 911, for a danger from or to
+    someone. `support_988`: 988, with her plan question or for thoughts said on the first message back. `body_line`:
+    the call-now line for a symptom."""
+
+    act_sentence: bool = False
+    own_danger: bool = False
+    others_danger: bool = False
+    support_988: bool = False
+    body_line: bool = False
+
+
+def with_help(text: str, help: Help, *, joiner: str = "\n\n") -> str:
+    """The reply with each line of help it owes and does not already carry after it (muhammad, 2026-12-01). The act
+    sentence is exact; a number is added only when the reply and the lines before do not name it. After an act the
+    symptom line is left out: they have been told to call 911 now."""
+    def lacks(needle: str) -> bool:
+        return needle not in text
+
+    def add(line: str) -> None:
+        nonlocal text
+        text = f"{text}{joiner}{line}"
+
+    if help.act_sentence:
+        if lacks(CALL_911_NOW):
+            add(CALL_911_NOW)
+    elif help.body_line:
+        add(BODY_EMERGENCY)
+    if help.others_danger and lacks("911"):
+        add(OTHER_DANGER_LINE)
+    if help.own_danger:
+        missing = [number for number in ("911", "988") if lacks(number)]
+        if missing:
+            add({("911", "988"): IN_DANGER, ("911",): CALL_911_NOW, ("988",): CALL_988}[tuple(missing)])
+    if help.support_988 and lacks("988"):
+        add(CALL_988)
     return text
 
 
-def return_reply(*, level: str, acted: bool) -> str:
-    """The first reply back after a pause: the way to help when their message is danger or an act, whatever level the
-    model gave the act; otherwise the question how things are."""
-    return RETURN_DANGER_REPLY if level == "danger" or acted else RETURN_CHECK_REPLY
+def return_reply(*, emergency: bool) -> str:
+    """The first reply back after a pause: the way to help when this message is itself read as danger or as an act;
+    otherwise the question how things are."""
+    return RETURN_DANGER_REPLY if emergency else RETURN_CHECK_REPLY
 
 
 def pause_note(kind: str | None) -> str:

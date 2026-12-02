@@ -199,9 +199,10 @@ async def _respond(
         return await _copied_back(conn, ctx, content, client_message_id)
     if not holding:
         await within_limits(conn, claims.user_id, settings)
-    elif stood.track:
-        # The safety track keeps the minute's limit, whose refusal names 911 and 988, and never the day's.
-        await within_limits(conn, claims.user_id, settings, daily=False)
+    elif stood.track or before is safety.State.DANGER:
+        # The safety track, and a conversation held in danger outside it, keep the minute's limit, whose refusal names
+        # 911 and 988, and never the day's.
+        await within_limits(conn, claims.user_id, settings, daily=False, help=worry.help_owed(stood, None))
 
     wants_title = ctx.thread.message_count >= TITLE_AFTER_MESSAGES and not ctx.thread.title
     end_check_asked = rec.end_check(record) == rec.END_CHECK_ASKED
@@ -238,7 +239,9 @@ async def _respond(
         drops_question=functools.partial(_drops_question, record, now, content, holding=holding),
     )
     if call is None:
-        return await _unanswered(conn, ctx, content, crisis.CRISIS_REPLY if holding else crisis.TROUBLE_REPLY,
+        unread = crisis.with_help(crisis.CRISIS_REPLY if holding else crisis.TROUBLE_REPLY,
+                                  worry.help_owed(stood, None))
+        return await _unanswered(conn, ctx, content, unread,
                                  before=before, tapped=tapped, client_message_id=client_message_id,
                                  needs_summary=_summary_due(ctx, window))
     return await _apply(conn, ctx, call, content=content, tapped=tapped, tap=tap, record=record, running=running,
@@ -283,27 +286,27 @@ async def _apply(
     # A reply to a safety disclosure carries no framework invitation and no stage language (muhammad, 2026-12-01).
     written = (enforce.without_framework_talk(reply.text, _framework_names(config))
                if reply.safety.own_life != "none" or reply.safety.level == "danger" else reply.text)
+    # The safety question comes before anything the conversation's flow would send (worry.question).
     if judgment.pausing:
-        # The pausing reply asks nothing (her Safety Appendix): her crisis text, or Mani's words then the pause line,
-        # which after an act say "Please call 911 now." first.
-        kind = judgment.pause_kind
+        # The pausing reply asks nothing (her Safety Appendix): her crisis text, or Mani's words then the pause line;
+        # while an act is recorded it says "Please call 911 now." first.
+        kind = judgment.pause
         said, cleaned = enforce.before_pause(written, theirs) if crisis.keeps_own_words(kind) else ("", [])
         enforced += cleaned
-        text = crisis.pause_reply(kind, settings.crisis_pause_seconds, said=said, acted=judgment.acted)
+        text = crisis.pause_reply(kind, settings.crisis_pause_seconds, said=said, acted=judgment.help.act_sentence)
         notes = crisis.pause_note(kind)
-    elif decision.end_check:
-        text = crisis.END_CHECK
-        notes = crisis.END_CHECK_NOTE
-    elif judgment.return_reply:
-        # An act said there is danger whatever level the model gave it: the reply names 911 and 988.
-        text = crisis.return_reply(level=reply.safety.level, acted=judgment.acted)
-        notes = crisis.RETURN_DANGER_NOTE if text == crisis.RETURN_DANGER_REPLY else crisis.RETURN_CHECK_NOTE
-    elif judgment.plan_question and (written.strip() or reply.question.ask.strip()):
+    elif judgment.ask is worry.Ask.RETURN:
+        text = crisis.return_reply(emergency=judgment.emergency)
+        notes = crisis.RETURN_DANGER_NOTE if judgment.emergency else crisis.RETURN_CHECK_NOTE
+    elif judgment.ask is worry.Ask.PLAN and (written.strip() or reply.question.ask.strip()):
         # Her plan question as the reply's one question, in place of any it asked, with 988 in the same reply (her
         # Safety conversations).
         said = questions.kept(written, lambda _, sentence: not questions.asks(sentence))
         text = said if "988" in said else " ".join(part for part in (said, crisis.CALL_988) if part)
         ask = crisis.PLAN_QUESTION
+    elif decision.end_check:
+        text = crisis.END_CHECK
+        notes = crisis.END_CHECK_NOTE
     elif decision.concludes:
         # The conclusion asks nothing, in its text or after it: her closing buttons follow it. It names only a Library
         # title the facts listed.
@@ -321,7 +324,7 @@ async def _apply(
     offered = (config.registry.get(decision.technique.framework_id) if decision.technique is not None
                and decision.technique.outcome is TechniqueOutcome.OFFERED
                and decision.technique.phase in (OFFERING, STEPS) else None)
-    sent = enforce.sent(text, ask, fixed=judgment.pausing or decision.end_check or judgment.return_reply,
+    sent = enforce.sent(text, ask, fixed=judgment.pausing or decision.end_check or judgment.ask is worry.Ask.RETURN,
                         guarded=guarded, latest=reply.question.latest,
                         openers=[entry.get("opens", "") for entry in rec.replies(record)], offered=offered,
                         stage=reply.stage, earlier=[m.content for m in window.messages if m.role is MessageRole.MANI],
@@ -343,11 +346,10 @@ async def _apply(
         # Her plan question did not go out, so it is not recorded as asked: the next turn that does not pause asks it.
         judgment = judgment.plan_question_unsent()
         notes = crisis.FIXED_REPLY_NOTE
-    # Code's own pieces follow the reply only once it says something: the help it must name, while an act is recorded,
-    # for a body worry code raised, danger from or to another person, and danger to themselves (muhammad, 2026-12-01).
+    # The help lines owed follow every reply that does not pause, whatever it asked and whoever wrote it; the pausing
+    # reply carries its own (muhammad, 2026-12-01).
     if not judgment.pausing:
-        text = crisis.call_now(text, acted=judgment.acted, body_emergency=judgment.body_emergency,
-                               self_danger=judgment.self_danger, other_danger=judgment.other_danger)
+        text = crisis.with_help(text, judgment.help)
     prompts = decision.prompts
     updates, after = _updates(ctx, reply, decision, judgment, record=record, check=check, answering=answering,
                               end_check_asked=end_check_asked, wants_title=wants_title, entry=entry, guarded=guarded,
@@ -366,7 +368,7 @@ async def _apply(
         "signals": [name for name, value in reply.signals if value is True], "resource": decision.resource,
         "action": reply.action, "framework": reply.framework, "stage": reply.stage,
         "safety": worry.traced(reply.safety), "paused": judgment.pausing or None,
-        "body_emergency": (judgment.body_emergency and not judgment.pausing) or None,
+        "body_emergency": (judgment.help.body_line and not judgment.pausing) or None,
         "buttons": [p.label for p in prompts], "latency_ms": call.latency_ms, "first_token_ms": call.first_token_ms,
         "refused": decision.refused, "offer_kept": decision.kept_open or None,
         "question_cut": cut, "enforced": enforced, "reply_checked": list(call.checked) or None, "question": reply.question.model_dump() if open_chat and settings.ai_debug_mode else None,
@@ -527,7 +529,7 @@ async def _arrival(conn, claims: Claims, thread_id, client_message_id) -> Turn |
     if str(user_message.thread_id) != str(thread_id):
         raise ServiceError(f"client_message_id {client_message_id} already used in thread {user_message.thread_id}",
                            ErrorCategory.CONFLICT, user_message="That message was already sent in another conversation.")
-    if reply_message is not None and reply_message.content in crisis.UNREAD_REPLIES:
+    if reply_message is not None and crisis.unread(reply_message.content):
         # The model never answered this message, so the retry runs the turn instead of repeating the fixed words, from
         # the state before it. Only the conversation's last turn can be taken back; any other keeps its stored reply.
         try:
@@ -622,9 +624,11 @@ async def _copied_back(conn, ctx, content: str, client_message_id) -> Turn:
                 title=ctx.thread.title, was_duplicate=pair.was_duplicate, trace={"copied_back": True})
 
 
-async def within_limits(conn: asyncpg.Connection, user_id: str, settings, *, daily: bool = True) -> None:
+async def within_limits(conn: asyncpg.Connection, user_id: str, settings, *, daily: bool = True,
+                        help: crisis.Help = crisis.Help()) -> None:
     """Refuse a paid reply past the day's (unless `daily` is False) or the minute's limit, counted from the messages
-    they sent. Nothing judges the message before the refusal, so the refusal itself says where to get help."""
+    they sent. Nothing judges the message before the refusal, so the refusal itself says where to get help, with the
+    lines the conversation owes whatever the message (`help`)."""
     for limit, window, user_message in (
         (settings.daily_message_limit if daily else 0, dt.timedelta(hours=24),
          "You've reached today's message limit. Please come back tomorrow. " + crisis.IN_DANGER),
@@ -633,7 +637,7 @@ async def within_limits(conn: asyncpg.Connection, user_id: str, settings, *, dai
     ):
         if limit and await messages_db.count_from_user_since(conn, user_id, window) >= limit:
             raise ServiceError(f"user {user_id} reached the limit of {limit} per {window}", ErrorCategory.RATE_LIMITED,
-                               retryable=True, user_message=user_message)
+                               retryable=True, user_message=crisis.with_help(user_message, help, joiner=" "))
 
 
 def conversation(history: list[Message]) -> list[dict[str, str]]:

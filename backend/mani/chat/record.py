@@ -38,11 +38,10 @@ RETURN_CHECK = "return_check"
 SAFETY_SETTLED = "safety_settled"
 DANGER_REACHED = "danger_reached"
 ABOUT = "worry_about"
-# Her plan question in the open worry (each only while that worry is open): it went out; it is owed to the next turn
-# that does not pause (thoughts said before the return check, or a plan question that did not go out); a plan told or
-# an act closed it for good; they disclosed thoughts of ending their life.
+# Her plan question in the open worry (each only while that worry is open): it went out; a plan told or an act closed
+# it for good; they disclosed thoughts of ending their life. It is due while thoughts were disclosed and neither of
+# the first two holds (worry.question).
 PLAN_ASKED = "worry_plan_asked"
-PLAN_OWED = "worry_plan_owed"
 PLAN_CLOSED = "worry_plan_closed"
 THOUGHTS_SAID = "worry_thoughts"
 # Thoughts of ending their life, a plan or an act was disclosed in this conversation: it stays in the safety track to
