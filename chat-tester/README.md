@@ -129,9 +129,10 @@ not running. Never point them at a hosted project.
 
 The three developer panels below only appear with `CHAT_TESTER_DEV_MODE=1` in `chat-tester/.env`
 **and** the sidebar's "Show developer details" toggle switched on. "What Mani remembers" shows without
-them. An offer shows the client's three steps: the lead-in's buttons (Not sure / Show me how / Give me a tool), the five
-steps with Start / I need an example / Talk more first, and after the last stage Stronger / More focused / Still a
-bit tired.
+them. An offer shows the client's buttons: under the lead-in Try it (starts at once) / Tell me more / Keep chatting,
+after Tell me more Mani's reason, the five steps and Start / Keep chatting. The framework ends at its last stage; Mani
+then leads what they can do, asks how they feel (Feel better / Feel the same / I'm not sure yet), and concludes once
+with a named Library resource and Continue chatting / Go to Library.
 
 - **The sidebar's "Framework state" panel** - a direct read of `thread_technique_state`,
   refreshed on every interaction. Watch `phase` move through a framework's stages as the

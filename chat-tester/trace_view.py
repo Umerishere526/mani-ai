@@ -17,12 +17,18 @@ _ORDER = (
 _LABELS = dict(_ORDER)
 
 
+def without_links(text: str) -> str:
+    """Someone's words, or the model's, as Markdown that makes no link or image: an image would load in the reader's
+    browser and tell whoever owns its address who read the conversation, and when."""
+    return text.replace("\\", "\\\\").replace("[", "\\[").replace("]", "\\]")
+
+
 def _line(label: str, value: Any) -> str:
     if isinstance(value, dict):
         value = ", ".join(f"{k} {v}" for k, v in value.items())
     elif isinstance(value, list):
         value = " | ".join(json.dumps(v) if isinstance(v, dict) else str(v) for v in value)
-    return f"**{label}:** {value}"
+    return f"**{label}:** {without_links(str(value))}"
 
 
 def lines(trace: dict[str, Any]) -> list[str]:

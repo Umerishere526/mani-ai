@@ -154,3 +154,13 @@ def test_an_admin_sees_a_testers_rating_of_a_reply_with_the_developer_details(mo
 
     assert not app.exception
     assert any(c.value == "Tester rating: 👎 · Too vague." for c in app.caption)
+
+
+def test_an_image_someone_wrote_is_shown_as_text_to_the_admin(monkeypatch):
+    """Their words render as Markdown, so an image in a message would load in the admin's browser when it opens."""
+    planted = [*MESSAGES[:1], {**MESSAGES[1], "content": "look ![x](https://attacker.test/p.png)"}, *MESSAGES[2:]]
+    monkeypatch.setattr(FakeBackend, "admin_transcript", lambda self, thread_id: {
+        "thread": THREAD, "messages": planted, "feedback": {}})
+    app = _app(ADMIN, admin_thread="t1")
+    assert not app.exception
+    assert any(m.value == r"look !\[x\](https://attacker.test/p.png)" for m in app.markdown)

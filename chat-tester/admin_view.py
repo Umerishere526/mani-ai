@@ -127,7 +127,7 @@ def _render_transcript(client: mani.ManiClient, thread_id: str) -> None:
     for message in messages:
         is_mani = message["role"] == "mani"
         with st.chat_message("assistant" if is_mani else "user", avatar="🧠" if is_mani else "🧑"):
-            st.write(message["content"])
+            st.write(trace_view.without_links(message["content"]))
             copy_button(message["content"])
             timing = _stamp(message["created_at"])
             if previous is not None:
@@ -138,7 +138,8 @@ def _render_transcript(client: mani.ManiClient, thread_id: str) -> None:
             st.caption(timing)
             if show_why and is_mani and (rated := ratings.get(str(message.get("id")))):
                 thumb = "👍" if rated["rating"] == "up" else "👎"
-                st.caption(" · ".join(part for part in (f"Tester rating: {thumb}", rated.get("reason")) if part))
+                reason = trace_view.without_links(rated.get("reason") or "")
+                st.caption(" · ".join(part for part in (f"Tester rating: {thumb}", reason) if part))
             if show_why and is_mani and (stored := traces.get(str(message.get("id")))):
                 trace_view.render(stored.get("trace"), stored.get("raw_reply"))
         previous = message["created_at"]

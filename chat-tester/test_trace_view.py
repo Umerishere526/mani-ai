@@ -26,3 +26,9 @@ def test_a_key_the_panel_does_not_know_is_still_shown_under_its_own_name():
     shown = trace_view.lines({"moment": "chatting", "action": "none"})
     assert shown[0] == "**Action:** none"
     assert "**moment:** chatting" in shown
+
+
+def test_a_link_or_image_in_a_value_is_shown_as_text():
+    """An image in the notes would load in the reader's browser and tell whoever owns its address who read it, and when."""
+    shown = trace_view.lines({"notes": "see ![x](https://attacker.test/p.png)"})
+    assert shown == [r"**Mani's notes:** see !\[x\](https://attacker.test/p.png)"]
