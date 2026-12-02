@@ -136,10 +136,19 @@ def test_each_style_says_how_long_a_reply_runs_and_shows_no_example_longer(style
     assert LENGTH in composer.preamble(content)
     for name in SECTIONS:
         for _they, mani in exchanges(composer.section(content, name)):
-            assert len(mani.split()) <= LONGEST_EXAMPLE, (name, mani[:60])
+            # Her Directive options reply is the one longer reply shown: the practical options reply may run longer.
+            assert len(mani.split()) <= LONGEST_EXAMPLE or WORKPLACE_OPTION in mani, (name, mani[:60])
 
 
 def test_her_workplace_options_word_for_word_are_in_one_style_file_at_most():
     files = {style: parse_prompt(PROMPTS_DIR / f"style_{style}.md")["content"] for style in STYLES}
     holding = [style for style, content in files.items() if WORKPLACE_OPTION in content]
     assert len(holding) <= 1
+
+
+def test_directive_shows_her_options_reply_and_her_reply_that_turns_back():
+    """Her options reply is the one example of options to choose from; her reply to "i feel upset that i am always
+    comparing myself" is the one example of turning back to what is unresolved."""
+    content = parse_prompt(PROMPTS_DIR / "style_directive.md")["content"]
+    assert WORKPLACE_OPTION in composer.section(content, "practical")
+    assert "When did you first start feeling that you didn't measure up?" in composer.section(content, "abcde")

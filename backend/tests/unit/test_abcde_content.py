@@ -119,3 +119,9 @@ def test_d_challenges_the_conclusion_never_the_experience_and_e_follows_the_styl
 def test_no_stage_forbids_a_yes_or_no_check():
     """Her B asks "Do you believe that accommodating his demands is your only option?" (W-D 79-80)."""
     assert "yes or no" not in (FRAMEWORKS_DIR / "abcde.md").read_text()
+
+
+def test_the_offer_is_her_phase_two(abcde):
+    """Her Phase 2 (appendix, "Standard conversational architecture"), word for word: no checklist decides the offer."""
+    assert abcde["stages"]["offering"]["purpose"] == (
+        "Introduce an appropriate framework, explain its relevance, and allow the user to decide whether to participate.")

@@ -28,7 +28,7 @@ activation:
       framework, or doesn't want to examine the belief.
 stages:
   offering:
-    purpose: "Offer ABCDE once the problem, what it costs them and their wish for change are clear, and let them decide."
+    purpose: "Introduce an appropriate framework, explain its relevance, and allow the user to decide whether to participate."
     if_unclear:
       - when: "the user declines"
         reply: "You do not want to use a framework. What would be most helpful to talk through?"

@@ -228,18 +228,24 @@ def test_the_core_keeps_none_of_the_retired_rules():
 
 # Her Phase 1 (appendix, "Standard conversational architecture"), word for word.
 HER_THREE = "gather relevant context, understand the emotional impact, and identify the underlying problem"
-CHECKLIST = ("problem_clear", "cost_known", "wants_change", "what does it cost")
+CHECKLIST = ("problem_clear", "cost_known", "wants_change")
+# Decision D5 in force (PORT-STATUS, "In Directive a fear or feeling they name about a choice...").
+CONDITIONAL_CHOICE = "A choice they make on a condition is not their decision."
 
 
 def test_understand_is_her_phase_one_with_nothing_to_tick_off_and_cost_never_a_thing_to_learn():
-    """The arc design, 5.2: the live test asked what it costs them three to five turns running while a checklist named
-    what was still missing. Cost may be named only in what never to ask."""
+    """The arc design, 5.2: the live test asked "what does it cost you" three to five turns running while a checklist
+    named what was still missing. Cost may be named only in what never to ask; a feeling with no clear cause gets no
+    list of things to ask."""
     phases, core = seeded().require("phases").content, seeded().require("mani").content
     understand = composer.section(phases, "understand")
     assert HER_THREE in understand and "How is this affecting you personally?" in understand
     for name in CHECKLIST:
         assert name not in phases.lower() and name not in core.lower(), name
     assert all("never" in sentence.lower() for sentence in sentences(understand) if "cost" in sentence.lower())
+    assert 'never ask "what does it cost you"' in understand
+    assert CONDITIONAL_CHOICE in understand
+    assert "stay with it rather than look for a cause." in understand and "sleep and eat" not in understand
 
 
 TURNS_BACK = "the one question that turns back to what is still unresolved"
@@ -253,9 +259,12 @@ def test_after_frustration_a_feelings_answer_or_a_step_back_the_reply_asks_the_q
     assert "Leave it out when they are frustrated" not in core
 
 
-def test_practical_says_the_plan_once():
-    """The live test recapped a settled plan three and four times (topics T2 and T3)."""
-    assert "never recap it" in composer.section(seeded().require("phases").content, "practical")
+def test_practical_and_effectiveness_say_the_plan_once():
+    """The live test recapped a settled plan three and four times (topics T2 and T3), in effectiveness too."""
+    phases = seeded().require("phases").content
+    assert "never recap it" in composer.section(phases, "practical")
+    assert ("- Never recap the plan they agreed: the conclusion reinforces it once."
+            in composer.section(phases, "effectiveness"))
 
 
 def test_a_held_turn_reads_the_safety_sections_and_a_tap_that_starts_reads_the_frameworks():
