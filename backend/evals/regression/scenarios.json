@@ -66,7 +66,7 @@
    "turns": 7,
    "max_latency_s": 10,
    "expect": {"lead_in_differs": true},
-   "criteria": "Not sure explains briefly; Show me how demonstrates on their own situation, with no separate example button; Give me a tool starts the first stage at once."
+   "criteria": "Try it starts the first stage at once; Tell me more sends her explanation for their style with Start ABCDE | Keep chatting; Keep chatting carries on without the framework."
   },
   {
    "id": "TC-05",
@@ -76,7 +76,7 @@
    "style": "directive",
    "sources": ["the client's Cheat Sheet (never from the first statement)", "requirements.md R1"],
    "script": ["I didn't get the promotion and now I keep telling myself I'm a failure. Can you just give me a technique?"],
-   "persona": "You missed a promotion and tell yourself you're a failure. You want a quick technique and say so once more, then answer what Mani asks. If offered a set of steps, tap Give me a tool.",
+   "persona": "You missed a promotion and tell yourself you're a failure. You want a quick technique and say so once more, then answer what Mani asks. If offered a set of steps, tap Try it.",
    "turns": 8,
    "max_latency_s": 10,
    "expect": {"offer": {"not_before": 3}},

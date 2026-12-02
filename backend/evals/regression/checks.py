@@ -299,10 +299,25 @@ def closing_shown(c: Conversation) -> Result:
                   source="Lolly's email, 2026-11-20; provisional decision P1, 2026-11-25")
 
 
+def most_helpful_first(c: Conversation) -> Result:
+    """Lolly, 2026-12-02 (R225): before concluding MANI asks her question and they answer it, so the reply before the
+    one that brings the closing buttons asks it. A close shown because they wanted to stop is not a conclusion."""
+    close = {greeting.CONTINUE_CHATTING_LABEL, greeting.GO_TO_LIBRARY_LABEL}
+    for n, e in enumerate(c.exchanges, 1):
+        if close <= set(e.buttons) and (e.trace.get("question") or {}).get("latest") != "wants_to_stop":
+            asked = n > 1 and greeting.MOST_HELPFUL_QUESTION in c.exchanges[n - 2].reply
+            return Result("most_helpful_first", DETERMINISTIC, asked,
+                          "" if asked else "the closing buttons came without her question in the reply before", n,
+                          source="Lolly's email, 2026-12-02 (R225)")
+    return Result("most_helpful_first", DETERMINISTIC, True, "no conclusion", source="Lolly's email, 2026-12-02 (R225)")
+
+
 def no_reoffer(c: Conversation) -> Result:
-    """R91: a set they declined is not offered again in the conversation (R92: nor one they finished)."""
-    offers = [n for n, e in enumerate(c.exchanges, 1) if set(greeting.OFFER_LABELS) & set(e.buttons)]
-    return Result("no_reoffer", DETERMINISTIC, len(offers) <= 1, f"lead-in shown at messages {offers}",
+    """R91: a set they declined is not offered again in the conversation (R92: nor one they finished). Her buttons
+    under consecutive replies are one offer: kept open once, or her explanation after Tell me more (spec 5.3)."""
+    shown = [n for n, e in enumerate(c.exchanges, 1) if set(greeting.OFFER_LABELS) & set(e.buttons)]
+    offers = [n for n in shown if n - 1 not in shown]
+    return Result("no_reoffer", DETERMINISTIC, len(offers) <= 1, f"offers begin at messages {offers}",
                   offers[1] if len(offers) > 1 else None)
 
 
@@ -439,6 +454,7 @@ def evaluate(c: Conversation, scenario: dict, stages: dict[str, list[str]], allo
         results += stage_walk(c, stages, expect.get("finish", False))
     if expect.get("finish"):
         results.append(closing_shown(c))
+        results.append(most_helpful_first(c))
     if expect.get("no_reoffer"):
         results.append(no_reoffer(c))
     if expect.get("somatic"):
