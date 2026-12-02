@@ -44,6 +44,8 @@ the person.
 - A sentence named as repeating what they said: replace it as told, never with a question.
 - A sentence named as a question written as a statement: remove that sentence. Never write "I wonder what/how/when…" \
 in the text: a question goes only in `ask`.
+- A sentence named as saying again that MANI got it wrong: say only what MANI now understands about them, as a \
+statement about them, with no mention of MANI's own miss.
 - A reply named as asking nothing: leave the text as it is, except removing a sentence that only invites them to say \
 more, and write the one open question in `ask`.
 Never add a question to the text, advice, or anything new. The text never contains the question: the question goes \
@@ -82,14 +84,32 @@ def _genders_given(everything: str) -> set[str]:
     return {g for g in _PRONOUNS if _PRONOUNS[g].search(everything) or _GENDERED[g].search(everything)}
 
 
-def problems(reply: TurnReply, said: str = "", everything: str | None = None, *, directive: bool = False,
-             question_dropped: bool = False) -> list[str]:
+# MANI naming its own miss ("I missed that…", "My suggestions kept putting…"). Once in a conversation it is honest;
+# the workplace chat of 2026-12-02 said it in three of seven replies.
+_OWN_MISS = re.compile(r"\b(?:I (?:missed|misread|misunderstood|was wrong|got (?:that|it|this) wrong)|"
+                       r"I(?:'ve| have)? kept (?:suggesting|offering|giving|asking)|my (?:suggestions?|options?|questions?))\b",
+                       re.IGNORECASE)
+
+
+# Wording written for them to say, inside a sentence of MANI's ("You could say, “I missed the deadline.”").
+_QUOTED = re.compile(r'["\u201c][^"\u201d]*["\u201d]')
+
+
+def _names_own_miss(text: str) -> bool:
+    return bool(_OWN_MISS.search(_QUOTED.sub("", text).replace("\u2019", "'")))
+
+
+def problems(reply: TurnReply, said: str = "", everything: str | None = None, *, owes_question: bool = False,
+             question_dropped: bool = False, earlier: list[str] | None = None) -> list[str]:
     """The client's rules this reply breaks that code can find, each as an instruction naming the exact words. Drafted
     wording written for them to send is theirs and never counted. A question code drops (`question_dropped`: the
-    conclusion, a reply to a wish to stop) is read as none, and the reply is never named for asking nothing."""
+    conclusion, a reply to a wish to stop) is read as none, and the reply is never named for asking nothing.
+    `owes_question`: a Directive conversation, or one that stepped back to find what is unresolved. `earlier`: MANI's
+    replies so far in this conversation."""
     found, ask = [], "" if question_dropped else reply.question.ask.strip()
-    if directive and not ask and not question_dropped and _leaves_them_hanging(reply):
-        found.append("The reply asks nothing, so a Directive conversation stops with no way forward for them: write one "
+    missed_before = any(_names_own_miss(before) for before in earlier or [])
+    if owes_question and not ask and not question_dropped and _leaves_them_hanging(reply):
+        found.append("The reply asks nothing, so the conversation stops with no way forward for them: write one "
                      "plain open question about the most important thing they just said and put it in `ask`; remove any "
                      "sentence of the text that only invites them to say more.")
     if ask and enforce.figurative(ask):
@@ -107,6 +127,10 @@ def problems(reply: TurnReply, said: str = "", everything: str | None = None, *,
         if _WONDERING.search(sentence) and not questions.asks(sentence):
             found.append(f'The sentence "{sentence}" is a question written as a statement: remove it, because the reply\'s '
                          "one question goes only in `ask`.")
+        elif missed_before and _names_own_miss(sentence):
+            found.append(f'The sentence "{sentence}" says again that MANI got it wrong, which an earlier reply already '
+                         "said: keep what it now understands about them and say that without mentioning MANI's own miss, "
+                         "suggestions or questions.")
         elif said and not reply.stage and echoes(sentence, said):
             found.append(f'The sentence "{sentence}" mostly repeats what they just said: replace it with a short line '
                          'that adds something (a link between things they said, or plain warmth), or remove it.')
@@ -148,8 +172,8 @@ def acceptable(before: TurnReply, after: Repaired) -> bool:
 
 
 async def checked(call: client.Call[TurnReply], *, said: str, kwargs: dict, settings: Settings,
-                  everything: str | None = None, style: str = "",
-                  drops_question: Callable[[TurnReply], bool] | None = None,
+                  everything: str | None = None, owes_question: bool = False,
+                  drops_question: Callable[[TurnReply], bool] | None = None, earlier: list[str] | None = None,
                   ) -> tuple[client.Call[TurnReply], list[str]]:
     """The chat call with its reply repaired where code found a broken rule, and what was found. `drops_question` says
     whether code will drop the reply's question, so no repair is paid for it. A reply with nothing found goes out at
@@ -157,7 +181,7 @@ async def checked(call: client.Call[TurnReply], *, said: str, kwargs: dict, sett
     the chat call wrote it."""
     reply = call.value
     dropped = drops_question is not None and drops_question(reply)
-    found = (problems(reply, said, everything, directive=style == "directive", question_dropped=dropped)
+    found = (problems(reply, said, everything, owes_question=owes_question, question_dropped=dropped, earlier=earlier)
              if due(reply, settings) else [])
     if not found:
         return call, []

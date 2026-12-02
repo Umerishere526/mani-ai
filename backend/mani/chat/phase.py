@@ -34,6 +34,12 @@ def current(record: dict, running: TechniqueState | None, open_offer: TechniqueS
     return stored if stored in RECORD_PHASES else UNDERSTAND
 
 
+def turning_back(record: dict, now: str) -> bool:
+    """Whether the conversation stepped back after a set and is finding what is still unresolved: each reply then
+    asks the one question that turns back to it."""
+    return now == UNDERSTAND and rec.stepped_back(record) and rec.finished(record)
+
+
 def _offer_settled(record: dict, signals: Signals, none_active: bool) -> bool:
     """The offer was made, or the framework is barred, on the record or by this reply, or no framework is active so
     none can ever be offered: understand may move on."""

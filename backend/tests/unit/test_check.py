@@ -44,8 +44,8 @@ def test_a_question_code_drops_is_never_named_and_the_text_is_still_checked():
     named = check.problems(figurative, question_dropped=True)
     assert len(named) == 1 and "figure of speech" in named[0]
     hanging = reply("Scared of life itself.", "").model_copy(update={"question": Question(latest="answer")})
-    assert check.problems(hanging, directive=True)
-    assert check.problems(hanging, directive=True, question_dropped=True) == []
+    assert check.problems(hanging, owes_question=True)
+    assert check.problems(hanging, owes_question=True, question_dropped=True) == []
 
 
 def test_only_a_repair_that_changes_what_it_was_asked_to_is_sent():
@@ -90,15 +90,15 @@ def test_a_directive_reply_to_what_they_added_that_asks_nothing_is_named():
     whenever you want to", and the person was left with nothing to answer."""
     hanging = reply("Scared of life itself. You can say more whenever you want to.", "")
     hanging = hanging.model_copy(update={"question": Question(latest="adds_more", ask="")})
-    named = check.problems(hanging, directive=True)
+    named = check.problems(hanging, owes_question=True)
     assert len(named) == 1 and "asks nothing" in named[0]
     assert check.problems(hanging) == []
     asks = hanging.model_copy(update={"question": Question(latest="adds_more", ask="When did it start?")})
-    assert check.problems(asks, directive=True) == []
+    assert check.problems(asks, owes_question=True) == []
     for latest in ("wants_to_stop", "frustrated", "asks_mani"):
-        assert check.problems(hanging.model_copy(update={"question": Question(latest=latest, ask="")}), directive=True) == []
-    assert check.problems(hanging.model_copy(update={"stage": "belief"}), directive=True) == []
-    assert check.problems(hanging.model_copy(update={"action": "offer"}), directive=True) == []
+        assert check.problems(hanging.model_copy(update={"question": Question(latest=latest, ask="")}), owes_question=True) == []
+    assert check.problems(hanging.model_copy(update={"stage": "belief"}), owes_question=True) == []
+    assert check.problems(hanging.model_copy(update={"action": "offer"}), owes_question=True) == []
 
 
 def test_a_repair_may_add_the_open_question_a_reply_left_out():
@@ -126,3 +126,25 @@ def test_closed_question_is_not_a_problem():
 def test_a_reading_said_plainly_is_not_a_problem():
     said = "You're measuring your worth by what others have achieved."
     assert check.problems(reply(said, "What would you want instead?")) == []
+
+
+def test_a_reply_that_owes_a_question_in_any_style_and_asks_nothing_is_named():
+    """The workplace chat of 2026-12-02 (Supportive): the reply after the options were set aside said what the campaign
+    request would not change and asked nothing, so the person was left to find the way on."""
+    hanging = reply("A request about this one campaign might address that decision, but not the larger pattern.", "")
+    hanging = hanging.model_copy(update={"question": Question(latest="answer", ask="")})
+    named = check.problems(hanging, owes_question=True)
+    assert len(named) == 1 and "asks nothing" in named[0] and "Directive" not in named[0]
+
+
+def test_saying_again_that_mani_got_it_wrong_is_named_and_the_first_time_is_not():
+    """The same chat: "I missed that…", "My suggestions still put…" and "My suggestions kept putting…" in three of
+    seven replies. Once is honest; said again it is a habit."""
+    again = reply("My suggestions kept putting the emphasis on you asking, when you also want your development to matter.",
+                  "What would you want your manager to take responsibility for?")
+    earlier = ["I missed that your concern isn't just getting a vague answer. Your manager's words rarely turn into chances."]
+    named = check.problems(again, earlier=earlier)
+    assert len(named) == 1 and "My suggestions kept putting" in named[0] and "already said" in named[0]
+    assert check.problems(again) == [] and check.problems(again, earlier=["That makes sense."]) == []
+    drafted = reply('You could say, "I missed the deadline, and here is my plan."', "How does that sound?")
+    assert check.problems(drafted, earlier=earlier) == []

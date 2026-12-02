@@ -213,7 +213,7 @@ def phase_lines(record: dict, running: TechniqueState | None, open_offer: Techni
         return [line, f"{PLAN_WAITING} {JOBS[phase.EFFECTIVENESS] if rec.unsettled(record) else JOBS[phase.TAKEAWAY]}"]
     if now != phase.UNDERSTAND:
         return [line, *after_set_lines(record, now, resources)]
-    if rec.stepped_back(record) and rec.finished(record):
+    if phase.turning_back(record, now):
         return [line, STEPPED_BACK]
     if person_messages < OFFER_FROM_MESSAGE:
         return [line, NO_OFFER_YET]

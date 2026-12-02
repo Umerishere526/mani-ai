@@ -113,6 +113,14 @@ def test_a_person_settled_in_practical_is_asked_what_helped_as_after_an_agreed_p
     assert after({"phase": "practical"}, "practical", ready_to_conclude=True, stopping=True)["phase"] == "practical"
 
 
+def test_the_conversation_is_turning_back_only_in_understand_after_a_step_back_from_a_finished_set():
+    back = {"phase": "understand", "stepped_back": True, "finished": ["abcde"]}
+    assert phase.turning_back(back, phase.UNDERSTAND)
+    assert not phase.turning_back(back, phase.PRACTICAL)
+    assert not phase.turning_back({"phase": "understand", "stepped_back": True}, phase.UNDERSTAND)
+    assert not phase.turning_back({"phase": "understand", "finished": ["abcde"]}, phase.UNDERSTAND)
+
+
 def test_a_concluded_conversation_that_goes_on_is_after_and_never_concludes_again():
     """Review Focus 5: the conclusion fires once per conversation."""
     assert after({"phase": "conclusion"}, "conclusion") == {"phase": "after", "concluded": True}

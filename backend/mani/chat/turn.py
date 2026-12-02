@@ -233,7 +233,8 @@ async def _respond(
         temperature=parameters.get("temperature", client.DEFAULT_TEMPERATURE),
         max_tokens=parameters.get("maxTokens", client.DEFAULT_MAX_TOKENS),
         reasoning_effort=parameters.get("reasoning_effort"), routing=routing, user_id=claims.user_id,
-        thread_id=ctx.thread.id, prompt_version_id=None, style=style_name,
+        thread_id=ctx.thread.id, prompt_version_id=None,
+        owes_question=style_name == "directive" or phase.turning_back(record, now),
         drops_question=functools.partial(_drops_question, record, now, content, holding=holding),
     )
     if call is None:
