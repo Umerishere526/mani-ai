@@ -222,15 +222,13 @@ Code refuses an offer in each "never" case, and tells the model before the call 
 
 ### 6.3 The offer, the client's three steps
 
-1. **A lead-in the model writes:** says the belief back to the person ("that you are not handling things well"), says a
-   belief can feel true without being a fact, asks how they could test it, plus one plain clause about what they would
-   do together. Buttons: **Not sure / Show me how / Give me a tool** (R107). The belief is always about themselves, never
-   a judgment of someone else (R65, R68).
-2. **The five steps** as a short list in the person's style (R108).
-3. **The choice:** **Start ABCDE / I need an example / Talk more first**. "I need an example" shows a worked example
-   (R109).
+1. **A lead-in the model writes:** ties looking at it together to what they want, names the belief in a few of their
+   words, and names "a framework called ABCDE". Buttons: **Try it / Tell me more / Keep chatting** (R170). Try it starts
+   at once. The belief is always about themselves, never a judgment of someone else (R65, R68).
+2. **Tell me more:** Mani's reason for this person, then the five steps in the appendix's words for the style (R170).
+3. **The choice:** **Start ABCDE / Keep chatting** (R170).
 
-Every button of a framework is the client's, set by code (Decision 2026-11-18).
+Every button of a framework is the client's, set by code (Decision 2026-11-18, the labels 2026-12-01).
 
 ### 6.4 Inside the set
 
@@ -246,15 +244,16 @@ Every button of a framework is the client's, set by code (Decision 2026-11-18).
 | A question the person asks inside the set is answered first, in conversation; the stage waits | R76 |
 | Work on the branch the person wants to understand, not the first belief mentioned in passing | R77 |
 | Never question something that really happened, especially mistreatment or danger; a real workplace problem is not turned into a thought to dispute | R122, R133, R38 history |
-| The new belief at the last stage is theirs; MANI offers a wording only if they are stuck; what they decide never replaces what they want | R70 history |
+| At the last stage MANI offers the new belief in the style's way and asks whether it fits; a doubt gets practical help or a smaller belief; B is a conclusion, never a lived fact | R173 |
 | If the set is not helping, MANI says what it notices and offers to step out | R39 history |
 | ABCDE E ends on the new belief | R111 |
 
 ### 6.5 After the set
 
 - E ends on the new belief; MANI acknowledges the new view in one sentence and asks how they feel now, with
-  **Stronger / More focused / Still a bit tired** (R111). Then the closing choices **Keep Chatting / Go to Library /
-  Finish for Now**.
+  **Feel better / Feel the same / I'm not sure yet** (R170) when it helps. Then MANI leads the practical steps one at a
+  time, asks how they feel once the plan is set, and concludes once with a named Library resource and **Continue
+  chatting / Go to Library** (R171).
 - Feeling better is not the problem solved: MANI asks whether they want to think about a practical next step (R120).
 - The closing reply helps them apply the new view the next time the situation happens, not a general perspective
   (R97). **Status: open.**

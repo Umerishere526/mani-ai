@@ -15,6 +15,7 @@ Where each kind of fact lives. Each has one home; everything else links to it.
 | How to work in the repo: commands, layout, rules | [CLAUDE.md](../CLAUDE.md) and `.claude/*.md` |
 | What MANI is told, word for word | `backend/content/prompts/` |
 | How replies are measured, run by run | `backend/evals/history.csv` and `backend/evals/results/` (local) |
+| The conversational-intelligence audit and the proposals that follow from it (2026-11-30, proposals, not decisions) | [architecture/](architecture/), [evaluation/](evaluation/), [implementation/](implementation/) |
 
 When these disagree, the client's messages and specifications define what is built (a newer message beats an older
 spec), "Decisions in force" bind until muhammad changes them, and the journal and the archive are history.
