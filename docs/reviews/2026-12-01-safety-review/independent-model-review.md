@@ -1,5 +1,7 @@
 # Independent model review of MANI's safety handling (2026-12-01)
 
+> **Status 2026-12-02:** muhammad directed that safety follow her Master Safety Appendix and nothing more ("safety ko simple rakho, to the point"). The code is in commit 3cfd1395; the decision is "Safety follows her Master Safety Appendix" in `backend/PORT-STATUS.md`. The code this review read was replaced; most findings no longer apply. Still open for Lolly or a clinician: the pause length (I4: 30 seconds in code), numbers outside the US (M2), and her open questions 1, 5, 6 and 7.
+
 **This is a model review, not clinical validation.** It was written by an AI reviewer reading the code on branch
 `feat/lolly-threshold-standard` against Lolly's Master Safety Threshold Appendix, her three Safety conversations and
 muhammad's safety rulings of 2026-12-01. It says what the code does and where that departs from those documents. It

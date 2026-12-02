@@ -1,5 +1,7 @@
 # Safety rulings for MANI, 2026-12-01
 
+> **Status 2026-12-02:** muhammad directed that safety follow her Master Safety Appendix and nothing more ("safety ko simple rakho, to the point"). The code is in commit 3cfd1395; the decision is "Safety follows her Master Safety Appendix" in `backend/PORT-STATUS.md`. Kept from these rulings: section 1's four outcomes (thoughts, plan, act, none), her plan question once, her crisis text, the track to the end of the conversation, the return question first after a pause, and ruling a ("Please call 911 now." before her crisis text after an act). Superseded: rulings b to d and section 9's handling of several dangers at once, the pause on continuing danger with help refused (ruling 5), and the end-of-framework safety check. An act now pauses.
+
 muhammad's product safety-design decisions of 2026-12-01, in his words where quoted. They are not clinical
 validation. The client's standard is her Master Safety Appendix
 (`docs/client/attachments/2026-12-01-threshold-standard/mani-master-safety-threshold-appendix.txt`) and her three

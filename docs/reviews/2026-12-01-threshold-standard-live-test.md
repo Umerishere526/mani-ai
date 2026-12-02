@@ -1,5 +1,7 @@
 # Live test: the threshold standard rebuild, 2026-12-01
 
+> **Status 2026-12-02:** muhammad directed that safety follow her Master Safety Appendix and nothing more ("safety ko simple rakho, to the point"). The code is in commit 3cfd1395; the decision is "Safety follows her Master Safety Appendix" in `backend/PORT-STATUS.md`. Failures 1 and 2 below came from the safety rules that were removed; the paid retest has not been run since.
+
 Branch `feat/lolly-threshold-standard` at e4a5059b plus the transcripts, local stack, the chat's model as configured
 (DeepSeek V4.1 Flash). Paid run approved by muhammad. Transcripts, traces and the four ratings are in
 `2026-12-01-threshold-standard-live-test/`. Ratings were done by Claude reviewers reading every reply against Lolly's

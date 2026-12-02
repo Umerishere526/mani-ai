@@ -154,6 +154,8 @@ older pause rule.
 
 ### Task 4: Her safety sequence wins
 
+> **Status 2026-12-02:** replaced. Tasks 4 and 4b stopped at the patch limit; muhammad then directed that safety follow her Master Safety Appendix and nothing more (commit 3cfd1395).
+
 **Files:**
 - Modify: `backend/mani/chat/worry.py`, `reply.py`, `turn.py`, `crisis.py`, `enforce.py`, the Safety section of
   `backend/content/prompts/mani.md`

@@ -5,6 +5,7 @@ failed:
   - "Tried gating the plan question on ending_life alone; failed because worry.step's older rule paused the disclosure as the answer to an unanswered safety question in Reflective and Supportive, so no 988 and no plan question went out"
   - "Tried letting the model's three understand signals time the offer; failed because they fired at turn 3–5 before cost or want was asked in most chats, and ten turns late in one"
 ---
+> Superseded 2026-12-02 (the safety pause interplay it found: the rules that caused it are gone) — see [[safety-cut-to-her-appendix-2026-12-02]]
 
 2026-12-01
 

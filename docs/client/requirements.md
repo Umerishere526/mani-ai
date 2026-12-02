@@ -275,7 +275,8 @@ R1 to R55 were superseded on 2026-11-03 by muhammad ([friendship review](message
   2026-11-13 by the pause (15): the block that answered only with a contact-help message when someone in danger said
   plainly they would not get help is gone, with its message. (13) After a framework's last stage, a chat in which
   danger was reached asks about safety once before the closing choices (2026-11-13: not a chat only flagged on words
-  Mani then judged unsure); the question's wording is ours (`crisis.END_CHECK`) and needs hers.
+  Mani then judged unsure); the question's wording is ours (`crisis.END_CHECK`) and needs hers. Retired 2026-12-02
+  (muhammad: safety follows her Master Safety Appendix and nothing more; the safety track ends any framework).
   (14) Mani never makes up an exercise, activity or distraction; exercises are only the library's.
   2026-11-13 additions (muhammad's decisions; manasa's tests of 2026-11-11 asked that a new conversation never get
   round a crisis pause, R87 on the branch `feat/reply-gates-and-agents-map`): (15) Mani says once what would make them

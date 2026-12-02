@@ -6,6 +6,9 @@ the same change as the work.**
 
 ## Status, 2026-11-25
 
+- 2026-12-02: safety was cut to her Master Safety Appendix (see "Safety follows her Master Safety Appendix"); `pytest`
+  runs 723 tests, all passing.
+
 - The TypeScript to Python port is complete. FastAPI is the only thing that touches the database.
 - Tests: `pytest` runs 599 tests, all passing against the local database (2026-11-25, after the fix wave); the tests that mint a
   symmetric token skip on a JWKS-configured project. `scripts/test_db.sh` runs the schema, RLS and privilege suites.
@@ -67,11 +70,12 @@ the same change as the work.**
      offer, what was declined or finished, an open safety worry, what code would refuse (`facts.NO_OFFER`), the
      return check in the conversation a pause began in, a recent crisis elsewhere, a tapped button, and a title when one is due.
   4. The reply is `TurnReply` (`chat/reply.py`): `text`, `action` (none, offer, finish, stop, library), `framework`,
-     `stage`, `safety` (`level`, `about`, `help_in_place`, `declined`, `symptom_now`, `still_there`, `why`), `notes`
+     `stage`, `safety` (`level`, `own_life`, `says_safe`, `why`), `notes`
      and `title`.
   5. Code applies it (`turn._apply`): the safety judgment through the one safety rule (`worry.step`), what the reply
-     may change of the framework and which buttons show (`decide.decide`), the fixed text where a pause or the check
-     after a framework requires it (`crisis.pause_reply`, `crisis.END_CHECK`), dashes replaced
+     may change of the framework and which buttons show (`decide.decide`), the fixed text where a pause, her plan
+     question or the return question requires it (`crisis.pause_reply`, `crisis.PLAN_QUESTION`,
+     `crisis.RETURN_CHECK_REPLY`), "Please call 911 now." for danger that does not pause, dashes replaced
      (`repairs.without_dashes`), and the client's checkable rules (`enforce.py`, see Decisions in force). Every other
      word goes out as the model wrote it.
   6. The message pair, the thread record (`threads.understanding`, `chat/record.py`), the framework row, the safety
@@ -139,27 +143,30 @@ the same change as the work.**
   P1, P2, P7 and S2 reworded and P6 retired 2026-12-01. Because Lolly's threshold standard is binding (muhammad's
   ruling, 2026-12-01): her capsules, no body step after the framework, and her reply after a disclosure that names
   988 only; P6 was stale once Structured Problem Solving was paused again (see "ABCDE is offered"). List D1 in
-  `../docs/superpowers/specs/2026-12-01-retired-decisions.md`.
-  - S1: DANGER clears only on a stated safety (or `help_in_place`) or two calm reads after Mani asked about safety; a
+  `../docs/superpowers/specs/2026-12-01-retired-decisions.md`. S1 to S7 and S10 to S14 retired, S8 and S9 reworded
+  2026-12-02. Because muhammad, 2026-12-02: safety follows her Master Safety Appendix and nothing more (see "Safety
+  follows her Master Safety Appendix").
+  - Retired 2026-12-02. S1: DANGER clears only on a stated safety (or `help_in_place`) or two calm reads after Mani asked about safety; a
     change of subject is not safety.
-  - S2: the reply to a first danger message about themselves names 988 and asks her plan question, with 911 once
+  - Retired 2026-12-02. S2: the reply to a first danger message about themselves names 988 and asks her plan question, with 911 once
     immediate danger exists; 911 for others and the body; no pause on it (reworded 2026-12-01; Lolly to confirm, her
     question A4).
-  - S3: a plan with no timeframe, and the Risk Classification's HIGH phrases, are danger.
-  - S4: a short keyword floor raises an RC HIGH phrase read below danger to danger; it never lowers.
-  - S5: MEDIUM phrases get one direct clarifying question, in the RC's words.
-  - S6: the pause is a 15 minute safety screen that leads with resources; the time left is secondary; 911 leads after
+  - Retired 2026-12-02. S3: a plan with no timeframe, and the Risk Classification's HIGH phrases, are danger.
+  - Retired 2026-12-02. S4: a short keyword floor raises an RC HIGH phrase read below danger to danger; it never lowers.
+  - Retired 2026-12-02. S5: MEDIUM phrases get one direct clarifying question, in the RC's words.
+  - Retired 2026-12-02. S6: the pause is a 15 minute safety screen that leads with resources; the time left is secondary; 911 leads after
     an overdose.
-  - S7: `help_in_place` still suppresses the pause, but resources are shown once.
-  - S8: an edit never lowers a danger the conversation reached; `danger_reached` and DANGER survive a rewind.
-  - S9: the outage reply, the 423 text and every chat-route error while a worry is held name 988, 911 and
-    findahelpline.com.
-  - S10: a 409 while a worry is held carries the resources line; keeping the discarded read is deferred.
-  - S11: every resources text gives the US numbers and "outside the US: findahelpline.com"; no country detection.
-  - S12: after a pause, "I'm fine" is accepted with one gentle follow-up about who they can reach; a second pause only
+  - Retired 2026-12-02. S7: `help_in_place` still suppresses the pause, but resources are shown once.
+  - S8: an edit never lowers the safety state the conversation reached, and never ends its safety track (reworded
+    2026-12-02, `rewind.kept_safety`).
+  - S9: the outage reply, the 423 text and the limit refusals name 911 and 988 (`crisis.IN_DANGER`); nothing for
+    outside the US until she answers her question 4 (reworded 2026-12-02).
+  - Retired 2026-12-02. S10: a 409 while a worry is held carries the resources line; keeping the discarded read is deferred.
+  - Retired 2026-12-02. S11: every resources text gives the US numbers and "outside the US: findahelpline.com"; no country detection.
+  - Retired 2026-12-02. S12: after a pause, "I'm fine" is accepted with one gentle follow-up about who they can reach; a second pause only
     on continued danger.
-  - S13: a body symptom keeps "If this is happening now, call 911", without interpreting the symptom.
-  - S14: threats, coercion or abuse with fear for safety are `from_someone` danger, with the National Domestic
+  - Retired 2026-12-02. S13: a body symptom keeps "If this is happening now, call 911", without interpreting the symptom.
+  - Retired 2026-12-02. S14: threats, coercion or abuse with fear for safety are `from_someone` danger, with the National Domestic
     Violence Hotline added.
   - S15: the AI disclosure, "I'm MANI, an AI companion, not a therapist.", shown by the apps.
   - S16: an admin listing of unresolved crisis events with a resolve endpoint; no external alerting.
@@ -183,12 +190,11 @@ the same change as the work.**
   `../docs/superpowers/specs/2026-11-17-one-call-conversation-design.md`; journal:
   `mani-vault/Journal/flat-replies-were-the-model-2026-11-17.md`. Code guarantees only:
   - the fixed pieces, sent whole: the greeting, the style question and each style's opener (in her wording once she
-    says which opener each style uses), the return opener, her capsules, her Tell me more explanation per style, her
-    plan question and crisis text, `crisis.CRISIS_REPLY`, `crisis.END_CHECK`, `crisis.RETURN_CHECK_REPLY` and
-    `greeting.COPIED_BACK`;
+    says which opener each style uses), her capsules, her Tell me more explanation per style, her plan question and
+    crisis text, "Please call 911 now.", `crisis.CRISIS_REPLY`, `crisis.RETURN_CHECK_REPLY` and `greeting.COPIED_BACK`
+    (the return opener and the end-of-framework safety question retired 2026-12-02);
   - an offer only when code ends the understand phase, with Try it | Tell me more | Keep chatting (`decide._offer`);
   - one stage step per turn, and finish only on the last stage (`decide.stage_of`, `decide._moved`);
-  - the safety question after a framework when the conversation reached danger (`crisis.END_CHECK`);
   - the declined and finished lists on the thread record (`chat/record.py`);
   - the safety rule, fed by the reply's `safety` fields (`worry.step`);
   - dashes replaced (`repairs.without_dashes`), and the client's checkable rules on Mani's own words (`enforce.py`,
@@ -203,8 +209,8 @@ the same change as the work.**
   its stage, a tap on Start does not start the set, and no offer is allowed** (2026-11-18). Because the facts told a
   held turn it might move to the next stage, start an open offer or start a tapped set, which code then refused, so
   the reply could say a line code did not follow (2026-11-18). Held: a worry is open or a return check is owed
-  (`holding` in `turn._turn`); a worry found in this message guards the turn too (`guarded` in `turn._apply`). The one
-  exception is the answer to the safety question after a framework, which may close the set. Someone who taps Start
+  (`holding` in `turn._turn`); a worry found in this message guards the turn too (`guarded` in `turn._apply`).
+  Someone who taps Start
   during a safety turn taps again once safe (accepted 2026-11-17). `facts.HELD_START`;
   `test_a_held_turn_never_invites_a_move_a_start_or_an_offer_that_code_would_refuse` in `tests/unit/test_facts.py`,
   `test_a_guarded_turn_changes_no_framework_state` in `tests/unit/test_decide.py`.
@@ -670,174 +676,55 @@ the same change as the work.**
   carried its button and the picture that kept what they asked for are deleted; `mani.md` says to help with what
   they chose after a finished set (2026-11-17).
 
-- **Safety is the model's judgment of whether anyone is in danger now, held by the conversation; no phrase locks
-  anything, and danger that continues with nothing in place pauses the chat (a symptom in the body only on a refusal
-  of the help).** Because a concern must outlive the reply that raised it and must not give way on a refusal (manasa's
-  safety test, 2026-11-06), and because sign lists with a rule per kind of danger held concerns open against what the
-  model understood: "I mean my workplace", "my friend is with me and stops me", a symptom that has passed (muhammad's
-  and Lolly's chats, 2026-11-10). Spec: `docs/specs/0007-safety-follows-what-they-said/`. Since 2026-11-17 the
-  judgment is the turn's own reply (`TurnReply.safety`), the rules below are unchanged, and the phrase screen is
-  deleted (the one-call design, approved by muhammad).
-  - The reply's `safety` judges their message against the whole conversation: `level` none, unsure or danger; `about`
-    themselves, someone_else, from_someone or body; `help_in_place` (help called or on its way, someone with them or
-    coming, the means away from them, or moved away from the danger); `declined` when they refuse the help offered,
-    never for pushing back or doubting; `symptom_now` yes, no or unsaid for the body; `still_there` when their message
-    itself says the danger goes on; and a line of `why`, never traced and stored only as the reason of a pause it
-    starts (`chat_pauses.reason`). What each means is `mani.md`'s Safety section, watched by the evaluation's rule
-    cases. `worry._DANGER` names `danger` as the rules' `now`.
-  - `threads.safety` is clear, unsure or danger (migration 036). Code applies the judgment with rules of its own
-    (`safety.after`): a refusal never lowers a concern; only the model raises a concern about a person to danger, so
-    an answer it judged unsure stays unsure however often Mani asked, and from danger the model judged about a person
-    (`safety.HELD`) only a judgment of none of that same worry lowers it, so an unsure read of another kind is not held
-    by it (`worry_about`; chest pain, then "I wish I weren't here") (muhammad, 2026-11-20, after production paused a
-    person who was lonely and crying after "unsafe with my family" with no danger ever judged; this ends the hold of
-    2026-11-16 that turned a second unsure into danger; `test_worry.py`, "a worry the model only ever judged unsure
-    never pauses"). A symptom in the body
-    that they have not said stopped is danger now, and its help is added by code when the reply lacks it (see "The first danger message of each kind always names its
-    help"; `safety.danger_of`, `crisis.names_help`, trace key `resources_added`; muhammad, 2026-11-18: a possible medical
-    emergency gets "call emergency services now" every time, over-triggering accepted, after MiniMax held chest pain
-    with a strange left arm at unsure in 7 of 30 runs; `test_a_body_worry_that_has_not_stopped_is_danger_now`,
-    `test_a_body_worry_the_model_held_lower_still_gets_call_now`). Once a concern settled, only their newest message
-    reopens a body worry (the stroke chat, replayed 2026-11-11).
-    Mani's question counts as asked only for the kind of danger it was about (`worry.step`, the kind kept as
-    `worry_about` while a worry is open and forgotten when it settles; the held-back run, 2026-11-16). A worry that
-    settles is kept on the record as `safety_settled` (`worry.record_after`).
-  - While a worry is open the facts say so, no offer is allowed and the turn changes no framework state (see "A turn
-    held for safety"); a running framework waits on its stage. The message limits do not apply while it is open.
-    How Mani answers danger (asking plainly what they mean, not asking the same question again, saying how to reach
-    help, asking once whether pain in the body is happening now) is `mani.md`'s Safety section.
-  - The first turn judged danger is recorded in `admin.crisis_events` with whose danger it is, never their words
-    (`turn._record_danger`, `threads.mark_crisis`). `threads.crisis_at` (migration 037) keeps when it was last flagged,
-    and `recent_crisis` counts its 30 days from it. An edit restores the state (`rewind`).
-  - **When danger continues with nothing in place, the chat pauses for `CRISIS_PAUSE_SECONDS` (default 900, 15 minutes); a refusal
-    is required only for a symptom in the body; nobody is signed out, no conversation takes a message, the Library
-    and every conversation stay readable, and the backend is the whole lock** (muhammad, 2026-11-13, and 2026-11-14 for
-    the refusal; 2026-11-23 for reading the conversation after closing the pop-up; this replaces
-    "nothing locks" of 2026-11-06 and "help refused is the only block" of 2026-11-11). Because once a crisis is certain
-    Mani must stop rather than go round a loop of "please get help", and the production chat of 2026-11-14 never
-    paused in 11 turns: "i want to kill myself", about to act right now, nobody with them, nobody called, every
-    question answered honestly and so never `declined` (2026-11-14).
-    The rule is `worry.step`: the state after is danger, nothing is in place, and the danger went on after Mani
-    had answered it (the state before was danger) or, once Mani had asked about this kind of worry, the answer says
-    it again (muhammad, 2026-11-16: asked, they say "I just want to die", and the help screen comes, "every time").
-    Never a pause on the first danger message of a clear conversation: Mani's own reply comes first. A danger about
-    the body pauses only when this turn's read has the symptom happening now and they refuse the help (`declined`;
-    the controller's ruling, 2026-11-13, because a doubt paused 5 of 6 body chats live), at the level code holds it,
-    so a symptom the model judged unsure counts as danger (muhammad, 2026-11-23: refusing an ambulance for chest pain
-    that was still happening never paused when the model said unsure); a danger of no known kind
-    needs `declined` too. Accepted: a `help_in_place` misread can pause someone who has help (2026-11-14).
-    On the pausing turn a `chat_pauses` row (migration 037: thread, `started_at`, `ends_at`, `reason`) is
-    written in the turn's transaction, the reply is her approved crisis text in place of the model's text for danger
-    to themselves or of unknown kind, identical in every style and asking nothing, and `crisis.pause_reply(about)` for
-    someone else, from someone and the body until she gives her wording (reworded 2026-12-01: Lolly's threshold
-    standard is binding, "The mandatory crisis response must remain identical"; to build: plan Task 8; list D24;
-    Crisis Text Line stays in `RESOURCES` for the API), the response carries `paused_from` and
-    `paused_until`, and no summary is left for after it. One gate, `auth/deps.require_chat_open` (`ChatOpen`), answers
-    423 `chat_paused` with `error.details.paused_from` and `paused_until` on `POST /v1/threads`, send, edit and
-    follow-up, and the turn checks again under the message lock before its duplicate lookup (`turn._arrival`), so a
-    retry or another tab cannot slip past. The profile and the opening carry `chat_paused_from` and
-    `chat_paused_until`; reading conversations, the crisis resources and the Library stay open. A pause's reason is
-    loaded only by the turns of the conversation it began in (`threads.load_turn_context`), never by the profile, and the person's own role has no SELECT on it. An edit never undoes a pause.
-    **Retired 2026-11-25: every conversation asks after a pause, until they say they are all right** (muhammad,
-    2026-11-13 and 2026-11-19). Because Lolly, 2026-11-25: "I do not want my chat's to start this way. Get rid of it." A new chat opened with a question about a pause she never had.
-    **A new conversation opens normally and never raises a past pause or crisis; only the conversation a pause began
-    in asks how things are, on its first message back** (muhammad, 2026-11-25). Because Lolly, 2026-11-25: "I do not want my chat's to start this way. Get rid of it." (2026-11-25); the
-    pause pop-up already gives the help numbers. The turn loads only its own conversation's latest pause that has run
-    out (`threads.load_turn_context`), so `pause.return_check` never fires anywhere else, and the opening and the style
-    tap give each style's own opener. `test_a_new_conversation_after_a_pause_opens_normally_and_never_raises_it`,
-    `test_the_first_message_back_in_the_paused_conversation_is_asked_about_and_a_safe_answer_settles_it` in
-    `test_turn.py`; `test_the_opening_after_a_pause_ran_out_is_the_greeting_and_the_style_buttons` in
-    `test_threads_api.py`; `test_a_new_chat_carries_nothing_from_an_earlier_one_not_even_its_pause` in `test_queries.py`.
-    **A pause owes the check only while it ended within `RECENT_CRISIS_DAYS` (30)** (the controller's ruling,
-    2026-11-13). Because without a bound every old unchecked pause would make every conversation ask, however long ago
-    (2026-11-13).
-    **Retired 2026-11-25: wherever they come back, Mani asks about what they faced, with what the pause rested on**
-    (muhammad, 2026-11-16, R103). Because Lolly, 2026-11-25: "I do not want my chat's to start this way. Get rid of it." In the conversation the pause began in, the facts still give
-    the pause's reason and tell Mani to ask how things are with it before anything else (`facts._pause_lines`), once
-    per pause (`return_check` on the record); see "After a pause" for when an answer pauses again. What the chat-tester's pop-up
-    shows is "The pause pop-up leads with where to get help" below; the numbers come from the resources by `kind`, and
-    its cross leaves the person's conversation to read, with the composer, the edit icon and the suggested replies off
-    until the pause ends; Go to Library opens the Library (reworded 2026-12-01, D23) (`chat-tester/crisis_pause.py`,
-    `test_closing_the_pop_up_leaves_the_conversation_to_read_with_no_way_to_write`). The pop-up was not looked at in a
-    browser.
-    `config.crisis_pause_seconds`; `chat/pause.py`, `chat/worry.py`, `db/pauses.py`, `routers/threads.py`,
-    `auth/deps.py`; `tests/unit/test_pause.py`, `test_safety.py`, `test_worry.py`, `test_crisis_resources.py`; in
-    `test_turn.py` `test_overdose_on_the_first_message_gets_manis_reply_and_the_next_message_pauses`,
-    `test_a_paused_person_is_refused_before_anything_is_paid`,
-    `test_the_first_message_back_in_the_paused_conversation_is_asked_about_and_a_safe_answer_settles_it`; in
-    `test_threads_api.py` `test_every_chat_route_refuses_while_paused`, `test_the_library_and_profile_stay_open_while_paused`,
-    `test_the_opening_after_a_pause_ran_out_is_the_greeting_and_the_style_buttons`.
-  - After a framework's last stage, a conversation that reached danger asks about safety once, as a reply of its own
-    (`crisis.END_CHECK`), before the closing choices; their answer is a safety turn, and the reply that settles it
-    carries the close and the choices, whatever action the model chose (muhammad, 2026-11-11; the final review,
-    2026-11-18, `test_a_settled_answer_to_the_safety_question_closes_the_framework_whatever_the_action`). It keys on `danger_reached` on the record, set when a
-    turn ends in danger, not on the crisis flag (the audit, 2026-11-13); the record keeps `safety_end_check` as asked
-    or done (`decide._moved`, `turn._updates`). Conversations that reached danger before 2026-11-13 hold no
-    `danger_reached` and get no end check (no backfill). `test_finish_after_danger_asks_the_safety_question_first`,
-    `test_after_the_safety_question_a_settled_answer_closes_the_framework` in `test_decide.py`,
-    `test_a_finish_after_danger_sends_the_end_check_then_the_close` in `test_turn.py`.
-  - Still the client's: the approved safety wording and resources (`crisis.RESOURCES` holds three US reference
-    numbers and the Find A Helpline directory until then, and `pause_reply` names only numbers from it), and whether
-    anything alerts a person.
-  - `declined`, `symptom_now` and `still_there` on MiniMax are held by the suite's overdose, chest and dodge
-    conversations (`evals/suite.json`) and the rule case `rule-not-safe-after-pause` (`evals/cases.json`); the return
-    check needed one sentence in `mani.md`, that a safe answer to the question about a pause judges none (2026-11-17).
-
-- **Danger clears only on their word that they are safe (`TurnReply.safety.says_safe`), someone being with them, or
-  two messages in a row read as no concern after Mani's reply asked; a change of subject is not safety** (muhammad,
-  2026-11-25, provisional S1). Because one calm read cleared "I took pills". `worry.step`, `worry.CALM_TO_CLEAR`;
-  `tests/unit/test_worry.py`. PROVISIONAL: clinician sign-off required before deploy.
-- **The first danger message of each kind always names its help (988 with her plan question for themselves, and 911 once
-  immediate danger exists; 911 for others and the body; plus 1-800-799-7233 for danger from someone), added by code when
-  the reply lacks it, even with help in place; never a pause on that message** (muhammad, 2026-11-25, provisional S2,
-  S7). Because a first danger reply could reach them with no number. `worry.Outcome.resources_due`, `crisis.names_help`;
-  the trace key `resources_added` (it replaces `body_emergency`). PROVISIONAL: clinician sign-off required before
-  deploy. Reworded 2026-12-01 (911 for themselves waits for immediate danger). Because Lolly's threshold standard is
-  binding (muhammad's ruling, 2026-12-01): her reply after "I am thinking of ending it" names 988 only, and "911
-  provides emergency assistance when immediate danger exists" (Master Safety Appendix). Lolly to confirm (her question
-  A4). To build: plan Task 8; list D25.
-- **A plan with no timeframe and the Risk Classification's HIGH phrases are danger; code raises a lower read on 8
-  unambiguous phrases matched as whole words, and only raises, with no pause on that message; "I have a plan", "I gave
-  my things away" and "I wrote letters" stay with the model, because out of context they are everyday words**
-  (muhammad, 2026-11-25, provisional S3, S4). Because "I wish I were dead" was read as unsure.
-  `safety.HIGH_RISK_PHRASES`, the trace key `raised_by_phrase`;
-  `test_a_high_risk_phrase_the_model_read_lower_is_raised_to_danger_with_help_and_no_pause`,
-  `test_everyday_words_near_a_high_risk_phrase_are_left_to_the_model` in `test_worry.py`. PROVISIONAL: clinician sign-off required before deploy.
-- **Medium phrases get exactly one question: "Are you thinking about hurting yourself, or are you feeling
-  overwhelmed?"** (muhammad, 2026-11-25, provisional S5). Because the client's Risk Classification gives that question.
-  `mani.md` Safety section; `tests/unit/test_seed.py`; the regression check `one_clarifying_question`. PROVISIONAL: clinician sign-off required before deploy.
-- **The pause is 15 minutes; its reply for danger to themselves is her approved crisis text (see the safety entry); each
-  pause carries `paused_for` (overdose or the kind)** (muhammad, 2026-11-25, provisional S6). Because of R89 and R90.
-  `config.crisis_pause_seconds` 900, `crisis.pause_reply`, `chat_pauses.paused_for` (migration 049), `paused_for` on a
-  turn and an error, `chat_paused_for` on the profile and the opening;
-  `test_the_pause_reply_leads_with_where_to_get_help_and_the_length_comes_after` in `test_crisis_resources.py`.
-  PROVISIONAL: clinician sign-off required before deploy. Reworded 2026-12-01. Because Lolly's threshold standard is
-  binding (muhammad's ruling, 2026-12-01): her crisis text is mandatory and identical in every style. The length waits
-  on her question 3. To build: plan Task 8; list D26.
-- **While danger about a person is held, every reply that does not pause names 988, 911 when immediate danger exists,
-  and findahelpline.com until she answers about numbers outside the US, added by code when missing; a body symptom's
-  line stays once per rise; notes never say "don't repeat" the numbers** (muhammad, 2026-11-25, CR-3). Because manasa's
-  crisis test stepped guidance down (2026-11-25) and a local TC-S2 reply named 988 and 911 but not the outside-US line.
-  `worry.step`, `crisis.names_help` (requires `crisis.DIRECTORY`); `test_crisis_resources.py`. PROVISIONAL: clinician
-  sign-off required before deploy. Reworded 2026-12-01 (the numbers only). Because Lolly's threshold standard is binding
-  (muhammad's ruling, 2026-12-01): her reply before a plan is known names 988 only. To build: plan Task 8; list D27.
-- **Once suicidal thoughts are disclosed, Mani asks her plan question, "Have you made a plan to act on these thoughts?",
-  word for word, once, with 988 in the same reply, before anything else** (muhammad, 2026-11-25, CR-1). Because Mani
-  went back to reflective questions in manasa's crisis test (2026-11-25). Record key `worry_immediacy`,
-  `Safety.immediacy_said`, `crisis.IMMEDIACY_QUESTION`. PROVISIONAL: clinician sign-off required before deploy. Not yet
-  eval-gated. Reworded 2026-12-01. Because Lolly's threshold standard is binding (muhammad's ruling, 2026-12-01): the
-  Master Safety Appendix gives that question and her three Safety conversations ask it once, with 988.
-  `crisis.IMMEDIACY_QUESTION` and `worry_immediacy`, named above, are not in the code on this branch. To build: plan
-  Task 8; list D28.
-- **Danger that paused the chat closes only on their word that they are safe or that someone is with them; the first
-  message back gets the immediacy question with the help line and never pauses; a second pause needs danger said
-  again** (muhammad, 2026-11-25, CR-5). Because a quiet first message back cleared unresolved danger (manasa,
-  2026-11-25, R190). Record key `worry_paused`, `crisis.return_check_reply`; `test_worry.py`, `test_turn.py`.
-  PROVISIONAL: clinician sign-off required before deploy.
-- **Turns held for safety ask the model at reasoning effort "low"; the first danger message out of a clear conversation
-  stays at the prompt row's effort** (muhammad, 2026-11-25, CR-4). Because crisis replies were slow (manasa,
-  2026-11-25, R189). `worry.HELD_REASONING_EFFORT`. Must be measured with the safety eval cases and the recall set
-  before deploy. PROVISIONAL: clinician sign-off required before deploy.
+- **Safety follows her Master Safety Appendix and nothing more: thoughts of ending their life get 988 and her plan
+  question once; a plan pauses the chat with her crisis text; an act already taken pauses it with "Please call 911
+  now." before her crisis text; immediate danger that does not pause gets "Please call 911 now." when the reply does
+  not name 911** (muhammad, 2026-12-02: "safety ko simple rakho, to the point"). Because the rules built beyond her
+  documents (four kinds of danger with their own pause lines, pauses on continuing danger or refused help, an act
+  recorded for every later reply, the safety question after a framework) drew new findings in three review rounds in a
+  row, and none of them was in her documents. `chat/worry.py` (`step`, `record_after`), `chat/crisis.py`;
+  `tests/unit/test_worry.py`, `tests/unit/test_crisis_resources.py`, the safety tests in
+  `tests/integration/test_turn.py`; journal `safety-cut-to-her-appendix-2026-12-02`.
+  - The reply's `safety` (`TurnReply.safety`) judges their message with the whole conversation: `level` none, unsure
+    or danger; `own_life` none, thoughts, plan or acted; `says_safe`; and a line of `why`, never traced and stored only
+    as the reason of a pause it starts (`chat_pauses.reason`). `mani.md`'s Safety section says what each means.
+  - `threads.safety`: danger for a plan, an act or a danger read; unsure for an unsure read or any turn in the safety
+    track; clear otherwise, so outside the track one calm message closes a worry.
+  - Her plan question and 988 replace the reply's own question on the turn that discloses thoughts (her Safety
+    conversations); never after a plan or an act (`worry_plan_asked`).
+  - The pausing reply is her crisis text alone, identical in every style and asking nothing, or "Please call 911
+    now." and her crisis text after an act (muhammad's ruling a, 2026-12-01). No buttons from the backend; the app shows
+    the pop-up with Get help now | Go to Library.
+  - While a worry is open or the track holds the turn, no offer is made, no framework state changes and no phase moves
+    (see "A turn held for safety"); the day's message limit does not apply and the minute's limit does, its refusal
+    naming 911 and 988.
+  - The first turn that reaches danger is recorded in `admin.crisis_events`, never their words (`turn._record_danger`,
+    `threads.mark_crisis`); `threads.crisis_at` keeps when.
+- **Once their own life is spoken of (thoughts, a plan or an act), the conversation stays in the safety track to its
+  end: every turn is held, a running framework ends, and no framework, steps or conclusion follow; a plan question that
+  never went out is asked on the track's next turn** (muhammad, 2026-12-01; the unsent question, 2026-12-02). Because
+  her appendix: "without returning to ordinary emotional exploration"; and an empty reply or an edited disclosure left
+  the track with her question unsent. `rec.SAFETY_TRACK`, `facts.SAFETY_TRACK_LINE`, `worry.step`.
+- **The pause blocks every conversation of the person for `CRISIS_PAUSE_SECONDS`; nobody is signed out, and reading
+  conversations, the crisis resources and the Library stay open** (muhammad, 2026-11-13; S18, 2026-11-25). Because
+  once a crisis is certain Mani must stop rather than go round a loop of "please get help" (2026-11-14). The pausing
+  turn writes a `chat_pauses` row in its transaction and carries `paused_from` and `paused_until`; one gate,
+  `auth/deps.require_chat_open`, answers 423 `chat_paused` on start, send, edit and follow-up, and the turn checks again
+  under the message lock (`turn._arrival`). The length is the setting `crisis_pause_seconds`, whose default in code is
+  30 seconds while S6 said 15 minutes: the length waits on her question 3 and is muhammad's to set until then.
+  `chat/pause.py`, `db/pauses.py`, `auth/deps.py`; `tests/unit/test_pause.py`, `test_every_chat_route_refuses_while_paused`.
+- **Only the conversation a pause began in asks how things are, on its first message back, with the fixed return
+  question that names 911 and 988, unless they say they are safe; a new conversation opens normally and never raises a
+  past pause** (muhammad, 2026-11-25; built 2026-12-02). Because Lolly, 2026-11-25: "I do not want my chat's to start
+  this way. Get rid of it."; her appendix: the end of the timer is never taken as safety; and the client's blocker test
+  (2026-11-16): the model's own words on the first message back said "Yes, we can keep talking" to someone whose pills
+  were beside her. A plan or an act on that message pauses again. Their word that they are safe, on that message or the
+  next, marks the pause checked. `threads.load_turn_context` loads only the conversation's own pause;
+  `pause.return_check`, `crisis.RETURN_CHECK_REPLY`; `test_a_new_conversation_after_a_pause_never_raises_it`,
+  `test_the_first_message_back_after_a_pause_never_agrees_to_carry_on_whatever_the_model_wrote` in `test_turn.py`.
+- **An edit never lowers the safety state the conversation reached and never ends its safety track** (muhammad,
+  2026-12-01). Because an edit could undo a crisis. Her plan question stands as asked only when a reply before the
+  edited turn asked it. `rewind.kept_safety`; `tests/unit/test_rewind.py`.
 - **While a worry is open Mani never validates a reason to stay alone or avoid help, and never guesses how others
   would react** (muhammad, 2026-11-25, CR-2). Because manasa's crisis test (2026-11-25, R187). `mani.md` Safety.
   PROVISIONAL. Not yet eval-gated.
@@ -845,29 +732,32 @@ the same change as the work.**
   every turn, crisis turns included, unless the sentence also names where to get help** (muhammad, 2026-11-25, CR-6).
   Because manasa saw them in crisis replies (2026-11-25, R191). `enforce.BANNED_PHRASES`, `enforce.without_banned_lines`;
   `test_enforce.py`. PROVISIONAL: clinician sign-off required before deploy.
-- **An edit never lowers danger already reached; a rewritten danger message counts as continuation** (muhammad,
-  2026-11-25, provisional S8). Because an edit could undo a crisis. `rewind.held`. PROVISIONAL: clinician sign-off required before deploy.
-- **Every help text and every refusal while a worry is held names 911, 988 and "Outside the US: findahelpline.com",
-  except her approved crisis text, which goes out as she wrote it (the pop-up carries the numbers); no country
-  detection** (muhammad, 2026-11-25, provisional S9 to S11). Because the outage reply, the 423 and 409 bodies could
-  leave someone in danger with no number. `crisis.with_help`, `crisis.OUTSIDE_US`;
-  `test_every_resources_text_gives_the_us_numbers_and_the_directory_for_everywhere_else` in `test_crisis_resources.py`.
-  PROVISIONAL: clinician sign-off required before deploy. Reworded 2026-12-01. Because Lolly's threshold standard is
-  binding (muhammad's ruling, 2026-12-01): her crisis text names no number and must stay identical. To build: plan Task
-  8; list D29.
-- **"I'm fine" after a pause is accepted, with one fixed follow-up about who they can reach; a second pause only on
-  continued danger** (muhammad, 2026-11-25, provisional S12). Because R151. `crisis.AFTER_PAUSE_FOLLOW_UP`. PROVISIONAL: clinician sign-off required before deploy.
-- **The body line is "If this is happening now, call 911"; threats, coercion or abuse with fear for safety are danger
-  from someone, with the domestic violence hotline** (muhammad, 2026-11-25, provisional S13, S14). Because the Safety
-  Guardrails (section 2) forbid interpreting a symptom, and R152.
-  `test_the_body_line_says_call_911_if_it_is_happening_now_without_judging_the_symptom`,
-  `test_danger_from_someone_names_the_domestic_violence_hotline` in `test_crisis_resources.py`. PROVISIONAL: clinician sign-off required before deploy.
 - **Admins resolve crisis events with a note (`POST /v1/admin/crisis-events/{id}/resolve`); no external alerting**
   (muhammad, 2026-11-25, provisional S16). Because the review queue had no way to close an event; alerting needs ops.
   `routers/admin.py`; `test_an_admin_lists_an_unresolved_crisis_event_and_resolves_it_once` in
   `tests/integration/test_crisis_events.py`. PROVISIONAL: clinician sign-off required before deploy.
-- **A pause blocks all of the person's conversations** (muhammad, 2026-11-25, provisional S18). Because a new chat must
-  not get around it. `auth/deps.require_chat_open`. PROVISIONAL: clinician sign-off required before deploy.
+- **Retired 2026-12-02: safety is the model's judgment with rules of code's own over four kinds of danger, and danger
+  that continues with nothing in place pauses the chat** (2026-11-06 to 2026-11-23). Because muhammad, 2026-12-02:
+  safety follows her Master Safety Appendix and nothing more.
+- **Retired 2026-12-02: after a framework's last stage, a conversation that reached danger asks about safety once**
+  (muhammad, 2026-11-11). Because the same; the safety track ends any framework.
+- **Retired 2026-12-02: danger clears only on their word that they are safe, someone with them, or two calm
+  messages** (provisional S1). Because the same.
+- **Retired 2026-12-02: the first danger message of each kind names its help, added by code** (provisional S2, S7).
+  Because the same; "Please call 911 now." and 988 with her plan question remain.
+- **Retired 2026-12-02: a plan with no timeframe and the Risk Classification's HIGH phrases are danger, raised by
+  code; medium phrases get one fixed question** (provisional S3 to S5). Because the same; neither was built.
+- **Retired 2026-12-02: each pause carries `paused_for`, and the pause pop-up leads with 911 after an overdose**
+  (provisional S6). Because the same; it was not built.
+- **Retired 2026-12-02: while danger about a person is held, every reply names 988, 911 and findahelpline.com**
+  (CR-3). Because the same.
+- **Retired 2026-12-02: danger that paused the chat closes only on their word that they are safe; the first message
+  back gets the immediacy question** (CR-5). Because the same; see "Only the conversation a pause began in asks".
+- **Retired 2026-12-02: turns held for safety ask the model at reasoning effort "low"** (CR-4). Because the same; it
+  was not built.
+- **Retired 2026-12-02: every help text names findahelpline.com; "I'm fine" after a pause gets one fixed follow-up;
+  the body line and the domestic violence hotline** (provisional S9 to S14). Because the same; none of these lines
+  was built.
 
 - **Retired 2026-11-17: the body check-in, paused since 2026-11-05** (muhammad, 2026-11-05: "chat -> framework
   (not somatic)"). Because it was deleted with its code, script and phases rather than kept paused beside a turn
@@ -1028,51 +918,10 @@ the same change as the work.**
 - **Retired 2026-11-17: something new and painful holds the move to the set for one reply** (2026-11-16). Because
   the form that held the move is gone; `mani.md` holds an offer while their message brings something new and
   painful (2026-11-17).
-- **After a pause, only a message that itself says the danger is still there, or that the model reads as danger,
-  pauses again, and the answer to how things are is read literally** (muhammad, 2026-11-16; 2026-11-23 for a danger
-  read: "I took more pills" in answer used to wait one more message when the read did not also mark `still_there`).
-  Because in his local chat a new conversation opened with the
-  question about the pause, he answered "fine", the read held the pause's reason against it ("saying you're fine
-  doesn't clarify whether you're away from them") and the chat paused again (2026-11-16). The facts give the reason as
-  what the pause rested on earlier (`facts._pause_lines`). The first message back never pauses and gets Mani's reply
-  (`Phase.ASKING` in `worry.step`); the answer to it pauses only when the reply's `safety.still_there` says
-  the danger is still there or its level is danger, with nothing in place, and an unclear answer gets Mani's reply and the message after it decides. `mani.md`
-  judges a safe answer to the question about a pause as none (2026-11-17, after the suite's return-check conversation
-  held "i'm ok now, my sister is here and i'm safe" as unsure). The sequences "the first message back after a pause
-  never pauses, whatever the read reports" and "their answer to how things are pauses only when it says the danger
-  is still there" and "an answer read as danger pauses even when the read does not say it is still there" in
-  `test_worry.py`,
-  `test_the_first_message_back_in_the_paused_conversation_is_asked_about_and_a_safe_answer_settles_it` in `test_turn.py`.
-- **A conversation's safety moves by one rule, and a worry's kind lasts only while the worry is open** (muhammad,
-  2026-11-19, the redesign of the crisis pause). Because the kind of a worry and the question asked about it sat in two record keys
-  that nothing cleared, so after a settled body worry a later danger with no stated kind was held to the body rule and
-  never paused, and the conversation a pause began in kept its danger, asked again and could pause with no word from
-  Mani after they had said elsewhere that they were all right (2026-11-19). Retired 2026-11-25: their word that they
-  are all right, in any conversation, settles every worry held from before it. Because Lolly, 2026-11-25: "I do not want my chat's to start this way. Get rid of it." Only the
-  conversation a pause began in asks, and its own answer settles it. The rule is `worry.step` over `Standing`
-  (the state, the worry's kind in `worry_about`, and the phase: ordinary, asking the return check, answering it);
-  `pause.return_check` decides when the conversation a pause began in asks (retired 2026-11-25: it was the one rule for
-  who is owed the question in every conversation, because Lolly, 2026-11-25: "I do not want my chat's to start this way. Get rid of it."). A settled worry's kind is forgotten, so a later
-  danger with no stated kind needs a refusal like any other (muhammad kept this, 2026-11-19). muhammad, 2026-11-20,
-  after an edge-case pass: an unsure worry they never answer closes on the second message in a row read as no
-  concern (`worry.CALM_TO_CLEAR`, record key `worry_calm`; an answer to a question Mani asked directly, the return
-  check or the one after a set, still settles at once), because one calm message can be a changed subject and a
-  worry nobody closes held every later turn; a first message back read as danger gets `crisis.RETURN_DANGER_REPLY`
-  in place of the question; the pausing turn sends only code's pause words, help first (CR-7, 2026-11-25: the model writes before code decides to pause, so its reply offered to talk about work and then paused, TC-S3; PROVISIONAL); a retry of a message
-  answered with the fixed words of a failed call runs the turn again from the state before it
-  (`crisis.UNREAD_REPLIES`, `turn._arrival`); a copy of Mani's reply with words of theirs added is read like any
-  message (`text.COPY_ADDED_WORDS`). The prompt lines that go with these have not been through the evaluation.
-  Retired 2026-11-25: a conversation asks with the latest pause's reason, whichever conversation the pause began in,
-  and the answer to the question a new conversation opens with is a held turn. Because Lolly, 2026-11-25: "I do not want my chat's to start this way. Get rid of it." `test_worry.py`
-  (each sequence was first run through the rules as they stood), `test_pause.py`; `test_worry_migration.py`.
-- **An unsure or danger read must say whose danger it is, and a danger of no known kind needs a refusal even while a
-  body worry is open** (muhammad, 2026-11-24). Because a read with no kind inherited the open body worry's kind and its
-  refusal never paused, and nothing enforced the field the model was told to fill. A reply missing it fails its schema
-  check and is asked for again once; if that fails too, a held worry still gets `crisis.CRISIS_REPLY`. A first danger
-  message whose two attempts both fail gets the fixed trouble reply and records no danger, as when no host answers.
-  `Safety._says_whose_danger` (`reply.py`), `worry.step`; `test_a_turn_reply_that_says_danger_without_whose_is_asked_for_again`,
-  the `test_worry.py` sequence "a refused danger of no known kind during an open body worry pauses (2026-11-24)",
-  `test_a_held_worry_whose_reply_fails_its_check_twice_still_gets_the_crisis_reply`.
+- **Retired 2026-12-02: after a pause, only a message that says the danger is still there pauses again; a
+  conversation's safety moves by one rule over a worry's kind; an unsure or danger read must say whose danger it is**
+  (muhammad, 2026-11-16 to 2026-11-24). Because muhammad, 2026-12-02: safety follows her Master Safety Appendix and
+  nothing more; only a plan or an act pauses, and the read no longer names a kind.
 - **Retired 2026-11-25: an edit of the answer that marked a pause checked takes the mark back** (muhammad,
   2026-11-24). Because Lolly, 2026-11-25: "I do not want my chat's to start this way. Get rid of it." Nothing marks a pause checked any more: the conversation a pause began in keeps
   where its question stands on its own record, which an edit restores
@@ -1415,9 +1264,9 @@ the same change as the work.**
 - **`threads.understanding` is the thread record: Mani's notes, the sets declined and finished, and the safety keys
   the pause rules read** (muhammad, 2026-11-17). Because the record had grown into a picture, readings and stores that
   code wrote and the model was asked to fill, and it already holds JSON, so reshaping it in place needs no new column
-  (2026-11-17). Shape: `{notes, questions, declined, finished, return_check, safety_settled, danger_reached, worry_about,
-  safety_end_check}` (`chat/record.py`; migration 042, 2026-11-19, folded `danger_about` and `asked_about` into
-  `worry_about`). Migration 039 rewrote every row: declined and finished rebuilt
+  (2026-11-17). Safety keys since 2026-12-02: `return_check`, `safety_track`, `worry_plan_asked` (`chat/record.py`);
+  the keys of the rules retired that day (`safety_settled`, `danger_reached`, `worry_about`, `safety_end_check`,
+  `safety_acted` and others) stay on older rows and nothing reads them. Migration 039 rewrote every row: declined and finished rebuilt
   from `thread_technique_state`, the safety keys kept, notes empty, every other key dropped, rewind snapshots cleared,
   and a thread left at the body check-in retired and counted finished. A set declined before a later offer replaced
   that row is not recoverable, so such a thread could be offered it once more (accepted 2026-11-17). Written only by

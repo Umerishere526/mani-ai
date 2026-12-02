@@ -1,5 +1,7 @@
 # Provisional decisions, 2026-11-25 (authorized by muhammad: "resolve all open questions or decisions where you can")
 
+> **Status 2026-12-02:** S1 to S7 and S10 to S14 retired, S8 and S9 reworded: safety follows her Master Safety Appendix and nothing more (muhammad). See "Decisions in force" in `backend/PORT-STATUS.md`.
+
 These defaults are conservative and evidence-informed. They follow the client's own Risk Classification (RC) and Safety Guardrails (SG) and standard crisis practice: when in doubt, show resources; never lower a danger on weak evidence; never lock someone out on a vague read. They are NOT a clinician's sign-off.
 
 Every safety change must carry "PROVISIONAL: clinician sign-off required before deploy" in its commit message, in its PORT-STATUS Decision entry, and in a one-line code comment at the constant or rule that holds it.

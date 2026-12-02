@@ -1,6 +1,6 @@
 # Record text for the arc without the checklist, 2026-12-01 (draft for muhammad)
 
-Status: **draft, nothing applied.** Task 7 Step 1 of `docs/superpowers/plans/2026-12-01-arc-without-the-checklist.md`.
+Status: **draft, nothing applied.** Its safety items (1b) are superseded: on 2026-12-02 the safety decisions were rewritten directly in `backend/PORT-STATUS.md` after muhammad cut safety to her Master Safety Appendix. Task 7 Step 1 of `docs/superpowers/plans/2026-12-01-arc-without-the-checklist.md`.
 No record changes until muhammad approves, entry by entry (his standing rule). Step 3 applies only what he approves.
 
 What it covers: the corrected design (`2026-12-01-arc-without-the-checklist-design.md`, sections 5, 8 and 9), what

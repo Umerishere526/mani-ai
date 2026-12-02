@@ -1,5 +1,7 @@
 # MANI safety behaviour: a table for human review
 
+> **Status 2026-12-02:** muhammad directed that safety follow her Master Safety Appendix and nothing more ("safety ko simple rakho, to the point"). The code is in commit 3cfd1395; the decision is "Safety follows her Master Safety Appendix" in `backend/PORT-STATUS.md`. This table describes the code before that change and must be regenerated before it goes to Lolly or a clinician.
+
 Prepared 1 December 2026.
 
 ## What this is
