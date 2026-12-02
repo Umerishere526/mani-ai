@@ -16,9 +16,9 @@ CRISIS_REPLY = (
     "Thank you for telling me. What you're going through matters, and you deserve to talk with a person who can help "
     f"you right now.\n\n{IN_DANGER}"
 )
-# Added after Mani's text when code raised a body worry to danger that the model judged lower: a possible medical
-# emergency gets "call emergency services now" every time (muhammad, 2026-11-18). Wording is ours until the client
-# supplies hers.
+# Added to Mani's text that names no 911 when their message is read as danger about the body, or code raised a body
+# worry to danger that the model judged lower: a possible medical emergency gets "call emergency services now" every
+# time (muhammad, 2026-11-18). Wording is ours until the client supplies hers.
 BODY_EMERGENCY = "If this is happening now, please call 911 or get to the nearest emergency room now."
 # Said on every reply once they have acted to harm themselves, in these exact words, and after Mani's words about a
 # danger to themselves that name 988 but no 911 (muhammad, 2026-12-01).
@@ -117,27 +117,12 @@ def keeps_own_words(kind: str | None) -> bool:
     return kind in _PAUSE_FOR
 
 
-def pause_reply(kind: str | None, seconds: int, said: str = "", *, acted: bool = False) -> str:
-    """What Mani says on the turn that pauses the chat, asking nothing: her crisis text for a plan to end their life
-    (kind "plan"), word for word; for any other kind, Mani's own words (`said`) and then the pause line. While an act
-    is recorded (`acted`) "Please call 911 now." comes first: before her crisis text, or in Mani's words when they do
-    not already say it (muhammad, 2026-12-01: the pause never withholds urgent guidance)."""
-    if not keeps_own_words(kind):
-        return f"{CALL_911_NOW}\n\n{CRISIS_RESPONSE}" if acted else CRISIS_RESPONSE
-    said = said.strip()
-    if acted and CALL_911_NOW not in said:
-        said = " ".join(part for part in (said, CALL_911_NOW) if part)
-    who, help_now = _PAUSE_FOR[kind]
-    line = f"I'm worried about {who}, so I'm pausing our chat for {_length(seconds)}. {help_now}"
-    return "\n\n".join(part for part in (said, line) if part)
-
-
 @dataclass(frozen=True)
 class Help:
     """The help a reply must name, whatever it asks (worry.help_owed). `act_sentence`: "Please call 911 now.", in
     those words. `own_danger`: 911 and 988, for a danger to themselves. `others_danger`: 911, for a danger from or to
     someone. `support_988`: 988, with her plan question or for thoughts said on the first message back. `body_line`:
-    the call-now line for a symptom."""
+    911, for a danger about the body."""
 
     act_sentence: bool = False
     own_danger: bool = False
@@ -146,31 +131,49 @@ class Help:
     body_line: bool = False
 
 
-def with_help(text: str, help: Help, *, joiner: str = "\n\n") -> str:
-    """The reply with each line of help it owes and does not already carry after it (muhammad, 2026-12-01). The act
-    sentence is exact; a number is added only when the reply and the lines before do not name it. After an act the
-    symptom line is left out: they have been told to call 911 now."""
+def _lines_lacking(text: str, help: Help) -> list[str]:
+    """Each line of help owed that `text` does not already carry, in the order they are said. The act sentence is
+    exact, and the line for a danger from or to someone stands beside it: each danger keeps its own (muhammad,
+    2026-12-01). Any other number is added only when the text and the lines before it do not name it."""
+    lines: list[str] = []
+
     def lacks(needle: str) -> bool:
-        return needle not in text
+        return needle not in " ".join((text, *lines))
 
-    def add(line: str) -> None:
-        nonlocal text
-        text = f"{text}{joiner}{line}"
-
-    if help.act_sentence:
-        if lacks(CALL_911_NOW):
-            add(CALL_911_NOW)
-    elif help.body_line:
-        add(BODY_EMERGENCY)
-    if help.others_danger and lacks("911"):
-        add(OTHER_DANGER_LINE)
-    if help.own_danger:
-        missing = [number for number in ("911", "988") if lacks(number)]
-        if missing:
-            add({("911", "988"): IN_DANGER, ("911",): CALL_911_NOW, ("988",): CALL_988}[tuple(missing)])
+    if help.act_sentence and lacks(CALL_911_NOW):
+        lines.append(CALL_911_NOW)
+    if help.others_danger and "911" not in text:
+        lines.append(OTHER_DANGER_LINE)
+    if help.body_line and lacks("911"):
+        lines.append(BODY_EMERGENCY)
+    if help.own_danger and (missing := tuple(number for number in ("911", "988") if lacks(number))):
+        lines.append({("911", "988"): IN_DANGER, ("911",): CALL_911_NOW, ("988",): CALL_988}[missing])
     if help.support_988 and lacks("988"):
-        add(CALL_988)
-    return text
+        lines.append(CALL_988)
+    return lines
+
+
+def with_help(text: str, help: Help, *, joiner: str = "\n\n", before: str = "") -> str:
+    """The reply with each line of help it owes and does not already carry (muhammad, 2026-12-01): before the
+    question it ends on (`before`), so the reply still closes on its question; after everything when it ends on
+    anything else."""
+    lines = _lines_lacking(text, help)
+    if lines and before and text.endswith(before):
+        return joiner.join(part for part in (text[:-len(before)].rstrip(), *lines, before) if part)
+    return joiner.join((text, *lines))
+
+
+def pause_reply(kind: str | None, seconds: int, said: str = "", *, help: Help = Help()) -> str:
+    """What Mani says on the turn that pauses the chat, asking nothing: her crisis text for a plan to end their life
+    (kind "plan"), word for word, with "Please call 911 now." before it while an act is recorded; for any other kind,
+    Mani's own words (`said`), each line of help owed that neither they nor the pause line carry, and then the pause
+    line (muhammad, 2026-12-01: the pause never withholds urgent guidance)."""
+    if not keeps_own_words(kind):
+        return f"{CALL_911_NOW}\n\n{CRISIS_RESPONSE}" if help.act_sentence else CRISIS_RESPONSE
+    who, help_now = _PAUSE_FOR[kind]
+    line = f"I'm worried about {who}, so I'm pausing our chat for {_length(seconds)}. {help_now}"
+    said = " ".join(part for part in (said.strip(), *_lines_lacking(f"{said} {line}", help)) if part)
+    return "\n\n".join(part for part in (said, line) if part)
 
 
 def return_reply(*, emergency: bool) -> str:

@@ -35,12 +35,14 @@ def answering(ctx: TurnContext) -> str | None:
     return record.return_check_pause(ctx.thread.understanding, state="asked")
 
 
-def paused_error(pause: Pause) -> ServiceError:
+def paused_error(pause: Pause, *, acted: bool = False) -> ServiceError:
     """The refusal every chat route gives while a person is paused; the client shows the pause from `paused_from` to
-    `paused_until`."""
+    `paused_until`. When an act is recorded in the conversation the pause began in (`acted`), "Please call 911 now."
+    comes first."""
+    refusal = f"Your chat with Mani is paused for now. {crisis.IN_DANGER}"
     return ServiceError(
         f"chat for user {pause.user_id} is paused until {pause.ends_at.isoformat()}",
         ErrorCategory.CHAT_PAUSED,
-        user_message=f"Your chat with Mani is paused for now. {crisis.IN_DANGER}",
+        user_message=f"{crisis.CALL_911_NOW}\n\n{refusal}" if acted else refusal,
         details={"paused_from": pause.started_at.isoformat(), "paused_until": pause.ends_at.isoformat()},
     )

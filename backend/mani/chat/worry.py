@@ -87,6 +87,12 @@ class Outcome:
     help: crisis.Help
     ask: Ask
     pause: str | None
+    # What became of the question owed after a pause, as the record keeps it (rec.RETURN_CHECK): asked, when this reply
+    # sent it; answered, by this message; dropped, when the message was answered for what it disclosed instead. None
+    # when no such question is in play, or the chat pauses and the new pause owes its own.
+    return_check: str | None = None
+    # Their message says they are all right in answer to how things are after a pause: that pause is checked.
+    pause_checked: bool = False
     calm: int = 0
     # An act is recorded in this conversation (rec.ACTED).
     acted: bool = False
@@ -105,12 +111,6 @@ class Outcome:
     @property
     def pausing(self) -> bool:
         return self.pause is not None
-
-    @property
-    def plan_due(self) -> bool:
-        """Her plan question is still to be asked after this turn: on the next turn that does not pause, or after the
-        return question."""
-        return self.thoughts_said and not self.plan_asked and not self.plan_closed
 
     def plan_question_unsent(self) -> Outcome:
         """This outcome when her plan question did not go out after all: not asked, so still due."""
@@ -168,15 +168,27 @@ def _held(stood: Standing, read: Safety) -> str:
 
 def _plan_due(stood: Standing, read: Safety) -> bool:
     """Her plan question is due: thoughts of ending their life disclosed in this worry, in this message or before,
-    the question never asked, and no plan and no act told (sections 1 and 4)."""
+    the question never asked, and no plan told and no act told or recorded (sections 1 and 4)."""
     return ((stood.thoughts_said or read.own_life == "thoughts") and not stood.plan_asked and not stood.plan_closed
-            and read.own_life not in ("plan", "acted"))
+            and not stood.acted and read.own_life not in ("plan", "acted"))
 
 
 def _danger_first(stood: Standing, read: Safety) -> bool:
     """Thoughts said with an immediate danger of another kind in the same message: that danger is answered first
     (section 9.2)."""
     return read.own_life == "thoughts" and read.level == "danger" and _kind(stood, read) in OTHER_KINDS
+
+
+def _all_right(read: Safety) -> bool:
+    """Their message itself says they are all right: no danger and nothing about their own life in it, no help
+    refused, and they are safe now or help is there."""
+    return (read.own_life == "none" and read.level == "none" and not read.declined
+            and (read.says_safe or read.help_in_place))
+
+
+def _others_danger_alone(stood: Standing, read: Safety) -> bool:
+    """This message is read as danger from or to someone, with nothing about their own life."""
+    return read.own_life == "none" and read.level == "danger" and _kind(stood, read) in PEOPLE
 
 
 def help_owed(stood: Standing, read: Safety | None) -> crisis.Help:
@@ -186,9 +198,9 @@ def help_owed(stood: Standing, read: Safety | None) -> crisis.Help:
 
     an act in this message or recorded earlier owes "Please call 911 now." on every reply; a message read as danger
     to themselves owes 911 and 988; one read as danger from or to someone owes 911; her plan question owes 988 with
-    it, and so do thoughts said on the first message back once that question was asked or closed; a body symptom code
-    holds as danger while the model judged it lower owes its call-now line once per body worry, and so do thoughts
-    said with a body danger."""
+    it, and so do thoughts said on the first message back once that question was asked or closed; a message read as
+    danger about the body owes the body's 911 line, and so does a symptom code holds as danger while the model judged
+    it lower, once per body worry."""
     if read is None:
         return crisis.Help(act_sentence=stood.acted)
     life, kind = read.own_life, _kind(stood, read)
@@ -200,19 +212,23 @@ def help_owed(stood: Standing, read: Safety | None) -> crisis.Help:
         others_danger=_danger_read(read) and kind in PEOPLE,
         support_988=(question(stood, read) is Ask.PLAN
                      or (stood.phase is Phase.ASKING and life == "thoughts" and not _plan_due(stood, read))),
-        body_line=raised or (_danger_first(stood, read) and kind == "body"),
+        body_line=raised or (read.level == "danger" and kind == "body"),
     )
 
 
 def question(stood: Standing, read: Safety) -> Ask:
     """The one question the reply asks when the chat does not pause, by fixed priority (sections 4, 7, 9.2, 9.4):
 
-    the question how things are, on the first message back after a pause, unless that message discloses thoughts of
-    ending their life, which are answered for what they are; then the model's own question about an immediate danger
-    of another kind said with those thoughts; then her plan question whenever it is due, said again or not; otherwise
-    the model's own."""
-    if stood.phase is Phase.ASKING and read.own_life != "thoughts":
-        return Ask.RETURN
+    the question how things are, on the first message back after a pause, unless that message is answered for what
+    it says: thoughts of ending their life, a danger from or to someone (muhammad, 2026-12-01: Mani's own words and
+    question about it, as in any other turn), or their word that they are safe or that help is there, which already
+    answers it; then the model's own question about an immediate danger of another kind said with thoughts; then her
+    plan question whenever it is due, said again or not; otherwise the model's own."""
+    if stood.phase is Phase.ASKING:
+        if _others_danger_alone(stood, read):
+            return Ask.OWN
+        if read.own_life != "thoughts" and not _all_right(read):
+            return Ask.RETURN
     if _danger_first(stood, read):
         return Ask.OWN
     if _plan_due(stood, read):
@@ -251,7 +267,8 @@ def pause(stood: Standing, read: Safety) -> str | None:
 
     a danger that continues with help refused pauses, about themselves or a person, whatever their own life
     (sections 5 and 9.1): a refusal alone, thoughts alone and an act alone never do. A danger from or to someone
-    read as danger again pauses without a refusal (muhammad, 2026-11-14), but a later unsure read about it does not.
+    read as danger again pauses without a refusal (muhammad, 2026-11-14), but a later unsure read about it does not,
+    and neither does an act said while it goes on (section 9.3).
     A symptom in the body pauses only when it is happening now, code holds it as danger, Mani has met it before and
     they refuse the help for it (2026-11-13)."""
     if read.own_life == "plan":
@@ -264,7 +281,7 @@ def pause(stood: Standing, read: Safety) -> str | None:
                   and _met_before(stood, read))
     else:
         pauses = (read.declined and _continuing(stood, read)) or (
-            kind in PEOPLE and _danger_read(read) and _met_before(stood, read))
+            kind in PEOPLE and read.level == "danger" and read.own_life != "acted" and _met_before(stood, read))
     if not pauses:
         return None
     return kind if kind in OTHER_KINDS else "themselves"
@@ -289,6 +306,9 @@ def step(stood: Standing, read: Safety, *, answered: bool = False) -> Outcome:
     # another kind, which stays; an act keeps a kind the model named.
     if life == "plan" or (life == "thoughts" and kind not in OTHER_KINDS):
         about = "themselves"
+    elif life == "acted" and stood.state is State.DANGER and stood.about in PEOPLE:
+        # An act said while a danger from or to someone is held leaves that danger on the record beside the act.
+        about = stood.about
     else:
         about = kind or ("themselves" if life == "acted" else None)
     after = safety.after(_start(stood), _held(stood, read), read.declined, about=about, danger_about=stood.about)
@@ -308,11 +328,24 @@ def step(stood: Standing, read: Safety, *, answered: bool = False) -> Outcome:
         after = State.UNSURE
     pausing = pause(stood, read)
     ask = Ask.NONE if pausing else question(stood, read)
+    owed = help_owed(stood, read)
+    if pausing and _plan_due(stood, read):
+        # A pause that comes before her plan question could be asked carries the 988 that goes with it.
+        owed = replace(owed, support_988=True)
+    if stood.phase is Phase.ANSWERING:
+        return_check = "answered"
+    elif stood.phase is Phase.ORDINARY or pausing:
+        return_check = None
+    elif ask is Ask.RETURN:
+        return_check = "asked"
+    else:
+        return_check = "answered" if _all_right(read) else "dropped"
     open_after = after is not State.CLEAR
     return Outcome(
         state=after, about=about if open_after else None,
         settled_now=stood.reset or (stood.state is not State.CLEAR and after is State.CLEAR),
-        help=help_owed(stood, read), ask=ask, pause=pausing, calm=stood.calm + 1 if waits else 0,
+        help=owed, ask=ask, pause=pausing, return_check=return_check,
+        pause_checked=read_clear and return_check == "answered", calm=stood.calm + 1 if waits else 0,
         acted=stood.acted or life == "acted", emergency=_danger_read(read),
         plan_asked=open_after and (stood.plan_asked or ask is Ask.PLAN),
         plan_closed=open_after and (stood.plan_closed or life in ("plan", "acted")),
@@ -336,11 +369,9 @@ def record_after(record: dict, outcome: Outcome, *, check: ReturnCheck | None, a
         after[rec.ACTED] = True
     if outcome.calm:
         after[rec.CALM] = outcome.calm
-    if check is not None and not outcome.pausing:
-        # A turn owing the return question that pauses instead never asked it; the new pause owes its own.
-        after = rec.return_check(after, str(check.pause_id), "asked")
-    elif answering is not None:
-        after = rec.return_check(after, answering, "answered")
+    pause_id = str(check.pause_id) if check is not None else answering
+    if pause_id is not None and outcome.return_check is not None:
+        after = rec.return_check(after, pause_id, outcome.return_check)
     if outcome.state is State.DANGER:
         after[rec.DANGER_REACHED] = True
     if outcome.settled_now:

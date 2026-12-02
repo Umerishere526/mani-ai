@@ -223,7 +223,8 @@ def with_reply(record: dict, *, question: str, intent: str, open_chat: bool, mov
 
 
 def return_check(record: dict, pause_id: str, state: str) -> dict:
-    """The record with the question about pause `pause_id` at `state`: asked, or answered."""
+    """The record with the question about pause `pause_id` at `state`: asked, answered, or dropped (never sent,
+    because their message was answered for what it disclosed, and not owed again in this conversation)."""
     return {**record, RETURN_CHECK: {"pause": pause_id, "state": state}}
 
 

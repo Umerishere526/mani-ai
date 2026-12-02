@@ -288,12 +288,12 @@ async def _apply(
                if reply.safety.own_life != "none" or reply.safety.level == "danger" else reply.text)
     # The safety question comes before anything the conversation's flow would send (worry.question).
     if judgment.pausing:
-        # The pausing reply asks nothing (her Safety Appendix): her crisis text, or Mani's words then the pause line;
-        # while an act is recorded it says "Please call 911 now." first.
+        # The pausing reply asks nothing (her Safety Appendix): her crisis text, or Mani's words, the help owed and
+        # the pause line.
         kind = judgment.pause
         said, cleaned = enforce.before_pause(written, theirs) if crisis.keeps_own_words(kind) else ("", [])
         enforced += cleaned
-        text = crisis.pause_reply(kind, settings.crisis_pause_seconds, said=said, acted=judgment.help.act_sentence)
+        text = crisis.pause_reply(kind, settings.crisis_pause_seconds, said=said, help=judgment.help)
         notes = crisis.pause_note(kind)
     elif judgment.ask is worry.Ask.RETURN:
         text = crisis.return_reply(emergency=judgment.emergency)
@@ -346,10 +346,10 @@ async def _apply(
         # Her plan question did not go out, so it is not recorded as asked: the next turn that does not pause asks it.
         judgment = judgment.plan_question_unsent()
         notes = crisis.FIXED_REPLY_NOTE
-    # The help lines owed follow every reply that does not pause, whatever it asked and whoever wrote it; the pausing
-    # reply carries its own (muhammad, 2026-12-01).
+    # The help lines owed go into every reply that does not pause, whatever it asked and whoever wrote it, before the
+    # question it ends on; the pausing reply already carries its own (muhammad, 2026-12-01).
     if not judgment.pausing:
-        text = crisis.with_help(text, judgment.help)
+        text = crisis.with_help(text, judgment.help, before=asked)
     prompts = decision.prompts
     updates, after = _updates(ctx, reply, decision, judgment, record=record, check=check, answering=answering,
                               end_check_asked=end_check_asked, wants_title=wants_title, entry=entry, guarded=guarded,
@@ -361,7 +361,7 @@ async def _apply(
     )
     await threads.apply(conn, ctx.thread.id, ctx.thread.user_id, updates)
     flagged = await _record_danger(conn, ctx, stood.state, judgment, pair)
-    paused = await _pause_writes(conn, ctx, judgment, reply, answering=answering, pair=pair,
+    paused = await _pause_writes(conn, ctx, judgment, reply, check=check, answering=answering, pair=pair,
                                  seconds=settings.crisis_pause_seconds)
     trace = {key: value for key, value in {
         "phase": phase.current(record, running, open_offer), "phased": decision.phased,
@@ -500,13 +500,13 @@ async def _record_danger(conn, ctx, before: safety.State, judgment, pair) -> boo
     return True
 
 
-async def _pause_writes(conn, ctx, judgment, reply: TurnReply, *, answering, pair, seconds):
-    """An answer to the return check read as no danger marks that pause checked, even while the worry stays open for
-    her plan question; a pausing turn starts a pause."""
+async def _pause_writes(conn, ctx, judgment, reply: TurnReply, *, check, answering, pair, seconds):
+    """Their word that they are all right, in answer to how things are after a pause or in the first message back,
+    marks that pause checked, even while the worry stays open for her plan question; a pausing turn starts a pause."""
     if pair.was_duplicate:
         return None
-    if answering is not None and judgment.read_clear:
-        await pauses.mark_checked(conn, answering)
+    if judgment.pause_checked:
+        await pauses.mark_checked(conn, check.pause_id if check is not None else answering)
     if judgment.pausing:
         return await pauses.start(conn, ctx.thread.user_id, ctx.thread.id, seconds, reply.safety.why)
     return None
@@ -519,7 +519,7 @@ async def _arrival(conn, claims: Claims, thread_id, client_message_id) -> Turn |
         await conn.execute("select pg_advisory_xact_lock(hashtextextended($1, 0))",
                            f"{claims.user_id}:{client_message_id}")
     if (active := await pauses.active(conn, claims.user_id)) is not None:
-        raise pause.paused_error(active)
+        raise pause.paused_error(active, acted=await pauses.after_act(conn, active))
     if client_message_id is None:
         return None
     existing = await messages_db.find_pair_by_client_id(conn, claims.user_id, client_message_id)
