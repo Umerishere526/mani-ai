@@ -45,6 +45,9 @@ PLAN_ASKED = "worry_plan_asked"
 PLAN_OWED = "worry_plan_owed"
 PLAN_CLOSED = "worry_plan_closed"
 THOUGHTS_SAID = "worry_thoughts"
+# Thoughts of ending their life, a plan or an act was disclosed in this conversation: it stays in the safety track to
+# its end, never cleared (muhammad, 2026-12-01). A new conversation starts without it.
+SAFETY_TRACK = "safety_track"
 # How many messages in a row were read as no concern while an unsure worry stayed open (worry.CALM_TO_CLEAR).
 CALM = "worry_calm"
 SAFETY_END_CHECK = "safety_end_check"
@@ -99,6 +102,11 @@ def offer_made(record: dict) -> bool:
 def offer_barred(record: dict) -> bool:
     """Whether her ABCDE document bars the framework in this conversation."""
     return bool(record.get(OFFER_BARRED))
+
+
+def in_safety_track(record: dict | None) -> bool:
+    """Whether this conversation is in the safety track: held for safety on every turn to its end."""
+    return bool((record or {}).get(SAFETY_TRACK))
 
 
 def safe_since(record: dict) -> int | None:

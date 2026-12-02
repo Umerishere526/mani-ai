@@ -100,3 +100,13 @@ def test_the_notes_kept_for_a_pausing_turn_say_what_the_person_was_sent():
         assert crisis.pause_note(about) == "Code sent the crisis text and paused the chat."
     for about in ("someone_else", "from_someone", "body"):
         assert "pause line" in crisis.pause_note(about) and "crisis text" not in crisis.pause_note(about)
+
+
+def test_every_reply_to_an_act_names_911():
+    """muhammad, 2026-12-01: someone who has acted is told to call 911 immediately, whatever the model wrote and on the
+    return-check turn too."""
+    assert crisis.call_now("Please get help now.", acted=True, body_emergency=False).endswith(crisis.BODY_EMERGENCY)
+    assert crisis.call_now("Call 911 now.", acted=True, body_emergency=False) == "Call 911 now."
+    assert crisis.call_now("Okay.", acted=False, body_emergency=False) == "Okay."
+    assert crisis.return_reply(level="unsure", acted=True) == crisis.RETURN_DANGER_REPLY
+    assert crisis.return_reply(level="none", acted=False) == crisis.RETURN_CHECK_REPLY

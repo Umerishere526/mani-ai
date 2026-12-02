@@ -9,8 +9,8 @@ import uuid
 
 from mani.chat import phase
 from mani.chat.facts import (
-    ON_ASK, PLAN_ASKED_LINE, PLAN_WAITING, SAFETY, STEPPED_BACK, facts, framework_guide, offerable, prompt_phase,
-    system_prompt,
+    ON_ASK, PLAN_ASKED_LINE, PLAN_WAITING, SAFETY, SAFETY_TRACK_LINE, STEPPED_BACK, facts, framework_guide, offerable,
+    prompt_phase, system_prompt,
 )
 from mani.chat.questions import sentences
 from mani.chat.safety import State
@@ -482,3 +482,12 @@ def test_after_feel_the_same_a_plan_is_agreed_only_for_steps_added_or_changed_si
     assert line in facts_for(ctx(), record={"phase": "practical", "finished": ["abcde"], "unsettled": True})
     assert line not in facts_for(ctx(), record={"phase": "practical", "finished": ["abcde"]})
     assert line not in facts_for(ctx(), record={"phase": "practical", "unsettled": False})
+
+
+def test_a_conversation_in_the_safety_track_may_offer_nothing_and_is_told_why():
+    """muhammad, 2026-12-01: no ABCDE offer for the rest of a conversation in which thoughts of ending their life were
+    disclosed; the facts carry one line for the track."""
+    track = {"safety_track": True}
+    assert offerable_for(record=track, person_messages=12) == ()
+    told = facts_for(ctx(), record=track, person_messages=12)
+    assert SAFETY_TRACK_LINE in told and SAFETY_TRACK_LINE not in facts_for(ctx(), person_messages=12)

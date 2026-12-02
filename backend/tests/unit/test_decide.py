@@ -463,3 +463,16 @@ def test_an_ask_for_the_framework_wins_over_a_plan_waiting_for_its_check():
     start = decided(reply(stage="activate"), record=waiting, tap=TapEvent(starting=ABCDE))
     assert start.technique.outcome is TechniqueOutcome.ACCEPTED and labels(start) == []
     assert "phase" not in start.phased and "plan_agreed" not in start.phased
+
+
+def test_a_conversation_in_the_safety_track_is_held_whatever_the_turn_says():
+    """muhammad, 2026-12-01: no offer, no start, no phase move, no feelings or closing buttons for the rest of a
+    conversation in which thoughts of ending their life were disclosed."""
+    track = {"safety_track": True, "phase": "practical", "offer_made": True}
+    d = decided(reply(action="offer", framework="abcde", signals=Signals(plan_agreed=True)), record=track,
+                person_messages=12)
+    assert d.prompts == [] and d.phased == {} and "offer" in d.refused
+    stopping = decided(reply(question=Question(latest="wants_to_stop")), record=track)
+    assert stopping.prompts == []
+    tapped = decided(reply(stage="activate"), record=track, tap=TapEvent(starting=ABCDE))
+    assert tapped.technique is None

@@ -190,7 +190,7 @@ async def _respond(
     answering = None if check is not None else pause.answering(ctx)
     stood = worry.standing(ctx, check, answering)
     before = stood.state
-    holding = before is not safety.State.CLEAR or check is not None or answering is not None
+    holding = before is not safety.State.CLEAR or check is not None or answering is not None or stood.track
     # A held turn (an open worry, or the question owed after a pause) goes to the model, never to a fixed step.
     if tap.explain is not None and not holding:
         return await _explained(conn, ctx, content, tap.explain, style_name, tapped, client_message_id)
@@ -252,7 +252,8 @@ async def _apply(
     """What the reply decides, written in this transaction. `retired`: the thread's framework row is of a framework no
     longer active, or an offer no longer open, and is retired unless this reply starts or offers one in its place."""
     reply: TurnReply = call.value
-    judgment = worry.step(stood, reply.safety)
+    judgment = worry.step(stood, reply.safety,
+                          answered=reply.question.latest.strip().lower() == questions.ANSWERED)
     # A worry open on the thread or found in this message comes before anything the reply asks for, except the
     # answer that settles the safety question after a framework's last stage: that one opens how they feel.
     settles_end_check = end_check_asked and judgment.state is safety.State.CLEAR
@@ -285,9 +286,8 @@ async def _apply(
         notes = crisis.END_CHECK_NOTE
     elif check is not None:
         # An act said there is danger whatever level the model gave it: the reply names 911 and 988.
-        danger = reply.safety.level == "danger" or judgment.acted
-        text = crisis.RETURN_DANGER_REPLY if danger else crisis.RETURN_CHECK_REPLY
-        notes = crisis.RETURN_DANGER_NOTE if danger else crisis.RETURN_CHECK_NOTE
+        text = crisis.return_reply(level=reply.safety.level, acted=judgment.acted)
+        notes = crisis.RETURN_DANGER_NOTE if text == crisis.RETURN_DANGER_REPLY else crisis.RETURN_CHECK_NOTE
     elif judgment.plan_question and (reply.text.strip() or reply.question.ask.strip()):
         # Her plan question as the reply's one question, in place of any it asked, with 988 in the same reply (her
         # Safety conversations).
@@ -335,8 +335,8 @@ async def _apply(
         notes = crisis.FIXED_REPLY_NOTE
     # Code's own pieces follow the reply only once it says something: the call-now line, for a body worry code raised
     # and for an act already taken whose reply does not name 911 (muhammad, 2026-12-01).
-    if not judgment.pausing and (judgment.body_emergency or (judgment.acted and "911" not in text)):
-        text = f"{text}\n\n{crisis.BODY_EMERGENCY}"
+    if not judgment.pausing:
+        text = crisis.call_now(text, acted=judgment.acted, body_emergency=judgment.body_emergency)
     prompts = decision.prompts
     updates, after = _updates(ctx, reply, decision, judgment, record=record, check=check, answering=answering,
                               end_check_asked=end_check_asked, wants_title=wants_title, entry=entry, guarded=guarded,

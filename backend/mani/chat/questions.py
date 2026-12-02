@@ -102,6 +102,8 @@ INTENTS = ("situation", "feeling", "belief", "wants", "step")
 # What their latest message is, as the reply reads it (TurnReply.question.latest), when it gets no question at all: a
 # wish to stop wherever no safety worry guards the turn (R95).
 WANTS_TO_STOP = "wants_to_stop"
+# Their latest message answers Mani's last question.
+ANSWERED = "answer"
 
 
 def in_open_chat(*, in_play: bool, guarded: bool, action: str) -> bool:

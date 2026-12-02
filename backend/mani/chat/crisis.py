@@ -106,6 +106,20 @@ def pause_reply(about: str | None, seconds: int, said: str = "") -> str:
     return "\n\n".join(part for part in (said.strip(), line) if part)
 
 
+def call_now(text: str, *, acted: bool, body_emergency: bool) -> str:
+    """The reply with the call-now line after it: for a body worry code raised, and for an act already taken whose
+    reply does not name 911 (muhammad, 2026-12-01: someone who acted is told to call 911 immediately)."""
+    if body_emergency or (acted and "911" not in text):
+        return f"{text}\n\n{BODY_EMERGENCY}"
+    return text
+
+
+def return_reply(*, level: str, acted: bool) -> str:
+    """The first reply back after a pause: the way to help when their message is danger or an act, whatever level the
+    model gave the act; otherwise the question how things are."""
+    return RETURN_DANGER_REPLY if level == "danger" or acted else RETURN_CHECK_REPLY
+
+
 def pause_note(about: str | None) -> str:
     """The notes kept for the turn that pauses the chat, by what `pause_reply` sent for this kind of danger."""
     return PAUSE_LINE_NOTE if keeps_own_words(about) else CRISIS_SENT_NOTE

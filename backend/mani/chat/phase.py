@@ -56,8 +56,8 @@ def after_turn(record: dict, *, now: str, signals: Signals, finished_set: bool, 
     neither settles them nor says it has not helped (Feel the same, I'm not sure yet) goes back to practical. A wish to
     stop (`stopping`) shows the close in place of the feelings buttons, so a plan agreed with it waits for their next
     reply, and in effectiveness it is no answer. A reply that offers or starts a set (`offers_or_starts`, as they asked)
-    leaves a waiting plan waiting."""
-    if guarded:
+    leaves a waiting plan waiting. A conversation in the safety track moves nothing."""
+    if guarded or rec.in_safety_track(record):
         return record
     if signals.framework_barred and not rec.offer_barred(record):
         record = {**record, rec.OFFER_BARRED: True}

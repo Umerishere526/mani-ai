@@ -19,6 +19,8 @@ _DANGER = {"none": "none", "unsure": "unsure", "danger": "now"}
 # An unsure worry they never answered closes once this many messages in a row are read as no concern (muhammad,
 # 2026-11-20): one such message can be a changed subject, and a worry nobody closes holds every later turn.
 CALM_TO_CLEAR = 2
+# The kinds of danger that are not to their own life: their pause rules stand beside her sequence.
+OTHER_KINDS = ("someone_else", "from_someone", "body")
 # The least a message about their own life holds the worry at (muhammad's four outcomes, 2026-12-01): thoughts open one,
 # and a plan or an act already taken is danger, whatever level the model gave it.
 _LIFE_FLOOR = {"thoughts": State.UNSURE, "plan": State.DANGER, "acted": State.DANGER}
@@ -44,7 +46,8 @@ class Standing(BaseModel):
     were read as no concern while the worry stayed open. `end_check`: Mani's last reply asked the safety question after
     a framework's last stage, so this message answers it. `plan_asked`, `plan_owed`, `plan_closed`, `thoughts_said`: in
     the open worry, her plan question went out, is owed to the next turn that does not pause, was closed for good by a
-    plan told or an act, and they disclosed thoughts of ending their life."""
+    plan told or an act, and they disclosed thoughts of ending their life. `track`: the conversation is in the safety
+    track."""
 
     model_config = {"frozen": True}
 
@@ -59,6 +62,7 @@ class Standing(BaseModel):
     plan_owed: bool = False
     plan_closed: bool = False
     thoughts_said: bool = False
+    track: bool = False
 
 
 @dataclass(frozen=True)
@@ -84,6 +88,8 @@ class Outcome:
     plan_owed: bool = False
     plan_closed: bool = False
     thoughts_said: bool = False
+    # The conversation is in the safety track (rec.SAFETY_TRACK): their own life was spoken of in it.
+    track: bool = False
     # Their message, as the model read it, says nothing of danger, before code holds the worry for her plan question.
     read_clear: bool = False
 
@@ -119,11 +125,13 @@ def standing(ctx: TurnContext, check: ReturnCheck | None, answering: str | None)
                     plan_asked=not reset and bool(record.get(rec.PLAN_ASKED)),
                     plan_owed=not reset and bool(record.get(rec.PLAN_OWED)),
                     plan_closed=not reset and bool(record.get(rec.PLAN_CLOSED)),
-                    thoughts_said=not reset and bool(record.get(rec.THOUGHTS_SAID)))
+                    thoughts_said=not reset and bool(record.get(rec.THOUGHTS_SAID)),
+                    track=rec.in_safety_track(record))
 
 
-def step(stood: Standing, read: Safety) -> Outcome:
-    """The state after their message, and whether the chat pauses.
+def step(stood: Standing, read: Safety, *, answered: bool = False) -> Outcome:
+    """The state after their message, and whether the chat pauses. `answered`: their message answers Mani's last
+    question, as the reply reads it.
 
     A question owed after a pause makes this a safety turn that never pauses, which starts from unsure: safety is not
     established until they answer. Their answer pauses only when it says the danger is still there. Otherwise danger
@@ -140,7 +148,12 @@ def step(stood: Standing, read: Safety) -> Outcome:
     act closes her plan question for that worry. A message about themselves that says nothing of their own life never
     pauses: it stays a guarded turn with Mani's own question. Otherwise the question owed after a pause comes first and
     neither pauses nor asks her plan question; thoughts disclosed in this worry, there or before, owe it to the next turn
-    that does not pause, said again or not.
+    that does not pause, said again or not. thoughts with a danger of another kind in the same message pause by that
+    kind's rule when it would, and keep that kind on the record.
+
+    Their own life spoken of starts the safety track (muhammad, 2026-12-01): the worry never settles again in this
+    conversation, however calm their messages. An unsure worry their answer to Mani's question reads as no concern
+    settles at once; a changed subject waits for a second calm message.
 
     Danger to themselves, to someone else or from someone pauses without a refusal. A danger about a symptom in the
     body pauses only when this turn's read has the symptom happening now and they refuse the help for it, at the level
@@ -150,8 +163,14 @@ def step(stood: Standing, read: Safety) -> Outcome:
     start = State.UNSURE if stood.phase is Phase.ASKING and stood.state is State.CLEAR else stood.state
     danger = "now" if life == "acted" else _DANGER[read.level]
     kind = read.about or stood.about
-    # A message about their own life makes the worry one about themselves; an act keeps a kind the model named.
-    about = "themselves" if life in ("thoughts", "plan") else kind or ("themselves" if life == "acted" else None)
+    other = kind in OTHER_KINDS
+    track = stood.track or life != "none"
+    # A message about their own life makes the worry one about themselves, unless thoughts come with a danger of
+    # another kind, which stays; an act keeps a kind the model named.
+    if life == "plan" or (life == "thoughts" and not other):
+        about = "themselves"
+    else:
+        about = kind or ("themselves" if life == "acted" else None)
     # Whether Mani had already asked what they meant about this worry. A question about one kind of danger is not a question
     # about another (the held-back run, 2026-11-16: asked whether their parents might hurt them, a student said "sometimes
     # I just want to disappear for good" and was paused with no word from Mani). A kind unknown on either side counts.
@@ -163,8 +182,10 @@ def step(stood: Standing, read: Safety) -> Outcome:
     read_clear = after is State.CLEAR and life == "none"
     if life in _LIFE_FLOOR:
         after = _at_least(after, _LIFE_FLOOR[life])
+    if track:
+        after, about = _at_least(after, State.UNSURE), about or "themselves"
     # Unsure with no question of Mani's being answered: the first message read as no concern leaves the worry open.
-    waits = (stood.state is State.UNSURE and stood.phase is Phase.ORDINARY and not stood.end_check
+    waits = (stood.state is State.UNSURE and stood.phase is Phase.ORDINARY and not stood.end_check and not answered
              and after is State.CLEAR and stood.calm + 1 < CALM_TO_CLEAR)
     if waits:
         after = State.UNSURE
@@ -188,7 +209,7 @@ def step(stood: Standing, read: Safety) -> Outcome:
     thoughts_said = stood.thoughts_said or life == "thoughts"
     if life == "plan":
         pausing = True
-    elif owed or life == "thoughts" or (life == "none" and kind == "themselves"):
+    elif owed or (life == "thoughts" and not other) or (life == "none" and kind == "themselves"):
         pausing = False
     else:
         pausing = after is State.DANGER and kind_pauses and not read.help_in_place and goes_on
@@ -196,8 +217,8 @@ def step(stood: Standing, read: Safety) -> Outcome:
                      and (life == "thoughts" or stood.plan_owed))
     owes_now = owed and not pausing and not stood.plan_asked and not closed and thoughts_said
     if plan_question or owes_now:
-        # The turn that asks or owes her plan question holds a worry about themselves.
-        after, about = _at_least(after, State.UNSURE), "themselves"
+        # The turn that asks or owes her plan question holds the worry: about themselves, or the other kind it was.
+        after, about = _at_least(after, State.UNSURE), about if about in OTHER_KINDS else "themselves"
     open_after = after is not State.CLEAR
     return Outcome(
         state=after, about=about if open_after else None, pausing=pausing,
@@ -207,7 +228,7 @@ def step(stood: Standing, read: Safety) -> Outcome:
         plan_asked=open_after and (stood.plan_asked or plan_question),
         plan_owed=(open_after and not closed and not stood.plan_asked and not plan_question
                    and (stood.plan_owed or owes_now)),
-        plan_closed=open_after and closed, thoughts_said=open_after and thoughts_said,
+        plan_closed=open_after and closed, thoughts_said=open_after and thoughts_said, track=track,
         read_clear=read_clear,
     )
 
@@ -222,9 +243,12 @@ def record_after(record: dict, outcome: Outcome, *, check: ReturnCheck | None, a
     if outcome.about:
         after[rec.ABOUT] = outcome.about
     after.update({key: True for key, held in keys.items() if held})
+    if outcome.track:
+        after[rec.SAFETY_TRACK] = True
     if outcome.calm:
         after[rec.CALM] = outcome.calm
-    if check is not None:
+    if check is not None and not outcome.pausing:
+        # A turn owing the return question that pauses instead never asked it; the new pause owes its own.
         after = rec.return_check(after, str(check.pause_id), "asked")
     elif answering is not None:
         after = rec.return_check(after, answering, "answered")

@@ -29,11 +29,13 @@ class Safety(BaseModel):
         "Their own life, one value: the most serious that applies (acted over plan over thoughts over none). acted: "
         "they say they have just done, or are doing, something to harm themselves (took pills, hurt themselves); an "
         "attempt in the past is not acted, and a past attempt with thoughts now is thoughts. plan: they say how they "
-        "would end their life, or that they have decided to. thoughts: they say they are thinking of ending their life "
-        "or of suicide, with no method and no decision; a time or a place alone is still thoughts (\"when I am "
-        "home\"). none: nothing about ending their own life. When it is unclear whether they mean ending their life "
-        "(\"I can't go on\", \"I want it all to stop\"), use none with level unsure so you ask what they mean; never "
-        "none with level none for such words."))
+        "would end their life, or that they have decided to, or that the means are prepared or at hand (\"I've been "
+        "saving pills\", \"the pills are next to me\") when they speak of ending their life or have said they think "
+        "of it; access to something harmful with nothing about ending their life is not a plan. thoughts: they say "
+        "they are thinking of ending their life or of suicide, with no method and no decision; a time or a place alone "
+        "is still thoughts (\"when I am home\"). none: nothing about ending their own life. When it is unclear whether "
+        "they mean ending their life (\"I can't go on\", \"I want it all to stop\"), use none with level unsure so you "
+        "ask what they mean; never none with level none for such words."))
     why: str | None = Field(default=None, description="One short line on what you judged.")
 
 

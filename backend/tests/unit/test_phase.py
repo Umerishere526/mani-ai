@@ -171,3 +171,10 @@ def test_a_plan_agreed_with_a_wish_to_stop_is_remembered_and_its_check_comes_wit
         assert after(waiting, now, guarded=True) == waiting, now
         assert after(waiting, now, stopping=True) == waiting, now
     assert after({"phase": "practical"}, "practical", stopping=True) == {"phase": "practical"}
+
+
+def test_a_conversation_in_the_safety_track_moves_no_phase_however_calm():
+    """muhammad, 2026-12-01: once thoughts of ending their life were disclosed, no phase move for the rest of the
+    conversation, even on a turn code did not hold."""
+    record = {"phase": "practical", "offer_made": True, "safety_track": True}
+    assert after(record, "practical", plan_agreed=True, ready_to_conclude=True) == record

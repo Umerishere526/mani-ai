@@ -121,6 +121,12 @@ def prompt_phase(record: dict, running: TechniqueState | None, open_offer: Techn
     return phase.current(record, running, open_offer)
 
 
+# Said on every turn of a conversation in the safety track (muhammad, 2026-12-01).
+SAFETY_TRACK_LINE = (
+    "They spoke of ending their life in this conversation, so it stays on their safety to its end: no framework, no "
+    "steps and no conclusion, and a calmer message is not proof they are safe. Keep talking with them warmly in their "
+    "style, without questioning them: name 988 again only if they disclose something new, and ask at most one "
+    "question, none when there is nothing to ask.")
 # Said while the open worry has had her plan question, which code asks only once in it.
 PLAN_ASKED_LINE = "Code already asked the plan question in this worry: ask your own safety question as needed."
 
@@ -155,6 +161,8 @@ def facts(
         lines.append(f"A safety worry is open in this conversation ({safety}). Judge their message for it first.")
         if record.get(rec.PLAN_ASKED):
             lines.append(PLAN_ASKED_LINE)
+    if rec.in_safety_track(record):
+        lines.append(SAFETY_TRACK_LINE)
     may_offer = offerable(config, record=record, running=running, open_offer=open_offer, holding=holding,
                           person_messages=person_messages, state=state)
     lines += phase_lines(record, running, open_offer, may_offer=bool(may_offer), holding=holding,
