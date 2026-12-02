@@ -349,19 +349,20 @@ def test_nothing_may_be_offered_when_code_would_refuse_it_and_the_facts_say_so()
 
 
 NOT_YET = "No offer can be made yet."
-BEFORE_STEPS = "Introduce the framework before any practical steps, when you can say why it fits them."
-OWED = "Introduce the framework in this reply."
+WHEN_IT_FITS = "Introduce the framework, before any practical steps, once you have enough context"
 
 
-def test_the_understand_lines_name_the_phase_then_the_offer_by_their_message_count():
-    """Spec 5.2 and 8: before their 5th message no offer can come; from the 5th the framework comes before any
-    practical steps, at a moment the model chooses; from the 8th it is owed in this reply."""
-    fourth, fifth, eighth = (facts_for(ctx(), person_messages=n) for n in (4, 5, 8))
-    for told in (fourth, fifth, eighth):
+def test_the_understand_lines_name_the_phase_then_an_offer_only_when_it_fits():
+    """Spec 5.2 and Lolly, 2026-12-02 (R220): before their 5th message no offer can come; from the 5th the framework
+    comes when it fits and would help, never because a message count says so, and when it would not help the reply
+    says framework_unfit."""
+    fourth, fifth, twelfth = (facts_for(ctx(), person_messages=n) for n in (4, 5, 12))
+    for told in (fourth, fifth, twelfth):
         assert "The conversation is in its understand phase." in told
-    assert NOT_YET in fourth and BEFORE_STEPS not in fourth and OWED not in fourth
-    assert BEFORE_STEPS in fifth and OWED not in fifth and NOT_YET not in fifth
-    assert OWED in eighth and BEFORE_STEPS not in eighth
+        assert "Introduce the framework in this reply" not in told
+    assert NOT_YET in fourth and WHEN_IT_FITS not in fourth
+    assert WHEN_IT_FITS in fifth and "set framework_unfit" in fifth and NOT_YET not in fifth
+    assert WHEN_IT_FITS in twelfth
     assert "The conversation is in its abcde phase" in facts_for(ctx(), running=running("abcde", "belief"))
 
 
@@ -369,7 +370,7 @@ def test_the_offer_lines_stop_once_it_was_made_barred_or_refused_and_never_reach
     for given in (dict(record={"offer_made": True, "set_aside": True}), dict(record={"offer_barred": True}),
                   dict(record={"safe_since": 6}), dict(holding=True), dict(state=State.UNSURE)):
         told = facts_for(ctx(), person_messages=8, **given)
-        assert OWED not in told and BEFORE_STEPS not in told and NOT_YET not in told, given
+        assert WHEN_IT_FITS not in told and NOT_YET not in told, given
     held = facts_for(ctx(safety="unsure"), person_messages=4, holding=True)
     assert NOT_YET not in held and "The conversation is in its understand phase." in held
 

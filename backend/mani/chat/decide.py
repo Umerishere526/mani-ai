@@ -22,9 +22,6 @@ from mani.models.rows import Framework, TechniqueOutcome, TechniqueState
 # of theirs. Her earliest offer comes with their 5th message (the arc design of 2026-12-01, section 5.2): a floor
 # against premature offers, the client's most repeated complaint.
 OFFER_FROM_MESSAGE = 5
-# From this message of theirs, while no offer was made and none is barred, the offer is owed in the reply (her offers
-# come at their 5th and 7th messages; the arc design, section 8).
-OFFER_OWED_FROM = 8
 # How many of their latest messages safety must have been clear on before an offer (her Safety Appendix; section 8).
 SAFE_MESSAGES = 3
 

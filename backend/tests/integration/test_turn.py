@@ -1606,7 +1606,7 @@ async def test_their_messages_are_counted_over_the_whole_thread_not_the_context_
     assert len([m for m in scripted.last_messages if m["role"] == "assistant"]) <= 1, "the window is short"
     assert thirtieth.prompts == [] and thirtieth.trace["refused"] == ["offer"], "two messages since safety cleared"
     thirty_first = await send(alice, thread.id, "and again today")
-    assert "Introduce the framework in this reply." in facts_of(scripted)
+    assert "Introduce the framework, before any practical steps" in facts_of(scripted)
     assert [p.label for p in thirty_first.prompts] == OFFER
 
 

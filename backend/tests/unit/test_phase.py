@@ -144,6 +144,15 @@ def test_a_barred_framework_lets_understand_move_on_without_an_offer():
     assert after({}, "understand", guarded=True, framework_barred=True) == {}
 
 
+def test_a_framework_that_would_not_help_lets_understand_move_on_and_is_not_kept():
+    """Lolly, 2026-12-02 (R220): the framework is offered when it would help; a practical problem with nothing to
+    examine moves on to practical steps without an offer, and a later belief can still bring it."""
+    assert after({"phase": "understand"}, "understand", framework_unfit=True, ready_for_steps=True) == {
+        "phase": "practical"}
+    assert not phase.steps_refused({}, phase.UNDERSTAND, Signals(framework_unfit=True, ready_for_steps=True))
+    assert after({"phase": "understand"}, "understand", framework_unfit=True) == {"phase": "understand"}
+
+
 def test_not_helped_while_a_set_runs_steps_back_as_the_feelings_answer_does():
     assert after({}, "abcde", finished_set=True, not_helped=True) == {"phase": "understand", "stepped_back": True}
 
