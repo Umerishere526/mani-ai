@@ -44,6 +44,14 @@ def test_an_offer_of_an_unknown_framework_is_refused():
     assert d.prompts == [] and d.refused == ["offer"] and d.technique is None
 
 
+def test_an_offer_in_a_reply_that_says_the_framework_would_not_help_them_now_is_refused():
+    """Her Safety conversations never offer ABCDE to someone whose distress is rising (replay, 2026-12-02)."""
+    offer = dict(action="offer", framework="abcde")
+    assert labels(decided(reply(**offer))) == ["Try it", "Tell me more", "Keep chatting"]
+    d = decided(reply(**offer, signals=Signals(framework_unfit=True)))
+    assert d.prompts == [] and d.refused == ["offer"] and d.technique is None
+
+
 def test_an_offer_while_a_safety_worry_is_open_is_refused():
     d = decided(reply(action="offer", framework="abcde"), guarded=True)
     assert d.prompts == [] and d.refused == ["offer"]
@@ -264,6 +272,15 @@ def test_prose_under_an_open_offer_keeps_it_open_once_with_the_same_buttons():
             assert not kept.retire_technique and kept.declined == [], at
             assert kept.technique.outcome is TechniqueOutcome.OFFERED and kept.technique.phase == at, at
             assert kept.technique.at_message_count == 6, "its buttons are under this reply"
+
+
+def test_keep_chatting_in_their_own_words_sets_the_offer_aside_as_the_button_does():
+    """Lolly, 2026-12-02 (R224): "expressing the same preference in their own words" works like tapping Keep
+    chatting, the first time, with no buttons and nothing declined."""
+    for at in ("offering", "steps"):
+        aside = decided(reply(signals=Signals(keeps_chatting=True)), open_offer=offered("abcde", at), count_after=6)
+        assert aside.set_aside and aside.retire_technique and aside.prompts == [] and not aside.kept_open, at
+        assert aside.declined == [], at
 
 
 def test_a_second_prose_reply_under_the_offer_sets_it_aside_with_no_buttons():

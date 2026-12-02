@@ -22,9 +22,6 @@ from mani.models.rows import Framework, TechniqueOutcome, TechniqueState
 # of theirs. Her earliest offer comes with their 5th message (the arc design of 2026-12-01, section 5.2): a floor
 # against premature offers, the client's most repeated complaint.
 OFFER_FROM_MESSAGE = 5
-# From this message of theirs, while no offer was made and none is barred, the offer is owed in the reply (her offers
-# come at their 5th and 7th messages; the arc design, section 8).
-OFFER_OWED_FROM = 8
 # How many of their latest messages safety must have been clear on before an offer (her Safety Appendix; section 8).
 SAFE_MESSAGES = 3
 
@@ -257,8 +254,8 @@ def _moved(base: Decision, reply: TurnReply, framework: Framework, running: Tech
 
 def _answered_offer(base: Decision, open_offer: TechniqueState, reply: TurnReply, registry: Registry, *,
                     record: dict, tapped_aside: bool, count_after: int) -> Decision:
-    """An open offer answered without starting it: a clear no declines it, and Keep chatting retires it with no
-    buttons. Any other answer keeps it open once, at the same step with the same buttons under the reply that answers
+    """An open offer answered without starting it: a clear no declines it, and Keep chatting, tapped, typed or said in
+    their own words (Lolly, 2026-12-02), retires it with no buttons. Any other answer keeps it open once, at the same step with the same buttons under the reply that answers
     it; the next such answer retires it (spec 5.3). Declined or retired, it is set aside, so no offer comes again unless
     they ask."""
     if reply.action == "stop":
@@ -266,7 +263,7 @@ def _answered_offer(base: Decision, open_offer: TechniqueState, reply: TurnReply
                                    technique=open_offer.model_copy(
                                        update={"outcome": TechniqueOutcome.DECLINED, "phase": None}))
     framework = registry.get(open_offer.framework_id)
-    if tapped_aside or rec.offer_kept(record) or framework is None:
+    if tapped_aside or reply.signals.keeps_chatting or rec.offer_kept(record) or framework is None:
         return dataclasses.replace(base, set_aside=True, retire_technique=True)
     return dataclasses.replace(
         base, kept_open=True, prompts=start_buttons(framework) if open_offer.phase == STEPS else offer_buttons(),
@@ -276,13 +273,13 @@ def _answered_offer(base: Decision, open_offer: TechniqueState, reply: TurnReply
 def _offer(decision: Decision, reply: TurnReply, registry: Registry, thread_id, count_after: int, *, record: dict,
            person_messages: int, blocked: bool) -> Decision:
     """The offer the reply makes is accepted when nothing blocks it and the record permits it (offer_permitted); after
-    one was set aside or declined, or a set ended as not helping, only when they ask for the framework; and never after
-    a set they worked through to its feelings check."""
+    one was set aside or declined, or a set ended as not helping, only when they ask for the framework; never after a
+    set they worked through to its feelings check; and never in a reply that says it would not help them now."""
     if reply.action != "offer":
         return decision
     welcome = not rec.on_ask_only(record) or reply.signals.asks_for_framework
     allowed = (not blocked and welcome and offer_permitted(record, person_messages)
-               and reply.framework in registry and not rec.completed(record))
+               and reply.framework in registry and not rec.completed(record) and not reply.signals.framework_unfit)
     if not allowed:
         return _refused(decision, "offer")
     return dataclasses.replace(

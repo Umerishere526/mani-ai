@@ -1097,9 +1097,20 @@ the same change as the work.**
   heart value and the move it gated are gone; `mani.md` says when to offer (2026-11-17).
 - **Retired 2026-11-17: a yes to the body check-in always gets the client's Step 1** (muhammad, 2026-11-04).
   Because the body check-in is deleted (2026-11-17).
-- **The offer comes when code ends the understand phase on the model's signals (problem clear, cost known, wants
-  change); code refuses it while a set runs, after one finished, for a declined set unless they ask for it, for an
-  unknown id, and while a safety worry is open** (muhammad, 2026-11-17; never again, 2026-11-16). Because counts of
+- **The offer comes once Mani has enough context to say why ABCDE fits and it would help, from the person's 5th
+  message, never because a count says it is owed; when it would not help now (a practical problem with nothing they
+  believe to examine, or distress that is rising) the reply sets `framework_unfit`, code refuses an offer in that
+  reply, and understand moves on without it; code
+  refuses it while a set runs, after one finished, for a declined set unless they ask for it, for an unknown id, and
+  while a safety worry is open** (muhammad, 2026-11-17; never again, 2026-11-16; reworded 2026-12-02). Because Lolly,
+  2026-12-02 (R220): "offer the appropriate framework … when it has gathered sufficient context and determined that
+  the framework would be appropriate and beneficial"; the owed offer from the 8th message (arc design, section 8)
+  offered ABCDE for a practical workload problem (TC-27) and in her safety conversation; with it gone, the replay of
+  her Safety conversations still offered ABCDE at message 5 to someone saying "i feel more alone and more depressed and
+  more sad and more anxious", which she never does (muhammad, 2026-12-02: fix before the push). `facts.OFFER_WHEN_IT_FITS`,
+  `phase._offer_settled`; `test_the_understand_lines_name_the_phase_then_an_offer_only_when_it_fits` in
+  `test_facts.py`, `test_a_framework_that_would_not_help_lets_understand_move_on_and_is_not_kept` in
+  `test_phase.py`. Earlier: because counts of
   messages, a check before the offer and pushes from code made offers come too early, too late or never (on 2026-11-16
   muhammad's Directive chat had to type "framework?" at its 23rd message), while the spike's live tests showed sensible
   timing with the rule in the prompt (2026-11-17); and because manasa's tests of 2026-11-16 had ABCDE offered again two
@@ -1165,9 +1176,14 @@ the same change as the work.**
   `mobile/src/lib/api/threads.ts`.
 - **The offer is a few sentences of Mani's naming the framework and why it fits, with Try it | Tell me more | Keep
   chatting; Try it starts A at once; Tell me more sends her explanation for their style, then Start ABCDE | Keep
-  chatting; Keep chatting goes on without the framework** (muhammad, 2026-12-01). Because Lolly's threshold standard is
-  binding (muhammad's ruling, 2026-12-01): her capsule specification, "If the user initially selects Try it, proceed
-  directly to ABCDE without presenting another set of invitation capsules" (Master Threshold Appendix). It replaces the
+  chatting; Keep chatting, tapped, typed or said in their own words, goes on without the framework** (muhammad,
+  2026-12-01; their own words, 2026-12-02). Because Lolly's threshold standard is binding (muhammad's ruling,
+  2026-12-01): her capsule specification, "If the user initially selects Try it, proceed directly to ABCDE without
+  presenting another set of invitation capsules" (Master Threshold Appendix); and Lolly, 2026-12-02 (R224): typing it
+  "or expressing the same preference in their own words, should function the same way as selecting the capsule". The
+  typed label is matched as a tap (`taps.find_tapped_prompt`); their own words set `signals.keeps_chatting`, read in
+  `decide._answered_offer`; `test_keep_chatting_in_their_own_words_sets_the_offer_aside_as_the_button_does` in
+  `test_decide.py`. It replaces the
   lead-in, the five steps and Not sure / Show me how / Give me a tool / Talk more first (2026-11-18 to 2026-11-25). To
   build: plan Task 3; list D34 in `../docs/superpowers/specs/2026-12-01-retired-decisions.md`.
 - **Retired 2026-12-01: I need an example is dropped; the five steps carry Start and Talk more first** (muhammad,
@@ -1234,7 +1250,7 @@ the same change as the work.**
   they feel they fail means to them** (muhammad, 2026-12-02: "follow them … what should it ask and what movement").
   Because the live test of 2026-12-01 found Phase 1 cut short and Directive interpreting before it understood, while
   her Workplace and Personal conversations take five to seven replies to reach the offer. `phases.md` understand,
-  `facts.OFFER_BEFORE_STEPS`.
+  `facts.OFFER_WHEN_IT_FITS`.
 - **Inside ABCDE each stage makes her move: A stays until the moment is specific; B says the belief back in their
   words; C connects it to what they felt and did; D keeps what is real and challenges only the conclusion; E first asks
   which belief still feels true, offers one in quotes and never presses a doubt** (muhammad, 2026-12-02). Because her

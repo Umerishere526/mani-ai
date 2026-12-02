@@ -41,9 +41,11 @@ def turning_back(record: dict, now: str) -> bool:
 
 
 def _offer_settled(record: dict, signals: Signals, none_active: bool) -> bool:
-    """The offer was made, or the framework is barred, on the record or by this reply, or no framework is active so
-    none can ever be offered: understand may move on."""
-    return rec.offer_made(record) or rec.offer_barred(record) or signals.framework_barred or none_active
+    """The offer was made, or the framework is barred, on the record or by this reply, or this reply says it would not
+    help them (kept for this reply only, so it can still be offered if a belief comes up), or no framework is active
+    so none can ever be offered: understand may move on."""
+    return (rec.offer_made(record) or rec.offer_barred(record) or signals.framework_barred or signals.framework_unfit
+            or none_active)
 
 
 def steps_refused(record: dict, now: str, signals: Signals, *, none_active: bool = False) -> bool:

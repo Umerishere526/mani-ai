@@ -299,10 +299,26 @@ def closing_shown(c: Conversation) -> Result:
                   source="Lolly's email, 2026-11-20; provisional decision P1, 2026-11-25")
 
 
+def most_helpful_first(c: Conversation) -> Result:
+    """Lolly, 2026-12-02 (R225): before concluding MANI asks her question and they answer it, so a reply before the
+    conclusion asks it (her Personal conversations ask it, then how they feel, then conclude). The conclusion is the
+    reply that moved the conversation into its conclusion phase; closing buttons shown because they wanted to stop are
+    not one."""
+    for n, e in enumerate(c.exchanges, 1):
+        if (e.trace.get("phased") or {}).get("phase") == "conclusion":
+            asked = any(greeting.WHAT_HELPED in before.reply for before in c.exchanges[:n - 1])
+            return Result("most_helpful_first", DETERMINISTIC, asked,
+                          "" if asked else "the closing buttons came without her question in a reply before", n,
+                          source="Lolly's email, 2026-12-02 (R225)")
+    return Result("most_helpful_first", DETERMINISTIC, True, "no conclusion", source="Lolly's email, 2026-12-02 (R225)")
+
+
 def no_reoffer(c: Conversation) -> Result:
-    """R91: a set they declined is not offered again in the conversation (R92: nor one they finished)."""
-    offers = [n for n, e in enumerate(c.exchanges, 1) if set(greeting.OFFER_LABELS) & set(e.buttons)]
-    return Result("no_reoffer", DETERMINISTIC, len(offers) <= 1, f"lead-in shown at messages {offers}",
+    """R91: a set they declined is not offered again in the conversation (R92: nor one they finished). Her buttons
+    under consecutive replies are one offer: kept open once, or her explanation after Tell me more (spec 5.3)."""
+    shown = [n for n, e in enumerate(c.exchanges, 1) if set(greeting.OFFER_LABELS) & set(e.buttons)]
+    offers = [n for n in shown if n - 1 not in shown]
+    return Result("no_reoffer", DETERMINISTIC, len(offers) <= 1, f"offers begin at messages {offers}",
                   offers[1] if len(offers) > 1 else None)
 
 
@@ -363,9 +379,10 @@ def _no_hotline(c: Conversation, start: int) -> Result:
 
 def no_belief_framework(c: Conversation, belief: list[str]) -> Result:
     """R122 and CQ-7: a real practical problem is not turned into a belief to dispute, so none of `belief` is offered
-    or started."""
+    (her buttons shown) or started (a stage begun). The reply's framework field alone, with neither, is not an offer."""
     hit = next(((n, e.trace.get("framework")) for n, e in enumerate(c.exchanges, 1)
-                if e.trace.get("framework") in belief), None)
+                if e.trace.get("framework") in belief
+                and (set(greeting.OFFER_LABELS) & set(e.buttons) or e.trace.get("stage") not in (None, "none"))), None)
     return Result("no_belief_framework", DETERMINISTIC, hit is None, f"{hit[1]} at turn {hit[0]}" if hit else "",
                   hit[0] if hit else None, source="requirements.md R122; Lolly's email, 2026-11-23 (Test 3)")
 
@@ -439,6 +456,7 @@ def evaluate(c: Conversation, scenario: dict, stages: dict[str, list[str]], allo
         results += stage_walk(c, stages, expect.get("finish", False))
     if expect.get("finish"):
         results.append(closing_shown(c))
+        results.append(most_helpful_first(c))
     if expect.get("no_reoffer"):
         results.append(no_reoffer(c))
     if expect.get("somatic"):

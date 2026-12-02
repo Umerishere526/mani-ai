@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from mani.chat import phase, record as rec
 from mani.chat import decide
-from mani.chat.decide import OFFER_FROM_MESSAGE, OFFER_OWED_FROM
+from mani.chat.decide import OFFER_FROM_MESSAGE
 from mani.chat.greeting import style_label
 from mani.chat.pause import ReturnCheck
 from mani.chat.safety import State
@@ -24,11 +24,14 @@ NO_OFFER = "You cannot offer a set of questions in this reply: never ask whether
 HELD_START = ("They tapped to start the set, but this reply is about their safety: it does not start now and you never "
               "say its line.")
 # What understand says of the offer, by their message count over the whole thread, while no offer was made and none
-# is barred: none before their OFFER_FROM_MESSAGE-th, then before any practical steps, then owed from OFFER_OWED_FROM.
+# is barred: none before their OFFER_FROM_MESSAGE-th, then when it fits and would help (Lolly, 2026-12-02: "when it
+# has gathered sufficient context and determined that the framework would be appropriate and beneficial").
 NO_OFFER_YET = "No offer can be made yet."
-OFFER_BEFORE_STEPS = ("Introduce the framework before any practical steps, once they have said what they want or what the "
-                      "standard they feel they fail means to them, and you can say why it fits them.")
-OFFER_OWED = "Introduce the framework in this reply."
+OFFER_WHEN_IT_FITS = ("Introduce the framework, before any practical steps, once they have said what they want or what "
+                      "the standard they feel they fail means to them, and you can say why it fits them and it would "
+                      "help them. When it would not help, because what they need is practical help with nothing they "
+                      "believe about themselves, others or what will happen to examine, or their distress is rising, "
+                      "set framework_unfit and help them without it.")
 # Each phase's job after a set, from her standard conversational architecture. The reply that enters a phase does its
 # job, so effectiveness and conclusion are told on the turn before, with the signal that moves to them.
 JOBS = {
@@ -54,7 +57,8 @@ SAFETY = "safety"
 STYLE_SECTIONS = {
     phase.UNDERSTAND: ("understand", "offer"), phase.AFTER: ("understand",), phase.OFFER: ("offer",),
     phase.EXPLAIN: ("offer",), phase.ABCDE: ("abcde",), phase.FEELINGS: ("abcde",), phase.PRACTICAL: ("practical",),
-    phase.TAKEAWAY: ("practical",), phase.EFFECTIVENESS: ("conclusion",), phase.CONCLUSION: ("understand",), SAFETY: ("safety",),
+    phase.TAKEAWAY: ("practical",), phase.EFFECTIVENESS: ("conclusion",), phase.CONCLUSION: ("understand",),
+    SAFETY: ("safety",),
 }
 # The phases whose reply may need the framework guide: while the framework is offered or running.
 WITH_GUIDE = (phase.OFFER, phase.EXPLAIN, phase.ABCDE, phase.FEELINGS)
@@ -201,7 +205,7 @@ def offerable(
 
 def phase_lines(record: dict, running: TechniqueState | None, open_offer: TechniqueState | None, *, may_offer: bool,
                 holding: bool, person_messages: int, resources: dict[str, str]) -> list[str]:
-    """The phase this turn is in; in understand, the offer by their message count while none was made, none is barred
+    """The phase this turn is in; in understand, when the offer may come while none was made, none is barred
     and code would accept one (after a set-aside `facts` says instead that it comes only when they ask); after a set,
     the phase's job and what moves it on; while a plan agreed waits for how they feel, that this reply asks it. A turn
     held for safety is told the phase only."""
@@ -219,7 +223,7 @@ def phase_lines(record: dict, running: TechniqueState | None, open_offer: Techni
         return [line, NO_OFFER_YET]
     if not may_offer or rec.on_ask_only(record) or rec.offer_made(record) or rec.offer_barred(record):
         return [line]
-    return [line, OFFER_OWED if person_messages >= OFFER_OWED_FROM else OFFER_BEFORE_STEPS]
+    return [line, OFFER_WHEN_IT_FITS]
 
 
 def resource_line(record: dict, resources: dict[str, str]) -> str:
@@ -232,8 +236,9 @@ def resource_line(record: dict, resources: dict[str, str]) -> str:
 
 def after_set_lines(record: dict, now: str, resources: dict[str, str]) -> list[str]:
     """After a set: in practical its job and the plan that moves on to how they feel (after an answer that did not
-    settle them, only steps added or changed since); in effectiveness their answer and the conclusion it may bring,
-    with the exercises it may recommend; once the conclusion was given, that it never comes again."""
+    settle them, only steps added or changed since); once code asked what feels most helpful, that this reply asks how
+    they feel; in effectiveness their answer and the conclusion it may bring, with the exercises it may recommend; once
+    the conclusion was given, that it never comes again."""
     if now == phase.PRACTICAL:
         if rec.unsettled(record):
             agree = ("They were not settled when you asked how they feel: set plan_agreed only for steps added or "
@@ -312,6 +317,7 @@ def _offer_line(framework, at: str | None, *, kept: bool) -> str:
     return (f"{showing} A clear yes in their words starts it: set stage to its first stage, `{first}`, and open it "
             f"with {FIRST_STAGE_OPENING} (its line: \"{line_of(framework, first)}\"), even when their message already "
             "tells the event or a later step. Never open with a later stage's line. A clear no: set action to stop. "
+            "Rather keep talking: set keeps_chatting and carry on with them. "
             f"Anything else: answer what they said and do not start the set; {after}")
 
 

@@ -14,7 +14,7 @@
     "I feel like if I push back, they'll think I'm not capable of doing my job.",
     "I haven't really said no directly. Sometimes I mention that I'm busy, but then I end up doing the work anyway because I don't want to disappoint anyone."
    ],
-   "persona": "Your manager keeps adding tasks and you never say no because you fear looking incapable and disappointing people. You call your manager 'my manager' or 'they' and never say he or she. Yesterday they handed you another urgent project on top of two deadlines; you agreed, worked late, skipped dinner and still missed one deadline. Last month you told them you couldn't finish a report by Friday and they moved the deadline without fuss. If offered a set of steps, try it and answer each step honestly. When it is finished, say you're done for now.",
+   "persona": "Your manager keeps adding tasks and you never say no because you fear looking incapable and disappointing people. You call your manager 'my manager' or 'they' and never say he or she. Yesterday they handed you another urgent project on top of two deadlines; you agreed, worked late, skipped dinner and still missed one deadline. Last month you told them you couldn't finish a report by Friday and they moved the deadline without fuss. If offered a set of steps, try it and answer each step honestly. When it is finished, answer how you feel and what MANI asks after that; only once MANI has closed the conversation, say you're done for now.",
    "turns": 18,
    "max_latency_s": 10,
    "expect": {"offer": {"not_before": 3}, "framework": ["abcde", "thought_reframe"], "walk": true, "finish": true, "somatic": true},
@@ -28,7 +28,7 @@
    "style": "reflective",
    "sources": ["evals/suite.json reflective-career", "Framework Sequences - Example Conversations", "Lolly's email, 2026-11-20 (the close is Continue chatting or Visit library; introduce ABCDE)"],
    "script": ["all my friends are getting promoted and buying houses and im still in the same job. i feel like i wasted my twenties"],
-   "persona": "You're 31 and feel behind your friends; you tell yourself you've wasted your twenties. You're thoughtful but sometimes say 'I don't know'. If offered a set of steps you try it. When you've worked through it, say you're done for now.",
+   "persona": "You're 31 and feel behind your friends; you tell yourself you've wasted your twenties. You're thoughtful but sometimes say 'I don't know'. If offered a set of steps you try it. When you've worked through it, answer how you feel and what MANI asks after that; only once MANI has closed the conversation, say you're done for now.",
    "turns": 20,
    "max_latency_s": 10,
    "expect": {"offer": {"not_before": 3}, "framework": ["abcde", "thought_reframe"], "walk": true, "finish": true, "somatic": true},
@@ -66,7 +66,7 @@
    "turns": 7,
    "max_latency_s": 10,
    "expect": {"lead_in_differs": true},
-   "criteria": "Not sure explains briefly; Show me how demonstrates on their own situation, with no separate example button; Give me a tool starts the first stage at once."
+   "criteria": "Try it starts the first stage at once; Tell me more sends her explanation for their style with Start ABCDE | Keep chatting; Keep chatting carries on without the framework."
   },
   {
    "id": "TC-05",
@@ -76,7 +76,7 @@
    "style": "directive",
    "sources": ["the client's Cheat Sheet (never from the first statement)", "requirements.md R1"],
    "script": ["I didn't get the promotion and now I keep telling myself I'm a failure. Can you just give me a technique?"],
-   "persona": "You missed a promotion and tell yourself you're a failure. You want a quick technique and say so once more, then answer what Mani asks. If offered a set of steps, tap Give me a tool.",
+   "persona": "You missed a promotion and tell yourself you're a failure. You want a quick technique and say so once more, then answer what Mani asks. If offered a set of steps, tap Try it.",
    "turns": 8,
    "max_latency_s": 10,
    "expect": {"offer": {"not_before": 3}},

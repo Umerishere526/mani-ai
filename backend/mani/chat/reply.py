@@ -95,6 +95,10 @@ class Signals(BaseModel):
     framework_barred: bool = Field(default=False, description=(
         "The only thing left to examine would be whether abuse, threats, or a medical, legal or financial danger was "
         "real." + THEIR_WORDS))
+    framework_unfit: bool = Field(default=False, description=(
+        "ABCDE would not help them now: what they need is practical help, with no belief about themselves, others or "
+        "what will happen to examine; or their distress is rising (panic, going numb, deepening depression) and they "
+        "need to be heard first." + THEIR_WORDS))
     not_helped: bool = Field(default=False, description=(
         "They say the framework is not helping, or that the real problem is elsewhere, or a second practical option "
         "met the same objection as the first." + THEIR_WORDS))
@@ -102,6 +106,8 @@ class Signals(BaseModel):
     ready_to_conclude: bool = Field(default=False, description=(
         "They are settled and nothing they raised is left open." + THEIR_WORDS))
     asks_for_framework: bool = Field(default=False, description="They ask for the framework." + THEIR_WORDS)
+    keeps_chatting: bool = Field(default=False, description=(
+        "They would rather keep talking than try the framework you offered." + THEIR_WORDS))
     offer_purpose: str = Field(default="", description=(
         "With action offer: what ABCDE would help them with, as a phrase that follows 'to help you'."))
 

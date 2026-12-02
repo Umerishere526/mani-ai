@@ -187,6 +187,28 @@ def test_the_close_is_continue_chatting_and_go_to_library():
     assert not checks.closing_shown(chat(turn("Better", "Glad it helped.", buttons=close[:1]))).passed
 
 
+def test_the_conclusion_follows_her_most_helpful_question_and_a_close_for_a_stop_is_not_one():
+    close = [greeting.CONTINUE_CHATTING_LABEL, greeting.GO_TO_LIBRARY_LABEL]
+    concluded = {"phase": "conclusion", "concluded": True}
+    asked = turn("That works for me.", f"Good.\n\n{greeting.WHAT_HELPED}")
+    feels = turn("the steps", "You have two steps. How do you feel now about it?", buttons=list(greeting.FEELINGS_LABELS))
+    assert checks.most_helpful_first(chat(asked, feels, turn("Feel better", "You learned...", buttons=close,
+                                                             phased=concluded))).passed
+    assert not checks.most_helpful_first(chat(turn("Feel better", "You learned...", buttons=close,
+                                                   phased=concluded))).passed
+    stopped = turn("I'm done for now.", "Take care.", buttons=close, phased={"close_shown": True})
+    assert checks.most_helpful_first(chat(stopped)).passed
+
+
+def test_her_buttons_kept_open_or_after_tell_me_more_are_one_offer_and_a_later_one_is_a_reoffer():
+    start = ["Start ABCDE", greeting.KEEP_CHATTING_LABEL]
+    kept = chat(turn("x", "Offer.", buttons=LEAD_IN), turn("hmm", "Answer.", buttons=LEAD_IN),
+                turn("Tell me more", "Steps.", buttons=start), turn("Keep chatting", "Sure."))
+    assert checks.no_reoffer(kept).passed
+    again = chat(*kept.exchanges, turn("he did it again", "Offer.", buttons=LEAD_IN))
+    assert not checks.no_reoffer(again).passed and checks.no_reoffer(again).turn == 5
+
+
 def test_an_offer_that_does_not_name_its_framework_fails():
     # P5 (Lolly 2026-11-20, "introduce ABCDE"); a hyphen in the name is matched as a space.
     names = {"abcde": "ABCDE", "structured_problem_solving": "Structured Problem-Solving"}
@@ -285,6 +307,8 @@ def test_a_practical_problem_offered_a_belief_framework_fails():
     helped = chat(turn("three reports and a presentation", "You could ask to move one report to Monday.",
                        framework=None))
     assert checks.no_belief_framework(helped, belief).passed
+    named_only = chat(turn("i'll send it today", "Here is a firmer opener.", framework="abcde", stage="none"))
+    assert checks.no_belief_framework(named_only, belief).passed, "the field alone offers nothing"
 
 
 def test_a_consequential_step_before_the_cause_is_known_fails():
