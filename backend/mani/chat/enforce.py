@@ -392,7 +392,7 @@ def repeats(text: str, ask: str) -> bool:
                for sentence in questions.sentences(text) if questions.asks(sentence))
 
 
-def sent(text: str, ask: str, *, fixed: bool, guarded: bool, open_chat: bool, latest: str, openers: list[str],
+def sent(text: str, ask: str, *, fixed: bool, guarded: bool, latest: str, openers: list[str],
          offered: Framework | None, stage: str | None, earlier: list[str], theirs: str) -> Sent:
     """The model's words as the person receives them (repairs.sent_text), with the client's rules enforced: each
     forbidden word swapped for a plain one unless the person wrote it themselves (`theirs`, their messages), each
@@ -403,7 +403,7 @@ def sent(text: str, ask: str, *, fixed: bool, guarded: bool, open_chat: bool, la
     carries code's fixed safety words (`fixed`) goes out with no rule applied to it."""
     enforced: list[str] = []
     if fixed:
-        return Sent(*sent_text(text, ask, guarded=guarded, open_chat=open_chat, latest=latest))
+        return Sent(*sent_text(text, ask, guarded=guarded, latest=latest))
     text, swapped = in_plain_words(text, theirs)
     ask, swapped_in_ask = in_plain_words(ask, theirs)
     enforced += sorted({*swapped, *swapped_in_ask})
@@ -421,7 +421,7 @@ def sent(text: str, ask: str, *, fixed: bool, guarded: bool, open_chat: bool, la
     if guarded and repeats(text, ask):
         ask = ""
         enforced.append(REPEATED_QUESTION)
-    text, asked, cut = sent_text(text, ask, guarded=guarded, open_chat=open_chat, latest=latest)
+    text, asked, cut = sent_text(text, ask, guarded=guarded, latest=latest)
     text, asked, extra = one_question(text, asked)
     enforced += extra
     text, opened = fresh_opener(text, openers, guarded=guarded)

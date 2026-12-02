@@ -8,10 +8,10 @@ from mani.chat.techniques import line_of, stages_of
 from tests.unit.frameworks import REGISTRY
 
 
-def sent(text: str, ask: str = "", *, fixed: bool = False, guarded: bool = False, open_chat: bool = True,
+def sent(text: str, ask: str = "", *, fixed: bool = False, guarded: bool = False,
          latest: str = "answer", openers: tuple[str, ...] = (), offered: str | None = None, stage: str | None = None,
          earlier: tuple[str, ...] = (), theirs: str = "") -> enforce.Sent:
-    return enforce.sent(text, ask, fixed=fixed, guarded=guarded, open_chat=open_chat, latest=latest,
+    return enforce.sent(text, ask, fixed=fixed, guarded=guarded, latest=latest,
                         openers=list(openers),
                         offered=REGISTRY.get(offered), stage=stage, earlier=list(earlier), theirs=theirs)
 
@@ -19,7 +19,7 @@ def sent(text: str, ask: str = "", *, fixed: bool = False, guarded: bool = False
 def test_a_guarded_reply_whose_text_already_asks_its_question_asks_it_once():
     """TC-13 (2026-11-25): a guarded turn joined the text and the chosen question, and both held the same question."""
     reply = sent("Okay. That's clear.\n\nHow long has it been like this for you?",
-                 "How long has it been like this for you?", guarded=True, open_chat=False)
+                 "How long has it been like this for you?", guarded=True)
     assert reply.text == "Okay. That's clear.\n\nHow long has it been like this for you?"
     assert reply.asked == "How long has it been like this for you?"
     assert reply.enforced == [enforce.REPEATED_QUESTION]
@@ -29,7 +29,7 @@ def test_a_nearly_identical_question_counts_as_the_same_and_a_different_one_is_k
     assert enforce.repeats("Numb is a lot. How long has it been like this?", "How long has it been like this for you?")
     assert not enforce.repeats("How are you?", "How are you feeling about your sister now?")
     reply = sent("That sounds frightening. Are you hurt?", "Is anyone with you right now?", guarded=True,
-                 open_chat=False, latest="other")
+                 latest="other")
     assert reply.text == "That sounds frightening.\n\nIs anyone with you right now?"
 
 
@@ -69,14 +69,13 @@ def test_a_banned_line_is_taken_out_unless_it_is_all_the_reply_says_or_the_turn_
     assert reply.enforced == [enforce.BANNED_LINE_REMOVED]
     alone = sent("You’re not alone.")
     assert alone.text == "You’re not alone." and alone.enforced == [enforce.BANNED_LINE_KEPT]
-    guarded = sent("You're not alone. Please call 988 now.", guarded=True, open_chat=False)
+    guarded = sent("You're not alone. Please call 988 now.", guarded=True)
     assert guarded.text == "You're not alone. Please call 988 now."
     assert guarded.enforced == [enforce.BANNED_LINE_KEPT]
 
 
 def test_codes_fixed_safety_words_go_out_untouched():
-    reply = sent(f"Your chat is on hold. There's space.\n\n{crisis.END_CHECK}", fixed=True, guarded=True,
-                 open_chat=False)
+    reply = sent(f"Your chat is on hold. There's space.\n\n{crisis.END_CHECK}", fixed=True, guarded=True)
     assert "space" in reply.text and reply.enforced == []
 
 
@@ -129,7 +128,7 @@ def test_a_repeated_stock_opening_is_dropped_when_what_follows_still_stands():
     ("That makes sense. Please call 988 now.", True),                           # a guarded turn keeps every word
 ])
 def test_a_repeated_opening_that_cannot_go_safely_stays_and_is_recorded(text, guarded):
-    reply = sent(text, guarded=guarded, open_chat=not guarded,
+    reply = sent(text, guarded=guarded,
                  openers=("Okay.", "That makes sense to", "That makes sense. So", "That really makes sense",
                           "That makes sense. Please"))
     assert reply.text == text and reply.enforced == [enforce.OPENER_REPEATED_KEPT]
@@ -153,11 +152,10 @@ def test_a_guarded_turn_asks_one_question_its_last_and_keeps_every_other_sentenc
     with you right now?"); its last stays where it stands, wording written for them to send keeps its questions, and
     every statement stays."""
     reply = sent("That sounds frightening. Are you hurt? Please call 988 now.", "Is anyone with you right now?",
-                 guarded=True, open_chat=False)
+                 guarded=True)
     assert reply.text == "That sounds frightening. Please call 988 now.\n\nIs anyone with you right now?"
     assert reply.asked == "Is anyone with you right now?"
-    unasked = sent('Are you hurt? You could text her "Can you come over?" Please call 988 now.', guarded=True,
-                   open_chat=False)
+    unasked = sent('Are you hurt? You could text her "Can you come over?" Please call 988 now.', guarded=True)
     assert unasked.text == 'Are you hurt? You could text her "Can you come over?" Please call 988 now.'
     assert unasked.asked == "Are you hurt?"
 
@@ -205,20 +203,20 @@ def test_every_stage_line_of_every_set_is_read_as_one():
 def test_a_reply_at_the_offer_loses_the_stage_it_began_and_its_question():
     """Manasa's Reflective Chat 2 (2026-11-25): Step 1 came with the steps, and again after she said yes."""
     reply = sent("That's clearer. A is for Activating Event. What happened the last time he did it?",
-                 "What happened the last time?", open_chat=False, offered="abcde")
+                 "What happened the last time?", offered="abcde")
     assert reply.text == "That's clearer." and reply.asked == ""
     assert reply.enforced == [enforce.STAGE_IN_OFFER]
-    staged = sent("Let's look at one moment.", "What happened the last time?", open_chat=False, offered="abcde",
+    staged = sent("Let's look at one moment.", "What happened the last time?", offered="abcde",
                   stage="activate")
     assert staged.text == "Let's look at one moment." and staged.enforced == [enforce.STAGE_IN_OFFER]
 
 
 def test_an_offer_that_begins_no_stage_goes_out_as_written_and_a_stage_alone_is_kept():
-    lead_in = sent("ABCDE could help you walk into the review calmer.", open_chat=False, offered="abcde")
+    lead_in = sent("ABCDE could help you walk into the review calmer.", offered="abcde")
     assert lead_in.text == "ABCDE could help you walk into the review calmer." and lead_in.enforced == []
-    alone = sent("A is for Activating Event.", open_chat=False, offered="abcde")
+    alone = sent("A is for Activating Event.", offered="abcde")
     assert alone.text == "A is for Activating Event." and alone.enforced == [enforce.STAGE_IN_OFFER_KEPT]
-    running = sent("A is for Activating Event.", "What happened?", open_chat=False, stage="activate")
+    running = sent("A is for Activating Event.", "What happened?", stage="activate")
     assert running.asked == "What happened?" and running.enforced == []
 
 
@@ -265,7 +263,7 @@ def test_a_verdict_line_on_what_they_feel_is_taken_out(written, received):
 ])
 def test_a_line_that_is_all_the_reply_says_or_is_advice_is_not_a_verdict(kept):
     assert sent(kept).text == kept
-    assert sent("You're not alone in this? That's what hurts.", guarded=True, open_chat=False).enforced.count(
+    assert sent("You're not alone in this? That's what hurts.", guarded=True).enforced.count(
         enforce.VERDICT_REMOVED) == 0
 
 
@@ -282,11 +280,11 @@ def test_a_question_a_stage_line_a_short_line_or_all_the_reply_says_is_never_tak
     earlier = ("That makes sense. A is for Activating Event. What happened the last time he asked?",
                "You want to say what you can realistically take on.")
     assert sent("That makes sense. A is for Activating Event.", "What happened the last time he asked?",
-                earlier=earlier, open_chat=False).enforced == []
+                earlier=earlier).enforced == []
     alone = sent("You want to say what you can realistically take on.", "When could you say it?", earlier=earlier)
     assert alone.text.startswith("You want to say what you can realistically take on.") and alone.enforced == []
     guarded = sent("You want to say what you can realistically take on. Please call 988 now.", guarded=True,
-                   open_chat=False, earlier=earlier)
+                   earlier=earlier)
     assert enforce.OWN_REPEAT_REMOVED not in guarded.enforced
 
 
@@ -303,7 +301,7 @@ def test_a_line_that_takes_pressure_off_is_said_once_in_a_conversation():
     assert first.text.startswith("You don't have to explain it perfectly.") and first.enforced == []
     alone = sent("You don't have to explain it all at once.", earlier=earlier)
     assert alone.text == "You don't have to explain it all at once." and alone.enforced == []
-    guarded = sent("You don't have to be alone with this. Please call 988.", guarded=True, open_chat=False, earlier=earlier)
+    guarded = sent("You don't have to be alone with this. Please call 988.", guarded=True, earlier=earlier)
     assert enforce.COMFORT_REPEAT_REMOVED not in guarded.enforced
 
 
@@ -312,7 +310,7 @@ def test_a_promise_to_stay_is_cut_from_an_ordinary_reply_but_not_from_a_guarded_
     ordinary = sent("We can just sit here with it. I'm not going anywhere, and nothing has to be figured out.")
     assert "not going anywhere" not in ordinary.text and enforce.BANNED_LINE_REMOVED in ordinary.enforced
     assert sent("I’m not going anywhere. Take your time.", "What is on your mind?").text == "Take your time.\n\nWhat is on your mind?"
-    guarded = sent("I'm not going anywhere. Please call 911 now.", guarded=True, open_chat=False)
+    guarded = sent("I'm not going anywhere. Please call 911 now.", guarded=True)
     assert guarded.text == "I'm not going anywhere. Please call 911 now."
 
 

@@ -300,8 +300,8 @@ async def _apply(
     else:
         text, ask = reply.text, reply.question.ask
     # Every reply asks one question at most, its own, after its text; a guarded turn loses no statement. The open
-    # chat, with no set, offer or safety worry in play, asks none after frustration and keeps the question it asked.
-    # An offer code refused leaves the reply in the open chat: no buttons follow its lead-in.
+    # chat, with no set, offer or safety worry in play, keeps the question it asked. An offer code refused leaves the
+    # reply in the open chat: no buttons follow its lead-in.
     open_chat = questions.in_open_chat(
         in_play=running is not None or open_offer is not None or decision.technique is not None, guarded=guarded,
         action="none" if "offer" in decision.refused else reply.action)
@@ -310,7 +310,7 @@ async def _apply(
                and decision.technique.outcome is TechniqueOutcome.OFFERED
                and decision.technique.phase in (OFFERING, STEPS) else None)
     sent = enforce.sent(text, ask, fixed=judgment.pausing or decision.end_check or check is not None,
-                        guarded=guarded, open_chat=open_chat, latest=reply.question.latest,
+                        guarded=guarded, latest=reply.question.latest,
                         openers=[entry.get("opens", "") for entry in rec.replies(record)], offered=offered,
                         stage=reply.stage, earlier=[m.content for m in window.messages if m.role is MessageRole.MANI],
                         theirs=theirs)

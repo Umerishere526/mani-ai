@@ -124,6 +124,21 @@ def test_each_style_file_holds_two_or_three_of_her_exchanges_per_phase_from_its_
             assert forbidden_words(mani) == [] and banned_phrases(mani) == [], (name, mani[:60])
 
 
+# How long a reply runs, from her replies: about 40 words against the live test's 101 (topics rating, fault 1).
+LENGTH = ("Length: most replies are two to four sentences and one question. The practical options reply and the "
+          "conclusion may be longer. Never a second paragraph that explains the first.")
+LONGEST_EXAMPLE = 70
+
+
+@pytest.mark.parametrize("style", STYLES)
+def test_each_style_says_how_long_a_reply_runs_and_shows_no_example_longer(style):
+    content = parse_prompt(PROMPTS_DIR / f"style_{style}.md")["content"]
+    assert LENGTH in composer.preamble(content)
+    for name in SECTIONS:
+        for _they, mani in exchanges(composer.section(content, name)):
+            assert len(mani.split()) <= LONGEST_EXAMPLE, (name, mani[:60])
+
+
 def test_her_workplace_options_word_for_word_are_in_one_style_file_at_most():
     files = {style: parse_prompt(PROMPTS_DIR / f"style_{style}.md")["content"] for style in STYLES}
     holding = [style for style, content in files.items() if WORKPLACE_OPTION in content]

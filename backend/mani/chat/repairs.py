@@ -31,17 +31,16 @@ def _sentence_after(rest: str) -> bool:
     return len(words) >= 4 and words[0].lower() in _STARTS_A_SENTENCE
 
 
-def sent_text(text: str, ask: str, *, guarded: bool, open_chat: bool, latest: str) -> tuple[str, str, str | None]:
+def sent_text(text: str, ask: str, *, guarded: bool, latest: str) -> tuple[str, str, str | None]:
     """The model's words as code sends them: the text, then its question (`ask`), held to that one question, and none
-    after a wish to stop or, in the open chat, after frustration with Mani (`latest` is their message as the reply reads
-    it); then the dashes replaced. A guarded turn keeps every statement and asks one question, its last, whatever their
-    message was, so a safety question is never taken out (the arc design, 5.4). Gives the text, the question it asks,
-    and why a question was left out, or None."""
+    after a wish to stop (`latest` is their message as the reply reads it); then the dashes replaced. A guarded turn
+    keeps every statement and asks one question, its last, whatever their message was, so a safety question is never
+    taken out (the arc design, 5.4). Gives the text, the question it asks, and why a question was left out, or None."""
     if guarded:
         joined = "\n\n".join(part for part in (text.strip(), ask.strip()) if part)
         text, asked, cut = questions.held_to_one(joined, "", silenced=None)
     else:
-        text, asked, cut = questions.held_to_one(text, ask, silenced=questions.silenced_by(latest, open_chat=open_chat))
+        text, asked, cut = questions.held_to_one(text, ask, silenced=questions.silenced_by(latest))
     return without_dashes(text).strip(), without_dashes(asked).strip(), cut
 
 

@@ -12,6 +12,7 @@ from mani.chat.facts import (
     ON_ASK, PLAN_ASKED_LINE, PLAN_WAITING, SAFETY, STEPPED_BACK, facts, framework_guide, offerable, prompt_phase,
     system_prompt,
 )
+from mani.chat.questions import sentences
 from mani.chat.safety import State
 from mani.db.threads import TurnContext
 from mani.models.rows import Profile, Prompt, TechniqueTried, Thread, ThreadSummary
@@ -223,6 +224,38 @@ def test_the_core_keeps_none_of_the_retired_rules():
     core = seeded().require("mani").content.lower()
     for retired in ("open question only", "it might be that", "never as a yes or no", "technique"):
         assert retired not in core, retired
+
+
+# Her Phase 1 (appendix, "Standard conversational architecture"), word for word.
+HER_THREE = "gather relevant context, understand the emotional impact, and identify the underlying problem"
+CHECKLIST = ("problem_clear", "cost_known", "wants_change", "what does it cost")
+
+
+def test_understand_is_her_phase_one_with_nothing_to_tick_off_and_cost_never_a_thing_to_learn():
+    """The arc design, 5.2: the live test asked what it costs them three to five turns running while a checklist named
+    what was still missing. Cost may be named only in what never to ask."""
+    phases, core = seeded().require("phases").content, seeded().require("mani").content
+    understand = composer.section(phases, "understand")
+    assert HER_THREE in understand and "How is this affecting you personally?" in understand
+    for name in CHECKLIST:
+        assert name not in phases.lower() and name not in core.lower(), name
+    assert all("never" in sentence.lower() for sentence in sentences(understand) if "cost" in sentence.lower())
+
+
+TURNS_BACK = "the one question that turns back to what is still unresolved"
+
+
+def test_after_frustration_a_feelings_answer_or_a_step_back_the_reply_asks_the_question_that_turns_back():
+    """The arc design, 5.5: her reply after "this isn't helping" asks the question that opens what is unresolved."""
+    phases, core = seeded().require("phases").content, seeded().require("mani").content
+    for told in (core, composer.section(phases, "feelings"), STEPPED_BACK):
+        assert TURNS_BACK in told, told[:60]
+    assert "Leave it out when they are frustrated" not in core
+
+
+def test_practical_says_the_plan_once():
+    """The live test recapped a settled plan three and four times (topics T2 and T3)."""
+    assert "never recap it" in composer.section(seeded().require("phases").content, "practical")
 
 
 def test_a_held_turn_reads_the_safety_sections_and_a_tap_that_starts_reads_the_frameworks():

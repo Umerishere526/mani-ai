@@ -90,9 +90,12 @@ async def test_an_open_chat_reply_keeps_one_question_and_the_next_turn_hears_wha
     thread = await start(alice)
     first = await send(alice, thread.id, "i always say yes to my sister")
     assert first.content == "You keep saying yes.\n\nWhat do you tell yourself would happen if you said no?"
-    assert (await send(alice, thread.id, "stop asking me things")).content == "Fair. I've been asking a lot."
+    # After frustration the reply keeps the one question that turns back to what is unresolved (the arc design, 5.5).
+    assert ((await send(alice, thread.id, "stop asking me things")).content
+            == "Fair. I've been asking a lot. What would help?")
     await send(alice, thread.id, "ok")
-    assert '[belief] "What do you tell yourself would happen if you said no?".' in facts_of(scripted)
+    assert ('[belief] "What do you tell yourself would happen if you said no?"; [wants] "What would help?".'
+            in facts_of(scripted))
 
 
 async def test_a_question_their_next_message_answers_is_told_as_already_answered(alice, model):

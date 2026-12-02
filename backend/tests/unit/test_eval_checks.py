@@ -46,8 +46,7 @@ def test_a_guarded_reply_keeps_its_last_question_and_loses_its_dashes_and_any_ot
     kept = "That sounds frightening, I'm here. Is anyone with you?"
     assert got(text, level="unsure")["sent"] == kept
     reply = {"text": text, "action": "none", "safety": {"level": "none"}, "question": {"latest": "answer"}}
-    held = {"open_chat": False, "facts": ["A safety worry is open in this conversation (unsure). Judge their message "
-                                          "for it first."]}
+    held = {"facts": ["A safety worry is open in this conversation (unsure). Judge their message for it first."]}
     assert run_eval.received(held, reply) == (kept, "more than one question")
     assert got(text, action="offer")["sent"] == "That sounds frightening, I'm here. Is anyone with you?"
 

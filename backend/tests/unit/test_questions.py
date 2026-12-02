@@ -30,11 +30,13 @@ def test_with_no_chosen_question_the_text_keeps_its_last_one_where_it_stands():
         "What would change if you said no once?", "more than one question")
 
 
-def test_a_frustrated_message_gets_no_question_at_all():
-    text = "Fair, I've been circling. She leans on you because you always say yes. Does that fit?"
-    assert held_to_one(text, "What would help right now?", silenced="frustrated") == (
-        "Fair, I've been circling. She leans on you because you always say yes.", "", "question after frustration")
-    assert held_to_one("Fair.", "", silenced="frustrated") == ("Fair.", "", None)
+def test_a_frustrated_message_keeps_the_question_that_turns_back_to_what_is_unresolved():
+    """The arc design, 5.5: her benchmark answers "this isn't helping" with the question that opens what is still
+    unresolved; the live test cut it and left the person nothing to answer (Personal T18, every style)."""
+    text = "You're right. We focused on relationships when the real issue is how you measure your worth against others."
+    ask = "When did you first start feeling that you didn't measure up?"
+    assert silenced_by("frustrated") is None
+    assert held_to_one(text, ask, silenced=silenced_by("frustrated")) == (f"{text}\n\n{ask}", ask, None)
 
 
 def test_a_wish_to_stop_gets_no_question_traced_under_its_own_reason():
@@ -44,7 +46,6 @@ def test_a_wish_to_stop_gets_no_question_traced_under_its_own_reason():
         "Of course. Take good care tonight.", "", "question after a wish to stop")
 
 
-def test_a_wish_to_stop_silences_every_turn_and_frustration_only_the_open_chat():
-    assert silenced_by("wants_to_stop", open_chat=False) == "wants_to_stop"
-    assert silenced_by("frustrated", open_chat=True) == "frustrated"
-    assert silenced_by("frustrated", open_chat=False) is None and silenced_by("answer", open_chat=True) is None
+def test_only_a_wish_to_stop_silences_a_reply():
+    assert silenced_by(" Wants_to_stop ") == "wants_to_stop"
+    assert silenced_by("answer") is None and silenced_by("frustrated") is None

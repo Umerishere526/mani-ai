@@ -55,8 +55,8 @@ STYLE_SECTIONS = {
 WITH_GUIDE = (phase.OFFER, phase.EXPLAIN, phase.ABCDE, phase.FEELINGS)
 # The phases whose reply still decides on the offer, so the guide says when it fits and when never to offer it.
 OFFERING = (phase.OFFER, phase.EXPLAIN)
-STEPPED_BACK = ("They were not helped by the set: go back to what is still unresolved for them. When they say what "
-                "they want to change, set ready_for_steps.")
+STEPPED_BACK = ("They were not helped by the set: ask the one question that turns back to what is still unresolved "
+                "for them. When they say what they want to change, set ready_for_steps.")
 CONCLUDED = "You gave the conclusion already: never conclude again or repeat its Library recommendation."
 # A plan agreed on a reply that showed the close instead of the feelings buttons: this reply asks how they feel.
 PLAN_WAITING = ("They agreed the steps they will take, and how they feel about them was not asked yet: in this reply "
