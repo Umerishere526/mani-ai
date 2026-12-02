@@ -94,6 +94,25 @@ def test_not_helped_twice_goes_back_to_understand_then_to_practical_never_a_loop
     assert second == {"phase": "practical", "stepped_back": True}
 
 
+def test_options_that_keep_meeting_the_same_objection_step_back_from_practical_once():
+    """The friends chat of 2026-12-02 (Reflective): nine options in eighteen practical turns, each refused because
+    being asked would not count, and no plan could ever be agreed. Her appendix: recognize the resistance, adjust and
+    determine what remains unresolved."""
+    first = after({"phase": "practical", "finished": ["abcde"]}, "practical", not_helped=True)
+    assert first == {"phase": "understand", "stepped_back": True, "finished": ["abcde"]}
+    assert after({**first, "phase": "practical"}, "practical", not_helped=True)["phase"] == "practical"
+    assert after({"phase": "practical"}, "practical", not_helped=True, plan_agreed=True)["phase"] == "understand"
+
+
+def test_a_person_settled_in_practical_is_asked_what_helped_as_after_an_agreed_plan():
+    """The Personal conversations of the 2026-12-02 rerun: "I feel better" in the practical phase brought another step
+    in every style and no conclusion. What helped and how they feel are never skipped on the way to it."""
+    assert after({"phase": "practical"}, "practical", ready_to_conclude=True) == {"phase": "takeaway"}
+    unsettled = after({"phase": "practical", "unsettled": True}, "practical", ready_to_conclude=True)
+    assert unsettled == {"phase": "effectiveness", "unsettled": False}
+    assert after({"phase": "practical"}, "practical", ready_to_conclude=True, stopping=True)["phase"] == "practical"
+
+
 def test_a_concluded_conversation_that_goes_on_is_after_and_never_concludes_again():
     """Review Focus 5: the conclusion fires once per conversation."""
     assert after({"phase": "conclusion"}, "conclusion") == {"phase": "after", "concluded": True}

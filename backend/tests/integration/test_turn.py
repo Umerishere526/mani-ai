@@ -1381,7 +1381,7 @@ async def test_didnt_help_at_the_feelings_check_records_the_set_as_not_helping(a
     assert record["phase"] == "understand" and record["stepped_back"] is True
     await send(alice, thread.id, "it's more about my sister")
     assert "They finished in this conversation" not in facts_of(scripted)
-    assert "not helped by the set" in facts_of(scripted)
+    assert "not helped by what you worked on" in facts_of(scripted)
 
 
 async def test_a_conclusion_naming_a_title_not_in_the_library_loses_that_sentence_for_the_section(alice, model):

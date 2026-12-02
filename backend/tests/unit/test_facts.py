@@ -429,9 +429,9 @@ def test_the_effectiveness_line_never_claims_every_message_there_answers_how_the
 def test_after_the_step_back_the_facts_go_back_to_what_is_unresolved():
     back = {"phase": "understand", "stepped_back": True, "finished": ["abcde"], "offer_made": True}
     told = facts_for(ctx(), record=back)
-    assert "not helped by the set" in told and "set ready_for_steps" in told
+    assert "not helped by what you worked on" in told and "set ready_for_steps" in told
     held = facts_for(ctx(safety="unsure"), record=back, holding=True)
-    assert "not helped by the set" not in held
+    assert "not helped by what you worked on" not in held
 
 
 def test_the_reply_that_concludes_is_told_the_titles_in_the_conversations_section_and_no_other_phase_is():

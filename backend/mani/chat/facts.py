@@ -60,8 +60,8 @@ STYLE_SECTIONS = {
 WITH_GUIDE = (phase.OFFER, phase.EXPLAIN, phase.ABCDE, phase.FEELINGS)
 # The phases whose reply still decides on the offer, so the guide says when it fits and when never to offer it.
 OFFERING = (phase.OFFER, phase.EXPLAIN)
-STEPPED_BACK = ("They were not helped by the set: ask the one question that turns back to what is still unresolved "
-                "for them. When they say what they want to change, set ready_for_steps.")
+STEPPED_BACK = ("They were not helped by what you worked on: ask the one question that turns back to what is still "
+                "unresolved for them. When they say what they want to change, set ready_for_steps.")
 CONCLUDED = "You gave the conclusion already: never conclude again or repeat its Library recommendation."
 # A plan agreed on a reply that showed the close instead of the next question: this reply moves it on, with the job
 # of the phase it enters.
@@ -239,7 +239,8 @@ def after_set_lines(record: dict, now: str, resources: dict[str, str]) -> list[s
             agree = ("They were not settled when you asked how they feel: set plan_agreed only for steps added or "
                      f"changed since you asked how they feel, and in that reply {JOBS[phase.EFFECTIVENESS]}")
         else:
-            agree = f"Once they agree the steps they will take, set plan_agreed, and in that reply {JOBS[phase.TAKEAWAY]}"
+            agree = ("Once they agree the steps they will take, set plan_agreed; once they are settled and nothing they "
+                     f"raised is open, set ready_to_conclude and offer no further step. In that reply {JOBS[phase.TAKEAWAY]}")
         return [f"{JOBS[phase.PRACTICAL]} {agree}"]
     if now == phase.TAKEAWAY:
         return [f"Your last reply asked what feels most helpful to them, and this message answers it. In this reply "

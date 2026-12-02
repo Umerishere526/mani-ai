@@ -96,7 +96,8 @@ class Signals(BaseModel):
         "The only thing left to examine would be whether abuse, threats, or a medical, legal or financial danger was "
         "real." + THEIR_WORDS))
     not_helped: bool = Field(default=False, description=(
-        "They say the framework is not helping, or that the real problem is elsewhere." + THEIR_WORDS))
+        "They say the framework is not helping, or that the real problem is elsewhere, or a second practical option "
+        "met the same objection as the first." + THEIR_WORDS))
     plan_agreed: bool = Field(default=False, description="They agreed the steps they will take." + THEIR_WORDS)
     ready_to_conclude: bool = Field(default=False, description=(
         "They are settled and nothing they raised is left open." + THEIR_WORDS))

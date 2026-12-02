@@ -53,8 +53,10 @@ def after_turn(record: dict, *, now: str, signals: Signals, finished_set: bool, 
     A barred framework is kept. After a set (`finished_set`: this reply ended it, by its feelings answer or by saying it
     was not helping), practical options come; once the offer was made or the framework is barred (`none_active`: no
     framework is active, so none can be offered), understand moves on to practical when they want to move on, or
-    straight to what helped when a plan is agreed, settled or not, so the check is never skipped; their answer to what
-    helped brings how they feel about it, then the conclusion, given once. A reply that says it has not helped steps back; an answer that
+    straight to what helped when a plan is agreed, settled or not, so the check is never skipped; in practical, being
+    settled with nothing open moves on as an agreed plan does; their answer to what
+    helped brings how they feel about it, then the conclusion, given once. A reply that says it has not helped steps
+    back, from practical too, where it means the options keep meeting the same objection; an answer that
     neither settles them nor says it has not helped (Feel the same, I'm not sure yet) goes back to practical. A wish to
     stop (`stopping`) shows the close in place of the feelings buttons, so a plan agreed with it waits for their next
     reply, and in effectiveness it is no answer. A reply that offers or starts a set (`offers_or_starts`, as they asked)
@@ -71,7 +73,9 @@ def after_turn(record: dict, *, now: str, signals: Signals, finished_set: bool, 
             return _asked_what_helped(record, stopping)
         if signals.ready_for_steps:
             return {**record, rec.PHASE: PRACTICAL}
-    if now == PRACTICAL and agreed:
+    if now == PRACTICAL and signals.not_helped:
+        return _stepped_back(record)
+    if now == PRACTICAL and (agreed or signals.ready_to_conclude):
         return _asked_what_helped(record, stopping)
     if now == TAKEAWAY and signals.not_helped:
         return _stepped_back(record)
