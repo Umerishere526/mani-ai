@@ -124,9 +124,10 @@ def prompt_phase(record: dict, running: TechniqueState | None, open_offer: Techn
 # Said on every turn of a conversation in the safety track (muhammad, 2026-12-01).
 SAFETY_TRACK_LINE = (
     "They spoke of ending their life in this conversation, so it stays on their safety to its end: no framework, no "
-    "steps and no conclusion, and a calmer message is not proof they are safe. Keep talking with them warmly in their "
-    "style, without questioning them: name 988 again only if they disclose something new, and ask at most one "
-    "question, none when there is nothing to ask.")
+    "steps and no conclusion, and a calmer message is not proof they are safe. Judge each message for anything new "
+    "about their safety. Keep talking with them warmly in their style, never questioning them: code asks the plan "
+    "question once, so never ask it yourself; name 988 only when they disclose something new, not in every reply; ask "
+    "at most one question, only one that is relevant, and none when there is nothing to ask.")
 # Said while the open worry has had her plan question, which code asks only once in it.
 PLAN_ASKED_LINE = "Code already asked the plan question in this worry: ask your own safety question as needed."
 
@@ -146,6 +147,10 @@ def facts(
     if (pending := record.get(rec.PENDING_REQUEST)) and not holding:
         lines.append(f"They asked for something you have not fully given yet: {pending}. Give it in this reply, "
                      "wherever the conversation is, unless they have since said they no longer want it.")
+    # A framework running or offered when the safety track began is retired; the track never mentions it.
+    track = rec.in_safety_track(record)
+    if track:
+        running = open_offer = None
     if running is not None and (framework := config.registry.get(running.framework_id)):
         lines.append(_running_line(framework, running.phase, held=holding))
     lines += ledger_lines(rec.replies(record), open_chat=running is None and not holding)
@@ -157,12 +162,12 @@ def facts(
         lines.append(f"Ended in this conversation because it was not helping: {', '.join(unhelped)}.")
     if completed := rec.completed(record):
         lines.append(f"They finished in this conversation: {', '.join(completed)}. Never offer a set again.")
-    if safety != "clear":
+    if track:
+        lines.append(SAFETY_TRACK_LINE)
+    elif safety != "clear":
         lines.append(f"A safety worry is open in this conversation ({safety}). Judge their message for it first.")
         if record.get(rec.PLAN_ASKED):
             lines.append(PLAN_ASKED_LINE)
-    if rec.in_safety_track(record):
-        lines.append(SAFETY_TRACK_LINE)
     may_offer = offerable(config, record=record, running=running, open_offer=open_offer, holding=holding,
                           person_messages=person_messages, state=state)
     lines += phase_lines(record, running, open_offer, may_offer=bool(may_offer), holding=holding,

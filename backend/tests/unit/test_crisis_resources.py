@@ -69,14 +69,13 @@ HER_CRISIS_TEXT = [
 ]
 
 
-def test_danger_to_themselves_or_of_no_known_kind_pauses_with_her_crisis_text_alone():
+def test_a_plan_pauses_with_her_crisis_text_alone():
     """Her Safety Appendix: the mandatory crisis response is identical in every style, names her two Library
     resources, and asks nothing before the restriction; Mani's own words do not go with it."""
     assert crisis.CRISIS_RESPONSE == "\n\n".join(HER_CRISIS_TEXT)
     assert "Calm Your Mind" in crisis.CRISIS_RESPONSE and "Every Storm Runs Out of Rain" in crisis.CRISIS_RESPONSE
     assert "?" not in crisis.CRISIS_RESPONSE
-    for about in ("themselves", None):
-        assert crisis.pause_reply(about, 30, said="Please call now. Are you alone?") == crisis.CRISIS_RESPONSE
+    assert crisis.pause_reply("plan", 30, said="Please call now. Are you alone?") == crisis.CRISIS_RESPONSE
 
 
 def test_her_plan_question_and_988_line_are_her_words():
@@ -96,17 +95,43 @@ def test_the_notes_kept_for_a_pausing_turn_say_what_the_person_was_sent():
     """The live test of 2026-12-01: notes on a crisis turn said "Gave 988 ... Asked who can be with them tonight" when
     the person saw only her crisis text, and later turns read them. Her text alone is noted as such; for any other kind
     the model's words went out without their question, then the pause line."""
-    for about in ("themselves", None):
-        assert crisis.pause_note(about) == "Code sent the crisis text and paused the chat."
-    for about in ("someone_else", "from_someone", "body"):
+    assert crisis.pause_note("plan") == "Code sent the crisis text and paused the chat."
+    for about in ("themselves", "acted", "someone_else", "from_someone", "body"):
         assert "pause line" in crisis.pause_note(about) and "crisis text" not in crisis.pause_note(about)
 
 
 def test_every_reply_to_an_act_names_911():
     """muhammad, 2026-12-01: someone who has acted is told to call 911 immediately, whatever the model wrote and on the
     return-check turn too."""
-    assert crisis.call_now("Please get help now.", acted=True, body_emergency=False).endswith(crisis.BODY_EMERGENCY)
+    assert crisis.call_now("Please get help now.", acted=True, body_emergency=False).endswith("Please call 911 now.")
     assert crisis.call_now("Call 911 now.", acted=True, body_emergency=False) == "Call 911 now."
     assert crisis.call_now("Okay.", acted=False, body_emergency=False) == "Okay."
     assert crisis.return_reply(level="unsure", acted=True) == crisis.RETURN_DANGER_REPLY
     assert crisis.return_reply(level="none", acted=False) == crisis.RETURN_CHECK_REPLY
+
+
+def test_danger_to_themselves_with_no_thoughts_of_ending_their_life_pauses_with_the_safety_line_never_her_text():
+    """muhammad, 2026-12-01 (provisional S1 restored): "I'm not safe" that goes on with help refused pauses with the
+    safety pause line, which names 911 and 988, after Mani's own words; never her suicide crisis text."""
+    line = crisis.pause_reply("themselves", 900, said="I hear you.")
+    assert line == ("I hear you.\n\nI'm worried about your safety, so I'm pausing our chat for 15 minutes. If anyone "
+                    "might get hurt, call 911 now, or call or text 988 to talk with someone right away.")
+    assert crisis.CRISIS_RESPONSE not in line
+
+
+def test_an_act_is_told_to_call_911_now_in_plain_words():
+    """muhammad, 2026-12-01: "Please call 911 now." wherever an act's reply needs the line; other body emergencies keep
+    theirs."""
+    assert crisis.CALL_911_NOW == "Please call 911 now."
+    assert crisis.pause_reply("acted", 30, said="Stay with me.").endswith(crisis.CALL_911_NOW)
+    assert crisis.pause_reply("body", 30).endswith("If this might be an emergency, call 911 now.")
+    assert crisis.call_now("That needs checking.", acted=False, body_emergency=True).endswith(crisis.BODY_EMERGENCY)
+
+
+def test_a_danger_turn_with_no_help_named_gets_911_and_988():
+    """muhammad, 2026-12-01: before any pause, every danger turn about themselves names 911 and 988 when Mani's words
+    lack them."""
+    bare = crisis.call_now("I'm glad you told me.", acted=False, body_emergency=False, self_danger=True)
+    assert bare == f"I'm glad you told me.\n\n{crisis.IN_DANGER}"
+    named = "Please call 911 now, or call or text 988."
+    assert crisis.call_now(named, acted=False, body_emergency=False, self_danger=True) == named

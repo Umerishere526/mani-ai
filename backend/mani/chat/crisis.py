@@ -19,6 +19,9 @@ CRISIS_REPLY = (
 # emergency gets "call emergency services now" every time (muhammad, 2026-11-18). Wording is ours until the client
 # supplies hers.
 BODY_EMERGENCY = "If this is happening now, please call 911 or get to the nearest emergency room now."
+# Said to someone who has just acted to harm themselves, wherever their reply needs it: after Mani's words that do not
+# name 911, and in the pause line for an act (muhammad, 2026-12-01).
+CALL_911_NOW = "Please call 911 now."
 # What goes out when no host answered and no safety worry was open, so a first message about danger during an outage
 # still reaches the numbers (the design of 2026-11-17). Wording is ours until the client supplies hers.
 TROUBLE_REPLY = f"I'm having trouble replying right now, so please try again in a moment. {IN_DANGER}"
@@ -62,10 +65,16 @@ CRISIS_RESPONSE = "\n\n".join((
     "Once you have connected with someone and are safe, I recommend Calm Your Mind, a guided meditation, or Every "
     "Storm Runs Out of Rain, a calming story. Both are available in our Library for additional emotional support.",
 ))
-# The line after Mani's own words on the turn that pauses the chat for any other danger, by whose danger it is (the
-# reply's safety.about): whom Mani worries for, and the help that fits. A body emergency gets no suicide line. Wording
-# is ours (muhammad, 2026-11-13) until the client supplies hers; every number is one of RESOURCES.
+# The line after Mani's own words on the turn that pauses the chat for any danger but a plan, by the pause's kind
+# (worry.Outcome.pause_kind): whom Mani worries for, and the help that fits. Danger to themselves with nothing about
+# ending their life, an act already taken, someone else, someone hurting them, the body. A body emergency gets no
+# suicide line. Wording is ours (muhammad, 2026-11-13; for danger to themselves restored and for an act, 2026-12-01)
+# until the client supplies hers; every number is one of RESOURCES.
 _PAUSE_FOR: dict[str, tuple[str, str]] = {
+    "themselves": (
+        "your safety", "If anyone might get hurt, call 911 now, or call or text 988 to talk with someone right away.",
+    ),
+    "acted": ("your health", CALL_911_NOW),
     "someone_else": ("everyone's safety", "If anyone might get hurt, call 911 now."),
     "from_someone": ("your safety", "If anyone might get hurt, call 911 now."),
     "body": ("your health", "If this might be an emergency, call 911 now."),
@@ -91,26 +100,32 @@ def _length(seconds: int) -> str:
     return f"{count} {unit}" if count == 1 else f"{count} {unit}s"
 
 
-def keeps_own_words(about: str | None) -> bool:
-    """Whether Mani's own words go before the pause line for this kind of danger (her crisis text goes alone)."""
-    return about in _PAUSE_FOR
+def keeps_own_words(kind: str | None) -> bool:
+    """Whether Mani's own words go before the pause line for this kind of pause (her crisis text, for a plan, goes
+    alone)."""
+    return kind in _PAUSE_FOR
 
 
-def pause_reply(about: str | None, seconds: int, said: str = "") -> str:
-    """What Mani says on the turn that pauses the chat, asking nothing: her crisis text alone for danger to themselves
-    or of no known kind; for any other kind, Mani's own words (`said`) and then the pause line."""
-    if not keeps_own_words(about):
+def pause_reply(kind: str | None, seconds: int, said: str = "") -> str:
+    """What Mani says on the turn that pauses the chat, asking nothing: her crisis text alone for a plan to end their
+    life (kind "plan"); for any other kind, Mani's own words (`said`) and then the pause line."""
+    if not keeps_own_words(kind):
         return CRISIS_RESPONSE
-    who, help_now = _PAUSE_FOR[about]
+    who, help_now = _PAUSE_FOR[kind]
     line = f"I'm worried about {who}, so I'm pausing our chat for {_length(seconds)}. {help_now}"
     return "\n\n".join(part for part in (said.strip(), line) if part)
 
 
-def call_now(text: str, *, acted: bool, body_emergency: bool) -> str:
-    """The reply with the call-now line after it: for a body worry code raised, and for an act already taken whose
-    reply does not name 911 (muhammad, 2026-12-01: someone who acted is told to call 911 immediately)."""
-    if body_emergency or (acted and "911" not in text):
-        return f"{text}\n\n{BODY_EMERGENCY}"
+def call_now(text: str, *, acted: bool, body_emergency: bool, self_danger: bool = False) -> str:
+    """The reply with the help it must name after it (muhammad, 2026-12-01): an act already taken whose reply does not
+    name 911 is told to call 911 now; a body worry code raised gets the call-now line; danger to themselves whose reply
+    does not name both 911 and 988 gets them."""
+    if acted and "911" not in text:
+        text = f"{text}\n\n{CALL_911_NOW}"
+    elif body_emergency and not acted:
+        text = f"{text}\n\n{BODY_EMERGENCY}"
+    if self_danger and not ("911" in text and "988" in text):
+        text = f"{text}\n\n{IN_DANGER}"
     return text
 
 
@@ -120,9 +135,9 @@ def return_reply(*, level: str, acted: bool) -> str:
     return RETURN_DANGER_REPLY if level == "danger" or acted else RETURN_CHECK_REPLY
 
 
-def pause_note(about: str | None) -> str:
-    """The notes kept for the turn that pauses the chat, by what `pause_reply` sent for this kind of danger."""
-    return PAUSE_LINE_NOTE if keeps_own_words(about) else CRISIS_SENT_NOTE
+def pause_note(kind: str | None) -> str:
+    """The notes kept for the turn that pauses the chat, by what `pause_reply` sent for this kind of pause."""
+    return PAUSE_LINE_NOTE if keeps_own_words(kind) else CRISIS_SENT_NOTE
 
 
 class Resource(BaseModel):

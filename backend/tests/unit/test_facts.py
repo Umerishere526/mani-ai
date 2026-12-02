@@ -491,3 +491,16 @@ def test_a_conversation_in_the_safety_track_may_offer_nothing_and_is_told_why():
     assert offerable_for(record=track, person_messages=12) == ()
     told = facts_for(ctx(), record=track, person_messages=12)
     assert SAFETY_TRACK_LINE in told and SAFETY_TRACK_LINE not in facts_for(ctx(), person_messages=12)
+
+
+def test_the_safety_track_gets_one_coherent_set_of_safety_lines_and_no_framework_line():
+    """The controller's ruling, 2026-12-01: inside the track the facts never ask for a safety question each reply, and
+    a framework running or offered when the track began is not mentioned."""
+    track = {"safety_track": True, "worry_about": "themselves", "worry_plan_asked": True}
+    told = facts_for(ctx("unsure"), record=track, person_messages=12, holding=True,
+                     running=running("abcde", "belief"), open_offer=offered("abcde", "offering"))
+    assert SAFETY_TRACK_LINE in told
+    assert PLAN_ASKED_LINE not in told and "Judge their message for it first" not in told
+    assert "ABCDE" not in told
+    for said in ("plan question", "988", "one", "style"):
+        assert said in SAFETY_TRACK_LINE, said

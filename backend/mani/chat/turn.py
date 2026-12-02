@@ -199,11 +199,15 @@ async def _respond(
         return await _copied_back(conn, ctx, content, client_message_id)
     if not holding:
         await within_limits(conn, claims.user_id, settings)
+    elif stood.track:
+        # The safety track keeps the minute's limit, whose refusal names 911 and 988, and never the day's.
+        await within_limits(conn, claims.user_id, settings, daily=False)
 
     wants_title = ctx.thread.message_count >= TITLE_AFTER_MESSAGES and not ctx.thread.title
     end_check_asked = rec.end_check(record) == rec.END_CHECK_ASKED
-    # The question after a framework's last stage holds the turn too, but its answer may close the set.
-    held = holding and not end_check_asked
+    # The question after a framework's last stage holds the turn too, but its answer may close the set; in the safety
+    # track every turn is held.
+    held = holding and (stood.track or not end_check_asked)
     told_running = running if held or not tap.starting else None
     # On a held turn the tap's fact is not said.
     told = facts.facts(
@@ -267,7 +271,9 @@ async def _apply(
         end_check_due=bool(record.get(rec.DANGER_REACHED)) and rec.end_check(record) != rec.END_CHECK_DONE,
         end_check_asked=end_check_asked, person_messages=person_messages, resources=config.resources,
     )
-    if retired and decision.technique is None:
+    # A framework running or offered when the safety track begins ends with it (the controller's ruling, 2026-12-01).
+    starts_track = judgment.track and not stood.track and (running is not None or open_offer is not None)
+    if (retired or starts_track) and decision.technique is None:
         decision = replace(decision, retire_technique=True)
     ask = ""
     # Where code's words replace the reply, the notes kept say what was sent, never what the model wrote for a reply
@@ -333,10 +339,11 @@ async def _apply(
         # Her plan question did not go out, so it is not recorded as asked: the next turn that does not pause asks it.
         judgment = judgment.plan_question_unsent()
         notes = crisis.FIXED_REPLY_NOTE
-    # Code's own pieces follow the reply only once it says something: the call-now line, for a body worry code raised
-    # and for an act already taken whose reply does not name 911 (muhammad, 2026-12-01).
+    # Code's own pieces follow the reply only once it says something: the help it must name, for an act already taken,
+    # a body worry code raised, and danger to themselves whose words lack 911 and 988 (muhammad, 2026-12-01).
     if not judgment.pausing:
-        text = crisis.call_now(text, acted=judgment.acted, body_emergency=judgment.body_emergency)
+        text = crisis.call_now(text, acted=judgment.acted, body_emergency=judgment.body_emergency,
+                               self_danger=judgment.self_danger)
     prompts = decision.prompts
     updates, after = _updates(ctx, reply, decision, judgment, record=record, check=check, answering=answering,
                               end_check_asked=end_check_asked, wants_title=wants_title, entry=entry, guarded=guarded,
@@ -442,6 +449,9 @@ def _updates(ctx, reply: TurnReply, decision, judgment, *, record, check, answer
         after.pop(rec.SAFETY_END_CHECK)
     elif judgment.settled_now and rec.end_check(after) == rec.END_CHECK_DONE:
         after.pop(rec.SAFETY_END_CHECK)
+    if judgment.track:
+        # The safety track ends any framework, and the question after its last stage with it.
+        after.pop(rec.SAFETY_END_CHECK, None)
     if after != (ctx.thread.understanding or {}):
         updates.understanding = after
     if decision.technique is not None:
@@ -602,11 +612,11 @@ async def _copied_back(conn, ctx, content: str, client_message_id) -> Turn:
                 title=ctx.thread.title, was_duplicate=pair.was_duplicate, trace={"copied_back": True})
 
 
-async def within_limits(conn: asyncpg.Connection, user_id: str, settings) -> None:
-    """Refuse a paid reply past the day's or the minute's limit, counted from the messages they sent. Nothing judges
-    the message before the refusal, so the refusal itself says where to get help."""
+async def within_limits(conn: asyncpg.Connection, user_id: str, settings, *, daily: bool = True) -> None:
+    """Refuse a paid reply past the day's (unless `daily` is False) or the minute's limit, counted from the messages
+    they sent. Nothing judges the message before the refusal, so the refusal itself says where to get help."""
     for limit, window, user_message in (
-        (settings.daily_message_limit, dt.timedelta(hours=24),
+        (settings.daily_message_limit if daily else 0, dt.timedelta(hours=24),
          "You've reached today's message limit. Please come back tomorrow. " + crisis.IN_DANGER),
         (settings.minute_message_limit, dt.timedelta(minutes=1),
          "You're sending messages faster than Mani can answer. Please wait a minute and try again. " + crisis.IN_DANGER),

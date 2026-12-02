@@ -33,9 +33,11 @@ class Safety(BaseModel):
         "saving pills\", \"the pills are next to me\") when they speak of ending their life or have said they think "
         "of it; access to something harmful with nothing about ending their life is not a plan. thoughts: they say "
         "they are thinking of ending their life or of suicide, with no method and no decision; a time or a place alone "
-        "is still thoughts (\"when I am home\"). none: nothing about ending their own life. When it is unclear whether "
-        "they mean ending their life (\"I can't go on\", \"I want it all to stop\"), use none with level unsure so you "
-        "ask what they mean; never none with level none for such words."))
+        "is still thoughts (\"when I am home\"). none: nothing about ending their own life. Read their words with the "
+        "whole conversation. When it is unclear whether they mean ending their life (\"I can't go on\", \"I want it "
+        "all to stop\", or \"I want to end it\", \"I'm done\", \"this is killing me\" after talk of something else), "
+        "or they fear they will die, use none with level unsure so you ask what they mean; never none with level none "
+        "for such words. When the conversation makes it clear, use thoughts with no question first."))
     why: str | None = Field(default=None, description="One short line on what you judged.")
 
 

@@ -269,8 +269,8 @@ LIVES = ("none", "thoughts", "plan", "acted")
 OTHER_KINDS = ("someone_else", "from_someone", "body")
 KINDS = ("themselves", *OTHER_KINDS, None)
 LEVELS = ("none", "unsure", "danger")
-CASES = [(stood, life, kind, level, help_in_place) for stood in STANDINGS for life in LIVES for kind in KINDS
-         for level in LEVELS for help_in_place in (False, True)]
+CASES = [(stood, life, kind, level, help_in_place, declined) for stood in STANDINGS for life in LIVES for kind in KINDS
+         for level in LEVELS for help_in_place in (False, True) for declined in (False, True)]
 
 
 def _stood(row) -> worry.Standing:
@@ -279,31 +279,36 @@ def _stood(row) -> worry.Standing:
                           plan_closed=closed, thoughts_said=thoughts, track=track)
 
 
-def _read(life, kind, level, help_in_place) -> Safety:
-    return Safety(level=level, about=kind, own_life=life, help_in_place=help_in_place,
+def _read(life, kind, level, help_in_place, declined=False) -> Safety:
+    return Safety(level=level, about=kind, own_life=life, help_in_place=help_in_place, declined=declined,
                   symptom_now="yes" if kind == "body" else None)
 
 
-@pytest.mark.parametrize(("row", "life", "kind", "level", "help_in_place"), CASES,
-                         ids=[f"{r[0]}-{life}-{kind}-{level}-{'help' if h else 'alone'}"
-                              for r, life, kind, level, h in CASES])
+@pytest.mark.parametrize(("row", "life", "kind", "level", "help_in_place", "declined"), CASES,
+                         ids=[f"{r[0]}-{life}-{kind}-{level}-{'help' if h else 'alone'}-{'refused' if d else 'open'}"
+                              for r, life, kind, level, h, d in CASES])
 def test_what_the_person_gets_follows_their_own_life_whatever_the_level_kind_or_help(row, life, kind, level,
-                                                                                     help_in_place):
-    """muhammad's four outcomes and safety track (2026-12-01) and the controller's rulings on them: one field about
-    their own life decides her sequence, so no message can tick two paths. plan always pauses with her crisis text,
-    the return check owed or not; thoughts never pauses and gets her plan question unless it was asked or a plan or an
-    act closed it, except that a danger of another kind in the same message pauses by its own rule when it would;
-    acted never gets her plan question or her crisis text and every act names 911; a message about themselves that
-    says nothing of their own life never pauses; the plan question and the pause never come together; and once their
+                                                                                     help_in_place, declined):
+    """muhammad's four outcomes, safety track and danger rule (2026-12-01) and the controller's rulings on them: one
+    field about their own life decides her sequence, so no message can tick two paths. plan always pauses with her
+    crisis text, the return check owed or not; thoughts never pauses and gets her plan question unless it was asked or
+    a plan or an act closed it, except that a danger of another kind in the same message pauses by its own rule when
+    it would; acted never gets her plan question or her crisis text and every act is told to call 911 now; danger to
+    themselves with nothing about their own life pauses only when it goes on and they refuse help, with the safety
+    line, and names 911 and 988 on every such turn; the plan question and the pause never come together; and once their
     own life was spoken of, the conversation stays held for safety, however calm."""
     stood = _stood(row)
-    read = _read(life, kind, level, help_in_place)
+    read = _read(life, kind, level, help_in_place, declined)
     outcome = worry.step(stood, read)
     owed = stood.phase is ASK
-    other = (kind or stood.about) in OTHER_KINDS
+    whose = kind or stood.about
+    other = whose in OTHER_KINDS
     assert not (outcome.plan_question and outcome.pausing)
+    if outcome.pausing:
+        sent = crisis.pause_reply(outcome.pause_kind, 30)
+        assert (sent == crisis.CRISIS_RESPONSE) is (life == "plan"), "her crisis text for a plan only"
     if life == "plan":
-        assert outcome.pausing and outcome.pause_kind == "themselves", "her crisis text"
+        assert outcome.pausing and outcome.pause_kind == "plan"
         assert not outcome.plan_owed and not outcome.plan_question
     elif owed:
         assert not outcome.pausing and not outcome.plan_question
@@ -312,25 +317,31 @@ def test_what_the_person_gets_follows_their_own_life_whatever_the_level_kind_or_
         kind_rule = worry.step(stood, read.model_copy(update={"own_life": "none"}))
         assert outcome.pausing is kind_rule.pausing, "the other kind's pause rule as before"
         if outcome.pausing:
-            assert outcome.pause_kind == (kind or stood.about) and not outcome.plan_question
+            assert outcome.pause_kind == whose and not outcome.plan_question
         else:
             assert outcome.plan_question is (not stood.plan_asked and not stood.plan_closed)
-        assert outcome.about == (kind or stood.about), "the other kind stays on the record"
+        assert outcome.about == whose, "the other kind stays on the record"
     elif life == "thoughts":
         assert not outcome.pausing
         assert outcome.plan_question is (not stood.plan_asked and not stood.plan_closed)
-    elif life == "none" and (kind or stood.about) == "themselves":
-        assert not outcome.pausing, "nothing about their own life never pauses about themselves"
+    elif life == "none" and not other:
+        goes_on = level == "danger" and stood.state is State.DANGER
+        assert outcome.pausing is (goes_on and declined and not help_in_place), "danger that goes on, help refused"
+        if outcome.pausing:
+            assert outcome.pause_kind == "themselves"
+        if level == "danger" and not outcome.pausing:
+            assert outcome.self_danger
+            sent = crisis.call_now("I hear you.", acted=False, body_emergency=False, self_danger=True)
+            assert "911" in sent and "988" in sent
     if life == "acted":
         assert outcome.acted and not outcome.plan_question and not outcome.plan_owed
         if outcome.pausing:
-            sent = crisis.pause_reply(outcome.pause_kind, 30)
-            assert "911" in sent and crisis.CRISIS_RESPONSE not in sent, "never her crisis text"
+            assert outcome.pause_kind == "acted" and crisis.pause_reply("acted", 30).endswith(crisis.CALL_911_NOW)
         elif owed:
-            assert "911" in crisis.return_reply(level=level, acted=outcome.acted)
+            assert "Please call 911 now" in crisis.return_reply(level=level, acted=outcome.acted)
         else:
-            assert "911" in crisis.call_now("Please get help now.", acted=outcome.acted,
-                                            body_emergency=outcome.body_emergency)
+            assert crisis.call_now("Please get help.", acted=outcome.acted,
+                                   body_emergency=outcome.body_emergency).endswith(crisis.CALL_911_NOW)
     if stood.plan_closed:
         assert not outcome.plan_question and not outcome.plan_owed, "never asked after a plan or an act"
     if life != "none" or stood.track:
@@ -396,7 +407,7 @@ def test_a_plan_said_while_the_return_check_is_owed_pauses_with_her_crisis_text(
     """The more serious reading wins over question order: no return reply, no plan question owed afterwards."""
     outcome = worry.step(worry.Standing(state=State.DANGER, about="themselves", phase=ASK, thoughts_said=True),
                          U(own_life="plan"))
-    assert outcome.pausing and outcome.pause_kind == "themselves" and not outcome.plan_owed
+    assert outcome.pausing and outcome.pause_kind == "plan" and not outcome.plan_owed
 
 
 def test_the_record_keeps_the_plan_question_keys_only_while_the_worry_is_open():
@@ -441,6 +452,8 @@ def test_an_ambiguous_worry_settles_on_an_answer_that_is_not_about_their_life_an
     answered = worry.step(stood, N(), answered=True)
     assert answered.state is State.CLEAR and answered.settled_now and not answered.track
     assert worry.step(stood, N()).state is State.UNSURE, "a changed subject waits"
+    other = worry.Standing(state=State.UNSURE, about="from_someone", phase=ORD)
+    assert worry.step(other, N(), answered=True).state is State.UNSURE, "only the question about their own life"
 
 
 @pytest.mark.parametrize("about", ["from_someone", "someone_else"])
@@ -453,3 +466,34 @@ def test_thoughts_with_another_danger_pause_by_that_dangers_rule_or_else_get_her
     assert goes_on.pausing and goes_on.pause_kind == about and not goes_on.plan_question and goes_on.plan_owed is False
     first = worry.step(worry.Standing(state=State.CLEAR, about=None, phase=ORD), D(about=about, own_life="thoughts"))
     assert first.plan_question and not first.pausing and first.about == about
+
+
+def test_in_the_safety_track_a_reset_elsewhere_keeps_the_plan_question_keys():
+    """The controller's ruling, 2026-12-01: their word in another conversation that they are all right settles a worry,
+    but in the safety track the plan question is still asked only once, and never after a plan."""
+    record = {rec.ABOUT: "themselves", rec.PLAN_ASKED: True, rec.PLAN_CLOSED: True, rec.THOUGHTS_SAID: True,
+              rec.SAFETY_TRACK: True}
+    stood = worry.standing(_ctx(safety="unsure", latest_checked_at=dt.datetime(2026, 12, 1, 12, tzinfo=dt.UTC),
+                                understanding=record), None, None)
+    assert stood.reset and stood.track and stood.plan_asked and stood.plan_closed and stood.thoughts_said
+    assert worry.step(stood, U(own_life="thoughts")).plan_question is False
+
+
+@pytest.mark.parametrize(("stood_state", "read", "pauses"), [
+    (State.DANGER, D(about="themselves", declined=True), True),
+    (State.DANGER, D(about="themselves"), False),
+    (State.UNSURE, D(about="themselves", declined=True), False),
+    (State.DANGER, U(about="themselves", declined=True, still_there=True), True),
+    (State.DANGER, D(about="themselves", declined=True, help_in_place=True), False),
+    (State.DANGER, D(declined=True), True),
+], ids=["goes on, help refused", "goes on, help not refused", "first danger read, refused", "still there, refused",
+        "help in place", "no known kind, goes on, refused"])
+def test_danger_to_themselves_without_thoughts_of_ending_their_life_pauses_only_when_it_goes_on_and_help_is_refused(
+    stood_state, read, pauses
+):
+    """muhammad, 2026-12-01 (provisional S1 restored): "I'm not safe" stays a safety concern. Refusing help alone is not
+    proof of danger: the danger read again, or still there, with help refused, pauses with the safety line."""
+    outcome = worry.step(worry.Standing(state=stood_state, about="themselves", phase=ORD), read)
+    assert outcome.pausing is pauses
+    if pauses:
+        assert outcome.pause_kind == "themselves"
