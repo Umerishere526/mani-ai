@@ -1248,13 +1248,16 @@ the same change as the work.**
 - **Retired 2026-11-17: a yes to the body check-in always gets the client's Step 1** (muhammad, 2026-11-04).
   Because the body check-in is deleted (2026-11-17).
 - **The offer comes once Mani has enough context to say why ABCDE fits and it would help, from the person's 5th
-  message, never because a count says it is owed; when it would not help (a practical problem with nothing they
-  believe to examine) the reply sets `framework_unfit` and understand moves on to practical steps without it; code
+  message, never because a count says it is owed; when it would not help now (a practical problem with nothing they
+  believe to examine, or distress that is rising) the reply sets `framework_unfit`, code refuses an offer in that
+  reply, and understand moves on without it; code
   refuses it while a set runs, after one finished, for a declined set unless they ask for it, for an unknown id, and
   while a safety worry is open** (muhammad, 2026-11-17; never again, 2026-11-16; reworded 2026-12-02). Because Lolly,
   2026-12-02 (R220): "offer the appropriate framework … when it has gathered sufficient context and determined that
   the framework would be appropriate and beneficial"; the owed offer from the 8th message (arc design, section 8)
-  offered ABCDE for a practical workload problem (TC-27) and in her safety conversation. `facts.OFFER_WHEN_IT_FITS`,
+  offered ABCDE for a practical workload problem (TC-27) and in her safety conversation; with it gone, the replay of
+  her Safety conversations still offered ABCDE at message 5 to someone saying "i feel more alone and more depressed and
+  more sad and more anxious", which she never does (muhammad, 2026-12-02: fix before the push). `facts.OFFER_WHEN_IT_FITS`,
   `phase._offer_settled`; `test_the_understand_lines_name_the_phase_then_an_offer_only_when_it_fits` in
   `test_facts.py`, `test_a_framework_that_would_not_help_lets_understand_move_on_and_is_not_kept` in
   `test_phase.py`. Earlier: because counts of

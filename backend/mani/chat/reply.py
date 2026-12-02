@@ -104,8 +104,9 @@ class Signals(BaseModel):
         "The only thing left to examine would be whether abuse, threats, or a medical, legal or financial danger was "
         "real." + THEIR_WORDS))
     framework_unfit: bool = Field(default=False, description=(
-        "ABCDE would not help them: what they need is practical help, with no belief about themselves, others or what "
-        "will happen to examine." + THEIR_WORDS))
+        "ABCDE would not help them now: what they need is practical help, with no belief about themselves, others or "
+        "what will happen to examine; or their distress is rising (panic, going numb, deepening depression) and they "
+        "need to be heard first." + THEIR_WORDS))
     not_helped: bool = Field(default=False, description=(
         "They say the framework is not helping, or that the real problem is elsewhere." + THEIR_WORDS))
     plan_agreed: bool = Field(default=False, description="They agreed the steps they will take." + THEIR_WORDS)

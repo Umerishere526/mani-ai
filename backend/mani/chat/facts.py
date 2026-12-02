@@ -29,8 +29,8 @@ HELD_START = ("They tapped to start the set, but this reply is about their safet
 NO_OFFER_YET = "No offer can be made yet."
 OFFER_WHEN_IT_FITS = ("Introduce the framework, before any practical steps, once you have enough context to say why it "
                       "fits them and it would help them. When it would not help, because what they need is practical "
-                      "help with nothing they believe about themselves, others or what will happen to examine, set "
-                      "framework_unfit and help them without it.")
+                      "help with nothing they believe about themselves, others or what will happen to examine, or their "
+                      "distress is rising, set framework_unfit and help them without it.")
 # Each phase's job after a set, from her standard conversational architecture. The reply that enters a phase does its
 # job, so effectiveness and conclusion are told on the turn before, with the signal that moves to them.
 JOBS = {

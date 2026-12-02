@@ -44,6 +44,14 @@ def test_an_offer_of_an_unknown_framework_is_refused():
     assert d.prompts == [] and d.refused == ["offer"] and d.technique is None
 
 
+def test_an_offer_in_a_reply_that_says_the_framework_would_not_help_them_now_is_refused():
+    """Her Safety conversations never offer ABCDE to someone whose distress is rising (replay, 2026-12-02)."""
+    offer = dict(action="offer", framework="abcde")
+    assert labels(decided(reply(**offer))) == ["Try it", "Tell me more", "Keep chatting"]
+    d = decided(reply(**offer, signals=Signals(framework_unfit=True)))
+    assert d.prompts == [] and d.refused == ["offer"] and d.technique is None
+
+
 def test_an_offer_while_a_safety_worry_is_open_is_refused():
     d = decided(reply(action="offer", framework="abcde"), guarded=True)
     assert d.prompts == [] and d.refused == ["offer"]
