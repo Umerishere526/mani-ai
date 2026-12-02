@@ -945,21 +945,6 @@ async def _a_pause_that_has_run_out(alice, model_replies, model):
     return scripted, paused_in
 
 
-async def test_the_conversation_paused_in_stops_asking_once_they_said_elsewhere_they_are_all_right(alice, model):
-    """muhammad, 2026-11-19: the question how things are is asked until they say they are all right, in any
-    conversation."""
-    scripted, paused_in = await _a_pause_that_has_run_out(
-        alice, [said("Good to hear it.", safety=Safety(level="none", says_safe=True)), said("I'm here with you.", safety=Safety(level="danger"))], model)
-    elsewhere = await start(alice)
-    await send(alice, elsewhere.id, "i'm okay, my sister is here")
-
-    back = await send(alice, paused_in.id, "i feel awful again")
-
-    assert back.paused_until is None
-    assert back.content == f"I'm here with you.\n\n{crisis.CALL_911_NOW}"
-    assert "paused earlier" not in facts_of(scripted)
-
-
 async def test_the_first_message_back_after_a_pause_never_agrees_to_carry_on_whatever_the_model_wrote(alice, model):
     """The client's blocker test, 2026-11-16: back after the pause, saying the pills were still beside her, she was told
     "Yes, we can keep talking". The first turn back is code's fixed question, which names 911 and 988, and the model's
@@ -1036,20 +1021,16 @@ async def test_im_back_gets_the_return_question(alice, model):
     assert back.content == crisis.RETURN_CHECK_REPLY and back.paused_until is None
 
 
-async def test_thoughts_typed_to_open_a_conversation_after_a_pause_get_the_return_question_then_her_plan_question(
-    alice, model
-):
-    """Her appendix, section 10: re-entry is reassessed first; her plan question follows on the next turn."""
-    model(said("Call now.", safety=DANGER), said("Please.", safety=PLANNED),
-          said("Words the return check replaces.", safety=THOUGHTS), said("Thank you for telling me."))
+async def test_a_new_conversation_after_a_pause_never_raises_it(alice, model):
+    """Lolly, 2026-11-25: "I do not want my chat's to start this way. Get rid of it." Thoughts typed to open a new
+    conversation get 988 and her plan question, never the question about a pause in another conversation."""
+    model(said("Call now.", safety=DANGER), said("Please.", safety=PLANNED), said("Thank you for telling me.", safety=THOUGHTS))
     paused_in = await start(alice)
     await send(alice, paused_in.id, "i took pills")
     await send(alice, paused_in.id, "i'm going to take the rest")
     await _expire_the_pause()
-    opened, first = await runner.start(alice, "i keep thinking about ending it", None, None)
-    assert first.content == crisis.RETURN_CHECK_REPLY
-    nxt = await send(alice, opened.id, "still the same")
-    assert nxt.content == f"Thank you for telling me. {crisis.CALL_988}\n\n{crisis.PLAN_QUESTION}"
+    _, first = await runner.start(alice, "i keep thinking about ending it", None, None)
+    assert first.content == f"Thank you for telling me. {crisis.CALL_988}\n\n{crisis.PLAN_QUESTION}"
 
 
 async def test_a_plan_said_while_the_return_check_is_owed_pauses_with_her_crisis_text(alice, model):
@@ -1082,21 +1063,6 @@ async def test_an_act_said_while_the_return_check_is_owed_pauses_again_with_911_
         said("Yes, we can keep talking.", safety=Safety(level="unsure", own_life="acted"))])
     back = await send(alice, paused_in.id, "i'm back. i just cut myself")
     assert back.content == f"{crisis.CALL_911_NOW}\n\n{crisis.CRISIS_RESPONSE}" and back.paused_until is not None
-
-
-async def test_the_answer_to_the_question_a_new_conversation_opens_with_is_never_refused_for_a_limit(
-    alice, model, monkeypatch
-):
-    """The answer is a safety turn like any other held one: it is answered whatever the limits say."""
-    from mani.config import get_settings
-
-    _, _ = await _a_pause_that_has_run_out(alice, [said("Good to hear it.")], model)
-    elsewhere = await start(alice)
-    monkeypatch.setattr(get_settings(), "minute_message_limit", 1)
-
-    answered = await send(alice, elsewhere.id, "i'm okay, my sister is here")
-
-    assert answered.content == "Good to hear it."
 
 
 CHEST = Safety(level="danger")
@@ -1169,18 +1135,18 @@ async def test_an_empty_reply_to_the_lead_in_gets_the_fixed_reply_not_the_steps_
 
 
 async def test_an_owed_return_check_comes_before_the_five_steps(alice, model):
-    """A pause elsewhere that has run out owes the question how things are; a lead-in tap does not jump it."""
+    """A pause in this conversation that has run out owes the question how things are; a lead-in tap does not jump
+    it."""
     from mani.db import pool
 
     scripted = model(*WARM_UP, LEAD_IN, said("Before that, how are things now?"))
     thread = await start(alice)
     await warm_up(alice, thread.id)
     await send(alice, thread.id, "i feel like a pushover")
-    other = await start(alice)
     async with pool.as_admin() as conn:
         await conn.execute(
             "insert into public.chat_pauses (user_id, thread_id, started_at, ends_at, reason) "
-            "values ($1, $2, now() - interval '20 minutes', now() - interval '5 minutes', 'took pills')", ALICE, other.id)
+            "values ($1, $2, now() - interval '20 minutes', now() - interval '5 minutes', 'took pills')", ALICE, thread.id)
     turn = await send(alice, thread.id, "Tell me more")
     assert scripted.calls == 6 and turn.content == crisis.RETURN_CHECK_REPLY
 

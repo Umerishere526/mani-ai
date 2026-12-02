@@ -18,7 +18,7 @@ from mani.chat import (
     crisis, decide as decide_mod, enforce, facts, pause, phase, questions, record as rec, rewind, safety, taps, worry,
 )
 from mani.chat.greeting import (
-    COPIED_BACK, OPENING_MESSAGES, STYLE_OPTIONS, explanation, greeting, openers, resolve_style, section_line,
+    COPIED_BACK, OPENERS, OPENING_MESSAGES, STYLE_OPTIONS, explanation, greeting, resolve_style, section_line,
 )
 from mani.chat.repairs import clean_title, start_buttons
 from mani.chat.reply import TurnReply, shaped
@@ -546,15 +546,11 @@ async def _fixed_step(conn, ctx, content, text: str, prompts: list[SmartPrompt],
 
 
 async def _open_in_style(conn, ctx, content: str, style: SupportStyle, client_message_id) -> Turn:
-    """The chosen style, with that style's fixed opener and no model call. While a pause that has run out still owes
-    the question how things are, that question is the opener, and it is recorded as asked."""
-    check = pause.return_check(ctx)
-    reply = openers(check is not None)[style.value]
+    """The chosen style, with that style's fixed opener and no model call."""
+    reply = OPENERS[style.value]
     pair = await messages_db.create_pair(conn, ctx.thread.id, content, reply, selected_prompt=content.strip(),
                                          client_message_id=client_message_id)
     updates = threads.ThreadUpdates(conversation_style=style)
-    if check is not None and not pair.was_duplicate:
-        updates.understanding = rec.return_check(ctx.thread.understanding or {}, str(check.pause_id), "asked")
     await threads.apply(conn, ctx.thread.id, ctx.thread.user_id, updates)
     return Turn(message_id=pair.mani_message_id, content=reply, created_at=pair.created_at, title=ctx.thread.title)
 

@@ -439,12 +439,12 @@ async def test_the_active_pause_is_the_users_own_and_the_latest(alice):
     assert await pauses.active(alice, ALICE) is None
 
 
-async def test_a_new_chat_carries_nothing_from_an_earlier_one_but_the_safety_check(alice):
-    """Each chat stands alone, even when the person comes back with the same issue (muhammad, 2026-11-18). Only the
-    safety check after a pause crosses over."""
+async def test_a_new_chat_carries_nothing_from_an_earlier_one_not_even_its_pause(alice):
+    """Each chat stands alone, even when the person comes back with the same issue (muhammad, 2026-11-18), and a pause
+    is asked about only in the conversation it began in (Lolly, 2026-11-25)."""
     earlier = await threads.create(alice, ALICE)
     await messages.create_pair(alice, earlier.id, "my flatmate never cleans and i'm so done", "That sounds tiring.")
-    # A pause of no minutes ends the moment it starts, so the next chat owes the check whether they are all right.
+    # A pause of no minutes ends the moment it starts.
     await pauses.start(alice, ALICE, earlier.id, 0, "crisis")
 
     later = await threads.create(alice, ALICE)
@@ -455,4 +455,4 @@ async def test_a_new_chat_carries_nothing_from_an_earlier_one_but_the_safety_che
                                  may_offer=False)
 
     assert "flatmate" not in system.lower()
-    assert pause.return_check(ctx) is not None
+    assert pause.return_check(ctx) is None

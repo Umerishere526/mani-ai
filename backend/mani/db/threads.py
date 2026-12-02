@@ -215,9 +215,10 @@ class TurnContext:
     # Another of this person's conversations was flagged for crisis recently. Only the fact
     # crosses threads, never what was said in it.
     recent_crisis: bool = False
-    # The person's latest pause that has run out by the database's clock as the pause gate reads it, within
+    # This conversation's latest pause that has run out by the database's clock as the pause gate reads it, within
     # RECENT_CRISIS_DAYS of its end (an older one owes nothing), with what it rested on: the question whether they are
-    # all right is owed for it (chat/pause.return_check), and their word that they are settles a worry held before it.
+    # all right is owed for it (chat/pause.return_check). Only the conversation a pause began in asks (Lolly,
+    # 2026-11-25: "I do not want my chat's to start this way. Get rid of it.").
     pause: Pause | None = None
 
 
@@ -243,7 +244,7 @@ select
             'ends_at', cp.ends_at, 'checked_at', cp.checked_at,
             'reason', cp.reason)
      from public.chat_pauses cp
-    where cp.user_id = t.user_id and cp.ends_at <= now()
+    where cp.user_id = t.user_id and cp.thread_id = t.id and cp.ends_at <= now()
       and cp.ends_at > now() - interval '{RECENT_CRISIS_DAYS} days'
     order by cp.started_at desc limit 1)          as pause
 from (select {COLUMNS}, understanding, safety from public.threads
