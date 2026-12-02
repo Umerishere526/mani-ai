@@ -100,16 +100,6 @@ stages:
         5. Create a Believable Replacement Thought: What more balanced understanding could you genuinely believe?
 
         Are you ready to dive into a real life situation?
-    # Sent when they tap I need an example. Ours until the client supplies hers.
-    example: |-
-      Here's how it can go for someone who wasn't invited to a friend's birthday dinner.
-
-      - The thought: My friends don't really care about me.
-      - What makes it painful: It might mean I'll end up on my own.
-      - What makes it feel true: They didn't invite me, and nobody said anything about it. But two of them did call me last week.
-      - Another interpretation: Maybe the dinner was small, or someone assumed I'd been told.
-      - A believable replacement: I wasn't at this dinner, and that hurts, but people in my life do reach out to me.
-
   thought:
     title: "Identify the Thought"
     intro: "Step 1 is Identify the Thought."
@@ -339,7 +329,7 @@ person is at fault, or that the thought must be replaced by a positive one.
 
 When Thought Reframe reaches a meaningful conclusion, MANI acknowledges the person's own
 understanding, or the step they chose, in one short sentence. It doesn't overexplain or reopen
-completed steps. Keep Chatting, Go to Library and Finish for Now follow (the body check-in is paused), never
+completed steps. Continue chatting and Go to Library follow (the body check-in is paused), never
 overriding a request to stop or change topic.
 
 Thought Reframe must not be used to question an accurate experience of abuse, threats, coercion,

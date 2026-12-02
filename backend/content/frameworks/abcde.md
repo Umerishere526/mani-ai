@@ -32,53 +32,45 @@ stages:
     if_unclear:
       - when: "the user declines"
         reply: "You do not want to use a framework. What would be most helpful to talk through?"
-    # The five steps, word for word from the client's sequence document (2026-11-18), minus the openers that answer
-    # only Not sure ("No worries", "It's okay to be unsure").
+    # The five steps after Tell me more, word for word from the client's Master Threshold Conversation Appendix and her
+    # three Personal threshold chats (2026-12-01), each style its own wording; Mani's own reason for this person comes
+    # before them, written by the model.
     explain:
       directive: |-
-        The ABCDE technique can really help. It breaks down thoughts into five steps:
+        ABCDE is a five-step framework:
 
-        - A: Activating event (what happened)
-        - B: Belief (what did your mind start saying)
-        - C: Consequences (what did you feel or do)
-        - D: Dispute (how can you challenge this belief)
-        - E: Effective new belief (What kind of belief could you hold instead)
+        - A: Activating Event. Identify what happened.
+        - B: Belief. Recognize what you told yourself about it.
+        - C: Consequences. Understand how that belief affected your feelings and behavior.
+        - D: Dispute. Challenge the accuracy of that belief.
+        - E: Effective New Belief. Establish a more realistic way of thinking.
 
-        Ready to dive into a real life situation?
+        I'll guide you through each step.
       supportive: |-
-        The ABCDE technique is a kind way to help break these thoughts down:
+        ABCDE is a five-step framework:
 
-        - A: Activating event (what happened)
-        - B: Belief (what did your mind start saying)
-        - C: Consequences (what did you feel or do)
-        - D: Dispute (how can you challenge this belief)
-        - E: Effective new belief (What kind of belief could you hold instead)
+        - A: Activating Event. Understand what happened.
+        - B: Belief. Recognize what you told yourself about it.
+        - C: Consequences. Understand how that belief affected your feelings and behavior.
+        - D: Dispute. Gently challenge beliefs that may be unfair to you.
+        - E: Effective New Belief. Develop a kinder and more realistic way of seeing yourself.
 
-        Would you like to try diving into a real life situation together?
+        We'll take it one step at a time. You don't need to have all the answers.
       reflective: |-
-        The ABCDE technique can help reflect on these thoughts by breaking them down:
+        ABCDE is a five-step framework:
 
-        - A: Activating event (what happened)
-        - B: Belief (what did your mind start saying)
-        - C: Consequences (what did you feel or do)
-        - D: Dispute (how can you challenge this belief)
-        - E: Effective new belief (What kind of belief could you hold instead)
+        - A: Activating Event. Explore what happened.
+        - B: Belief. Recognize what you told yourself about it.
+        - C: Consequences. Consider how that belief affected your feelings and behavior.
+        - D: Dispute. Examine the evidence for your belief and consider other perspectives.
+        - E: Effective New Belief. Develop a more realistic perspective that feels meaningful to you.
 
-        Are you ready to dive into a real life situation?
-    # Sent when they tap I need an example: the answers from the client's own example conversation (2026-11-18).
-    example: |-
-      Here's how it can go for someone whose boss moved a deadline up while their child was sick.
-
-      - A (what happened): My boss moved the deadline up and my child is sick.
-      - B (the belief): I am failing and I can't keep up with anything.
-      - C (the consequences): I'm just sitting here staring at the screen. I'm paralyzed.
-      - D (the dispute): I've handled tight deadlines before. I'm not a failure, it's just a hard day.
-      - E (the new belief): I have a lot on my plate, but I am capable of doing what I can one step at a time.
+        We can explore each step together.
 
   activate:
     title: "A: Activating Event"
     intro: "A is for Activating Event."
-    purpose: "Identify the activating situation: what happened, or keeps happening, to them or around them that sets off the reaction. An ongoing pattern counts as much as a single event."
+    purpose: "Identify the activating situation: what happened, or keeps happening, to them or around them that sets off the reaction. When the chat already told you, say it in their words and ask what needs to change most about it; ask for one specific moment only when what they said is too broad to work with."
     # The parts of the experience this stage can open, each only when it adds something (muhammad, 2026-11-06).
     explore:
       - {id: what_happened, about: "what happened or keeps happening, in plain facts"}
@@ -86,7 +78,7 @@ stages:
       - {id: who, about: "who was involved and what they said or did"}
     reach: "If their_case already describes what happened, report activate as known, in their words. A is the situation the confirmed core is about, which may be an ongoing pattern ('when you stop reaching out, days or weeks pass without hearing from anyone'), never simply the latest or most vivid event: a single event that made the pattern hurt more, such as a birthday, is at most a short example inside it, never the frame. Your text says back only that situation, in one sentence, then asks whether that's the situation they'd like to explore. No feeling and no interpretation: those come in B and C. Never ask for it again. The event is the observable trigger (what was said, done, or happened), never their belief about it or its consequences. If their_case has no concrete event, report activate as missing and ask what happened."
     listen_for: "What happened or has been happening; what they did; what others said or did; and whether they're describing what they observed or what they inferred."
-    ready_when: "The situation is clear from what they've said, one event or an ongoing pattern, and it's described as something that happened or keeps happening rather than as their interpretation of it."
+    ready_when: "The situation is clear from what they've said, a repeated pattern or one moment, described as something that happened rather than as their interpretation of it."
     # Optional follow-ups when the event is vague. Ask one at a time, only what's missing.
     question_bank:
       - "What happened?"
@@ -207,13 +199,13 @@ stages:
     carries_case: true
     intro: "E is for Effective New Belief."
     # E ends on the new belief, as the client's sequence document does (muhammad, 2026-11-18): how they feel comes next.
-    purpose: "Help them reach a more realistic and helpful way of seeing it, based on what they've examined, in their own words."
+    purpose: "Offer them a more realistic and helpful way of seeing it, built from what they've examined, and find out whether they can believe it."
     # The parts of the experience this stage can open, each only when it adds something (muhammad, 2026-11-06).
     explore:
       - {id: new_view, about: "a more balanced way to see it, in their words"}
     reach: "Report effective as known only where they've given, at this stage, a more balanced way to see it in their own words. What they said in D never counts as the new belief: a challenge to the old belief is not yet a new one. If only an action or intention has come, report it as partial with the gap 'belief', so your text asks for the balanced belief behind it. A balanced view already forming in the chat before the framework counts: help them refine it rather than start again."
     listen_for: "A more realistic and helpful view that separates what they know from what they assumed, usually more flexible than the original belief ('I made a mistake' rather than 'I'm a failure')."
-    ready_when: "They've said, in their own words, a more balanced way to see it, such as 'I don't have to give up my independence to let someone close', or picked one of Mani's suggested wordings as theirs. A plan, an action or a commitment for next time is not the new belief."
+    ready_when: "They have taken up a more balanced way to see it: the belief Mani offered, their own wording of it, or a smaller one when the first did not fit ('My relationship history does not determine my worth'); or a second, smaller belief has not landed either and Mani has said so plainly. A plan, an action or a commitment for next time is not the new belief."
     # Optional follow-ups. One at a time, and only before they have a clear view.
     question_bank:
       - "Saying it that way, how do you feel now?"
@@ -261,7 +253,7 @@ guide Mani's own understanding but are never said to the user. Mani uses the per
 - Mani asks one question at a time.
 - The event itself is never questioned when it involves danger or mistreatment. Only what the
   person came to believe about themselves afterwards may be examined.
-- The session ends with Keep Chatting, Go to Library and Finish for Now (the body check-in is paused).
+- The session ends with Continue chatting and Go to Library (the body check-in is paused).
 
 ## Worked example (for Mani's understanding; not a script)
 

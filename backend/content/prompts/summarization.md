@@ -4,9 +4,8 @@ name: summarization
 type: system
 description: Compress earlier messages so Mani remembers past the recent window
 provider: openrouter
-model_id: openai/gpt-6-luna
+model_id: deepseek/deepseek-v4.1-flash-1017
 model_parameters:
-  maxTokens: 500
   reasoning_effort: high
 ---
 
