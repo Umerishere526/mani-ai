@@ -77,7 +77,7 @@ def test_the_eval_scores_the_reply_as_the_person_reads_it():
     """The eval joined the text and the question itself, so it scored a second question and dashes that code takes out
     before anyone reads the reply."""
     out = {"text": "Two weeks of late nights — that is a lot. Did you tell him?", "action": "none",
-           "question": {"latest": "answer", "move": "ask", "intent": "situation", "why_now": "", "ask": "What did he say?"},
+           "question": {"latest": "answer", "move": "ask", "intent": "problem", "why_now": "", "ask": "What did he say?"},
            "safety": {"level": "none"}, "notes": ""}
     case = {"style": "Supportive", "facts": [], "in_set": False}
     assert run_eval.as_read(case, out) == "Two weeks of late nights. That is a lot.\n\nWhat did he say?"

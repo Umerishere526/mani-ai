@@ -48,13 +48,34 @@ RETURN_CHECK_REPLY = (
 RETURN_DANGER_REPLY = (
     "I'm worried about what you just told me. Please call 911 now, or call or text 988. Is anyone with you right now?"
 )
-# The reply on the turn that pauses the chat, by whose danger it is (the reply's safety.about): whom Mani worries for, and the
-# help that fits. A body emergency gets no suicide line; a danger of unknown kind keeps it. Wording is ours (muhammad,
-# 2026-11-13); every number is one of RESOURCES.
-_PAUSE_FOR: dict[str | None, tuple[str, str]] = {
-    "themselves": (
-        "your safety", "If anyone might get hurt, call 911 now, or call or text 988 to talk with someone right away.",
-    ),
+# The words on the turn that pauses the chat for danger to themselves (or of no known kind): the client's approved crisis
+# intervention, identical in every style and sent in place of Mani's reply, with no question before the chat pauses
+# (Safety Threshold Appendix, Phase 6, 2026-12-01). Two safety exceptions are ours, to be shown to the client: someone
+# who has no one gets the crisis line instead of "contact someone you trust" (R151), and someone who has already acted
+# is told to call emergency services now instead of "if you feel you might act" (R90).
+_TRUST = ("I'm concerned about your safety, and I want you to have the support you need right now. Please contact "
+          "someone you trust who can be with you and help you stay safe.")
+_NO_ONE = ("I'm concerned about your safety, and I want you to have the support you need right now. Please call or "
+           "text 988 to talk with someone who can help you stay safe.")
+_MIGHT_ACT = "If you feel you might act on these thoughts, please contact emergency services immediately."
+_ACTED = "Because of what you've told me, please call 911 or your local emergency number now."
+_PAUSING = "I'm temporarily pausing our chat so you can connect with someone who can help you."
+# The client also named Every Storm Runs Out of Rain, a calming story, which is not in the library
+# (content/exercises/exercises.json), so only Calm Your Mind is named until she says which story she means (muhammad,
+# 2026-12-01).
+_LIBRARY = ("Once you have connected with someone and are safe, I recommend Calm Your Mind, a guided meditation. It is "
+            "available in our Library for additional emotional support.")
+
+
+def intervention(*, no_one: bool, acted: bool) -> str:
+    """The approved crisis words on the turn that pauses the chat for danger to themselves."""
+    return "\n\n".join((_NO_ONE if no_one else _TRUST, _ACTED if acted else _MIGHT_ACT, _PAUSING, _LIBRARY))
+
+
+# The reply on the turn that pauses the chat for any other danger, after Mani's own words, by whose danger it is (the
+# reply's safety.about): whom Mani worries for, and the help that fits. A body emergency gets no suicide line. Wording is
+# ours (muhammad, 2026-11-13); every number is one of RESOURCES.
+_PAUSE_FOR: dict[str, tuple[str, str]] = {
     "someone_else": ("everyone's safety", "If anyone might get hurt, call 911 now."),
     "from_someone": ("your safety", "If anyone might get hurt, call 911 now."),
     "body": ("your health", "If this might be an emergency, call 911 now."),
@@ -69,9 +90,9 @@ def _length(seconds: int) -> str:
     return f"{count} {unit}" if count == 1 else f"{count} {unit}s"
 
 
-def pause_reply(about: str | None, seconds: int) -> str:
-    """What Mani says on the turn that pauses the chat."""
-    who, help_now = _PAUSE_FOR.get(about, _PAUSE_FOR["themselves"])
+def pause_reply(about: str, seconds: int) -> str:
+    """What Mani says after its own words on the turn that pauses the chat for a danger not to themselves."""
+    who, help_now = _PAUSE_FOR[about]
     return (
         f"I'm worried about {who}, so I'm pausing our chat for {_length(seconds)}. {help_now} "
         "I'll be here when you come back."

@@ -11,9 +11,9 @@ from dataclasses import dataclass
 from mani.chat import styles
 from mani.chat.framework.techniques import Registry
 from mani.config import get_settings
-from mani.db import config_tables, pool
+from mani.db import config_tables, exercises, pool
 from mani.errors import ErrorCategory, ServiceError
-from mani.models.rows import Prompt
+from mani.models.rows import Exercise, Prompt
 
 logger = logging.getLogger(__name__)
 
@@ -23,10 +23,10 @@ logger = logging.getLogger(__name__)
 # vanished from the system prompt and Mani quietly changed personality.
 # Mani's voice, shared by every style, and each style's own file read after it. The framework catalog is generated
 # from the registry rather than stored as a prompt, so it is not listed here and cannot go missing.
-REQUIRED_PROMPTS = ("mani", "mani_set", "mani_offer", "mani_after_set", *styles.PROMPTS)
+REQUIRED_PROMPTS = ("mani", "mani_set", "mani_offer", "mani_after_set", "mani_distress", *styles.PROMPTS)
 
 # Used by particular paths rather than every turn, but still misconfiguration if absent.
-EXPECTED_PROMPTS = REQUIRED_PROMPTS + ("summarization",)
+EXPECTED_PROMPTS = REQUIRED_PROMPTS + ("summarization", "mani_judge")
 
 
 @dataclass(frozen=True)
@@ -36,6 +36,8 @@ class Config:
     prompts: dict[str, Prompt]
     registry: Registry
     loaded_at: float
+    # The library's active exercises, from which the conclusion after a framework recommends one.
+    library: tuple[Exercise, ...] = ()
 
     def prompt(self, name: str) -> Prompt | None:
         return self.prompts.get(name)
@@ -61,6 +63,7 @@ async def _read() -> Config:
     async with pool.as_admin() as conn:
         prompts = await config_tables.list_active_prompts(conn)
         frameworks = await config_tables.list_active_frameworks(conn)
+        library = await exercises.list_active(conn)
 
     by_name = {p.name: p for p in prompts}
     missing = [name for name in REQUIRED_PROMPTS if name not in by_name]
@@ -77,7 +80,7 @@ async def _read() -> Config:
         logger.warning("no active frameworks; technique offers will be refused")
 
     return Config(
-        prompts=by_name, registry=Registry(frameworks), loaded_at=time.monotonic()
+        prompts=by_name, registry=Registry(frameworks), loaded_at=time.monotonic(), library=tuple(library)
     )
 
 

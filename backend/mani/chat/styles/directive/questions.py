@@ -29,11 +29,11 @@ def _asks(sentence: str) -> bool:
     return sentence.rstrip(_CLOSING).endswith("?")
 
 
-# What an open-chat question can be for (TurnReply.question.intent): what happened, what it does to them, what they
-# tell themselves about it, what they want, or a step on toward the core and the set of questions. How it feels is one
-# of Directive's jobs too, so nobody is passed over: what Directive leaves out is saying feelings back in its words,
-# which is its prompt's rule (muhammad, 2026-11-25).
-INTENTS = ("situation", "feeling", "belief", "wants", "step")
+# What an open-chat question can be for (TurnReply.question.intent), in the order the client's threshold chats work a
+# problem: what exactly needs to change, what they have tried, what stops them, what it could cost them, how it affects
+# them, what they conclude about themselves, and what they want (muhammad, 2026-12-01, replacing situation, feeling,
+# belief, wants and step).
+INTENTS = ("problem", "tried", "obstacle", "stakes", "impact", "belief", "goal")
 
 # The reply's moves (TurnReply.question.move) that ask nothing.
 ASKS_NOTHING = ("give", "stay")
@@ -81,8 +81,9 @@ def _tidied(text: str) -> str:
 
 
 def with_question(text: str, ask: str) -> str:
-    """The reply as sent: its text, then the question it chose on a line of its own."""
-    return "\n\n".join(part for part in (text.strip(), ask.strip()) if part)
+    """The reply as sent: its text, then the question it chose on a line of its own, unless the text already asks it."""
+    text, ask = text.strip(), ask.strip()
+    return text if ask and ask in text else "\n\n".join(part for part in (text, ask) if part)
 
 
 def held_to_one(text: str, ask: str, latest: str, *, open_chat: bool = True) -> tuple[str, str, str | None]:

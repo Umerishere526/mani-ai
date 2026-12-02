@@ -43,12 +43,17 @@ class ScriptedModel:
         self.calls = 0
         self.sent: list[list[dict]] = []
         self.kwargs: dict = {}
+        # What the judge says to each reply it reads, in order: a list of problems, or none when it passes.
+        self.findings: list[list[str]] = []
+        self.judged = 0
 
     @property
     def last_messages(self) -> list[dict] | None:
         return self.sent[-1] if self.sent else None
 
     async def __call__(self, messages, schema, **kwargs):
+        if kwargs.get("purpose") is llm_calls.Purpose.JUDGE:
+            return await self._judged(schema, kwargs)
         self.calls += 1
         self.sent.append(messages)
         self.kwargs = kwargs
@@ -63,6 +68,21 @@ class ScriptedModel:
                 outcome=llm_calls.Outcome.OK, usage=usage, latency_ms=1, user_id=kwargs.get("user_id"),
                 thread_id=kwargs.get("thread_id"))
         return client.Call(value=schema.model_validate(reply.model_dump()), model="test/model", usage=usage,
+                           latency_ms=1, call_id=call_id)
+
+
+    async def _judged(self, schema, kwargs):
+        """The judge's answer from the script: it passes every reply unless `findings` holds problems for it."""
+        problems = self.findings[self.judged] if self.judged < len(self.findings) else []
+        self.judged += 1
+        usage = llm_calls.Usage(input_tokens=100, output_tokens=20)
+        from mani.db import pool
+
+        async with pool.as_admin() as conn:
+            call_id = await llm_calls.record(
+                conn, purpose=llm_calls.Purpose.JUDGE, model="test/judge", outcome=llm_calls.Outcome.OK, usage=usage,
+                latency_ms=1, user_id=kwargs.get("user_id"), thread_id=kwargs.get("thread_id"))
+        return client.Call(value=schema(passes=not problems, problems=problems), model="test/judge", usage=usage,
                            latency_ms=1, call_id=call_id)
 
 

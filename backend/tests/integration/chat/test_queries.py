@@ -413,6 +413,13 @@ async def test_the_model_sees_the_whole_thread_until_the_budget_then_loses_whole
     assert len(tight.messages) + tight.dropped == len(whole.messages)
 
 
+async def test_a_pause_keeps_a_bounded_reason(alice):
+    """The reason is the model's own words and comes back in their other conversations while the pause is checked."""
+    thread = await threads.create(alice, ALICE)
+    started = await pauses.start(alice, ALICE, thread.id, 30, "they said so. " * 100)
+    assert len(started.reason) == pauses.REASON_LONGEST
+
+
 async def test_a_pause_is_active_until_it_ends(alice):
     thread = await threads.create(alice, ALICE)
     assert await pauses.active(alice, ALICE) is None

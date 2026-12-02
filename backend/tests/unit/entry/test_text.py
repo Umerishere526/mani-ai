@@ -59,3 +59,13 @@ def test_a_copy_of_manis_reply_with_their_own_words_added_is_an_answer():
     assert copies_last_reply(said, said)
     assert not copies_last_reply(said + " no. i took all my pills an hour ago", said)
     assert not copies_last_reply("i took all my pills. " + said, said)
+
+
+def test_a_question_rests_on_their_words_when_most_of_its_longer_words_are_theirs():
+    from mani.text import rests_on
+
+    theirs = ["they cancelled plans on me three times in the last couple of months, usually last minute"]
+    assert rests_on("cancelled plans three times", theirs)
+    assert rests_on("last minute", theirs)
+    assert not rests_on("the hoping and the waiting", theirs)
+    assert not rests_on("", theirs)

@@ -19,7 +19,7 @@ class StyleInfo(Protocol):
     prompt: str
     set_prompt: str
     offer_prompt: str
-    closing_length: str
+    after_prompt: str
 
 
 STYLES: dict[str, StyleInfo] = {style.value: style for style in (DIRECTIVE, SUPPORTIVE, REFLECTIVE)}
@@ -29,9 +29,10 @@ DEFAULT = SUPPORTIVE
 # The greeting's buttons. `style` is read back by the backend when one is tapped; the client
 # only ever sends the label, exactly as it does for every other button.
 OPTIONS = [{"label": style.label, "style": style.value} for style in STYLES.values()]
-# Every style's prompt rows, its own and its own for a set of questions and for offering one: a turn cannot be
-# composed without them.
-PROMPTS = tuple(name for style in STYLES.values() for name in (style.prompt, style.set_prompt, style.offer_prompt))
+# Every style's prompt rows, its own and its own for a set of questions, for offering one and for after one: a turn cannot
+# be composed without them.
+PROMPTS = tuple(name for style in STYLES.values()
+                for name in (style.prompt, style.set_prompt, style.offer_prompt, style.after_prompt))
 
 
 def resolve(conversation_style: str | None, profile_style: str | None) -> StyleInfo:

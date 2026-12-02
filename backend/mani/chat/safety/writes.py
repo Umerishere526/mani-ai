@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import logging
 
-from mani.chat.framework.techniques import FEELINGS
 from mani.chat.safety import state as safety
 from mani.chat.safety import worry
 from mani.chat.safety.judgment import Judged
@@ -26,7 +25,8 @@ def safety_after(record: dict, ctx, judgment: worry.Outcome, *, end_check: bool,
     if end_check:
         after[rec.SAFETY_END_CHECK] = rec.END_CHECK_ASKED
         state = safety.State.UNSURE.value
-    elif end_check_asked and technique is not None and technique.phase == FEELINGS:
+    elif end_check_asked and retire_technique and technique is None:
+        # Their answer settled it and the set closed on it.
         after[rec.SAFETY_END_CHECK] = rec.END_CHECK_DONE
     elif end_check_asked and (retire_technique or (
             technique is not None and technique.outcome is not TechniqueOutcome.ACCEPTED)):

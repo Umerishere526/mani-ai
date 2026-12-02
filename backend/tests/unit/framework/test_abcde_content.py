@@ -1,5 +1,5 @@
 # ABOUTME: Checks the seeded frameworks carry what the turn reads from them: the letters in order, each letter's line,
-# ABOUTME: the five steps in every style and the worked example, and when each stage counts as answered. No database needed.
+# ABOUTME: the five steps in every style, and when each stage counts as answered. No database needed.
 
 import pytest
 
@@ -43,36 +43,19 @@ def test_each_letter_line_reaches_the_guide_in_order(abcde):
     assert positions == sorted(positions)
 
 
-LIST = (
-    "- A: Activating event (what happened)\n"
-    "- B: Belief (what did your mind start saying)\n"
-    "- C: Consequences (what did you feel or do)\n"
-    "- D: Dispute (how can you challenge this belief)\n"
-    "- E: Effective new belief (What kind of belief could you hold instead)"
-)
-STEPS = {
-    "directive": f"The ABCDE technique can really help. It breaks down thoughts into five steps:\n\n{LIST}\n\n"
-                 "Ready to dive into a real life situation?",
-    "reflective": f"The ABCDE technique can help reflect on these thoughts by breaking them down:\n\n{LIST}\n\n"
-                  "Are you ready to dive into a real life situation?",
-    "supportive": f"The ABCDE technique is a kind way to help break these thoughts down:\n\n{LIST}\n\n"
-                  "Would you like to try diving into a real life situation together?",
-}
-
-
 def test_the_five_steps_are_the_clients_in_every_style(abcde):
-    """The client's sequence document, 2026-11-18, minus the openers that answer only Not sure."""
+    """The Master Threshold Conversation Appendix and her Personal threshold chats (2026-12-01): each style's own words
+    for each step, always "framework", never "technique"."""
     steps_text = load("framework").steps_text
-
-    for style, text in STEPS.items():
-        assert steps_text(as_framework(abcde), style) == text, style
-
-
-def test_the_worked_example_runs_a_to_e(abcde):
-    example_text = load("framework").example_text
-
-    example = example_text(as_framework(abcde))
-    assert "my child is sick" in example and "one step at a time" in example
+    wording = {"directive": ("Identify what happened.", "I'll guide you through each step."),
+               "reflective": ("Explore what happened.", "We can explore each step together."),
+               "supportive": ("Understand what happened.", "You don't need to have all the answers.")}
+    for style, (step_a, closing) in wording.items():
+        text = steps_text(as_framework(abcde), style)
+        assert text.startswith("ABCDE is a five-step framework:") and "technique" not in text, style
+        assert f"- A: Activating Event. {step_a}" in text and text.endswith(closing), style
+        assert [line[:4] for line in text.splitlines() if line.startswith("- ")] == [
+            "- A:", "- B:", "- C:", "- D:", "- E:"], style
 
 
 def test_when_a_stage_counts_as_answered_keeps_the_clients_reading(abcde):

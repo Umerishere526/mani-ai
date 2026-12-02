@@ -67,6 +67,12 @@ class Settings(BaseSettings):
     # Both attempts of a chat call together, so a retry gets only what the first left. Every wait on a turn's
     # path adds up under the chat-tester's 90 s (PORT-STATUS, "Every wait on a turn adds up under 90 s").
     chat_budget_seconds: float = 65.0
+    # The judge reads each reply before it is sent. It gets `judge_deadline_seconds`, and a turn already too slow for it and a
+    # rewrite skips it, so the model call, the judge and a rewrite stay inside `judge_turn_budget_seconds` (the chat-tester
+    # gives up at 90 s). Same-model medium effort takes about as long as a chat reply.
+    judge_enabled: bool = True
+    judge_deadline_seconds: float = 20.0
+    judge_turn_budget_seconds: float = 60.0
     # Model calls one instance may have in flight, chat and background alike. A call that finds no slot
     # within the wait is refused as busy rather than queued behind the provider.
     model_calls_in_flight: int = Field(default=100, ge=1)

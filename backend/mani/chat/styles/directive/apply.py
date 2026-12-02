@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import logging
 
+from mani.chat import manifest
 from mani.chat.entry.result import Turn
 from mani.chat.safety import turn as safe
 from mani.chat.safety import worry, writes
@@ -22,12 +23,15 @@ from mani.db import messages as messages_db
 from mani.db import threads
 from mani.errors import ErrorCategory, ServiceError
 from mani.llm import client
+from mani.models.rows import MessageRole
+from mani.text import rests_on
 
 logger = logging.getLogger(__name__)
 
 
 # The prompt rows a turn in this style may send: the shared ones, then its own.
-PROMPT_ROWS = ("mani", "mani_set", "mani_offer", "mani_after_set", STYLE.prompt, STYLE.set_prompt, STYLE.offer_prompt)
+PROMPT_ROWS = ("mani", "mani_set", "mani_offer", "mani_after_set", "mani_distress", STYLE.prompt, STYLE.set_prompt,
+               STYLE.offer_prompt, STYLE.after_prompt)
 
 async def apply(inp: TurnInput, call: client.Call) -> Turn:
     """What the reply decides, written in this transaction."""
@@ -43,9 +47,9 @@ async def apply(inp: TurnInput, call: client.Call) -> Turn:
         record=record, guarded=guarded,
         count_after=ctx.thread.message_count + 2,
         end_check_due=bool(record.get(rec.DANGER_REACHED)) and rec.end_check(record) != rec.END_CHECK_DONE,
-        end_check_asked=end_check_asked, person_messages=person_messages,
+        end_check_asked=end_check_asked, person_messages=person_messages, library=config.library,
     )
-    fixed = safe.fixed_text(judgment, reply, ask=reply.question.ask, end_check=decision.end_check, check=check,
+    fixed = safe.fixed_text(judgment, reply, end_check=decision.end_check, check=check,
                             seconds=settings.crisis_pause_seconds)
     # The open chat, with no set, offer or safety worry in play: there code holds the reply to the one question it
     # chose, and none after frustration, and keeps that question. Elsewhere the question follows the text as written,
@@ -70,9 +74,12 @@ async def apply(inp: TurnInput, call: client.Call) -> Turn:
     if decision.show_steps is not None:
         text = f"{without_stage_opening(text, decision.show_steps)}\n\n{steps_text(decision.show_steps, inp.style.value)}"
     prompts = decision.prompts
+    # A question that says it builds on words they never wrote is traced, and the next turn's facts say so.
+    theirs = [m.content for m in inp.history if m.role is MessageRole.USER][-3:] + [content]
+    off = open_chat and bool(asked) and not rests_on(reply.question.builds_on, theirs)
     updates, after = thread_updates(ctx, reply, decision, judgment, record=record, check=check, answering=answering,
                               end_check_asked=end_check_asked, wants_title=wants_title,
-                              asked=asked if open_chat else None)
+                              asked=asked if open_chat else None, off=off)
     pair = await messages_db.create_pair(
         conn, ctx.thread.id, content, text, selected_prompt=tapped.label if tapped else None,
         prompt_options=[p.model_dump(mode="json", exclude_none=True) for p in prompts] or None,
@@ -82,16 +89,23 @@ async def apply(inp: TurnInput, call: client.Call) -> Turn:
     flagged = await writes.record_danger(conn, ctx, stood.state, judgment, pair)
     paused = await writes.pause_writes(conn, ctx, judgment, reply, answering=answering, pair=pair,
                                  seconds=settings.crisis_pause_seconds)
+    judge_row = inp.config.prompt("mani_judge")
+    # What reached the model, read back from the messages that were sent; a turn without a recorded request (a fake in a
+    # test) has none.
+    sent = getattr(inp.ask, "request", None)
+    reached = manifest.sent_to_model(inp.config, sent.messages, (*PROMPT_ROWS, "mani_judge")) if sent else None
+    absent = manifest.missing(reached, ("mani", inp.style.prompt)) if reached else []
     trace = {key: value for key, value in {
         "action": reply.action, "framework": reply.framework, "stage": reply.stage, "where": reply.where,
         "safety": worry.traced(reply.safety), "paused": judgment.pausing or None,
         "body_emergency": (judgment.body_emergency and not judgment.pausing) or None,
         "buttons": [p.label for p in prompts], "latency_ms": call.latency_ms, "refused": decision.refused,
-        "question_cut": cut, "plan_mismatch": questions.plan_mismatch(reply.question, asked) if open_chat else None,
+        "judge": call.judged, "prompt_manifest": reached, "prompt_missing": absent, "question_off_topic": off or None, "question_cut": cut, "plan_mismatch": questions.plan_mismatch(reply.question, asked) if open_chat else None,
         "sentences": len(questions.sentences(text)), "question": reply.question.model_dump() if open_chat and settings.ai_debug_mode else None,
         "notes": reply.notes if settings.ai_debug_mode else None,
         # The version of every prompt row this style reads, so a reply can be traced to the words that wrote it.
-        "prompts": {row: inp.config.require(row).version for row in PROMPT_ROWS},
+        "prompts": {**{row: inp.config.require(row).version for row in PROMPT_ROWS},
+                    **({"mani_judge": judge_row.version} if judge_row else {})},
     }.items() if value not in (None, "", [], {})}
     return Turn(
         message_id=pair.mani_message_id, content=text, created_at=pair.created_at, prompts=prompts,

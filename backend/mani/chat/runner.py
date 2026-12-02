@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import logging
+import time
 import uuid
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field, replace
@@ -14,8 +15,10 @@ import asyncpg
 
 from mani.auth.jwt import Claims
 from mani.chat import entry as chat_entry
+from mani.chat import judge
 from mani.chat.styles import STYLES
 from mani.chat.thread import rewind
+from mani.config import get_settings
 from mani.db import messages as messages_db
 from mani.db import pool, threads
 from mani.errors import ErrorCategory, ServiceError
@@ -59,6 +62,12 @@ class Model:
     call: client.Call | None = None
     _answered: bool = field(default=False, init=False)
 
+    @property
+    def reading(self) -> bool:
+        """Whether this is the read, before the model is called. The paid-reply limits are checked here only: by the
+        write, the call log already holds this turn's own call."""
+        return self.request is None
+
     async def __call__(self, messages, schema, **kwargs) -> client.Call | None:
         version = await thread_version(self.conn, self.thread_id)
         if self.request is None:
@@ -98,11 +107,11 @@ async def thread_version(conn: asyncpg.Connection, thread_id: uuid.UUID | str) -
 async def run(
     claims: Claims, thread_id: uuid.UUID | str, steps: Steps, *, answer_failure: bool,
 ) -> chat_entry.Turn:
-    """Run a turn's steps with no connection held while the model thinks.
+    """Run a turn's steps with no connection held while the model thinks and the judge reads its reply.
 
     Read: the steps run in a transaction up to the model call, which records what they ask and rolls back.
     A turn that never asks (a style button, a lead-in button or the example, a duplicate) commits right there. Think: the model is
-    called holding nothing. Write: the steps run again in a fresh transaction under the thread's lock, and
+    called holding nothing, then the judge reads its reply. Write: the steps run again in a fresh transaction under the thread's lock, and
     are answered with that reply when the thread is unchanged; otherwise the turn is refused as a conflict.
     `answer_failure`: when no host answers, the write still runs and the turn sends its fixed words; otherwise the
     failure is raised and nothing is written."""
@@ -111,6 +120,7 @@ async def run(
             return await steps(conn, Model(conn, thread_id))
     except _ModelNeeded as needed:
         request = needed.request
+    began = time.monotonic()
     try:
         call = await client.complete(request.messages, request.schema, **request.kwargs)
     except ServiceError:
@@ -118,6 +128,9 @@ async def run(
             raise
         logger.exception("model failed for thread %s; the turn sends its fixed words", thread_id)
         call = None
+    if call is not None:
+        # Read before it is sent, still holding no connection: the judge may have it written again.
+        call = await judge.review(request, call, config=await cache.load(), settings=get_settings(), began=began)
     async with pool.as_user(claims) as conn:
         return await steps(conn, Model(conn, thread_id, request=request, call=call))
 
@@ -133,6 +146,7 @@ async def send(
     async def steps(conn: asyncpg.Connection, model: Model) -> chat_entry.Turn:
         return await chat_entry.send(
             conn, claims, thread_id, content, client_message_id, ask=model, config=config, answer_failure=True,
+            reading=model.reading,
             zone=zone,
         )
 
@@ -208,6 +222,7 @@ async def edit(
     async def steps(conn: asyncpg.Connection, model: Model) -> chat_entry.Turn:
         await rewind.undo_last_turn(conn, claims.user_id, thread_id, message_id)
         return await chat_entry.send(conn, claims, thread_id, content, ask=model, config=config, answer_failure=False,
+                                     reading=model.reading,
                                      zone=zone)
 
     return await run(claims, thread_id, steps, answer_failure=False)

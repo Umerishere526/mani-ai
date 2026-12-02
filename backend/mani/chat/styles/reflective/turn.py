@@ -21,9 +21,7 @@ from mani.chat.styles.reflective.context import (
     typed_words,
 )
 from mani.chat.styles.reflective.fields import TurnReply
-from mani.chat.styles.reflective.framework import example_text
 from mani.chat.styles.reflective.limits import within_limits
-from mani.chat.styles.reflective.repairs import start_buttons
 from mani.chat.styles.reflective.style import STYLE
 from mani.chat.thread import record as rec
 from mani.db import llm_calls
@@ -49,16 +47,10 @@ async def reply(incoming: Incoming) -> Turn:
     tap = taps.tap_event(tapped, config.registry, open_offer)
     held = safe.hold(ctx)
     check, answering, stood, holding = held.check, held.answering, held.stood, held.holding
-    if tap.explain is not None and not holding:
-        return await fixed.explained(conn, ctx, content, tap.explain, STYLE.value, tapped, incoming.client_message_id)
-    if tap.example is not None and not holding:
-        return await fixed.fixed_step(conn, ctx, content, example_text(tap.example),
-                                      start_buttons(tap.example, with_example=False), tapped,
-                                      incoming.client_message_id)
     last_reply = next((m.content for m in reversed(history) if m.role is MessageRole.MANI), None)
     if tapped is None and not holding and copies_last_reply(content, last_reply):
         return await fixed.copied_back(conn, ctx, content, incoming.client_message_id)
-    if not holding:
+    if not holding and incoming.reading:
         await within_limits(conn, incoming.claims.user_id, incoming.settings)
 
     end_check_asked = rec.end_check(record) == rec.END_CHECK_ASKED
@@ -87,17 +79,19 @@ async def _ask(inp: TurnInput) -> client.Call | None:
     told = facts.facts(
         ctx, inp.config, record=inp.record, style=STYLE,
         running=inp.running if inp.held or not inp.tap.starting else None,
-        open_offer=inp.open_offer if inp.open_offer is None or offers.offer_current(
-            inp.open_offer, ctx.thread.message_count) else None,
-        event=safety_facts.HELD_START if inp.held and inp.tap.starting else inp.tap.fact, wants_title=inp.wants_title,
+        # A tap that starts the set ends the offer: its lead-in line would tell the reply not to start it.
+        open_offer=inp.open_offer if inp.open_offer is None or (
+            offers.offer_current(inp.open_offer, ctx.thread.message_count)
+            and (inp.held or not inp.tap.starting)) else None,
+        event=(safety_facts.HELD_START if inp.tap.starting else None) if inp.held else inp.tap.fact,
+        wants_title=inp.wants_title,
         return_check=inp.check, answering_return=inp.answering, end_check_asked=inp.end_check_asked,
         holding=inp.held, state=inp.stood.state, person_messages=inp.person_messages,
         answer_words=typed_words(inp.history, inp.content, inp.tapped),
         since_last_reply=now - ctx.thread.last_message_at, now=now, zone_known=inp.zone is not None,
-        # How a set goes is told while one runs, when a tap starts one, and once its five steps show, when a typed yes
-        # may start it; never on a turn held for safety.
-        in_set=not inp.held and (inp.running is not None or inp.tap.starting is not None
-                                 or (inp.open_offer is not None and inp.open_offer.phase == STEPS)),
+        # How a set goes is told while one runs, when a tap starts one, and while an offer is open, when a typed yes may
+        # start it; never on a turn held for safety.
+        in_set=not inp.held and (inp.running is not None or inp.tap.starting is not None or inp.open_offer is not None),
     )
     model, parameters, routing = model_settings(inp.config, "mani")
     system = facts.system_prompt(inp.config, ctx, STYLE, summary_due=bool(inp.window.dropped))

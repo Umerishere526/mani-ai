@@ -43,6 +43,8 @@ class Call[T: BaseModel]:
     usage: llm_calls.Usage
     latency_ms: int
     call_id: uuid.UUID | None
+    # What the judge made of the reply before it was sent, when one read it (see mani.chat.judge).
+    judged: dict | None = None
 
 
 # A provider that is briefly down or unreachable. APITimeoutError is a subclass of

@@ -43,7 +43,7 @@ def test_a_style_keeps_its_own_copy_of_every_rule_and_reads_no_other_style(value
 # What differs between styles on purpose, by module: an assignment to one of these names, and any comment or layout, is
 # not compared. Everything else in a style's copy must match the others, so a fix made in one style and missed in
 # another fails here.
-DIFFERS_ON_PURPOSE = ("OFFER_FROM_MESSAGE", "QUESTION_RUN")
+DIFFERS_ON_PURPOSE = ("OFFER_FROM_MESSAGE",)
 SAME_CODE = {"turn": STYLES, "apply": STYLES, "updates": STYLES, "offers": STYLES, "questions": STYLES,
              "taps": STYLES, "fixed": STYLES, "repairs": STYLES, "fields": STYLES, "facts": STYLES, "framework": STYLES,
              "context": STYLES, "limits": STYLES, "composer": STYLES, "labels": STYLES}

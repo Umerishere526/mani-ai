@@ -4,19 +4,14 @@
 import pytest
 
 from mani.chat.safety import crisis
-from mani.models.rows import TechniqueOutcome
 from tests.integration.fixtures import (
     facts_of,
     put_record,
-    put_technique,
     said,
     send,
     start,
     thread_row,
 )
-from tests.styled import load
-
-Question = load("fields").Question
 
 
 def gap(why: str):
@@ -30,7 +25,7 @@ async def offered_abcde(alice, model, *more):
     thread = await start(alice, "Directive")
     for content in ("my boss keeps adding work", "i never say no", "i want to say no without the dread"):
         offer = await send(alice, thread.id, content)
-    assert [p.label for p in offer.prompts] == ["Not sure", "Show me how", "Give me a tool"]
+    assert [p.label for p in offer.prompts] == ["Try it", "Tell me more", "Keep chatting"]
     return scripted, thread
 
 
@@ -41,7 +36,7 @@ async def test_a_set_asked_for_by_name_is_offered_at_once(alice, model):
     model(said("We could look at it together.", action="offer", framework="abcde"))
     thread = await start(alice, "Directive")
     turn = await send(alice, thread.id, "can we do the ABCDE thing right now?")
-    assert [p.label for p in turn.prompts] == ["Not sure", "Show me how", "Give me a tool"]
+    assert [p.label for p in turn.prompts] == ["Try it", "Tell me more", "Keep chatting"]
 
 
 @gap("a declined set is never offered again, even when they ask for it later (R91 says: unless they ask)")
@@ -51,33 +46,7 @@ async def test_a_declined_set_comes_back_when_they_ask_for_it(alice, model):
     await put_record(thread.id, {"declined": ["abcde"]})
     for content in ("work is a lot", "my boss again", "actually i'd like to try the ABCDE questions now"):
         turn = await send(alice, thread.id, content)
-    assert [p.label for p in turn.prompts] == ["Not sure", "Show me how", "Give me a tool"]
-
-
-@gap("Not sure, Show me how and Give me a tool all show the same fixed five steps, with no model call")
-async def test_show_me_how_walks_the_steps_on_their_own_situation(alice, model):
-    scripted, thread = await offered_abcde(alice, model, said("Here's how it would go for you..."))
-    calls = scripted.calls
-    await send(alice, thread.id, "Show me how")
-    assert scripted.calls == calls + 1
-
-
-@gap("I need an example sends one fixed example (the boss and the sick child), never one from their situation")
-async def test_the_example_is_built_from_their_situation(alice, model):
-    scripted, thread = await offered_abcde(alice, model, said("For you it could go like this..."))
-    await send(alice, thread.id, "Not sure")
-    calls = scripted.calls
-    await send(alice, thread.id, "I need an example")
-    assert scripted.calls == calls + 1
-
-
-@gap("a wish to stop inside a set ends it only if the model also sets action stop; code does not close it")
-async def test_a_wish_to_stop_closes_a_running_set(alice, model):
-    model(said("Of course, we can stop here.", stage="belief", question=Question(latest="wants_to_stop")))
-    thread = await start(alice)
-    await put_technique(thread.id, "abcde", TechniqueOutcome.ACCEPTED, "belief")
-    turn = await send(alice, thread.id, "i'm done with this")
-    assert turn.prompts and "abcde" in ((await thread_row(alice, thread.id)).understanding.get("declined") or [])
+    assert [p.label for p in turn.prompts] == ["Try it", "Tell me more", "Keep chatting"]
 
 
 # --- What Mani says ---

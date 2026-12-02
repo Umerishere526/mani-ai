@@ -9,7 +9,9 @@ from fastapi.testclient import TestClient
 from pydantic import BaseModel, Field
 
 from main import create_app
+from mani.db import pool
 from mani.errors import ErrorCategory, ServiceError
+from mani.prompts import cache
 
 
 @pytest.fixture
@@ -22,6 +24,21 @@ def test_health_reports_ok(client):
     response = client.get("/health")
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
+
+
+def test_readiness_fails_while_a_prompt_every_turn_needs_is_missing(client, monkeypatch, caplog):
+    """A deploy that ran before the seed failed every turn with nothing to show for it before the first message."""
+    async def reachable():
+        return True
+
+    async def unseeded():
+        raise ServiceError("required prompts are missing or inactive: mani_directive", ErrorCategory.CONFIG_ERROR)
+
+    monkeypatch.setattr(pool, "ping", reachable)
+    monkeypatch.setattr(cache, "load", unseeded)
+    response = client.get("/health/ready")
+    assert response.status_code == 503 and response.json() == {"status": "degraded", "database": True, "prompts": False}
+    assert "mani_directive" in caplog.text and "mani_directive" not in response.text
 
 
 def test_a_rejected_message_is_not_written_to_the_log(client, caplog):

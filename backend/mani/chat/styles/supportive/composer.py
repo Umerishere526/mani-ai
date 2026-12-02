@@ -20,11 +20,16 @@ def user_context(profile: Profile | None) -> str | None:
 
     lines = []
     if profile.nickname:
-        lines.append(f'The user prefers to be called "{profile.nickname}".')
+        lines.append(f'The user prefers to be called "{_one_line(profile.nickname).replace(chr(34), "")}".')
     if profile.topics:
-        lines.append(f"Topics they came here for: {', '.join(profile.topics)}.")
+        lines.append(f"Topics they came here for: {', '.join(_one_line(topic) for topic in profile.topics)}.")
 
     return "## User Context\n" + "\n".join(lines) if lines else None
+
+
+def _one_line(text: str) -> str:
+    """What they typed, on one line: it sits in the system prompt, where a line break would start a line of its own."""
+    return " ".join(text.split())
 
 
 def summary_layer(summary: ThreadSummary | None) -> str | None:

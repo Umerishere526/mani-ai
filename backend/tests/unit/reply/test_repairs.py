@@ -19,15 +19,17 @@ def test_a_long_title_is_trimmed_not_rejected():
 
 
 def test_the_offer_carries_the_clients_buttons_at_each_step():
-    """The client's sequence document (2026-11-18): the lead-in's three, then Start, the example and Talk more first."""
+    """The Master Threshold Conversation Appendix (2026-12-01): Try it, Tell me more and Keep chatting under the lead-in,
+    then Start ABCDE and Keep chatting after the five steps; Try it and Start start the set, Keep chatting declines."""
     from tests.unit.framework.frameworks import REGISTRY
 
-    assert [p.label for p in repairs.lead_in_buttons()] == ["Not sure", "Show me how", "Give me a tool"]
     abcde = REGISTRY.get("abcde")
-    assert [(p.label, p.technique) for p in repairs.start_buttons(abcde, with_example=True)] == [
-        ("Start ABCDE", "abcde"), ("I need an example", None), ("Talk more first", None),
+    assert [(p.label, p.technique, p.decline) for p in repairs.lead_in_buttons(abcde)] == [
+        ("Try it", "abcde", None), ("Tell me more", None, None), ("Keep chatting", None, True),
     ]
-    assert [p.label for p in repairs.start_buttons(abcde, with_example=False)] == ["Start ABCDE", "Talk more first"]
+    assert [(p.label, p.technique, p.decline) for p in repairs.start_buttons(abcde)] == [
+        ("Start ABCDE", "abcde", None), ("Keep chatting", None, True),
+    ]
 
 
 @pytest.mark.parametrize(("draft", "sent"), [

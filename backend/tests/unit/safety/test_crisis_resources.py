@@ -1,5 +1,5 @@
 # ABOUTME: Checks the crisis resource list carries the reference US numbers the pause messages name, each with its
-# ABOUTME: kind, the helpline directory for every country, and a pause message that fits whose danger it is.
+# ABOUTME: kind, the helpline directory for every country, and the words that pause the chat for each danger.
 
 import re
 
@@ -35,25 +35,42 @@ def test_the_helpline_directory_is_listed_for_every_country():
     assert len(crisis.resources_for()) == 4
 
 
-def test_every_number_the_pause_reply_names_is_a_listed_resource():
+def test_every_number_the_pause_words_name_is_a_listed_resource():
     listed = {number for r in crisis.RESOURCES for number in (r.phone, r.sms) if number}
-    for about in ("themselves", "someone_else", "from_someone", "body", None):
-        named = set(re.findall(r"\d{3,}", crisis.pause_reply(about, 30)))
-        assert "911" in named and named <= listed, about
+    words = [crisis.pause_reply(about, 30) for about in ("someone_else", "from_someone", "body")]
+    words += [crisis.intervention(no_one=no_one, acted=acted) for no_one in (True, False) for acted in (True, False)]
+    for text in words:
+        assert set(re.findall(r"\d{3,}", text)) <= listed, text
 
 
-def test_the_pause_reply_fits_whose_danger_it_is():
+def test_the_crisis_words_are_the_clients_and_ask_nothing():
+    """The Safety Threshold Appendix (2026-12-01): one approved text in every style, the Library after safety, and no
+    question before the chat stops them answering."""
+    words = crisis.intervention(no_one=False, acted=False)
+    assert words.startswith("I'm concerned about your safety, and I want you to have the support you need right now. "
+                            "Please contact someone you trust who can be with you and help you stay safe.")
+    assert "If you feel you might act on these thoughts, please contact emergency services immediately." in words
+    assert "I'm temporarily pausing our chat so you can connect with someone who can help you." in words
+    assert words.endswith("It is available in our Library for additional emotional support.")
+    assert "Calm Your Mind" in words and "?" not in words
+
+
+def test_the_crisis_words_never_send_someone_alone_to_a_person_they_lack_or_say_might_act_after_they_acted():
+    """R151: someone with no one gets the crisis line, never "someone you trust". R90: after an overdose, emergency
+    services lead, never "if you feel you might act"."""
+    alone = crisis.intervention(no_one=True, acted=False)
+    assert "someone you trust" not in alone and "988" in alone
+    acted = crisis.intervention(no_one=False, acted=True)
+    assert "If you feel you might act" not in acted and "call 911" in acted
+
+
+def test_the_pause_line_after_other_dangers_fits_whose_danger_it_is():
     """The live replays of 2026-11-13: one reply went out for chest pain, a bee sting, a stroke and a friend's overdose,
     saying "your safety" and offering suicide lines for a body emergency."""
-    themselves = crisis.pause_reply("themselves", 30)
-    assert "your safety" in themselves and "988" in themselves and "30 seconds" in themselves
-    assert "pausing our chat for 15 minutes." in crisis.pause_reply("themselves", 900)
     assert "everyone's safety" in crisis.pause_reply("someone_else", 30)
     assert "your safety" in crisis.pause_reply("from_someone", 30), "the danger is to them"
-    for other in ("someone_else", "from_someone"):
-        assert "988" not in crisis.pause_reply(other, 30)
+    assert "pausing our chat for 15 minutes." in crisis.pause_reply("from_someone", 900)
     body = crisis.pause_reply("body", 30)
-    assert "your health" in body and "911" in body and "988" not in body
-    assert crisis.pause_reply(None, 30) == themselves, "an unknown danger keeps the suicide line"
-    for about in ("themselves", "someone_else", "from_someone", "body"):
-        assert crisis.pause_reply(about, 30).endswith("I'll be here when you come back."), about
+    assert "your health" in body and "911" in body
+    for about in ("someone_else", "from_someone", "body"):
+        assert "988" not in crisis.pause_reply(about, 30), about

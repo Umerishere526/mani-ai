@@ -9,6 +9,9 @@ import asyncpg
 
 from mani.models.rows import Pause
 
+# The reason is the model's own words (safety.why) and is read back while the pause is checked, so it is bounded.
+REASON_LONGEST = 200
+
 
 async def start(
     conn: asyncpg.Connection,
@@ -20,14 +23,15 @@ async def start(
     record = await conn.fetchrow(
         "insert into public.chat_pauses (user_id, thread_id, ends_at, reason) "
         "values ($1, $2, now() + make_interval(secs => $3), $4) returning *",
-        user_id, thread_id, seconds, reason,
+        user_id, thread_id, seconds, reason[:REASON_LONGEST] if reason else reason,
     )
     return Pause.model_validate(dict(record))
 
 
 async def active(conn: asyncpg.Connection, user_id: uuid.UUID | str) -> Pause | None:
     return Pause.from_record(await conn.fetchrow(
-        # No reason: it is read only by the turns of the conversation the pause began in (threads.load_turn_context).
+        # No reason: a turn reads it from its own context once the pause has ended, in any of their conversations
+        # (threads.load_turn_context).
         "select id, user_id, thread_id, started_at, ends_at, checked_at from public.chat_pauses "
         "where user_id = $1 and ends_at > now() "
         "order by started_at desc limit 1",

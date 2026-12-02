@@ -26,5 +26,5 @@ USER mani
 
 EXPOSE 8000
 
-# The platform's health check should hit /health/ready, which reports the database.
+# The platform's health check should hit /health/ready, which reports the database and the seeded prompts.
 CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]

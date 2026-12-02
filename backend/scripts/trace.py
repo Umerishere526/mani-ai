@@ -48,6 +48,8 @@ LABELS = {
     "safety": "safety", "paused": "paused", "body_emergency": "body emergency", "refused": "refused",
     "question_cut": "question cut", "plan_mismatch": "plan mismatch", "sentences": "sentences", "buttons": "buttons",
     "prompts": "prompts", "question": "question plan", "notes": "notes", "unanswered": "no reply from the model",
+    "judge": "judge", "question_off_topic": "question off their words", "prompt_manifest": "reached the model",
+    "prompt_missing": "MISSING from the prompt",
 }
 # The keys the heading shows.
 HEADING = ("where", "action", "framework", "stage", "latency_ms")

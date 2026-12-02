@@ -85,14 +85,12 @@ def parse_framework(path: pathlib.Path) -> dict:
 
 def missing_for_activation(framework: dict) -> list[str]:
     """What an active framework lacks of the content a turn reads, named by its path in the file: each style's
-    five steps, the worked example, and each stage's line, purpose and when it is answered. Empty when it can be seeded active,
+    five steps, and each stage's line, purpose and when it is answered. Empty when it can be seeded active,
     so a paused framework moved back fails here, not in a live chat."""
     stages = framework["stages"]
     offering = stages.get(OFFERING) or {}
     missing = [f"stages.offering.explain.{style.value}" for style in SupportStyle
                if not (offering.get("explain") or {}).get(style.value)]
-    if not offering.get("example"):
-        missing.append("stages.offering.example")
     for phase in framework["phases"]:
         if phase == OFFERING:
             continue

@@ -41,3 +41,5 @@ class Incoming:
     window: messages_db.History
     # Their time zone as their app sent it with the message (mani/clock.py), or None.
     zone: ZoneInfo | None = None
+    # The read, before the model is called: the only pass that checks the paid-reply limits.
+    reading: bool = True

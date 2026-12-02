@@ -11,20 +11,24 @@ facts, framework_guide, system_prompt = load("facts").facts, load("facts").frame
 from mani.chat.safety.state import State
 from mani.chat.styles import STYLES
 from mani.db.threads import TurnContext
-from mani.models.rows import Prompt, Thread
+from mani.models.rows import Exercise, Prompt, Thread
 from mani.prompts.cache import Config
 from scripts.seed import PROMPTS_DIR, STYLE_PROMPTS_DIR, parse_prompt
 from tests.unit.framework.frameworks import REGISTRY, offered, running
 
 NOW = dt.datetime(2026, 11, 17, tzinfo=dt.UTC)
 PROMPTS = {name: parse_prompt(PROMPTS_DIR / file) for name, file in (
-               ("mani", "mani.md"), ("mani_set", "set.md"), ("mani_offer", "offer.md"), ("mani_after_set", "after.md"))}
+               ("mani", "mani.md"), ("mani_set", "set.md"), ("mani_offer", "offer.md"), ("mani_after_set", "after.md"),
+               ("mani_distress", "distress.md"))}
 PROMPTS |= {name: parse_prompt(STYLE_PROMPTS_DIR / f"{s.value}{suffix}.md") for s in STYLES.values()
-            for name, suffix in ((s.prompt, ""), (s.set_prompt, "-set"), (s.offer_prompt, "-offer"))}
+            for name, suffix in ((s.prompt, ""), (s.set_prompt, "-set"), (s.offer_prompt, "-offer"),
+                                 (s.after_prompt, "-after"))}
 MANI = PROMPTS["mani"]
 CONFIG = Config(
     prompts={name: Prompt(id=uuid.uuid4(), name=name, content=p["content"]) for name, p in PROMPTS.items()},
     registry=REGISTRY, loaded_at=time.monotonic(),
+    library=(Exercise(id=uuid.uuid4(), title="Strengthening Your Confidence", type="Meditation",
+                      category="BuildingHabits", audio_path="a.mp3"),),
 )
 
 
@@ -75,30 +79,27 @@ def test_the_notes_from_the_last_turn_are_handed_back():
 
 
 def test_the_open_chat_is_told_each_question_asked_and_what_it_was_for():
-    record = {"questions": [{"q": "What does a normal week look like?", "intent": "situation"},
+    record = {"questions": [{"q": "What does a normal week look like?", "intent": "problem"},
                             {"q": "", "intent": "none"},
-                            {"q": "What comes up when you picture saying no?", "intent": "feeling"}]}
+                            {"q": "What comes up when you picture saying no?", "intent": "impact"}]}
     text = facts_for(ctx(), record=record)
-    assert ('[situation] "What does a normal week look like?"; [feeling] "What comes up when you picture saying no?"'
+    assert ('[problem] "What does a normal week look like?"; [impact] "What comes up when you picture saying no?"'
             in text) and "Your last reply ended on a question." in text and "possibilities" not in text
-    assert "[situation]" not in facts_for(ctx(), record=record, running=running("abcde", "activate"))
+    assert "[problem]" not in facts_for(ctx(), record=record, running=running("abcde", "activate"))
 
 
-def test_a_run_of_replies_that_asked_tells_the_next_to_lead_with_possibilities_at_the_styles_own_length():
-    """muhammad, 2026-11-25: after a run of questions Mani keeps leading, with possibilities from what they said, not
-    another open question and not a reply that asks nothing. Directive's run is 3, Supportive's and Reflective's 2."""
-    run = {"directive": 3, "supportive": 2, "reflective": 2}[STYLE]
-    asked, quiet = {"q": "Why?", "intent": "situation"}, {"q": "", "intent": "none"}
-    told = facts_for(ctx(), record={"questions": [asked] * run})
-    assert f"Your last {run} replies each ended on a question" in told and "possibilities" in told
-    below = facts_for(ctx(), record={"questions": [quiet] + [asked] * (run - 1)})
-    assert "possibilities" not in below and "Don't ask another open question" not in below
+def test_a_run_of_questions_is_no_sign_to_stop_asking():
+    """muhammad, 2026-12-01: the client's chats work a problem with a question in most replies, each after a read of
+    the situation, so a run of questions no longer turns the next reply into a list of possibilities."""
+    asked = {"q": "What have you tried?", "intent": "tried"}
+    told = facts_for(ctx(), record={"questions": [asked] * 5})
+    assert "Your last 5 replies each ended on a question." in told
+    assert "possibilities" not in told and "Don't ask another open question" not in told
 
 
-def test_a_settled_answer_to_the_check_after_a_framework_leads_to_how_they_feel():
-    """The final review, 2026-11-18: the line said to close the set, while code opens the feelings check."""
+def test_a_settled_answer_to_the_safety_question_after_a_framework_goes_on_to_what_they_can_do():
     told = facts_for(ctx(), end_check_asked=True)
-    assert "ask how they feel now" in told and "close the set now" not in told
+    assert "go on to what they can do now" in told and "close the set now" not in told
 
 
 def test_the_guide_lists_every_stage_line_of_every_active_framework():
@@ -132,35 +133,43 @@ def test_each_style_reads_its_own_file_and_never_another_styles():
         assert not any(other in prompt for other in labels - {style.label}), style.label
 
 
-def test_the_close_after_a_set_runs_to_the_styles_length():
-    check_in = running("abcde", "feelings_check")
-    assert "in one sentence" in facts_for(ctx(), style=STYLES["directive"], running=check_in)
-    assert "in a sentence or two" in facts_for(ctx(), style=STYLES["reflective"], running=check_in)
+def test_after_a_framework_a_run_of_questions_is_no_sign_to_stop_asking():
+    """The practical steps after a framework each end on a question, so the run nudge would cut them short."""
+    asked = [{"q": f"Question {n}?", "intent": "goal"} for n in range(4)]
+    after = facts_for(ctx(), record={"finished": ["abcde"], "questions": asked})
+    assert "Question 3?" in after and "Don't ask another open question" not in after
+
+
+def test_the_close_after_a_framework_says_where_it_stands_and_lists_the_library_only_for_a_conclusion():
+    """The appendix: how they feel is asked once the plan is set, and the conclusion names one Library resource."""
+    after = {"finished": ["abcde"]}
+    fresh = facts_for(ctx(), record=after)
+    assert "You have not asked how they feel" in fresh and "Strengthening Your Confidence" not in fresh
+    asked = facts_for(ctx(), record={**after, "close": "asked"})
+    assert "this message answers it" in asked
+    assert "Strengthening Your Confidence (Meditation, BuildingHabits)" in asked
+    concluded = facts_for(ctx(), record={**after, "close": "concluded"})
+    assert "Never conclude again" in concluded and "Strengthening Your Confidence" not in concluded
 
 
 def test_the_open_offer_line_says_which_step_is_showing():
-    """At the lead-in, code adds the five steps after the reply, so a yes does not start the set yet; after the steps,
-    a clear yes starts it and a clear no declines it."""
+    """At the lead-in a clear yes begins it at once, as Try it does (the appendix, 2026-12-01), and anything else gets
+    the reply and then the five steps; after the steps, a clear yes starts it and a clear no declines it."""
     lead_in = facts_for(ctx(), open_offer=offered("abcde"))
-    assert "five steps follow your reply" in lead_in and "starts it" not in lead_in
+    assert "five steps follow your reply" in lead_in and "A clear yes in their words begins it at once" in lead_in
     steps = facts_for(ctx(), open_offer=offered("abcde", "steps"))
     assert "A clear yes in their words starts it" in steps and "action to stop" in steps
     assert "from the whole story to one moment" in steps
 
 
-def test_the_last_stage_asks_how_they_feel_and_the_check_in_offers_a_next_step():
+def test_the_last_stage_ends_the_framework_with_finish_or_check():
     last = facts_for(ctx(), running=running("abcde", "effective"))
-    assert "ask how they feel now" in last and "set action to finish" in last
-    check_in = facts_for(ctx(), running=running("abcde", "feelings_check"))
-    assert "how they feel" in check_in and "practical next step" in check_in
-    assert "ask nothing" not in check_in and "is for" not in check_in
+    assert "set action to finish" in last and "to check when you ask how they feel now" in last
 
 
-def test_a_held_feelings_check_is_about_their_safety_and_promises_no_close():
-    """The final review, 2026-11-18: held for safety, the check's line still said to ask nothing and that code closes."""
-    held = facts_for(ctx(safety="unsure"), running=running("abcde", "feelings_check"), holding=True)
-    assert "ask nothing" not in held and "code closes the set" not in held and "safety" in held
-    assert "say nothing about the set or a next step" in held
+def test_a_turn_held_for_safety_after_a_framework_is_told_nothing_about_the_close():
+    held = facts_for(ctx(safety="unsure"), record={"finished": ["abcde"], "close": "asked"}, holding=True)
+    assert "how they feel" not in held and "conclude" not in held and "safety" in held
 
 
 def test_no_offer_is_allowed_before_the_styles_earliest_message():
@@ -203,7 +212,7 @@ def test_the_word_counts_are_of_what_they_typed_never_of_a_button_they_tapped():
 
     history = [said(MessageRole.USER, "Directive", tapped="Directive"), said(MessageRole.MANI, "How can I help?"),
                said(MessageRole.USER, "my boss keeps adding work"), said(MessageRole.MANI, "What happened?"),
-               said(MessageRole.USER, "Show me how", tapped="Show me how"), said(MessageRole.MANI, "...")]
+               said(MessageRole.USER, "Tell me more", tapped="Tell me more"), said(MessageRole.MANI, "...")]
     typed_words = load("context").typed_words
     assert typed_words(history, "idk", None) == [5, 1]
     assert typed_words(history, "Start ABCDE", tapped=object()) == [5]
@@ -248,6 +257,8 @@ def test_the_set_and_offer_rules_sent_are_the_styles_own_and_never_another_style
 
 def test_what_comes_after_a_set_is_told_only_once_one_has_finished():
     after = PROMPTS["mani_after_set"]["content"]
+    own = PROMPTS[STYLES[STYLE].after_prompt]["content"]
+    assert own in facts_for(ctx(), record={"finished": ["abcde"]}, style=STYLES[STYLE])
     assert after not in system_prompt(CONFIG, ctx(), STYLES[STYLE], summary_due=False)
     assert after in facts_for(ctx(), record={"finished": ["abcde"]})
     assert after not in facts_for(ctx()) and after not in facts_for(ctx(), record={"finished": ["abcde"]}, holding=True)
@@ -269,3 +280,42 @@ def test_the_facts_give_todays_date_in_their_zone_or_say_it_is_utc():
     told = facts_for(ctx(), now=utc, zone_known=False)
     assert "Today is Friday, November 27, 2026 in UTC; their own date may differ." in told
     assert "Today is" not in facts_for(ctx())
+
+
+def test_after_a_list_of_possibilities_the_next_reply_is_told_to_ask_something_concrete_and_a_list_never_counts_as_a_run():
+    """The friend chat: 'all of them' to a list got a longer list, every turn, because the list reply itself ended on a
+    question and so kept the run going."""
+    asked = {"q": "What happened?", "intent": "problem"}
+    listed = {"q": "Which is closest?", "intent": "impact", "move": "possibilities"}
+    told = facts_for(ctx(), record={"questions": [asked, asked, asked, listed]})
+    assert "Your last reply offered possibilities. Offer no list now" in told and 'even "all of them" or "yes"' in told
+    assert "the next thing you need" in told and "Don't ask another open question" not in told
+    after = facts_for(ctx(), record={"questions": [listed, asked]})
+    assert "Your last reply ended on a question." in after and "offered possibilities" not in after
+
+
+def test_after_a_reading_the_next_reply_gives_no_new_reading_and_a_question_off_their_words_is_named():
+    reading = {"q": "", "intent": "none", "move": "push"}
+    assert "Give no new reading now" in facts_for(ctx(), record={"questions": [reading]})
+    off = {"q": "Why?", "intent": "impact", "off": True}
+    assert "did not rest on their own words" in facts_for(ctx(), record={"questions": [off]})
+    assert "did not rest on their own words" not in facts_for(ctx(), record={"questions": [{"q": "Why?", "intent": "x"}]})
+
+
+def test_the_distress_rules_are_sent_only_while_the_last_reply_judged_them_in_a_heavy_state():
+    """2026-12-01: the client's Safety chats never offer a framework and give one small human step, so those rules ride
+    with the facts for that moment only, and the offer rules and the offer itself step aside while it holds."""
+    rules = PROMPTS["mani_distress"]["content"]
+    flagged = facts_for(ctx(), record={"distress": True})
+    assert rules in flagged and PROMPTS["mani_offer"]["content"] not in flagged and "You cannot offer" in flagged
+    clear = facts_for(ctx())
+    assert rules not in clear and PROMPTS["mani_offer"]["content"] in clear
+    assert rules not in facts_for(ctx(safety="unsure"), record={"distress": True}, holding=True)
+
+
+def test_a_reply_that_judges_them_in_a_heavy_state_marks_the_record_and_a_later_one_clears_it():
+    from mani.chat.thread import record as rec
+
+    marked = rec.with_distress({"notes": "n"}, True)
+    assert rec.distress(marked) and marked["notes"] == "n"
+    assert not rec.distress(rec.with_distress(marked, False)) and "distress" not in rec.with_distress(marked, False)

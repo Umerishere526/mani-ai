@@ -37,13 +37,14 @@ STYLE_TURNS = {
 async def send(
     conn: asyncpg.Connection, claims: Claims, thread_id: uuid.UUID | str, content: str,
     client_message_id: uuid.UUID | str | None = None, *, ask: Ask, config: cache.Config, answer_failure: bool,
-    zone: ZoneInfo | None = None,
+    zone: ZoneInfo | None = None, reading: bool = True,
 ) -> Turn:
     """Run one turn in the caller's transaction, and leave the summary for after the reply when it is due.
     `answer_failure`: a reply the model left empty gets the fixed words; otherwise it fails the turn and nothing is
-    written (an edit), as runner.run does for a model that never answered."""
+    written (an edit), as runner.run does for a model that never answered. `reading`: the pass before the model is
+    called, the only one that checks the paid-reply limits (runner.Model.reading)."""
     turn = await _turn(conn, claims, thread_id, content, client_message_id, ask=ask, config=config,
-                       answer_failure=answer_failure, zone=zone)
+                       answer_failure=answer_failure, zone=zone, reading=reading)
     if not turn.was_duplicate:
         await threads.set_pending_follow_up(conn, thread_id, claims.user_id, follow_up_due(turn))
     return turn
@@ -51,7 +52,7 @@ async def send(
 
 async def _turn(
     conn: asyncpg.Connection, claims: Claims, thread_id, content: str, client_message_id, *, ask: Ask,
-    config: cache.Config, answer_failure: bool, zone: ZoneInfo | None,
+    config: cache.Config, answer_failure: bool, zone: ZoneInfo | None, reading: bool,
 ) -> Turn:
     settings = get_settings()
     if (duplicate := await arrival(conn, claims, thread_id, client_message_id)) is not None:
@@ -75,4 +76,4 @@ async def _turn(
     return await STYLE_TURNS[style.value](Incoming(
         conn=conn, claims=claims, ctx=ctx, content=content, client_message_id=client_message_id, config=config,
         settings=settings, ask=ask, answer_failure=answer_failure, history=history, window=window,
-        zone=zone))
+        zone=zone, reading=reading))

@@ -30,7 +30,8 @@ async def arrival(conn, claims: Claims, thread_id, client_message_id) -> Turn | 
     if str(user_message.thread_id) != str(thread_id):
         raise ServiceError(f"client_message_id {client_message_id} already used in thread {user_message.thread_id}",
                            ErrorCategory.CONFLICT, user_message="That message was already sent in another conversation.")
-    if reply_message is not None and reply_message.content in crisis.UNREAD_REPLIES:
+    # A stand-in may carry code's call-now line after it, so it is matched by how it begins.
+    if reply_message is not None and reply_message.content.startswith(crisis.UNREAD_REPLIES):
         # The model never answered this message, so the retry runs the turn instead of repeating the fixed words, from
         # the state before it. Only the conversation's last turn can be taken back; any other keeps its stored reply.
         try:

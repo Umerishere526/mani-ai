@@ -5,9 +5,10 @@ from tests.styled import STYLE, load
 
 decide, stage_of = load("offers").decide, load("offers").stage_of
 FLOOR = load("offers").OFFER_FROM_MESSAGE
-TurnReply, TapEvent = load("fields").TurnReply, load("taps").TapEvent
+TurnReply, Question, TapEvent = load("fields").TurnReply, load("fields").Question, load("taps").TapEvent
+CLOSING = [p.label for p in load("offers").closing_buttons()]
 from mani.chat.safety.judgment import Safety
-from mani.models.rows import TechniqueOutcome
+from mani.models.rows import Exercise, TechniqueOutcome
 from tests.unit.framework.frameworks import REGISTRY, THREAD, offered, running
 
 ABCDE = REGISTRY.get("abcde")
@@ -21,6 +22,10 @@ def decided(answer: TurnReply, **given):
     base = {"thread_id": THREAD, "running": None, "open_offer": None, "tap": TapEvent(), "record": {},
             "guarded": False, "count_after": 8, "end_check_due": False, "end_check_asked": False, "person_messages": 5}
     return decide(answer, REGISTRY, **{**base, **given})
+
+
+def exercise(title: str, category: str) -> Exercise:
+    return Exercise(id=THREAD, title=title, category=category, audio_path="a.mp3")
 
 
 def labels(decision) -> list[str]:
@@ -49,7 +54,7 @@ def test_an_offer_while_a_safety_worry_is_open_is_refused():
 
 def test_a_clear_offer_is_the_lead_in_with_the_clients_three_buttons():
     d = decided(reply(action="offer", framework="abcde"))
-    assert labels(d) == ["Not sure", "Show me how", "Give me a tool"]
+    assert labels(d) == ["Try it", "Tell me more", "Keep chatting"]
     assert d.technique.outcome is TechniqueOutcome.OFFERED and d.technique.phase == "offering"
 
 
@@ -80,22 +85,44 @@ def test_finish_before_the_last_stage_is_ignored():
     assert d.finished == [] and d.prompts == [] and not d.retire_technique
 
 
-def test_finish_on_the_last_stage_opens_the_feelings_check_and_finishes_nothing_yet():
-    """The client's sequence document, 2026-11-18: after E, how they feel now, with her three buttons."""
+def test_the_framework_ends_at_its_last_stage_and_check_asks_how_they_feel():
+    """The Master Threshold Conversation Appendix (2026-12-01): the framework ends at E; what they can do comes next, and
+    how they feel is asked with her three answers when the reply asks it."""
     d = decided(reply(action="finish", stage="effective"), running=running("abcde", "effective"))
-    assert labels(d) == ["Feel stronger", "Feel more focused", "I'm not sure yet"] and d.technique.phase == "feelings_check"
-    assert d.finished == [] and not d.retire_technique
+    assert d.finished == ["abcde"] and d.retire_technique and d.prompts == [] and d.close is None
+    d = decided(reply(action="check", stage="effective"), running=running("abcde", "effective"))
+    assert d.finished == ["abcde"] and labels(d) == ["Feel better", "Feel the same", "I'm not sure yet"]
+    assert d.close == "asked"
+
+def test_the_conclusion_comes_only_after_how_they_feel_was_asked_and_only_once():
+    """The appendix: the final buttons appear once, at the conclusion, never while Mani still works toward a plan."""
+    library = (exercise("Strengthening Your Confidence", "BuildingHabits"),)
+    after = {"finished": ["abcde"]}
+    early = decided(reply(action="conclude", resource="Strengthening Your Confidence"), record=after, library=library)
+    assert early.prompts == [] and early.refused == "conclude" and early.close is None
+    asked = decided(reply(), record={**after, "close": "asked"})
+    assert asked.close == "answered" and asked.prompts == []
+    for close in ("asked", "answered"):
+        d = decided(reply(action="conclude", resource="strengthening your confidence"), record={**after, "close": close},
+                    library=library)
+        assert labels(d) == CLOSING and d.prompts[1].library == "BuildingHabits" and d.close == "concluded"
+    again = decided(reply(action="conclude"), record={**after, "close": "concluded"}, library=library)
+    assert again.prompts == [] and again.refused == "conclude"
+    unknown = decided(reply(action="conclude", resource="Made Up"), record={**after, "close": "answered"})
+    assert unknown.prompts[1].library == "home"
 
 
-def test_any_answer_to_the_feelings_check_closes_the_set_with_the_closing_buttons():
-    for answer in (reply(), reply(action="finish"), reply(stage="effective")):
-        d = decided(answer, running=running("abcde", "feelings_check"))
-        assert labels(d) == ["Keep Chatting", "Go to Library", "Finish for Now"] and d.finished == ["abcde"] and d.retire_technique
+def test_how_they_feel_may_be_asked_again_after_the_framework_but_never_after_the_conclusion():
+    after = {"finished": ["abcde"]}
+    assert labels(decided(reply(action="check"), record={**after, "close": "answered"})) == [
+        "Feel better", "Feel the same", "I'm not sure yet"]
+    assert decided(reply(action="check"), record={**after, "close": "concluded"}).refused == "check"
+    assert decided(reply(action="check")).refused == "check", "no framework finished"
 
 
-def test_a_guarded_turn_leaves_the_feelings_check_open():
-    d = decided(reply(), running=running("abcde", "feelings_check"), guarded=True)
-    assert (d.technique, d.finished, d.prompts) == (None, [], [])
+def test_a_guarded_turn_leaves_the_question_how_they_feel_open():
+    d = decided(reply(action="conclude"), record={"finished": ["abcde"], "close": "asked"}, guarded=True)
+    assert (d.close, d.prompts) == (None, [])
 
 
 def test_finish_after_danger_asks_the_safety_question_first():
@@ -103,15 +130,30 @@ def test_finish_after_danger_asks_the_safety_question_first():
     assert d.end_check and d.prompts == [] and d.finished == [] and not d.retire_technique
 
 
-def test_after_the_safety_question_a_settled_answer_closes_the_framework():
+def test_after_the_safety_question_a_settled_answer_ends_the_framework():
     d = decided(reply(action="finish", stage="effective"), running=running("abcde", "effective"),
                 end_check_due=True, end_check_asked=True)
-    assert labels(d) == ["Feel stronger", "Feel more focused", "I'm not sure yet"] and d.technique.phase == "feelings_check" and not d.end_check
-
+    assert d.finished == ["abcde"] and d.retire_technique and d.technique is None and not d.end_check
 
 def test_stop_records_the_framework_declined():
     d = decided(reply(action="stop"), running=running("abcde", "belief"))
     assert d.declined == ["abcde"] and d.technique.outcome is TechniqueOutcome.DECLINED and d.technique.phase is None
+
+
+def test_a_typed_wish_to_stop_closes_the_running_set_as_a_stop_does():
+    """The model said "we can stop here" and read their message as a wish to stop, but left the action at none, so the
+    set ran on and the next turn was told it was still on its stage."""
+    for answer in (reply(question=Question(latest="wants_to_stop")), reply(action="stop")):
+        d = decided(answer, running=running("abcde", "belief"))
+        assert d.declined == ["abcde"] and d.technique.outcome is TechniqueOutcome.DECLINED and d.prompts == []
+
+
+def test_a_typed_wish_to_stop_lets_an_open_offer_lapse_without_steps_or_a_decline():
+    """muhammad, 2026-11-29: a wish to stop while a set is offered is not a no to the set, so it can come back later."""
+    stopping = Question(latest="wants_to_stop")
+    for phase, answer in (("offering", reply(question=stopping)), ("steps", reply(question=stopping, stage="activate"))):
+        d = decided(answer, open_offer=offered("abcde", phase))
+        assert (d.retire_technique, d.declined, d.show_steps, d.technique) == (True, [], None, None), phase
 
 
 def test_talk_more_first_sets_the_offer_aside_for_now_and_never_declines_it():
@@ -123,7 +165,7 @@ def test_a_settled_answer_to_the_safety_question_closes_the_framework_whatever_t
     """The final review, 2026-11-18: "i'm okay now" with a plain reply left the set on its last stage, no closing
     buttons, and the safety question still marked asked. The old turn closed it on the settled answer alone."""
     d = decided(reply(), running=running("abcde", "effective"), end_check_due=True, end_check_asked=True)
-    assert labels(d) == ["Feel stronger", "Feel more focused", "I'm not sure yet"] and d.technique.phase == "feelings_check"
+    assert d.finished == ["abcde"] and d.retire_technique
 
 
 def test_any_other_reply_to_an_open_offer_lets_it_lapse():
@@ -149,8 +191,14 @@ def test_stage_of_reads_only_the_frameworks_own_stages():
 def test_a_typed_reply_to_the_lead_in_gets_the_five_steps_and_the_start_buttons():
     """muhammad, 2026-11-18: most people type an answer to the lead-in's question; it gets the reply, then the steps."""
     d = decided(reply(), open_offer=offered("abcde"), count_after=6)
-    assert d.show_steps.id == "abcde" and labels(d) == ["Start ABCDE", "I need an example", "Talk more first"]
+    assert d.show_steps.id == "abcde" and labels(d) == ["Start ABCDE", "Keep chatting"]
     assert d.technique.outcome is TechniqueOutcome.OFFERED and d.technique.phase == "steps" and d.declined == []
+
+
+def test_a_typed_yes_to_the_lead_in_starts_the_set_with_no_steps_between():
+    """The appendix keeps the five steps for Tell me more: a clear yes at the lead-in begins it, as Try it does."""
+    d = decided(reply(stage="activate"), open_offer=offered("abcde"), count_after=6)
+    assert d.technique.outcome is TechniqueOutcome.ACCEPTED and d.technique.phase == "activate" and d.show_steps is None
 
 
 def test_a_clear_no_to_the_lead_in_declines_the_set():
@@ -178,7 +226,7 @@ def test_an_offer_after_a_lapsed_lead_in_is_made_as_the_facts_allowed():
     lead-in reached them with no buttons."""
     stale = offered("abcde").model_copy(update={"at_message_count": 4})
     d = decided(reply(action="offer", framework="abcde"), open_offer=stale, count_after=10)
-    assert d.refused is None and labels(d) == ["Not sure", "Show me how", "Give me a tool"]
+    assert d.refused is None and labels(d) == ["Try it", "Tell me more", "Keep chatting"]
     assert d.technique.phase == "offering" and d.technique.at_message_count == 10 and not d.retire_technique
 
 
@@ -190,13 +238,13 @@ def test_each_style_offers_no_sooner_than_its_own_earliest_message():
         d = decided(reply(action="offer", framework="abcde"), person_messages=early)
         assert d.refused == "offer" and d.prompts == [] and d.technique is None, early
     assert labels(decided(reply(action="offer", framework="abcde"), person_messages=FLOOR)) == [
-        "Not sure", "Show me how", "Give me a tool"]
+        "Try it", "Tell me more", "Keep chatting"]
 
 
 def test_an_offer_the_model_made_on_a_correction_keeps_its_buttons():
     """Code cannot unsay a lead-in already written, so refusing it would leave the words with no buttons and no offer."""
     d = decided(reply(action="offer", framework="abcde", corrected=True), person_messages=5)
-    assert d.refused is None and labels(d) == ["Not sure", "Show me how", "Give me a tool"]
+    assert d.refused is None and labels(d) == ["Try it", "Tell me more", "Keep chatting"]
 
 
 def test_a_correction_inside_a_set_still_moves_the_stage():

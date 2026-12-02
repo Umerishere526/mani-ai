@@ -18,6 +18,9 @@ class LibrarySection(StrEnum):
     BOUNDARIES = "Boundaries"
     ANXIETY = "Anxiety"
     BURNOUT = "Burnout"
+    MANAGING_WORRY = "ManagingWorry"
+    LOVE_RELATIONSHIPS = "LoveRelationships"
+    SLEEP = "Sleep"
 
 
 def _listed(values) -> str:

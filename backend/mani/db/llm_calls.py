@@ -1,6 +1,7 @@
 # ABOUTME: Records what every model call cost and which prompt version produced it.
 # ABOUTME: Nothing here existed before - usage went to a debug log and was lost.
 
+import datetime as dt
 import uuid
 from dataclasses import dataclass
 from enum import StrEnum
@@ -18,6 +19,7 @@ class Outcome(StrEnum):
 class Purpose(StrEnum):
     CHAT = "chat"
     SUMMARIZE = "summarize"
+    JUDGE = "judge"
 
 
 @dataclass(frozen=True)
@@ -27,6 +29,12 @@ class Usage:
     cached_input_tokens: int = 0
     # The share of output_tokens the model spent thinking before it answered, never on top.
     reasoning_tokens: int = 0
+
+
+async def paid_chat_calls_since(conn: asyncpg.Connection, window: dt.timedelta) -> int:
+    """How many paid chat calls the caller (the connection's own person) made in the last `window`, an edited-away
+    reply's call included. Run on the person's connection; the database function reads auth.uid()."""
+    return await conn.fetchval("select public.paid_chat_calls_since(now() - $1::interval)", window)
 
 
 async def record(

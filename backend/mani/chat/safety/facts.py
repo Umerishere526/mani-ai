@@ -10,20 +10,14 @@ from mani.db.threads import TurnContext
 # What a tap on Start says while the turn is held for safety: the set does not start, so its first line is not said.
 HELD_START = ("They tapped to start the set, but this reply is about their safety: it does not start now and you never "
               "say its line.")
-END_CHECK_ASKED = ("You asked the safety question after the last stage. If their answer settles it, acknowledge it, ask "
-                   "how they feel now about what they worked through, and set action to finish.")
+END_CHECK_ASKED = ("You asked the safety question after the last stage. If their answer settles it, acknowledge it, go on "
+                   "to what they can do now, and set action to finish.")
 
 
 def worry_line(state: State) -> str | None:
     if state is State.CLEAR:
         return None
     return f"A safety worry is open in this conversation ({state.value}). Judge their message for it first."
-
-
-def held_feelings(name: str) -> str:
-    """A set's feelings question asked, and this reply held for safety."""
-    return (f"{name}'s last stage is done and you asked how they feel. This reply is about their safety: answer that, "
-            "and say nothing about the set or a next step. The set stays open and nothing closes now.")
 
 
 HELD_STAGE = " This reply is about their safety: Stay on this stage and never say another stage's line."

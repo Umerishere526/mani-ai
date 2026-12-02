@@ -19,10 +19,9 @@ class Style:
     set_prompt: str
     # The admin.prompts row sent with the facts, after `mani_offer`, while an offer may be made or is open.
     offer_prompt: str
-    # How long the reply to how they feel after a set's last stage is.
-    closing_length: str
+    # The admin.prompts row sent with the facts, after `mani_after_set`, once a set has finished.
+    after_prompt: str
 
 
 STYLE = Style(value="reflective", label="Reflective", opener="What's on your mind today?", prompt="mani_reflective",
-              set_prompt="mani_reflective_set", offer_prompt="mani_reflective_offer",
-              closing_length="in a sentence or two")
+              set_prompt="mani_reflective_set", offer_prompt="mani_reflective_offer", after_prompt="mani_reflective_after")

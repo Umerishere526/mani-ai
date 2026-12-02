@@ -43,14 +43,16 @@ def guard(stood: worry.Standing, reply: Judged, *, holding: bool,
     return judgment, guarded
 
 
-def fixed_text(judgment: worry.Outcome, reply: Judged, *, ask: str, end_check: bool, check: ReturnCheck | None,
+def fixed_text(judgment: worry.Outcome, reply: Judged, *, end_check: bool, check: ReturnCheck | None,
                seconds: int) -> str | None:
-    """The words safety puts in place of the reply, or None when the reply goes out as written. A pause keeps Mani's
-    own words for this danger first, its question (`ask`) unless the text already asks it, then the pause line
-    (muhammad, 2026-11-20)."""
+    """The words safety puts in place of the reply, or None when the reply goes out as written. A pause for danger to
+    themselves, or of no known kind, sends the client's approved crisis words in place of the reply; a pause for any
+    other danger keeps Mani's own words, then the pause line. Neither asks a question: the chat is about to stop them
+    answering (Safety Threshold Appendix, 2026-12-01)."""
     if judgment.pausing:
-        ask = "" if ask.strip() in reply.text else ask.strip()
-        return "\n\n".join(part for part in (reply.text.strip(), ask, crisis.pause_reply(judgment.about, seconds)) if part)
+        if judgment.about in (None, "themselves"):
+            return crisis.intervention(no_one=reply.safety.no_one, acted=reply.safety.acted)
+        return "\n\n".join(part for part in (reply.text.strip(), crisis.pause_reply(judgment.about, seconds)) if part)
     if end_check:
         return crisis.END_CHECK
     if check is not None:

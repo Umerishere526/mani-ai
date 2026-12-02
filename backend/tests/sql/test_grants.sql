@@ -315,6 +315,12 @@ select pg_temp.want('a user cannot write a greeting through the function',
 select pg_temp.want('a user cannot delete messages through the function',
   has_function_privilege('authenticated', 'public.delete_last_message_pair(uuid, uuid)', 'EXECUTE'), false);
 
+select pg_temp.want('a user cannot read the call log through the paid-call count',
+  has_function_privilege('authenticated', 'public.paid_chat_calls_since(timestamptz)', 'EXECUTE'), false);
+
+select pg_temp.want('the backend can count a person''s paid calls',
+  has_function_privilege('mani_service', 'public.paid_chat_calls_since(timestamptz)', 'EXECUTE'), true);
+
 select pg_temp.want('the backend can write a turn through the function',
   has_function_privilege('mani_service',
     'public.create_message_pair(uuid, text, text, text, jsonb, uuid)', 'EXECUTE'), true);

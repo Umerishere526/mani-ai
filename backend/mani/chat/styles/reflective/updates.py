@@ -12,16 +12,20 @@ from mani.db import threads
 
 
 def thread_updates(ctx, reply: TurnReply, decision, judgment, *, record, check, answering, end_check_asked,
-             wants_title, asked: str | None) -> tuple[threads.ThreadUpdates, dict]:
+             wants_title, asked: str | None, off: bool = False) -> tuple[threads.ThreadUpdates, dict]:
     """The thread's changes and its record after this turn. `asked`: the question an open-chat reply sent ("" for
     none), else None."""
     after = rec.with_outcomes(record, notes=reply.notes, declined=decision.declined, finished=decision.finished)
     after = rec.with_point(after, reply.point)
     after = rec.with_where(after, reply.where)
+    after = rec.with_distress(after, reply.distress)
+    if decision.close is not None:
+        after = {**after, rec.CLOSE: decision.close}
     if asked is not None:
         intent = reply.question.intent.strip().lower()
         after = rec.with_question(after, asked,
-                                  (intent if intent in questions.INTENTS else "unsaid") if asked else "none")
+                                  (intent if intent in questions.INTENTS else "unsaid") if asked else "none",
+                                  move=reply.question.move.strip().lower(), off=off)
     after, state = writes.safety_after(
         after, ctx, judgment, end_check=decision.end_check, technique=decision.technique,
         retire_technique=decision.retire_technique, check=check, answering=answering, end_check_asked=end_check_asked)

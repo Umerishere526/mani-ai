@@ -7,10 +7,10 @@ import re
 
 from mani.chat.styles.reflective.framework import line_of, stages_of
 from mani.chat.styles.reflective.labels import (
-    EXAMPLE_LABEL,
     FEELINGS_LABELS,
-    LEAD_IN_LABELS,
-    TALK_MORE_FIRST_LABEL,
+    KEEP_CHATTING_LABEL,
+    TELL_ME_MORE_LABEL,
+    TRY_IT_LABEL,
     start_label,
 )
 from mani.llm.schema import SmartPrompt
@@ -68,9 +68,11 @@ def clean_title(title: str | None) -> str | None:
     return cleaned[:MAX_TITLE_LENGTH].strip() or None
 
 
-def lead_in_buttons() -> list[SmartPrompt]:
-    """The client's three buttons under the lead-in; any of them shows the five steps."""
-    return [SmartPrompt(label=label) for label in LEAD_IN_LABELS]
+def lead_in_buttons(framework: Framework) -> list[SmartPrompt]:
+    """The client's three buttons under the lead-in. Try it carries the framework's id, so it starts only the offer still
+    open; Keep chatting declines it for now."""
+    return [SmartPrompt(label=TRY_IT_LABEL, technique=framework.id), SmartPrompt(label=TELL_ME_MORE_LABEL),
+            SmartPrompt(label=KEEP_CHATTING_LABEL, decline=True)]
 
 
 def feelings_buttons() -> list[SmartPrompt]:
@@ -78,13 +80,11 @@ def feelings_buttons() -> list[SmartPrompt]:
     return [SmartPrompt(label=label) for label in FEELINGS_LABELS]
 
 
-def start_buttons(framework: Framework, *, with_example: bool) -> list[SmartPrompt]:
-    """The buttons under the five steps, and under the example without its own button. Start carries the framework's
-    id, so it starts only the offer still open."""
-    buttons = [SmartPrompt(label=start_label(framework.name), technique=framework.id)]
-    if with_example:
-        buttons.append(SmartPrompt(label=EXAMPLE_LABEL))
-    return [*buttons, SmartPrompt(label=TALK_MORE_FIRST_LABEL)]
+def start_buttons(framework: Framework) -> list[SmartPrompt]:
+    """The buttons under the five steps: Start carries the framework's id, so it starts only the offer still open, and
+    Keep chatting declines it for now."""
+    return [SmartPrompt(label=start_label(framework.name), technique=framework.id),
+            SmartPrompt(label=KEEP_CHATTING_LABEL, decline=True)]
 
 
 def without_stage_opening(text: str, framework: Framework) -> str:

@@ -19,10 +19,9 @@ class Style:
     set_prompt: str
     # The admin.prompts row sent with the facts, after `mani_offer`, while an offer may be made or is open.
     offer_prompt: str
-    # How long the reply to how they feel after a set's last stage is.
-    closing_length: str
+    # The admin.prompts row sent with the facts, after `mani_after_set`, once a set has finished.
+    after_prompt: str
 
 
 STYLE = Style(value="directive", label="Directive", opener="How can I help you today?", prompt="mani_directive",
-              set_prompt="mani_directive_set", offer_prompt="mani_directive_offer",
-              closing_length="in one sentence")
+              set_prompt="mani_directive_set", offer_prompt="mani_directive_offer", after_prompt="mani_directive_after")

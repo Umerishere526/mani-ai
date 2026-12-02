@@ -45,8 +45,8 @@ def test_a_question_inside_wording_written_for_them_is_theirs_and_stays():
 def test_the_trace_notes_a_plan_the_reply_did_not_keep():
     assert plan_mismatch(Question(move="give", intent="none"), "What happened?") == [
         "asked on a give move", "asked with no job"]
-    assert plan_mismatch(Question(move="ask", intent="feeling"), "") == ["feeling job with no question"]
-    assert plan_mismatch(Question(move="ask", intent="situation"), "What happened?") == []
+    assert plan_mismatch(Question(move="ask", intent="impact"), "") == ["impact job with no question"]
+    assert plan_mismatch(Question(move="ask", intent="problem"), "What happened?") == []
 
 
 def test_a_wish_to_stop_gets_no_question_in_the_open_chat_or_inside_a_set():
@@ -72,3 +72,13 @@ def test_a_question_followed_by_lowercase_or_no_space_is_still_a_question_of_its
     assert held_to_one(quoted, "", "answer") == (quoted, "What happened next?", None)
     link = "The page is example.com/help?topic=sleep. Did it help?"
     assert held_to_one(link, "", "answer") == (link, "Did it help?", None)
+
+
+def test_a_question_the_text_already_asks_is_not_added_a_second_time():
+    """Inside a set the question follows the text as written, so a model that wrote it in both places sent it twice."""
+    from tests.styled import load
+
+    with_question = load("questions").with_question
+    both = "He piles on work. Which matters more: the amount, or how late?"
+    assert with_question(both, "Which matters more: the amount, or how late?") == both
+    assert with_question("He piles on work.", "Which matters more?") == "He piles on work.\n\nWhich matters more?"

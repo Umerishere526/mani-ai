@@ -67,8 +67,9 @@ async def test_no_connection_is_held_while_the_model_thinks_on_a_send_or_an_edit
     await runner.send(alice, thread.id, "work has been hard lately")
     await runner.edit(alice, thread.id, await _last_user_message_id(thread.id), "work has been hard this year")
 
+    # Each reply is asked once and read once by the judge, and the judge holds nothing either.
     assert thinking.calls == 2
-    assert thinking.held_while_thinking == [0, 0]
+    assert thinking.held_while_thinking == [0, 0, 0, 0]
     assert await _user_messages(thread.id) == [STYLE_LABEL, "work has been hard this year"]
 
 
@@ -142,6 +143,21 @@ async def test_past_the_minute_limit_a_turn_is_refused_with_where_to_get_help(al
     assert refused.value.retryable
     assert "call 911 now, or call or text 988" in refused.value.user_message
     assert scripted.calls == 2
+
+
+async def test_editing_the_same_message_counts_against_the_minute_limit(alice, model, monkeypatch):
+    """An edit takes the earlier exchange back before the count, so counting their messages let edits buy unlimited
+    paid replies. Each paid reply is counted, whatever became of its message; the style tap costs none."""
+    scripted = model(said("Go on."), said("Tell me more."), said("And then?"), said("A fourth paid reply."))
+    monkeypatch.setattr(get_settings(), "minute_message_limit", 3)
+    thread = await start(alice)
+    await send(alice, thread.id, "work has been hard lately")
+    for words in ("work has been awful lately", "work has been grim lately"):
+        await runner.edit(alice, thread.id, await _last_user_message_id(thread.id), words)
+
+    with pytest.raises(ServiceError) as refused:
+        await runner.edit(alice, thread.id, await _last_user_message_id(thread.id), "work has been unbearable")
+    assert refused.value.category is ErrorCategory.RATE_LIMITED and scripted.calls == 3
 
 
 async def test_an_empty_pool_refuses_quickly_as_busy_instead_of_hanging(alice, monkeypatch):

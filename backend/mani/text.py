@@ -59,6 +59,19 @@ def _plain(text: str) -> str:
     return " ".join(re.findall(r"[a-z0-9']+", text.casefold().replace("\u2019", "'")))
 
 
+REST_ON_SHARE = 0.6
+
+
+def rests_on(words: str, texts: list[str]) -> bool:
+    """Whether the words a question says it builds on are theirs: most of their longer words appear in what the person
+    wrote lately. Empty words rest on nothing."""
+    wanted = {w for w in _plain(words).split() if len(w) >= 3}
+    if not wanted:
+        return False
+    written = {w for text in texts for w in _plain(text).split()}
+    return len(wanted & written) / len(wanted) >= REST_ON_SHARE
+
+
 def copies_last_reply(content: str, last_reply: str | None) -> bool:
     """Whether their message is Mani's last reply sent back, as a copy and paste would."""
     theirs = _plain(content)

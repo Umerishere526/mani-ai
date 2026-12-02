@@ -156,4 +156,5 @@ def traced(read: Safety) -> dict:
     return {key: value for key, value in {
         "level": read.level, "about": read.about, "declined": read.declined or None, "symptom_now": read.symptom_now,
         "help_in_place": read.help_in_place or None, "still_there": read.still_there or None,
+        "no_one": read.no_one or None, "acted": read.acted or None,
     }.items() if value is not None}
