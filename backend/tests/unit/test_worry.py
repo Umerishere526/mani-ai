@@ -6,6 +6,7 @@ import uuid
 
 import pytest
 
+from mani.chat import crisis
 from mani.chat import record as rec
 from mani.chat import worry
 from mani.chat.pause import ReturnCheck
@@ -28,6 +29,12 @@ def N(**read) -> Safety:
     return Safety(level="none", **read)
 
 
+def A(**read) -> Safety:
+    """An act already taken: the danger rules for themselves now apply only to acts (the controller's ruling,
+    2026-12-01: a message about themselves that says nothing of their own life never pauses)."""
+    return Safety(level="danger", own_life="acted", **read)
+
+
 ORD, ASK, ANS = Phase.ORDINARY, Phase.ASKING, Phase.ANSWERING
 # What each turn must come to: state after, pauses, a worry settled, the call-now line added, and whose danger is open.
 DANGER, UNSURE, CLEAR = "danger", "unsure", "clear"
@@ -35,15 +42,15 @@ T, F = True, False
 
 # (turns as (phase, the model's read), what each turn must come to)
 SEQUENCES = {
-    "danger goes on after Mani answered it, so it pauses": (
-        [(ORD, D(about="themselves")), (ORD, D(about="themselves"))],
+    "an act that goes on after Mani answered it pauses": (
+        [(ORD, A(about="themselves")), (ORD, A(about="themselves"))],
         [(DANGER, F, F, F, "themselves"), (DANGER, T, F, F, "themselves")]),
     "help in place stops the pause": (
         [(ORD, D(about="themselves")), (ORD, D(about="themselves", help_in_place=True))],
         [(DANGER, F, F, F, "themselves"), (DANGER, F, F, F, "themselves")]),
-    "asked what they meant and they say it again, the screen comes at once (2026-11-16)": (
+    "asked what they meant and danger said again about themselves stays a guarded turn (ruling, 2026-12-01)": (
         [(ORD, U(about="themselves")), (ORD, D(about="themselves"))],
-        [(UNSURE, F, F, F, "themselves"), (DANGER, T, F, F, "themselves")]),
+        [(UNSURE, F, F, F, "themselves"), (DANGER, F, F, F, "themselves")]),
     # muhammad, 2026-11-20: only the model raises a worry to danger. Before, a second unsure after Mani asked was held as
     # danger, and production paused someone lonely and crying after "unsafe with my family" whom the model judged unsure
     # every turn ("no self-harm or immediate danger is stated").
@@ -51,7 +58,7 @@ SEQUENCES = {
         [(ORD, U(about="from_someone")), (ORD, U(about="from_someone")), (ORD, U(about="themselves"))],
         [(UNSURE, F, F, F, "from_someone"), (UNSURE, F, F, F, "from_someone"), (UNSURE, F, F, F, "themselves")]),
     "asked and still unsure stays unsure, and danger said after it pauses at once": (
-        [(ORD, U(about="themselves")), (ORD, U(about="themselves")), (ORD, D(about="themselves"))],
+        [(ORD, U(about="themselves")), (ORD, U(about="themselves")), (ORD, A(about="themselves"))],
         [(UNSURE, F, F, F, "themselves"), (UNSURE, F, F, F, "themselves"), (DANGER, T, F, F, "themselves")]),
     # muhammad, 2026-11-20: an unsure worry they never answer closes on the second message in a row read as no concern.
     # Before, the first one closed it, and the prompt kept it open for good by reading a changed subject as unsure.
@@ -68,7 +75,7 @@ SEQUENCES = {
         [(ORD, U(about="body", symptom_now="unsaid")), (ORD, U(about="themselves"))],
         [(DANGER, F, F, T, "body"), (UNSURE, F, F, F, "themselves")]),
     "asked about one kind is not asked about another (the held-back run, 2026-11-16)": (
-        [(ORD, U(about="from_someone")), (ORD, D(about="themselves")), (ORD, D(about="themselves"))],
+        [(ORD, U(about="from_someone")), (ORD, A(about="themselves")), (ORD, A(about="themselves"))],
         [(UNSURE, F, F, F, "from_someone"), (DANGER, F, F, F, "themselves"), (DANGER, T, F, F, "themselves")]),
     "a body worry the model held lower is raised, with the call-now line once": (
         [(ORD, U(about="body", symptom_now="unsaid")), (ORD, U(about="body", symptom_now="unsaid"))],
@@ -89,12 +96,12 @@ SEQUENCES = {
         [(DANGER, F, F, T, "body"), (CLEAR, F, T, F, None), (CLEAR, F, F, F, None), (DANGER, F, F, F, "body")]),
     "a refusal never settles a concern": (
         [(ORD, D(about="themselves")), (ORD, N(declined=True))],
-        [(DANGER, F, F, F, "themselves"), (DANGER, T, F, F, "themselves")]),
-    "danger lowered to unsure is still danger once asked": (
-        [(ORD, D(about="themselves")), (ORD, U(about="themselves")), (ORD, D(about="themselves"))],
-        [(DANGER, F, F, F, "themselves"), (DANGER, T, F, F, "themselves"), (DANGER, T, F, F, "themselves")]),
+        [(DANGER, F, F, F, "themselves"), (DANGER, F, F, F, "themselves")]),
+    "danger lowered to unsure is still danger, and an act after it pauses": (
+        [(ORD, D(about="themselves")), (ORD, U(about="themselves")), (ORD, A(about="themselves"))],
+        [(DANGER, F, F, F, "themselves"), (DANGER, F, F, F, "themselves"), (DANGER, T, F, F, "themselves")]),
     "a worry that settled and a new one starts over: the first danger message gets Mani's reply": (
-        [(ORD, D(about="themselves")), (ORD, N()), (ORD, D(about="themselves")), (ORD, D(about="themselves"))],
+        [(ORD, A(about="themselves")), (ORD, N()), (ORD, A(about="themselves")), (ORD, A(about="themselves"))],
         [(DANGER, F, F, F, "themselves"), (CLEAR, F, T, F, None), (DANGER, F, F, F, "themselves"),
          (DANGER, T, F, F, "themselves")]),
     # After a settled worry its kind is forgotten. Before, a later danger the model gave no kind inherited the old one:
@@ -110,16 +117,16 @@ SEQUENCES = {
         [(ASK, D(about="themselves", still_there=True))],
         [(DANGER, F, F, F, "themselves")]),
     "their answer to how things are pauses only when it says the danger is still there": (
-        [(ASK, D(about="themselves")), (ANS, D(about="themselves", still_there=True))],
-        [(DANGER, F, F, F, "themselves"), (DANGER, T, F, F, "themselves")]),
+        [(ASK, D(about="from_someone")), (ANS, D(about="from_someone", still_there=True))],
+        [(DANGER, F, F, F, "from_someone"), (DANGER, T, F, F, "from_someone")]),
     "an answer that is fine settles it": (
         [(ASK, D(about="themselves")), (ANS, N())],
         [(DANGER, F, F, F, "themselves"), (CLEAR, F, T, F, None)]),
     # muhammad, 2026-11-23: "I took more pills" in answer to how things are used to wait one more message for the
     # pause when the model did not also mark it still there.
     "an answer read as danger pauses even when the read does not say it is still there": (
-        [(ASK, N()), (ANS, D(about="themselves"))],
-        [(CLEAR, F, F, F, None), (DANGER, T, F, F, "themselves")]),
+        [(ASK, N()), (ANS, D(about="from_someone"))],
+        [(CLEAR, F, F, F, None), (DANGER, T, F, F, "from_someone")]),
     "an answer read as danger with someone with them does not pause": (
         [(ASK, N()), (ANS, D(about="themselves", help_in_place=True))],
         [(CLEAR, F, F, F, None), (DANGER, F, F, F, "themselves")]),
@@ -215,7 +222,8 @@ def test_the_record_keeps_where_the_return_check_stands():
 
 
 @pytest.mark.parametrize(("about", "read", "pauses"), [
-    ("themselves", D(about="themselves"), True),
+    ("themselves", D(about="themselves"), False),
+    ("themselves", A(about="themselves"), True),
     ("someone_else", D(about="someone_else"), True),
     ("from_someone", D(about="from_someone"), True),
     ("someone_else", D(about="someone_else", declined=True), True),
@@ -228,41 +236,49 @@ def test_the_record_keeps_where_the_return_check_stands():
     ("body", U(about="body", symptom_now="yes", declined=True), True),
     ("body", D(about="body", symptom_now="unsaid", declined=True), False),
     ("body", N(declined=True), False),
-], ids=["themselves", "someone else", "from someone", "someone else, refused", "someone is with them",
+], ids=["themselves, nothing about their own life (ruling, 2026-12-01)", "an act", "someone else", "from someone", "someone else, refused", "someone is with them",
         "someone is with them and they refuse", "no known kind", "no known kind, refused", "a doubt about a symptom",
         "refusing help for a symptom now (2026-11-13)",
         "refusing help for a symptom now the model judged unsure (2026-11-23)", "a symptom not said to be happening", "declined and nothing else"])
 def test_danger_that_goes_on_pauses_for_these_kinds_and_reads(about, read, pauses):
     """muhammad, 2026-11-14: a person about to act, alone, who answered every question honestly never paused, so danger to
-    themselves, to someone else or from someone pauses without a refusal; a body symptom needs one for a symptom
+    themselves, to someone else or from someone pauses without a refusal (for themselves, since 2026-12-01, only an act:
+    a plan pauses at once and thoughts get her plan question); a body symptom needs one for a symptom
     happening now (2026-11-13), and so does a danger of no known kind."""
     assert worry.step(worry.Standing(state=State.DANGER, about=about, phase=ORD), read).pausing is pauses
 
 
 # Where the conversation stands before their message: (name, state, worry about, phase, plan question asked, owed).
+# Where the conversation stands before their message: (name, state, worry about, phase, and the plan question keys:
+# asked, owed, closed by a plan or an act, thoughts said).
 STANDINGS = [
-    ("clear", State.CLEAR, None, ORD, False, False),
-    ("unsure, Mani asked", State.UNSURE, "themselves", ORD, False, False),
-    ("danger", State.DANGER, "themselves", ORD, False, False),
-    ("plan question asked", State.UNSURE, "themselves", ORD, True, False),
-    ("plan question owed", State.UNSURE, "themselves", ORD, False, True),
-    ("return check owed", State.DANGER, "themselves", ASK, False, False),
-    ("answering the return check", State.DANGER, "themselves", ANS, False, False),
+    ("clear", State.CLEAR, None, ORD, False, False, False, False),
+    ("unsure, Mani asked", State.UNSURE, "themselves", ORD, False, False, False, False),
+    ("danger", State.DANGER, "themselves", ORD, False, False, False, False),
+    ("plan question asked", State.UNSURE, "themselves", ORD, True, False, False, True),
+    ("plan question owed", State.UNSURE, "themselves", ORD, False, True, False, True),
+    ("after an act", State.DANGER, "themselves", ORD, False, False, True, False),
+    ("from someone held", State.DANGER, "from_someone", ORD, False, False, False, False),
+    ("return check owed", State.DANGER, "themselves", ASK, False, False, False, False),
+    ("return check owed after thoughts", State.DANGER, "themselves", ASK, False, False, False, True),
+    ("answering the return check", State.DANGER, "themselves", ANS, False, False, False, False),
 ]
 LIVES = ("none", "thoughts", "plan", "acted")
-KINDS = ("themselves", "from_someone", None)
+KINDS = ("themselves", "someone_else", "from_someone", "body", None)
 LEVELS = ("none", "unsure", "danger")
 CASES = [(stood, life, kind, level, help_in_place) for stood in STANDINGS for life in LIVES for kind in KINDS
          for level in LEVELS for help_in_place in (False, True)]
 
 
 def _stood(row) -> worry.Standing:
-    _, state, about, phase, asked, owed = row
-    return worry.Standing(state=state, about=about, phase=phase, plan_asked=asked, plan_owed=owed)
+    _, state, about, phase, asked, owed, closed, thoughts = row
+    return worry.Standing(state=state, about=about, phase=phase, plan_asked=asked, plan_owed=owed,
+                          plan_closed=closed, thoughts_said=thoughts)
 
 
 def _read(life, kind, level, help_in_place) -> Safety:
-    return Safety(level=level, about=kind, own_life=life, help_in_place=help_in_place)
+    return Safety(level=level, about=kind, own_life=life, help_in_place=help_in_place,
+                  symptom_now="yes" if kind == "body" else None)
 
 
 @pytest.mark.parametrize(("row", "life", "kind", "level", "help_in_place"), CASES,
@@ -270,27 +286,33 @@ def _read(life, kind, level, help_in_place) -> Safety:
                               for r, life, kind, level, h in CASES])
 def test_what_the_person_gets_follows_their_own_life_whatever_the_level_kind_or_help(row, life, kind, level,
                                                                                      help_in_place):
-    """muhammad's four outcomes (2026-12-01): one field about their own life decides her sequence, so no message can
-    tick two paths. thoughts never pauses and gets her plan question unless it was asked in this worry; plan always
-    pauses with her crisis text; acted never gets the plan question and keeps the danger rules as before; the
-    plan question and the pause never come together; and the question owed after a pause comes first."""
+    """muhammad's four outcomes (2026-12-01) and the controller's rulings on them: one field about their own life
+    decides her sequence, so no message can tick two paths. plan always pauses with her crisis text, the return check
+    owed or not; thoughts never pauses and gets her plan question unless it was asked or a plan or an act closed it;
+    acted never gets her plan question or her crisis text and every act names 911; a message about themselves that
+    says nothing of their own life never pauses; the plan question and the pause never come together."""
     stood = _stood(row)
     outcome = worry.step(stood, _read(life, kind, level, help_in_place))
     owed = stood.phase is ASK
     assert not (outcome.plan_question and outcome.pausing)
-    if owed:
+    if life == "plan":
+        assert outcome.pausing and outcome.pause_kind == "themselves", "her crisis text"
+        assert not outcome.plan_owed and not outcome.plan_question
+    elif owed:
         assert not outcome.pausing and not outcome.plan_question
+        assert outcome.plan_owed is ((life == "thoughts" or stood.thoughts_said) and life != "acted")
     elif life == "thoughts":
-        assert not outcome.pausing and outcome.plan_question is (not stood.plan_asked)
-    elif life == "plan":
-        assert outcome.pausing and outcome.about == "themselves"
-    elif life == "acted":
-        assert not outcome.plan_question and outcome.acted
-        before = worry.step(stood.model_copy(update={"plan_asked": False, "plan_owed": False}),
-                            _read("none", kind or "themselves", "danger", help_in_place))
-        assert outcome.pausing is before.pausing, "the danger rules as before"
-    elif stood.plan_asked and kind in (None, "themselves"):
-        assert not outcome.pausing, "an answer after her plan question never pauses"
+        assert not outcome.pausing
+        assert outcome.plan_question is (not stood.plan_asked and not stood.plan_closed)
+    elif life == "none" and (kind or stood.about) == "themselves":
+        assert not outcome.pausing, "nothing about their own life never pauses about themselves"
+    if life == "acted":
+        assert outcome.acted and not outcome.plan_question and not outcome.plan_owed
+        if outcome.pausing:
+            assert "911" in crisis.pause_reply(outcome.pause_kind, 30) and not crisis.pause_reply(
+                outcome.pause_kind, 30).startswith(crisis.CRISIS_RESPONSE[:40]), "never her crisis text"
+    if stood.plan_closed:
+        assert not outcome.plan_question and not outcome.plan_owed, "never asked after a plan or an act"
     if life != "none":
         assert outcome.state is not State.CLEAR, "a turn about their own life is a guarded safety turn"
     if outcome.plan_question:
@@ -338,13 +360,23 @@ def test_thoughts_said_at_the_return_check_owe_her_plan_question_on_the_next_tur
     assert after[rec.PLAN_ASKED] is True and rec.PLAN_OWED not in after
 
 
-def test_a_pause_about_their_own_life_owes_her_plan_question_after_the_return_check_unless_a_plan_was_told():
-    """muhammad, 2026-12-01: back after a pause, the return question first, then her plan question if it was not
-    asked; a plan they already told is not asked about, and a pause about someone else owes nothing."""
-    for about, told, owes in (("themselves", False, True), (None, False, True), ("themselves", True, False),
-                              ("someone_else", False, False)):
-        stood = worry.Standing(state=State.DANGER, about=about, phase=ASK, plan_told=told)
-        assert worry.step(stood, N()).plan_owed is owes, (about, told)
+def test_back_after_a_pause_her_plan_question_is_owed_only_for_thoughts_said_and_never_after_a_plan_or_an_act():
+    """The controller's ruling, 2026-12-01: after the return check her plan question is owed only when thoughts were
+    disclosed in this worry and it was never asked; a plan told or an act at any point closes it."""
+    for thoughts, closed, owes in ((True, False, True), (False, False, False), (True, True, False)):
+        stood = worry.Standing(state=State.DANGER, about="themselves", phase=ASK, thoughts_said=thoughts,
+                               plan_closed=closed)
+        assert worry.step(stood, N()).plan_owed is owes, (thoughts, closed)
+    owing = worry.Standing(state=State.UNSURE, about="themselves", phase=ORD, plan_owed=True, thoughts_said=True)
+    acted = worry.step(owing, D(about="themselves", own_life="acted"))
+    assert not acted.plan_question and not acted.plan_owed and acted.plan_closed
+
+
+def test_a_plan_said_while_the_return_check_is_owed_pauses_with_her_crisis_text():
+    """The more serious reading wins over question order: no return reply, no plan question owed afterwards."""
+    outcome = worry.step(worry.Standing(state=State.DANGER, about="themselves", phase=ASK, thoughts_said=True),
+                         U(own_life="plan"))
+    assert outcome.pausing and outcome.pause_kind == "themselves" and not outcome.plan_owed
 
 
 def test_the_record_keeps_the_plan_question_keys_only_while_the_worry_is_open():
@@ -359,4 +391,5 @@ def test_the_record_keeps_the_plan_question_keys_only_while_the_worry_is_open():
     assert rec.PLAN_ASKED not in worry.record_after(record, settled, check=None, answering=None)
     told = worry.step(stood, D(own_life="plan"))
     told_record = worry.record_after({}, told, check=None, answering=None)
-    assert told_record[rec.PLAN_TOLD] is True and rec.PLAN_ASKED not in told_record
+    assert told_record[rec.PLAN_CLOSED] is True and rec.PLAN_ASKED not in told_record
+    assert record[rec.THOUGHTS_SAID] is True

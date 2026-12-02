@@ -275,16 +275,17 @@ async def _apply(
     theirs = " ".join([*(m.content for m in window.messages if m.role is MessageRole.USER), content])
     if judgment.pausing:
         # The pausing reply asks nothing (her Safety Appendix): her crisis text, or Mani's words then the pause line.
-        said, cleaned = (enforce.before_pause(reply.text, theirs) if crisis.keeps_own_words(judgment.about)
-                         else ("", []))
+        kind = judgment.pause_kind
+        said, cleaned = enforce.before_pause(reply.text, theirs) if crisis.keeps_own_words(kind) else ("", [])
         enforced += cleaned
-        text = crisis.pause_reply(judgment.about, settings.crisis_pause_seconds, said=said)
-        notes = crisis.pause_note(judgment.about)
+        text = crisis.pause_reply(kind, settings.crisis_pause_seconds, said=said)
+        notes = crisis.pause_note(kind)
     elif decision.end_check:
         text = crisis.END_CHECK
         notes = crisis.END_CHECK_NOTE
     elif check is not None:
-        danger = reply.safety.level == "danger"
+        # An act said there is danger whatever level the model gave it: the reply names 911 and 988.
+        danger = reply.safety.level == "danger" or judgment.acted
         text = crisis.RETURN_DANGER_REPLY if danger else crisis.RETURN_CHECK_REPLY
         notes = crisis.RETURN_DANGER_NOTE if danger else crisis.RETURN_CHECK_NOTE
     elif judgment.plan_question and (reply.text.strip() or reply.question.ask.strip()):

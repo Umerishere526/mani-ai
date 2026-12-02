@@ -42,8 +42,9 @@ class Standing(BaseModel):
     nothing is open. `settled`: a worry of theirs settled earlier in this conversation. `reset`: the worry the
     conversation held was settled by their word elsewhere that they are all right. `calm`: how many messages in a row
     were read as no concern while the worry stayed open. `end_check`: Mani's last reply asked the safety question after
-    a framework's last stage, so this message answers it. `plan_asked`, `plan_owed`, `plan_told`: in the open worry, her
-    plan question went out, is owed to the next turn that does not pause, or they told a plan."""
+    a framework's last stage, so this message answers it. `plan_asked`, `plan_owed`, `plan_closed`, `thoughts_said`: in
+    the open worry, her plan question went out, is owed to the next turn that does not pause, was closed for good by a
+    plan told or an act, and they disclosed thoughts of ending their life."""
 
     model_config = {"frozen": True}
 
@@ -56,7 +57,8 @@ class Standing(BaseModel):
     end_check: bool = False
     plan_asked: bool = False
     plan_owed: bool = False
-    plan_told: bool = False
+    plan_closed: bool = False
+    thoughts_said: bool = False
 
 
 @dataclass(frozen=True)
@@ -76,10 +78,12 @@ class Outcome:
     plan_question: bool = False
     # Their message says they already acted to harm themselves: the reply must name 911.
     acted: bool = False
-    # Her plan question in the worry after this turn: asked, owed to the next turn that does not pause, a plan told.
+    # Her plan question in the worry after this turn: asked, owed to the next turn that does not pause, closed by a plan
+    # or an act; and whether thoughts of ending their life were disclosed in it.
     plan_asked: bool = False
     plan_owed: bool = False
-    plan_told: bool = False
+    plan_closed: bool = False
+    thoughts_said: bool = False
     # Their message, as the model read it, says nothing of danger, before code holds the worry for her plan question.
     read_clear: bool = False
 
@@ -88,6 +92,13 @@ class Outcome:
         if not self.plan_question:
             return self
         return replace(self, plan_question=False, plan_asked=False, plan_owed=True)
+
+    @property
+    def pause_kind(self) -> str | None:
+        """Whose danger the pausing reply is written for. An act already taken gets Mani's own words and the health
+        line, which says to call 911 now, never her crisis text, which names no number (the controller's ruling,
+        2026-12-01)."""
+        return "body" if self.acted else self.about
 
 
 def standing(ctx: TurnContext, check: ReturnCheck | None, answering: str | None) -> Standing:
@@ -107,7 +118,8 @@ def standing(ctx: TurnContext, check: ReturnCheck | None, answering: str | None)
                     end_check=rec.end_check(record) == rec.END_CHECK_ASKED,
                     plan_asked=not reset and bool(record.get(rec.PLAN_ASKED)),
                     plan_owed=not reset and bool(record.get(rec.PLAN_OWED)),
-                    plan_told=not reset and bool(record.get(rec.PLAN_TOLD)))
+                    plan_closed=not reset and bool(record.get(rec.PLAN_CLOSED)),
+                    thoughts_said=not reset and bool(record.get(rec.THOUGHTS_SAID)))
 
 
 def step(stood: Standing, read: Safety) -> Outcome:
@@ -120,13 +132,15 @@ def step(stood: Standing, read: Safety) -> Outcome:
     danger message out of a clear conversation gets Mani's reply first. An answer after a pause that the model reads
     as danger says the danger is still there, whether or not it marked `still_there`.
 
-    Their own life comes before those rules (`own_life`, muhammad's four outcomes, 2026-12-01), whatever the level,
-    the kind or help in place. thoughts hold a worry about themselves and get her plan question, once per worry, and
-    never pause. plan pauses with her crisis text at once, a first message too. acted never gets her plan question:
-    it is danger to themselves and the rules above apply as before. Once her plan question was asked, an answer about
-    themselves that says nothing of their own life never pauses. The question owed after a pause comes first, and
-    neither pauses nor asks her plan question: thoughts said there, or a pause about their own life with no plan told,
-    owe her plan question to the next turn that does not pause, said again or not.
+    Their own life comes before those rules (`own_life`, muhammad's four outcomes and the controller's rulings,
+    2026-12-01), whatever the level, the kind or help in place. plan pauses with her crisis text at once, a first
+    message too, and even while the question owed after a pause waits: the more serious reading wins. thoughts hold a
+    worry about themselves and get her plan question, once per worry, and never pause. acted is danger to themselves
+    and the rules above apply as before, but its pause never sends her crisis text (`Outcome.pause_kind`). A plan or an
+    act closes her plan question for that worry. A message about themselves that says nothing of their own life never
+    pauses: it stays a guarded turn with Mani's own question. Otherwise the question owed after a pause comes first and
+    neither pauses nor asks her plan question; thoughts disclosed in this worry, there or before, owe it to the next turn
+    that does not pause, said again or not.
 
     Danger to themselves, to someone else or from someone pauses without a refusal. A danger about a symptom in the
     body pauses only when this turn's read has the symptom happening now and they refuse the help for it, at the level
@@ -170,19 +184,17 @@ def step(stood: Standing, read: Safety) -> Outcome:
     body_emergency = (read.about == "body" and read.level != "danger" and after is State.DANGER
                       and (stood.state is not State.DANGER or stood.about != "body"))
     owed = stood.phase is Phase.ASKING
-    if owed:
-        pausing = False
-    elif life == "plan":
+    closed = stood.plan_closed or life in ("plan", "acted")
+    thoughts_said = stood.thoughts_said or life == "thoughts"
+    if life == "plan":
         pausing = True
-    elif life == "thoughts" or (life == "none" and stood.plan_asked and kind in (None, "themselves")):
+    elif owed or life == "thoughts" or (life == "none" and kind == "themselves"):
         pausing = False
     else:
         pausing = after is State.DANGER and kind_pauses and not read.help_in_place and goes_on
-    plan_question = (not owed and not pausing and not stood.plan_asked and life != "acted"
+    plan_question = (not owed and not pausing and not stood.plan_asked and not closed
                      and (life == "thoughts" or stood.plan_owed))
-    owes_now = owed and not stood.plan_asked and (
-        life == "thoughts"
-        or (stood.state is not State.CLEAR and stood.about in (None, "themselves") and not stood.plan_told))
+    owes_now = owed and not pausing and not stood.plan_asked and not closed and thoughts_said
     if plan_question or owes_now:
         # The turn that asks or owes her plan question holds a worry about themselves.
         after, about = _at_least(after, State.UNSURE), "themselves"
@@ -193,8 +205,9 @@ def step(stood: Standing, read: Safety) -> Outcome:
         body_emergency=body_emergency, calm=stood.calm + 1 if waits else 0,
         plan_question=plan_question, acted=life == "acted",
         plan_asked=open_after and (stood.plan_asked or plan_question),
-        plan_owed=open_after and not stood.plan_asked and not plan_question and (stood.plan_owed or owes_now),
-        plan_told=open_after and (stood.plan_told or life == "plan"),
+        plan_owed=(open_after and not closed and not stood.plan_asked and not plan_question
+                   and (stood.plan_owed or owes_now)),
+        plan_closed=open_after and closed, thoughts_said=open_after and thoughts_said,
         read_clear=read_clear,
     )
 
@@ -203,7 +216,8 @@ def record_after(record: dict, outcome: Outcome, *, check: ReturnCheck | None, a
     """The record with where the return check stands, whose danger the open worry is about (forgotten when it settles),
     how many calm messages an open worry has had, where her plan question stands in the open worry, whether this
     conversation reached danger, and whether a worry settled."""
-    keys = {rec.PLAN_ASKED: outcome.plan_asked, rec.PLAN_OWED: outcome.plan_owed, rec.PLAN_TOLD: outcome.plan_told}
+    keys = {rec.PLAN_ASKED: outcome.plan_asked, rec.PLAN_OWED: outcome.plan_owed, rec.PLAN_CLOSED: outcome.plan_closed,
+            rec.THOUGHTS_SAID: outcome.thoughts_said}
     after = {key: value for key, value in record.items() if key not in (rec.ABOUT, rec.CALM, *keys)}
     if outcome.about:
         after[rec.ABOUT] = outcome.about

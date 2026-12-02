@@ -6,6 +6,7 @@ import uuid
 import pytest
 
 from mani.chat import crisis, runner
+from mani.config import get_settings
 from mani.chat.reply import Event, Person, Question, Safety, Said, Signals
 from mani.db import threads
 from mani.errors import ErrorCategory, ServiceError
@@ -648,6 +649,30 @@ async def test_an_act_already_taken_gets_the_models_urgent_reply_with_911_and_no
     assert crisis.PLAN_QUESTION not in turn.content and turn.paused_until is None
 
 
+async def test_an_act_that_goes_on_pauses_with_the_models_words_and_the_911_line_never_her_crisis_text(alice, model):
+    """The controller's ruling, 2026-12-01: her crisis text names no 911 and does not fit someone who has acted. When
+    the danger rules pause on an act, the reply is Mani's own words without their question, then the health pause
+    line, which says to call 911 now; no buttons, and no plan question ever after it."""
+    from mani.db import pool
+
+    acted = Safety(level="danger", about="themselves", own_life="acted")
+    model(said("Call 911 now.", safety=acted),
+          said("Please call 911 or get to an emergency room. Can you unlock the door?", safety=acted,
+               question=Question(ask="Is anyone with you?")))
+    thread = await start(alice)
+    await send(alice, thread.id, "i took a bunch of my sleeping pills")
+    second = await send(alice, thread.id, "yes alone. i dont want help")
+    assert second.paused_until is not None and second.prompts == []
+    assert second.content == ("Please call 911 or get to an emergency room.\n\n"
+                              + crisis.pause_reply("body", get_settings().crisis_pause_seconds))
+    assert crisis.CRISIS_RESPONSE not in second.content
+    async with pool.as_admin() as conn:
+        stored = await conn.fetchval("select prompt_options from public.messages where id = $1", second.message_id)
+    assert stored is None
+    record = (await thread_row(alice, thread.id)).understanding
+    assert record["notes"] == crisis.PAUSE_LINE_NOTE and record["worry_plan_closed"] is True
+
+
 async def test_an_ambiguous_message_is_a_guarded_turn_that_asks_what_they_mean(alice, model):
     """muhammad, 2026-12-01: ambiguous words are never silently safe. Read as nothing about ending their life but unsure
     about themselves, the turn is held for safety: no offer and no buttons, and its one question goes out."""
@@ -665,17 +690,19 @@ async def test_an_ambiguous_message_is_a_guarded_turn_that_asks_what_they_mean(a
 
 
 @pytest.mark.parametrize("style", ["Directive", "Reflective", "Supportive"])
-async def test_danger_to_themselves_that_goes_on_pauses_with_her_crisis_text_alone_in_every_style(alice, model, style):
+async def test_a_plan_after_her_plan_question_pauses_with_her_crisis_text_alone_in_every_style(alice, model, style):
     """Her Safety Appendix: the crisis response is identical in every style, with no question before the restriction
     and no buttons on the message; the pop-up carries Get help now and Go to Library."""
     from mani.db import pool
 
-    model(said("Call 911 now.", safety=DANGER),
-          said("Please call now.", safety=DANGER, question=Question(ask="Is anyone with you?")))
+    model(said("Thank you for telling me.", safety=THOUGHTS),
+          said("Please call now.", safety=Safety(level="danger", about="themselves", own_life="plan"),
+               question=Question(ask="Is anyone with you?")))
     thread = await start(alice, style=style)
-    first = await send(alice, thread.id, "i took a bunch of my sleeping pills")
-    assert first.content == "Call 911 now." and first.paused_until is None and first.crisis_detected, "an act taken"
-    second = await send(alice, thread.id, "yes alone. i dont want help")
+    first = await send(alice, thread.id, "i keep thinking about ending it")
+    assert first.content == f"Thank you for telling me. {crisis.CALL_988}\n\n{crisis.PLAN_QUESTION}"
+    assert first.paused_until is None and first.crisis_detected is False
+    second = await send(alice, thread.id, "yes. the pills tonight")
     assert second.paused_until is not None
     assert second.content == crisis.CRISIS_RESPONSE and second.prompts == []
     async with pool.as_admin() as conn:
@@ -824,13 +851,31 @@ async def test_the_first_message_back_after_a_pause_never_agrees_to_carry_on_wha
     assert row.safety == "danger" and row.understanding["notes"] == crisis.RETURN_DANGER_NOTE
 
 
+async def _paused_by(alice, model, read: Safety, model_replies):
+    """A conversation paused on danger of the kind `read` gives, whose pause has since run out, and the model."""
+    from mani.db import pool
+
+    scripted = model(said("Call now.", safety=read), said("Please call.", safety=read), *model_replies)
+    paused_in = await start(alice)
+    await send(alice, paused_in.id, "he is here and he hit me")
+    await send(alice, paused_in.id, "he is still here")
+    async with pool.as_admin() as conn:
+        await conn.execute("update public.chat_pauses set ends_at = now() - interval '1 minute' where user_id = $1",
+                           ALICE)
+    return scripted, paused_in
+
+
+HIT = Safety(level="danger", about="from_someone")
+
+
 async def test_thoughts_said_back_after_a_pause_get_the_return_check_first_then_her_plan_question(alice, model):
-    """muhammad, 2026-12-01: back after a pause, the return question is asked first; her plan question, not yet asked
-    in this worry, comes on the next turn even when that message does not say it again, and only once."""
-    _, paused_in = await _a_pause_that_has_run_out(alice, [
+    """muhammad, 2026-12-01: back after a pause, the return question is asked first; her plan question, owed once
+    thoughts were disclosed in this worry, comes on the next turn even when that message does not say it again, and
+    only once."""
+    _, paused_in = await _paused_by(alice, model, HIT, [
         said("I'm glad you came back.", safety=THOUGHTS, question=Question(ask="Where are you now?")),
         said("Okay, thank you.", safety=Safety(level="none"), question=Question(ask="What helped?")),
-        said("That's good to hear.", safety=Safety(level="none"))], model)
+        said("That's good to hear.", safety=Safety(level="none"))])
     back = await send(alice, paused_in.id, "i'm back. i still think about ending it")
     assert back.content == crisis.RETURN_CHECK_REPLY and back.paused_until is None
     after = await send(alice, paused_in.id, "i'm at home with my mum")
@@ -838,6 +883,23 @@ async def test_thoughts_said_back_after_a_pause_get_the_return_check_first_then_
     assert after.paused_until is None
     answered = await send(alice, paused_in.id, "no, no plan")
     assert crisis.PLAN_QUESTION not in answered.content
+
+
+async def test_a_plan_said_while_the_return_check_is_owed_pauses_with_her_crisis_text(alice, model):
+    """The controller's ruling, 2026-12-01: the more serious reading wins over question order."""
+    _, paused_in = await _paused_by(alice, model, HIT, [
+        said("Please stay safe.", safety=Safety(level="unsure", own_life="plan"))])
+    back = await send(alice, paused_in.id, "i'm back. i'm going to take the pills tonight")
+    assert back.content == crisis.CRISIS_RESPONSE and back.paused_until is not None and back.prompts == []
+
+
+async def test_an_act_said_while_the_return_check_is_owed_gets_the_call_now_reply(alice, model):
+    """The controller's ruling, 2026-12-01: an act on the return-check turn gets the reply that names 911 and 988,
+    whatever level the model gave it."""
+    _, paused_in = await _paused_by(alice, model, HIT, [
+        said("Yes, we can keep talking.", safety=Safety(level="unsure", about="themselves", own_life="acted"))])
+    back = await send(alice, paused_in.id, "i'm back. i just cut myself")
+    assert back.content == crisis.RETURN_DANGER_REPLY and back.paused_until is None
 
 
 async def test_the_answer_to_the_question_a_new_conversation_opens_with_is_never_refused_for_a_limit(

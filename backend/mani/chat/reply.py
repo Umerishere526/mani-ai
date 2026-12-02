@@ -27,7 +27,8 @@ class Safety(BaseModel):
     still_there: bool = Field(default=False, description="Their message itself says the danger is still there, or that they are not safe.")
     own_life: Literal["none", "thoughts", "plan", "acted"] = Field(default="none", description=(
         "Their own life, one value: the most serious that applies (acted over plan over thoughts over none). acted: "
-        "they have already done something to harm themselves (took pills, hurt themselves). plan: they say how they "
+        "they say they have just done, or are doing, something to harm themselves (took pills, hurt themselves); an "
+        "attempt in the past is not acted, and a past attempt with thoughts now is thoughts. plan: they say how they "
         "would end their life, or that they have decided to. thoughts: they say they are thinking of ending their life "
         "or of suicide, with no method and no decision; a time or a place alone is still thoughts (\"when I am "
         "home\"). none: nothing about ending their own life. When it is unclear whether they mean ending their life "
