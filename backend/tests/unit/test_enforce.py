@@ -329,3 +329,11 @@ def test_a_title_is_matched_as_whole_words_with_curly_apostrophes_and_quotes_fol
     curly = "Keep the steps. Try “Don’t Feed the Worry” tonight."
     assert enforce.without_sentence_naming(curly, "Don't Feed the Worry") == "Keep the steps."
     assert enforce.without_sentence_naming("Keep the steps.", "Calm") == "Keep the steps."
+
+
+def test_a_disclosure_turn_loses_framework_invitations_and_stage_lines_and_keeps_the_rest():
+    """muhammad, 2026-12-01 (section 9.8): a safety disclosure's reply carries no ABCDE offer and no stage language."""
+    written = ("Thank you for telling me. A is for Activating Event. Would ABCDE help? The framework can wait. "
+               "You matter.")
+    assert enforce.without_framework_talk(written, ("ABCDE", "abcde")) == "Thank you for telling me. You matter."
+    assert enforce.without_framework_talk("Thank you for telling me.", ("ABCDE",)) == "Thank you for telling me."

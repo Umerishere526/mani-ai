@@ -48,6 +48,9 @@ THOUGHTS_SAID = "worry_thoughts"
 # Thoughts of ending their life, a plan or an act was disclosed in this conversation: it stays in the safety track to
 # its end, never cleared (muhammad, 2026-12-01). A new conversation starts without it.
 SAFETY_TRACK = "safety_track"
+# They said in this conversation that they had just acted to harm themselves: every later reply in it says "Please call
+# 911 now." (muhammad, 2026-12-01). Never cleared in the conversation.
+ACTED = "safety_acted"
 # How many messages in a row were read as no concern while an unsure worry stayed open (worry.CALM_TO_CLEAR).
 CALM = "worry_calm"
 SAFETY_END_CHECK = "safety_end_check"

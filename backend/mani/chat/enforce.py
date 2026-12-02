@@ -252,6 +252,14 @@ def without_repeated_comfort(text: str, earlier: list[str], *, guarded: bool) ->
     return (cut, [COMFORT_REPEAT_REMOVED]) if left and cut != text else (text, [])
 
 
+def without_framework_talk(text: str, names: tuple[str, ...]) -> str:
+    """The text of a reply to a safety disclosure without a framework's stage lines and without each sentence that
+    names a framework (by one of `names`, or the word "framework"): it invites them to it or says its language
+    (muhammad, 2026-12-01: a disclosure's reply carries no ABCDE offer and no stage language)."""
+    named = re.compile(rf"\b(?:{'|'.join(re.escape(name) for name in (*names, 'framework'))})\b", re.IGNORECASE)
+    return questions.kept(text, lambda _, sentence: not STAGE_LINE.match(sentence) and not named.search(sentence))
+
+
 def without_sentence_naming(text: str, name: str) -> str:
     """The text without each sentence that names `name` as whole words, in any case, with curly apostrophes and quotes
     folded; the text exactly as written when no sentence names it."""

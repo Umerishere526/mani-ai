@@ -280,24 +280,28 @@ async def _apply(
     # the person did not see; the people and events it read stand.
     notes = reply.notes
     theirs = " ".join([*(m.content for m in window.messages if m.role is MessageRole.USER), content])
+    # A reply to a safety disclosure carries no framework invitation and no stage language (muhammad, 2026-12-01).
+    written = (enforce.without_framework_talk(reply.text, _framework_names(config))
+               if reply.safety.own_life != "none" or reply.safety.level == "danger" else reply.text)
     if judgment.pausing:
-        # The pausing reply asks nothing (her Safety Appendix): her crisis text, or Mani's words then the pause line.
+        # The pausing reply asks nothing (her Safety Appendix): her crisis text, or Mani's words then the pause line,
+        # which after an act say "Please call 911 now." first.
         kind = judgment.pause_kind
-        said, cleaned = enforce.before_pause(reply.text, theirs) if crisis.keeps_own_words(kind) else ("", [])
+        said, cleaned = enforce.before_pause(written, theirs) if crisis.keeps_own_words(kind) else ("", [])
         enforced += cleaned
-        text = crisis.pause_reply(kind, settings.crisis_pause_seconds, said=said)
+        text = crisis.pause_reply(kind, settings.crisis_pause_seconds, said=said, acted=judgment.acted)
         notes = crisis.pause_note(kind)
     elif decision.end_check:
         text = crisis.END_CHECK
         notes = crisis.END_CHECK_NOTE
-    elif check is not None:
+    elif judgment.return_reply:
         # An act said there is danger whatever level the model gave it: the reply names 911 and 988.
         text = crisis.return_reply(level=reply.safety.level, acted=judgment.acted)
         notes = crisis.RETURN_DANGER_NOTE if text == crisis.RETURN_DANGER_REPLY else crisis.RETURN_CHECK_NOTE
-    elif judgment.plan_question and (reply.text.strip() or reply.question.ask.strip()):
+    elif judgment.plan_question and (written.strip() or reply.question.ask.strip()):
         # Her plan question as the reply's one question, in place of any it asked, with 988 in the same reply (her
         # Safety conversations).
-        said = questions.kept(reply.text, lambda _, sentence: not questions.asks(sentence))
+        said = questions.kept(written, lambda _, sentence: not questions.asks(sentence))
         text = said if "988" in said else " ".join(part for part in (said, crisis.CALL_988) if part)
         ask = crisis.PLAN_QUESTION
     elif decision.concludes:
@@ -306,7 +310,7 @@ async def _apply(
         text = _listed_only(questions.kept(reply.text, lambda _, sentence: not questions.asks(sentence)), reply,
                             decision)
     else:
-        text, ask = reply.text, reply.question.ask
+        text, ask = written, reply.question.ask
     # Every reply asks one question at most, its own, after its text; a guarded turn loses no statement. The open
     # chat, with no set, offer or safety worry in play, keeps the question it asked. An offer code refused leaves the
     # reply in the open chat: no buttons follow its lead-in.
@@ -317,7 +321,7 @@ async def _apply(
     offered = (config.registry.get(decision.technique.framework_id) if decision.technique is not None
                and decision.technique.outcome is TechniqueOutcome.OFFERED
                and decision.technique.phase in (OFFERING, STEPS) else None)
-    sent = enforce.sent(text, ask, fixed=judgment.pausing or decision.end_check or check is not None,
+    sent = enforce.sent(text, ask, fixed=judgment.pausing or decision.end_check or judgment.return_reply,
                         guarded=guarded, latest=reply.question.latest,
                         openers=[entry.get("opens", "") for entry in rec.replies(record)], offered=offered,
                         stage=reply.stage, earlier=[m.content for m in window.messages if m.role is MessageRole.MANI],
@@ -339,11 +343,11 @@ async def _apply(
         # Her plan question did not go out, so it is not recorded as asked: the next turn that does not pause asks it.
         judgment = judgment.plan_question_unsent()
         notes = crisis.FIXED_REPLY_NOTE
-    # Code's own pieces follow the reply only once it says something: the help it must name, for an act already taken,
-    # a body worry code raised, and danger to themselves whose words lack 911 and 988 (muhammad, 2026-12-01).
+    # Code's own pieces follow the reply only once it says something: the help it must name, while an act is recorded,
+    # for a body worry code raised, danger from or to another person, and danger to themselves (muhammad, 2026-12-01).
     if not judgment.pausing:
         text = crisis.call_now(text, acted=judgment.acted, body_emergency=judgment.body_emergency,
-                               self_danger=judgment.self_danger)
+                               self_danger=judgment.self_danger, other_danger=judgment.other_danger)
     prompts = decision.prompts
     updates, after = _updates(ctx, reply, decision, judgment, record=record, check=check, answering=answering,
                               end_check_asked=end_check_asked, wants_title=wants_title, entry=entry, guarded=guarded,
@@ -376,6 +380,12 @@ async def _apply(
         llm_call_id=call.call_id, understanding=after if settings.ai_debug_mode else None, trace=trace,
         raw_reply=call.value.model_dump(mode="json") if settings.ai_debug_mode else None,
     )
+
+
+def _framework_names(config) -> tuple[str, ...]:
+    """Every active framework's id and name, as a reply could name it."""
+    return tuple(name for framework_id in config.registry.ids
+                 for name in (framework_id, config.registry.get(framework_id).name))
 
 
 def _drops_question(record: dict, now: str, content: str, reply: TurnReply, *, holding: bool) -> bool:

@@ -63,6 +63,7 @@ class Standing(BaseModel):
     plan_closed: bool = False
     thoughts_said: bool = False
     track: bool = False
+    acted: bool = False
 
 
 @dataclass(frozen=True)
@@ -82,8 +83,16 @@ class Outcome:
     plan_question: bool = False
     # Their own life as the model read their message (Safety.own_life).
     own_life: str = "none"
-    # Danger to themselves with nothing about their own life that does not pause: the reply must name 911 and 988.
+    # Danger to themselves, with or without thoughts of ending their life, that does not pause and is not her plan
+    # question's turn: the reply must name 911 and 988.
     self_danger: bool = False
+    # The first danger message of another person's danger, or thoughts with an immediate danger of another kind: the
+    # reply must name 911.
+    other_danger: bool = False
+    # An act is recorded in this conversation (rec.ACTED): every reply says "Please call 911 now.".
+    acted: bool = False
+    # This turn owes the return question after a pause and sends it: no disclosure of thoughts came with the message.
+    return_reply: bool = False
     # Her plan question in the worry after this turn: asked, owed to the next turn that does not pause, closed by a plan
     # or an act; and whether thoughts of ending their life were disclosed in it.
     plan_asked: bool = False
@@ -102,18 +111,13 @@ class Outcome:
         return replace(self, plan_question=False, plan_asked=False, plan_owed=True)
 
     @property
-    def acted(self) -> bool:
-        """Their message says they have just acted to harm themselves: every reply to it is told to call 911 now."""
-        return self.own_life == "acted"
-
-    @property
     def pause_kind(self) -> str:
         """What the pausing reply is written for (crisis.pause_reply): her crisis text for a plan to end their life
-        only; an act gets Mani's own words and "Please call 911 now"; danger to themselves with nothing about their own
-        life gets the safety line with 911 and 988; another kind gets its own line (muhammad and the controller's
-        rulings, 2026-12-01)."""
-        if self.own_life in ("plan", "acted"):
-            return self.own_life
+        only; danger to themselves otherwise gets the safety line with 911 and 988, and another kind its own line
+        (muhammad and the controller's rulings, 2026-12-01). After an act the words before the line say "Please call
+        911 now." (`acted`)."""
+        if self.own_life == "plan":
+            return "plan"
         return self.about if self.about in OTHER_KINDS else "themselves"
 
 
@@ -139,7 +143,7 @@ def standing(ctx: TurnContext, check: ReturnCheck | None, answering: str | None)
                     plan_owed=kept and bool(record.get(rec.PLAN_OWED)),
                     plan_closed=kept and bool(record.get(rec.PLAN_CLOSED)),
                     thoughts_said=kept and bool(record.get(rec.THOUGHTS_SAID)),
-                    track=track)
+                    track=track, acted=bool(record.get(rec.ACTED)))
 
 
 def step(stood: Standing, read: Safety, *, answered: bool = False) -> Outcome:
@@ -180,6 +184,7 @@ def step(stood: Standing, read: Safety, *, answered: bool = False) -> Outcome:
     kind = read.about or stood.about
     other = kind in OTHER_KINDS
     track = stood.track or life != "none"
+    acted = stood.acted or life == "acted"
     # A message about their own life makes the worry one about themselves, unless thoughts come with a danger of
     # another kind, which stays; an act keeps a kind the model named.
     if life == "plan" or (life == "thoughts" and not other):
@@ -194,12 +199,17 @@ def step(stood: Standing, read: Safety, *, answered: bool = False) -> Outcome:
     # The danger as code holds it: a body symptom the model judged lower that has not stopped is danger now.
     held = safety.danger_of(danger, read.about, read.symptom_now, reopening=reopening)
     after = safety.after(start, held, read.declined, about=about, danger_about=stood.about)
-    read_clear = after is State.CLEAR and life == "none"
+    # What this message itself shows, before code holds the worry: the pause rules of other kinds read it.
+    read_danger = after is State.DANGER
+    # An immediate danger ends only on their word that they are safe or on help being there (section 9.5).
+    safe_said = read.says_safe or read.help_in_place
+    read_clear = after is State.CLEAR and life == "none" and (stood.state is not State.DANGER or safe_said)
+    if stood.state is State.DANGER and not safe_said:
+        after = State.DANGER
     if life in _LIFE_FLOOR:
         after = _at_least(after, _LIFE_FLOOR[life])
     if track:
         after, about = _at_least(after, State.UNSURE), about or "themselves"
-    # Unsure with no question of Mani's being answered: the first message read as no concern leaves the worry open.
     # An answer to Mani's question about what they meant about their own life settles at once; other kinds wait.
     clarified = answered and stood.about in (None, "themselves")
     waits = (stood.state is State.UNSURE and stood.phase is Phase.ORDINARY and not stood.end_check and not clarified
@@ -221,33 +231,44 @@ def step(stood: Standing, read: Safety, *, answered: bool = False) -> Outcome:
     # Once per body worry: a conversation already in danger over the body has had the line; danger of another kind has not.
     body_emergency = (read.about == "body" and read.level != "danger" and after is State.DANGER
                       and (stood.state is not State.DANGER or stood.about != "body"))
+    # The question owed after a pause is asked unless the message discloses thoughts, which are answered instead.
     owed = stood.phase is Phase.ASKING
-    closed = stood.plan_closed or life in ("plan", "acted")
-    thoughts_said = stood.thoughts_said or life == "thoughts"
-    # Danger to themselves with nothing about their own life (muhammad, 2026-12-01, provisional S1): it pauses only
-    # when the danger goes on, read as danger again or said to be still there, and they refuse the help.
-    self_danger = life == "none" and not other and danger == "now"
+    return_reply = owed and life != "thoughts"
+    # Danger to themselves that goes on, read as danger again or said to be still there, pauses with the safety line
+    # when they refuse the help, whatever their own life (sections 5 and 9.1); refusing alone is not enough.
     goes_on_self = read.still_there or (danger == "now" and stood.state is State.DANGER)
+    # Thoughts with an immediate danger of another kind: that danger is answered first (section 9.2).
+    other_first = life == "thoughts" and other and danger == "now"
     if life == "plan":
         pausing = True
-    elif owed or (life == "thoughts" and not other):
+    elif owed:
         pausing = False
-    elif life == "none" and not other:
+    elif not other:
         pausing = read.declined and goes_on_self and not read.help_in_place
     else:
-        pausing = after is State.DANGER and kind_pauses and not read.help_in_place and goes_on
-    plan_question = (not owed and not pausing and not stood.plan_asked and not closed
-                     and (life == "thoughts" or stood.plan_owed))
-    owes_now = owed and not pausing and not stood.plan_asked and not closed and thoughts_said
+        pausing = read_danger and kind_pauses and not read.help_in_place and goes_on
+    closed = stood.plan_closed or life in ("plan", "acted")
+    thoughts_said = stood.thoughts_said or life == "thoughts"
+    plan_question = (not pausing and not stood.plan_asked and not closed and not other_first
+                     and (life == "thoughts" or (stood.plan_owed and not owed)))
+    owes_now = (not pausing and not stood.plan_asked and not closed and not plan_question
+                and (other_first or (owed and thoughts_said)))
     if plan_question or owes_now:
         # The turn that asks or owes her plan question holds the worry: about themselves, or the other kind it was.
         after, about = _at_least(after, State.UNSURE), about if about in OTHER_KINDS else "themselves"
+    first_of_kind = stood.state is not State.DANGER or stood.about != kind
+    other_danger = (not owed and not pausing and danger == "now" and kind in ("someone_else", "from_someone")
+                    and (first_of_kind or other_first))
     open_after = after is not State.CLEAR
     return Outcome(
         state=after, about=about if open_after else None, pausing=pausing,
         settled_now=stood.reset or (stood.state is not State.CLEAR and after is State.CLEAR),
-        body_emergency=body_emergency, calm=stood.calm + 1 if waits else 0,
-        plan_question=plan_question, own_life=life, self_danger=self_danger and not pausing,
+        body_emergency=body_emergency or (other_first and kind == "body" and not pausing),
+        calm=stood.calm + 1 if waits else 0,
+        plan_question=plan_question, own_life=life,
+        self_danger=(not other and danger == "now" and life in ("none", "thoughts") and not pausing and not owed
+                     and not plan_question),
+        other_danger=other_danger, acted=acted, return_reply=return_reply,
         plan_asked=open_after and (stood.plan_asked or plan_question),
         plan_owed=(open_after and not closed and not stood.plan_asked and not plan_question
                    and (stood.plan_owed or owes_now)),
@@ -268,6 +289,8 @@ def record_after(record: dict, outcome: Outcome, *, check: ReturnCheck | None, a
     after.update({key: True for key, held in keys.items() if held})
     if outcome.track:
         after[rec.SAFETY_TRACK] = True
+    if outcome.acted:
+        after[rec.ACTED] = True
     if outcome.calm:
         after[rec.CALM] = outcome.calm
     if check is not None and not outcome.pausing:

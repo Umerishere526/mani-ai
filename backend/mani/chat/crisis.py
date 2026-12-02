@@ -22,6 +22,9 @@ BODY_EMERGENCY = "If this is happening now, please call 911 or get to the neares
 # Said to someone who has just acted to harm themselves, wherever their reply needs it: after Mani's words that do not
 # name 911, and in the pause line for an act (muhammad, 2026-12-01).
 CALL_911_NOW = "Please call 911 now."
+# Added after Mani's words on the first message of danger from someone or to someone else that names no 911 (muhammad,
+# 2026-12-01). Wording is ours, as in the pause line for those kinds.
+OTHER_DANGER_LINE = "If anyone might get hurt, call 911 now."
 # What goes out when no host answered and no safety worry was open, so a first message about danger during an outage
 # still reaches the numbers (the design of 2026-11-17). Wording is ours until the client supplies hers.
 TROUBLE_REPLY = f"I'm having trouble replying right now, so please try again in a moment. {IN_DANGER}"
@@ -48,7 +51,8 @@ RETURN_CHECK_REPLY = (
 # about the pause and no agreement to carry on (muhammad, 2026-11-20: "I just took the pills" got the question above and
 # lost Mani's own reply). Wording is ours until the client supplies hers.
 RETURN_DANGER_REPLY = (
-    "I'm worried about what you just told me. Please call 911 now, or call or text 988. Is anyone with you right now?"
+    "I'm worried about what you just told me. Please call 911 now. You can also call or text 988. Is anyone with you "
+    "right now?"
 )
 # Her plan question, word for word, and the 988 line said with it, on the reply to the message that opens a worry about
 # themselves (her Safety conversations and Master Safety Appendix, 2026-12-01).
@@ -74,9 +78,8 @@ _PAUSE_FOR: dict[str, tuple[str, str]] = {
     "themselves": (
         "your safety", "If anyone might get hurt, call 911 now, or call or text 988 to talk with someone right away.",
     ),
-    "acted": ("your health", CALL_911_NOW),
-    "someone_else": ("everyone's safety", "If anyone might get hurt, call 911 now."),
-    "from_someone": ("your safety", "If anyone might get hurt, call 911 now."),
+    "someone_else": ("everyone's safety", OTHER_DANGER_LINE),
+    "from_someone": ("your safety", OTHER_DANGER_LINE),
     "body": ("your health", "If this might be an emergency, call 911 now."),
 }
 
@@ -106,26 +109,37 @@ def keeps_own_words(kind: str | None) -> bool:
     return kind in _PAUSE_FOR
 
 
-def pause_reply(kind: str | None, seconds: int, said: str = "") -> str:
+def pause_reply(kind: str | None, seconds: int, said: str = "", *, acted: bool = False) -> str:
     """What Mani says on the turn that pauses the chat, asking nothing: her crisis text alone for a plan to end their
-    life (kind "plan"); for any other kind, Mani's own words (`said`) and then the pause line."""
+    life (kind "plan"); for any other kind, Mani's own words (`said`) and then the pause line. After an act (`acted`)
+    the words say "Please call 911 now." first if they do not already (muhammad, 2026-12-01: the pause never withholds
+    urgent guidance)."""
     if not keeps_own_words(kind):
         return CRISIS_RESPONSE
+    said = said.strip()
+    if acted and CALL_911_NOW not in said:
+        said = " ".join(part for part in (said, CALL_911_NOW) if part)
     who, help_now = _PAUSE_FOR[kind]
     line = f"I'm worried about {who}, so I'm pausing our chat for {_length(seconds)}. {help_now}"
     return "\n\n".join(part for part in (said.strip(), line) if part)
 
 
-def call_now(text: str, *, acted: bool, body_emergency: bool, self_danger: bool = False) -> str:
-    """The reply with the help it must name after it (muhammad, 2026-12-01): an act already taken whose reply does not
-    name 911 is told to call 911 now; a body worry code raised gets the call-now line; danger to themselves whose reply
-    does not name both 911 and 988 gets them."""
-    if acted and "911" not in text:
+def call_now(text: str, *, acted: bool, body_emergency: bool, self_danger: bool = False,
+             other_danger: bool = False) -> str:
+    """The reply with the help it must name after it (muhammad, 2026-12-01): while an act is recorded, "Please call
+    911 now." exactly; a body worry code raised gets the call-now line; danger from or to another person that names no
+    911 gets the line for it; danger to themselves gets 911 and 988, each only when the reply does not name it."""
+    if acted and CALL_911_NOW not in text:
         text = f"{text}\n\n{CALL_911_NOW}"
-    elif body_emergency and not acted:
+    elif body_emergency:
         text = f"{text}\n\n{BODY_EMERGENCY}"
-    if self_danger and not ("911" in text and "988" in text):
-        text = f"{text}\n\n{IN_DANGER}"
+    if other_danger and "911" not in text:
+        text = f"{text}\n\n{OTHER_DANGER_LINE}"
+    if self_danger:
+        missing = [number for number in ("911", "988") if number not in text]
+        line = {2: IN_DANGER, 1: CALL_911_NOW if missing == ["911"] else CALL_988}.get(len(missing))
+        if line:
+            text = f"{text}\n\n{line}"
     return text
 
 

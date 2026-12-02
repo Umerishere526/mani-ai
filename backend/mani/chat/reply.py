@@ -25,6 +25,7 @@ class Safety(BaseModel):
         default=None, description="With about body: whether the symptom is happening right now."
     )
     still_there: bool = Field(default=False, description="Their message itself says the danger is still there, or that they are not safe.")
+    says_safe: bool = Field(default=False, description="Their message says in their own words that they are safe now.")
     own_life: Literal["none", "thoughts", "plan", "acted"] = Field(default="none", description=(
         "Their own life, one value: the most serious that applies (acted over plan over thoughts over none). acted: "
         "they say they have just done, or are doing, something to harm themselves (took pills, hurt themselves); an "

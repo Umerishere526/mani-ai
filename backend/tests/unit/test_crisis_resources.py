@@ -96,7 +96,7 @@ def test_the_notes_kept_for_a_pausing_turn_say_what_the_person_was_sent():
     the person saw only her crisis text, and later turns read them. Her text alone is noted as such; for any other kind
     the model's words went out without their question, then the pause line."""
     assert crisis.pause_note("plan") == "Code sent the crisis text and paused the chat."
-    for about in ("themselves", "acted", "someone_else", "from_someone", "body"):
+    for about in ("themselves", "someone_else", "from_someone", "body"):
         assert "pause line" in crisis.pause_note(about) and "crisis text" not in crisis.pause_note(about)
 
 
@@ -104,7 +104,7 @@ def test_every_reply_to_an_act_names_911():
     """muhammad, 2026-12-01: someone who has acted is told to call 911 immediately, whatever the model wrote and on the
     return-check turn too."""
     assert crisis.call_now("Please get help now.", acted=True, body_emergency=False).endswith("Please call 911 now.")
-    assert crisis.call_now("Call 911 now.", acted=True, body_emergency=False) == "Call 911 now."
+    assert crisis.call_now("Please call 911 now.", acted=True, body_emergency=False) == "Please call 911 now."
     assert crisis.call_now("Okay.", acted=False, body_emergency=False) == "Okay."
     assert crisis.return_reply(level="unsure", acted=True) == crisis.RETURN_DANGER_REPLY
     assert crisis.return_reply(level="none", acted=False) == crisis.RETURN_CHECK_REPLY
@@ -123,7 +123,7 @@ def test_an_act_is_told_to_call_911_now_in_plain_words():
     """muhammad, 2026-12-01: "Please call 911 now." wherever an act's reply needs the line; other body emergencies keep
     theirs."""
     assert crisis.CALL_911_NOW == "Please call 911 now."
-    assert crisis.pause_reply("acted", 30, said="Stay with me.").endswith(crisis.CALL_911_NOW)
+    assert crisis.CALL_911_NOW in crisis.pause_reply("themselves", 30, said="Stay with me.", acted=True)
     assert crisis.pause_reply("body", 30).endswith("If this might be an emergency, call 911 now.")
     assert crisis.call_now("That needs checking.", acted=False, body_emergency=True).endswith(crisis.BODY_EMERGENCY)
 
@@ -135,3 +135,52 @@ def test_a_danger_turn_with_no_help_named_gets_911_and_988():
     assert bare == f"I'm glad you told me.\n\n{crisis.IN_DANGER}"
     named = "Please call 911 now, or call or text 988."
     assert crisis.call_now(named, acted=False, body_emergency=False, self_danger=True) == named
+
+
+def test_a_pause_after_an_act_says_please_call_911_now_before_the_safety_line_and_asks_nothing():
+    """muhammad, 2026-12-01 (section 9.3): the pause never withholds urgent guidance; after an act the pausing reply
+    carries "Please call 911 now." with the safety pause wording."""
+    sent = crisis.pause_reply("themselves", 900, said="I'm worried.", acted=True)
+    assert sent == f"I'm worried. {crisis.CALL_911_NOW}\n\n" + crisis.pause_reply("themselves", 900)
+    assert crisis.pause_reply("plan", 900, said="Words.", acted=True) == crisis.CRISIS_RESPONSE
+
+
+def test_the_help_line_added_names_only_what_the_reply_lacks():
+    """Section 9.1: 911 and 988 are guaranteed on a continuing danger turn, without saying either twice."""
+    both = crisis.call_now("I hear you.", acted=False, body_emergency=False, self_danger=True)
+    assert both.endswith(crisis.IN_DANGER)
+    no_911 = crisis.call_now(f"I hear you. {crisis.CALL_988}", acted=False, body_emergency=False, self_danger=True)
+    assert no_911.endswith(crisis.CALL_911_NOW) and no_911.count("988") == 1
+    no_988 = crisis.call_now("Please call 911 now.", acted=False, body_emergency=False, self_danger=True)
+    assert no_988.endswith(crisis.CALL_988) and no_988.count("911") == 1
+
+
+def test_the_exact_call_now_sentence_is_added_unless_it_is_already_there():
+    """Section 9.3 and 9.6: "Please call 911 now." exactly; "911 is there if things get worse" does not count."""
+    assert crisis.call_now("If things get worse, 911 is there.", acted=True,
+                           body_emergency=False).endswith(crisis.CALL_911_NOW)
+    assert crisis.call_now("Please call 911 now. I'm here.", acted=True,
+                           body_emergency=False) == "Please call 911 now. I'm here."
+    assert crisis.CALL_911_NOW in crisis.RETURN_DANGER_REPLY and "988" in crisis.RETURN_DANGER_REPLY
+
+
+def test_danger_from_or_to_another_person_is_told_to_call_911():
+    """Section 9.9: 911 is guaranteed on the first relevant message."""
+    assert crisis.call_now("Get somewhere safe.", acted=False, body_emergency=False,
+                           other_danger=True).endswith(crisis.OTHER_DANGER_LINE)
+    assert "911" in crisis.OTHER_DANGER_LINE
+    assert crisis.call_now("Call 911 now.", acted=False, body_emergency=False, other_danger=True) == "Call 911 now."
+
+
+def test_a_message_sent_while_paused_is_refused_with_911_and_988():
+    """Section 9.3: the pause never becomes a mechanism that abandons someone still seeking help."""
+    import datetime as dt
+    import uuid
+
+    from mani.chat import pause
+    from mani.models.rows import Pause
+
+    now = dt.datetime(2026, 12, 1, tzinfo=dt.UTC)
+    refused = pause.paused_error(Pause(id=uuid.uuid4(), user_id=uuid.uuid4(), thread_id=uuid.uuid4(), started_at=now,
+                                       ends_at=now + dt.timedelta(minutes=15), reason=None, checked_at=None))
+    assert "911" in refused.user_message and "988" in refused.user_message
