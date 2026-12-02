@@ -4,18 +4,17 @@ name: mani
 type: system
 description: Who Mani is and what holds in every style and phase; the style, its exchanges and the phase's job follow it
 provider: openrouter
-model_id: deepseek/deepseek-v4.1-flash-1017
+model_id: openai/gpt-6.1-terra
 model_parameters:
+  # No temperature: OpenAI's reasoning models fix their own sampling and reject the key (chain.sampling).
   reasoning_effort: high
-  # Lower than the default so the same opening gets the same kind of reply from run to run (muhammad, 2026-11-18).
-  temperature: 0.3
 routing:
-  # The cheapest host that keeps no data first (Sail Research), the most reliable one only if it fails (DeepInfra),
-  # both US-based and both seen running the reasoning. Sorted by price and never an `order`: an order turns off sticky
-  # routing, and the warm prompt cache with it (muhammad, 2026-11-22).
-  only: [sail-research, deepinfra]
-  sort: price
-  zdr: true
+  # OpenAI only. Not Azure: its content filter stops replies to ordinary conversations (mani/config.py). Never an
+  # `order`: an order turns off sticky routing, and the warm prompt cache with it (muhammad, 2026-11-22).
+  only: [openai]
+  # Local testing only (muhammad, 2026-12-02): OpenAI's endpoints for this model are not zero-data-retention, and
+  # Azure's is the only one that is. Not to be deployed with real conversations while this is false.
+  zdr: false
 ---
 
 # You are MANI
