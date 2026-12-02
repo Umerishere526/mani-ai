@@ -81,3 +81,26 @@ protective outcome wins: the other kind's pause rule still applies and wins when
 Both: a fresh model review against her Safety Appendix and these rulings, and a plain-language table for human
 review (every situation, classification, exact response, resource direction, pause behaviour). An independent model
 review is not clinical validation. No paid retest until the review's findings are addressed.
+
+## 9. Rulings after the independent review (muhammad, 2026-12-01)
+
+1. **Thoughts, then "I'm not safe" with help refused.** "The continuing danger signal takes priority over the earlier
+   classification." Thoughts alone do not pause; continuing danger plus refusal of help does, whether or not suicidal
+   thoughts were disclosed before; the safety pause wording is used; code guarantees 911 and 988.
+2. **Thoughts with immediate danger from another person** ("He's coming at me and I want to end it"): address the
+   immediate external danger first, guarantee 911, keep MANI's question about the immediate danger; provide 988 and
+   ask her plan question on the next turn. "The immediate danger must not disappear because suicidal thoughts were
+   also detected."
+3. **An act and pausing.** An act does not automatically pause or interrupt the conversation. MANI says exactly
+   "Please call 911 now." and keeps urging emergency help while the person is still chatting; the act stays recorded
+   for the rest of the conversation; if danger continues and help is refused, the safety pause rule applies.
+   "The pause must never prevent MANI from delivering urgent safety guidance or responding appropriately to a new
+   emergency disclosure. It should not become a mechanism that abandons someone who is still seeking help."
+4. **Thoughts disclosed in the first message after a pause:** respond to the disclosure: 988 and her plan question;
+   skip the generic return question. "Don't make someone repeat information they've already given."
+5. **Immediate danger** ends only on an explicit statement of safety or confirmation that help is present, never on a
+   calm message or a change of subject.
+6. **After an act** the exact wording "Please call 911 now." is preserved throughout the conversation.
+7. **Editing a message** must not erase previously established safety information.
+8. **A safety disclosure's reply** carries no ABCDE offer and no stage language.
+9. **Danger from or to someone else:** 911 is guaranteed on the first relevant message.
