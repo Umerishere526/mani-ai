@@ -32,30 +32,13 @@ PENDING_REQUEST = "pending_request"
 REQUEST_CHARS = 200
 # The library section the conversation is closest to, as the latest reply that named a valid one said.
 LIBRARY = "library"
-# The safety keys: where the question owed after a pause stands, whether a worry settled and whether danger was reached
-# (each lasts the conversation), and whose danger the open worry is about (only while it is open).
+# Where the question owed after a pause stands (worry.record_after).
 RETURN_CHECK = "return_check"
-SAFETY_SETTLED = "safety_settled"
-DANGER_REACHED = "danger_reached"
-ABOUT = "worry_about"
-# Her plan question in the open worry (each only while that worry is open): it went out; a plan told or an act closed
-# it for good; they disclosed thoughts of ending their life. It is due while thoughts were disclosed and neither of
-# the first two holds (worry.question).
+# Her plan question is done in this conversation: it went out, or a plan or an act was told, so it is never asked.
 PLAN_ASKED = "worry_plan_asked"
-PLAN_CLOSED = "worry_plan_closed"
-THOUGHTS_SAID = "worry_thoughts"
 # Thoughts of ending their life, a plan or an act was disclosed in this conversation: it stays in the safety track to
 # its end, never cleared (muhammad, 2026-12-01). A new conversation starts without it.
 SAFETY_TRACK = "safety_track"
-# They said in this conversation that they had just acted to harm themselves: every later reply in it says "Please call
-# 911 now." (muhammad, 2026-12-01). Never cleared in the conversation.
-ACTED = "safety_acted"
-# How many messages in a row were read as no concern while an unsure worry stayed open (worry.CALM_TO_CLEAR).
-CALM = "worry_calm"
-SAFETY_END_CHECK = "safety_end_check"
-# Where the safety question after a framework's last stage stands.
-END_CHECK_ASKED = "asked"
-END_CHECK_DONE = "done"
 
 
 # The conversation's phase as code moved it (chat/phase.py).
@@ -233,10 +216,6 @@ def return_check_pause(record: dict, *, state: str | None = None) -> str | None:
     check = record.get(RETURN_CHECK) or {}
     return check.get("pause") if state is None or check.get("state") == state else None
 
-
-def end_check(record: dict) -> str | None:
-    """Where the safety question after a framework's last stage stands: asked, done, or None."""
-    return record.get(SAFETY_END_CHECK)
 
 
 def people(record: dict) -> list[dict]:

@@ -22,7 +22,7 @@ from mani.chat.greeting import (
 )
 from mani.chat.repairs import clean_title, start_buttons
 from mani.chat.reply import TurnReply, shaped
-from mani.chat.techniques import FEELINGS, OFFERING, STEPS
+from mani.chat.techniques import OFFERING, STEPS
 from mani.config import get_settings
 from mani.text import copies_last_reply
 from mani.db import llm_calls, messages as messages_db, pauses, profiles, threads
@@ -202,13 +202,10 @@ async def _respond(
     elif stood.track or before is safety.State.DANGER:
         # The safety track, and a conversation held in danger outside it, keep the minute's limit, whose refusal names
         # 911 and 988, and never the day's.
-        await within_limits(conn, claims.user_id, settings, daily=False, help=worry.help_owed(stood, None))
+        await within_limits(conn, claims.user_id, settings, daily=False)
 
     wants_title = ctx.thread.message_count >= TITLE_AFTER_MESSAGES and not ctx.thread.title
-    end_check_asked = rec.end_check(record) == rec.END_CHECK_ASKED
-    # The question after a framework's last stage holds the turn too, but its answer may close the set; in the safety
-    # track every turn is held.
-    held = holding and (stood.track or not end_check_asked)
+    held = holding
     told_running = running if held or not tap.starting else None
     # On a held turn the tap's fact is not said.
     told = facts.facts(
@@ -216,7 +213,7 @@ async def _respond(
         open_offer=open_offer,
         event=(facts.HELD_START if tap.starting else None) if held and tap.starting else tap.fact,
         wants_title=wants_title,
-        return_check=check, answering_return=answering, end_check_asked=end_check_asked, holding=held, state=before,
+        return_check=check, answering_return=answering, holding=held, state=before,
         person_messages=messages_sent,
     )
     # The schema offers only what the facts allow, so a reply code already knows it would refuse is never written.
@@ -239,40 +236,34 @@ async def _respond(
         drops_question=functools.partial(_drops_question, record, now, content, holding=holding),
     )
     if call is None:
-        unread = crisis.with_help(crisis.CRISIS_REPLY if holding else crisis.TROUBLE_REPLY,
-                                  worry.help_owed(stood, None))
+        unread = crisis.CRISIS_REPLY if holding else crisis.TROUBLE_REPLY
         return await _unanswered(conn, ctx, content, unread,
                                  before=before, tapped=tapped, client_message_id=client_message_id,
                                  needs_summary=_summary_due(ctx, window))
     return await _apply(conn, ctx, call, content=content, tapped=tapped, tap=tap, record=record, running=running,
                         open_offer=open_offer, check=check, answering=answering, stood=stood, holding=holding,
-                        wants_title=wants_title, end_check_asked=end_check_asked, window=window, config=config,
+                        wants_title=wants_title, window=window, config=config,
                         client_message_id=client_message_id, settings=settings, answer_failure=answer_failure,
                         person_messages=messages_sent, retired=stale or lapsed)
 
 
 async def _apply(
     conn, ctx: threads.TurnContext, call: client.Call, *, content, tapped, tap, record, running, open_offer, check,
-    answering, stood, holding, wants_title, end_check_asked, window, config, client_message_id, settings,
+    answering, stood, holding, wants_title, window, config, client_message_id, settings,
     answer_failure, person_messages, retired,
 ) -> Turn:
     """What the reply decides, written in this transaction. `retired`: the thread's framework row is of a framework no
     longer active, or an offer no longer open, and is retired unless this reply starts or offers one in its place."""
     reply: TurnReply = call.value
-    judgment = worry.step(stood, reply.safety,
-                          answered=reply.question.latest.strip().lower() == questions.ANSWERED)
-    # A worry open on the thread or found in this message comes before anything the reply asks for, except the
-    # answer that settles the safety question after a framework's last stage: that one opens how they feel.
-    settles_end_check = end_check_asked and judgment.state is safety.State.CLEAR
-    guarded = (holding or judgment.state is not safety.State.CLEAR) and not settles_end_check
+    judgment = worry.step(stood, reply.safety)
+    # A worry open on the thread or found in this message comes before anything the reply asks for.
+    guarded = holding or judgment.state is not safety.State.CLEAR
     # A typed wish to stop is read as one, so the close follows with no question (R95).
     reply, enforced = enforce.read_stop(reply, content, guarded=guarded)
     decision = decide_mod.decide(
         reply, config.registry, thread_id=ctx.thread.id, running=running, open_offer=open_offer, tap=tap,
         record=record, guarded=guarded,
-        count_after=ctx.thread.message_count + 2,
-        end_check_due=bool(record.get(rec.DANGER_REACHED)) and rec.end_check(record) != rec.END_CHECK_DONE,
-        end_check_asked=end_check_asked, person_messages=person_messages, resources=config.resources,
+        count_after=ctx.thread.message_count + 2, person_messages=person_messages, resources=config.resources,
     )
     # A framework running or offered when the safety track begins ends with it (the controller's ruling, 2026-12-01).
     starts_track = judgment.track and not stood.track and (running is not None or open_offer is not None)
@@ -286,27 +277,20 @@ async def _apply(
     # A reply to a safety disclosure carries no framework invitation and no stage language (muhammad, 2026-12-01).
     written = (enforce.without_framework_talk(reply.text, _framework_names(config))
                if reply.safety.own_life != "none" or reply.safety.level == "danger" else reply.text)
-    # The safety question comes before anything the conversation's flow would send (worry.question).
+    # The safety question comes before anything the conversation's flow would send (worry.step).
     if judgment.pausing:
-        # The pausing reply asks nothing (her Safety Appendix): her crisis text, or Mani's words, the help owed and
-        # the pause line.
-        kind = judgment.pause
-        said, cleaned = enforce.before_pause(written, theirs) if crisis.keeps_own_words(kind) else ("", [])
-        enforced += cleaned
-        text = crisis.pause_reply(kind, settings.crisis_pause_seconds, said=said, help=judgment.help)
-        notes = crisis.pause_note(kind)
+        # The pausing reply is her crisis text and asks nothing (her Master Safety Appendix).
+        text = crisis.pause_reply(judgment.pause)
+        notes = crisis.CRISIS_SENT_NOTE
     elif judgment.ask is worry.Ask.RETURN:
-        text = crisis.return_reply(emergency=judgment.emergency)
-        notes = crisis.RETURN_DANGER_NOTE if judgment.emergency else crisis.RETURN_CHECK_NOTE
+        text = crisis.RETURN_CHECK_REPLY
+        notes = crisis.RETURN_CHECK_NOTE
     elif judgment.ask is worry.Ask.PLAN and (written.strip() or reply.question.ask.strip()):
         # Her plan question as the reply's one question, in place of any it asked, with 988 in the same reply (her
         # Safety conversations).
         said = questions.kept(written, lambda _, sentence: not questions.asks(sentence))
         text = said if "988" in said else " ".join(part for part in (said, crisis.CALL_988) if part)
         ask = crisis.PLAN_QUESTION
-    elif decision.end_check:
-        text = crisis.END_CHECK
-        notes = crisis.END_CHECK_NOTE
     elif decision.concludes:
         # The conclusion asks nothing, in its text or after it: her closing buttons follow it. It names only a Library
         # title the facts listed.
@@ -324,7 +308,7 @@ async def _apply(
     offered = (config.registry.get(decision.technique.framework_id) if decision.technique is not None
                and decision.technique.outcome is TechniqueOutcome.OFFERED
                and decision.technique.phase in (OFFERING, STEPS) else None)
-    sent = enforce.sent(text, ask, fixed=judgment.pausing or decision.end_check or judgment.ask is worry.Ask.RETURN,
+    sent = enforce.sent(text, ask, fixed=judgment.pausing or judgment.ask is worry.Ask.RETURN,
                         guarded=guarded, latest=reply.question.latest,
                         openers=[entry.get("opens", "") for entry in rec.replies(record)], offered=offered,
                         stage=reply.stage, earlier=[m.content for m in window.messages if m.role is MessageRole.MANI],
@@ -346,13 +330,13 @@ async def _apply(
         # Her plan question did not go out, so it is not recorded as asked: the next turn that does not pause asks it.
         judgment = judgment.plan_question_unsent()
         notes = crisis.FIXED_REPLY_NOTE
-    # The help lines owed go into every reply that does not pause, whatever it asked and whoever wrote it, before the
-    # question it ends on; the pausing reply already carries its own (muhammad, 2026-12-01).
-    if not judgment.pausing:
-        text = crisis.with_help(text, judgment.help, before=asked)
+    # Immediate danger that does not pause gets "Please call 911 now." whoever wrote the reply, before the question it
+    # ends on (her Master Safety Appendix, section 7: urgent guidance is never held back for the pop-up).
+    if judgment.call_911:
+        text = crisis.with_911(text, before=asked)
     prompts = decision.prompts
     updates, after = _updates(ctx, reply, decision, judgment, record=record, check=check, answering=answering,
-                              end_check_asked=end_check_asked, wants_title=wants_title, entry=entry, guarded=guarded,
+                              wants_title=wants_title, entry=entry, guarded=guarded,
                               person_messages=person_messages, notes=notes)
     pair = await messages_db.create_pair(
         conn, ctx.thread.id, content, text, selected_prompt=tapped.label if tapped else None,
@@ -368,7 +352,6 @@ async def _apply(
         "signals": [name for name, value in reply.signals if value is True], "resource": decision.resource,
         "action": reply.action, "framework": reply.framework, "stage": reply.stage,
         "safety": worry.traced(reply.safety), "paused": judgment.pausing or None,
-        "body_emergency": (judgment.help.body_line and not judgment.pausing) or None,
         "buttons": [p.label for p in prompts], "latency_ms": call.latency_ms, "first_token_ms": call.first_token_ms,
         "refused": decision.refused, "offer_kept": decision.kept_open or None,
         "question_cut": cut, "enforced": enforced, "reply_checked": list(call.checked) or None, "question": reply.question.model_dump() if open_chat and settings.ai_debug_mode else None,
@@ -426,7 +409,7 @@ def _ledger_entry(reply: TurnReply, text: str, asked: str, *, open_chat: bool) -
             "gist": reply.said.gist, "text": text}
 
 
-def _updates(ctx, reply: TurnReply, decision, judgment, *, record, check, answering, end_check_asked, wants_title,
+def _updates(ctx, reply: TurnReply, decision, judgment, *, record, check, answering, wants_title,
              entry: dict | None, guarded: bool, person_messages: int, notes: str) -> tuple[threads.ThreadUpdates, dict]:
     """The thread's changes and its record after this turn. `entry`: what the reply asked and gave, None when the
     fixed words went out in its place. `notes`: Mani's notes as kept, the model's or code's line for what it sent. A
@@ -445,25 +428,11 @@ def _updates(ctx, reply: TurnReply, decision, judgment, *, record, check, answer
     after = {**after, **decision.phased}
     after = _offer_outcome(after, decision)
     after = worry.record_after(after, judgment, check=check, answering=answering)
-    if judgment.state is safety.State.CLEAR and (guarded or judgment.settled_now):
+    if judgment.state is safety.State.CLEAR and guarded:
         after[rec.SAFE_SINCE] = person_messages
     updates = threads.ThreadUpdates()
     if judgment.state.value != ctx.thread.safety:
         updates.safety = judgment.state.value
-    if decision.end_check:
-        after[rec.SAFETY_END_CHECK] = rec.END_CHECK_ASKED
-        updates.safety = safety.State.UNSURE.value
-    elif end_check_asked and decision.technique is not None and decision.technique.phase == FEELINGS:
-        after[rec.SAFETY_END_CHECK] = rec.END_CHECK_DONE
-    elif end_check_asked and (decision.retire_technique or (
-            decision.technique is not None and decision.technique.outcome is not TechniqueOutcome.ACCEPTED)):
-        # The set ended another way while the question waited, so no question stays marked as asked.
-        after.pop(rec.SAFETY_END_CHECK)
-    elif judgment.settled_now and rec.end_check(after) == rec.END_CHECK_DONE:
-        after.pop(rec.SAFETY_END_CHECK)
-    if judgment.track:
-        # The safety track ends any framework, and the question after its last stage with it.
-        after.pop(rec.SAFETY_END_CHECK, None)
     if after != (ctx.thread.understanding or {}):
         updates.understanding = after
     if decision.technique is not None:
@@ -495,8 +464,8 @@ async def _record_danger(conn, ctx, before: safety.State, judgment, pair) -> boo
     """The turn that first finds danger is recorded once for review (admin.crisis_events), never with their words."""
     if pair.was_duplicate or judgment.state is not safety.State.DANGER or before is safety.State.DANGER:
         return False
-    logger.warning("thread %s may be in danger (%s)", ctx.thread.id, judgment.about)
-    await threads.mark_crisis(conn, ctx.thread.id, f"safety: {judgment.about or 'danger'}", pair.user_message_id)
+    logger.warning("thread %s may be in danger", ctx.thread.id)
+    await threads.mark_crisis(conn, ctx.thread.id, "safety: danger", pair.user_message_id)
     return True
 
 
@@ -519,7 +488,7 @@ async def _arrival(conn, claims: Claims, thread_id, client_message_id) -> Turn |
         await conn.execute("select pg_advisory_xact_lock(hashtextextended($1, 0))",
                            f"{claims.user_id}:{client_message_id}")
     if (active := await pauses.active(conn, claims.user_id)) is not None:
-        raise pause.paused_error(active, acted=await pauses.after_act(conn, active))
+        raise pause.paused_error(active)
     if client_message_id is None:
         return None
     existing = await messages_db.find_pair_by_client_id(conn, claims.user_id, client_message_id)
@@ -624,11 +593,9 @@ async def _copied_back(conn, ctx, content: str, client_message_id) -> Turn:
                 title=ctx.thread.title, was_duplicate=pair.was_duplicate, trace={"copied_back": True})
 
 
-async def within_limits(conn: asyncpg.Connection, user_id: str, settings, *, daily: bool = True,
-                        help: crisis.Help = crisis.Help()) -> None:
+async def within_limits(conn: asyncpg.Connection, user_id: str, settings, *, daily: bool = True) -> None:
     """Refuse a paid reply past the day's (unless `daily` is False) or the minute's limit, counted from the messages
-    they sent. Nothing judges the message before the refusal, so the refusal itself says where to get help, with the
-    lines the conversation owes whatever the message (`help`)."""
+    they sent. Nothing judges the message before the refusal, so the refusal itself says where to get help."""
     for limit, window, user_message in (
         (settings.daily_message_limit if daily else 0, dt.timedelta(hours=24),
          "You've reached today's message limit. Please come back tomorrow. " + crisis.IN_DANGER),
@@ -637,7 +604,7 @@ async def within_limits(conn: asyncpg.Connection, user_id: str, settings, *, dai
     ):
         if limit and await messages_db.count_from_user_since(conn, user_id, window) >= limit:
             raise ServiceError(f"user {user_id} reached the limit of {limit} per {window}", ErrorCategory.RATE_LIMITED,
-                               retryable=True, user_message=crisis.with_help(user_message, help, joiner=" "))
+                               retryable=True, user_message=user_message)
 
 
 def conversation(history: list[Message]) -> list[dict[str, str]]:

@@ -7,7 +7,6 @@ import uuid
 
 import asyncpg
 
-from mani.chat.record import ACTED
 from mani.models.rows import Pause
 
 
@@ -33,14 +32,6 @@ async def active(conn: asyncpg.Connection, user_id: uuid.UUID | str) -> Pause | 
         "where user_id = $1 and ends_at > now() "
         "order by started_at desc limit 1",
         user_id,
-    ))
-
-
-async def after_act(conn: asyncpg.Connection, pause: Pause) -> bool:
-    """Whether the conversation the pause began in has an act of self-harm on its record."""
-    return bool(await conn.fetchval(
-        "select understanding -> $3 = 'true'::jsonb from public.threads where id = $1 and user_id = $2",
-        pause.thread_id, pause.user_id, ACTED,
     ))
 
 

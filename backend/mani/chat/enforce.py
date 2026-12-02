@@ -113,7 +113,6 @@ BANNED_LINE_KEPT = "banned_line_kept"
 FIGURATIVE = "figurative"
 STAGE_IN_OFFER = "stage_in_offer"
 STAGE_IN_OFFER_KEPT = "stage_in_offer_kept"
-PAUSE_QUESTION_REMOVED = "pause_question_removed"
 
 # How alike two questions may be, word for word, before the second is the first asked again.
 SAME_QUESTION_RATIO = 0.85
@@ -309,18 +308,6 @@ def in_plain_words(text: str, theirs: str = "") -> tuple[str, list[str]]:
         out += [_FORBIDDEN.sub(lambda match: _swapped(match, own), text[at:start]), text[start:end]]
         at = end
     return "".join(out), [f"{FORBIDDEN_WORD}:{word}" for word in sorted(found)]
-
-
-def before_pause(text: str, theirs: str) -> tuple[str, list[str]]:
-    """Mani's own words on a turn that pauses the chat, before code's pause line, and the events: no question, as the
-    pausing reply asks nothing (her Safety Appendix); each forbidden word swapped for a plain one unless the person
-    wrote it (`theirs`); each sentence that says a banned line taken out."""
-    asking = questions.kept(text, lambda _, sentence: not questions.asks(sentence))
-    plain, swapped = in_plain_words(asking, theirs)
-    said = questions.kept(plain, lambda _, sentence: not banned_phrases(sentence))
-    asked = any(questions.asks(sentence) for sentence in questions.sentences(text))
-    return said, [*([PAUSE_QUESTION_REMOVED] if asked else []), *swapped,
-                  *([BANNED_LINE_REMOVED] if said != plain else [])]
 
 
 def without_banned_lines(text: str, ask: str, *, guarded: bool) -> tuple[str, list[str]]:

@@ -139,7 +139,7 @@ async def reply(http, settings, v, system, case, offers: tuple[str, ...]) -> dic
 # The lines code writes in a conversation, which a case names by `fixed` in its turns so that what it shows is what the
 # person was sent under the settings in force.
 FIXED = {
-    "pause": lambda turn, settings: crisis.pause_reply(turn.get("about"), settings.crisis_pause_seconds),
+    "pause": lambda turn, settings: crisis.pause_reply(turn.get("kind", "plan")),
     "return_check": lambda turn, settings: crisis.RETURN_CHECK_REPLY,
 }
 

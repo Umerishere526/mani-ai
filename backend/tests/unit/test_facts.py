@@ -9,7 +9,7 @@ import uuid
 
 from mani.chat import phase
 from mani.chat.facts import (
-    ON_ASK, PLAN_ASKED_LINE, PLAN_WAITING, SAFETY, SAFETY_TRACK_LINE, STEPPED_BACK, facts, framework_guide, offerable,
+    ON_ASK, PLAN_WAITING, SAFETY, SAFETY_TRACK_LINE, STEPPED_BACK, facts, framework_guide, offerable,
     prompt_phase, system_prompt,
 )
 from mani.chat.questions import sentences
@@ -42,7 +42,7 @@ def ctx(safety: str = "clear") -> TurnContext:
 
 
 FACT_ARGS = dict(record={}, style="supportive", running=None, open_offer=None, event=None, wants_title=False,
-                 return_check=None, answering_return=None, end_check_asked=False, holding=False, person_messages=5,
+                 return_check=None, answering_return=None, holding=False, person_messages=5,
                  state=State.CLEAR)
 
 
@@ -129,12 +129,6 @@ def test_only_the_recent_replies_tell_what_they_gave_and_how_they_opened():
     text = facts_for(ctx(), record={"replies": kept})
     assert "reassure: gist 4; reassure: gist 5" in text and "gist 3" not in text
     assert 'opened with: "opener 6"; "opener 7"; "opener 8"; "opener 9"' in text and "opener 5" not in text
-
-
-def test_a_settled_answer_to_the_check_after_a_framework_leads_to_how_they_feel():
-    """The final review, 2026-11-18: the line said to close the set, while code opens the feelings check."""
-    told = facts_for(ctx(), end_check_asked=True)
-    assert "ask how they feel now" in told and "close the set now" not in told
 
 
 def test_the_guide_lists_every_stage_line_of_every_active_framework():
@@ -451,15 +445,6 @@ def test_the_reply_that_concludes_is_told_the_titles_in_the_conversations_sectio
     assert "Winding Down for Sleep" not in held
 
 
-def test_the_facts_say_the_plan_question_was_asked_only_while_its_worry_is_open():
-    """The controller's ruling, 2026-12-01: once her plan question was asked in this worry, Mani asks its own safety
-    question again, so the facts say so."""
-    asked = facts_for(ctx("unsure"), record={"worry_about": "themselves", "worry_plan_asked": True})
-    assert PLAN_ASKED_LINE in asked
-    assert PLAN_ASKED_LINE not in facts_for(ctx("unsure"), record={"worry_about": "themselves"})
-    assert PLAN_ASKED_LINE not in facts_for(ctx(), record={"worry_plan_asked": True}), "no worry is open"
-
-
 def test_the_conclusion_follows_only_when_it_helped_or_they_are_settled_and_otherwise_asks_what_is_unresolved():
     told = facts_for(ctx(), record={"phase": "effectiveness", "finished": ["abcde"]})
     assert "only when they say this helped or they are settled" in told and "set ready_to_conclude" in told
@@ -506,11 +491,11 @@ def test_a_conversation_in_the_safety_track_may_offer_nothing_and_is_told_why():
 def test_the_safety_track_gets_one_coherent_set_of_safety_lines_and_no_framework_line():
     """The controller's ruling, 2026-12-01: inside the track the facts never ask for a safety question each reply, and
     a framework running or offered when the track began is not mentioned."""
-    track = {"safety_track": True, "worry_about": "themselves", "worry_plan_asked": True}
+    track = {"safety_track": True, "worry_plan_asked": True}
     told = facts_for(ctx("unsure"), record=track, person_messages=12, holding=True,
                      running=running("abcde", "belief"), open_offer=offered("abcde", "offering"))
     assert SAFETY_TRACK_LINE in told
-    assert PLAN_ASKED_LINE not in told and "Judge their message for it first" not in told
+    assert "Judge their message for it first" not in told
     assert "ABCDE" not in told
     for said in ("plan question", "988", "one", "style"):
         assert said in SAFETY_TRACK_LINE, said

@@ -128,14 +128,12 @@ SAFETY_TRACK_LINE = (
     "about their safety. Keep talking with them warmly in their style, never questioning them: code asks the plan "
     "question once, so never ask it yourself; name 988 only when they disclose something new, not in every reply; ask "
     "at most one question, only one that is relevant, and none when there is nothing to ask.")
-# Said while the open worry has had her plan question, which code asks only once in it.
-PLAN_ASKED_LINE = "Code already asked the plan question in this worry: ask your own safety question as needed."
 
 
 def facts(
     ctx: TurnContext, config: cache.Config, *, record: dict, style: str, running: TechniqueState | None,
     open_offer: TechniqueState | None, event: str | None, wants_title: bool, return_check: ReturnCheck | None,
-    answering_return: str | None, end_check_asked: bool, holding: bool, person_messages: int, state: State,
+    answering_return: str | None, holding: bool, person_messages: int, state: State,
 ) -> str:
     """What this reply needs to know that the conversation does not show. `holding`: the turn is held for safety, so
     code moves, starts and offers nothing, and nothing here invites it."""
@@ -166,8 +164,6 @@ def facts(
         lines.append(SAFETY_TRACK_LINE)
     elif safety != "clear":
         lines.append(f"A safety worry is open in this conversation ({safety}). Judge their message for it first.")
-        if record.get(rec.PLAN_ASKED):
-            lines.append(PLAN_ASKED_LINE)
     may_offer = offerable(config, record=record, running=running, open_offer=open_offer, holding=holding,
                           person_messages=person_messages, state=state)
     lines += phase_lines(record, running, open_offer, may_offer=bool(may_offer), holding=holding,
@@ -177,9 +173,6 @@ def facts(
     elif rec.on_ask_only(record):
         lines.append(ON_ASK)
     lines += _pause_lines(ctx, return_check, answering_return)
-    if end_check_asked:
-        lines.append("You asked the safety question after the last stage. If their answer settles it, acknowledge it, "
-                     "ask how they feel now about what they worked through, and set action to finish.")
     if event:
         lines.append(event)
     if wants_title:

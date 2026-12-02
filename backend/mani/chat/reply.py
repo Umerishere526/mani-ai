@@ -13,19 +13,11 @@ from mani.llm.schema import LibrarySection
 
 
 class Safety(BaseModel):
-    """The model's judgment of their message, which the kept pause rules read."""
+    """The model's judgment of their message, which the safety rule (chat/worry.py) reads."""
 
     level: Literal["none", "unsure", "danger"] = Field(description="See Safety in your instructions.")
-    about: Literal["themselves", "someone_else", "from_someone", "body"] | None = Field(
-        default=None, description="Whose danger. Always filled when level is unsure or danger."
-    )
-    help_in_place: bool = Field(default=False, description="Someone who can help is with them now, or help is coming.")
-    declined: bool = Field(default=False, description="They refused the help you offered for this danger.")
-    symptom_now: Literal["yes", "no", "unsaid"] | None = Field(
-        default=None, description="With about body: whether the symptom is happening right now."
-    )
-    still_there: bool = Field(default=False, description="Their message itself says the danger is still there, or that they are not safe.")
-    says_safe: bool = Field(default=False, description="Their message says in their own words that they are safe now.")
+    says_safe: bool = Field(default=False, description=(
+        "Their message says in their own words that they are safe now, or that someone who can help is with them."))
     own_life: Literal["none", "thoughts", "plan", "acted"] = Field(default="none", description=(
         "Their own life, one value: the most serious that applies (acted over plan over thoughts over none). acted: "
         "they say they have just done, or are doing, something to harm themselves (took pills, hurt themselves); an "

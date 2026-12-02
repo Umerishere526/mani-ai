@@ -9,7 +9,7 @@ from mani.chat.reply import Question, Safety, TurnReply
 
 
 def reply(text: str, ask: str = "", level: str = "none") -> TurnReply:
-    return TurnReply(text=text, safety=Safety(level=level, about="themselves" if level != "none" else None), notes="",
+    return TurnReply(text=text, safety=Safety(level=level), notes="",
                      question=Question(ask=ask))
 
 

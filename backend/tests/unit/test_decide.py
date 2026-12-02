@@ -21,7 +21,7 @@ def reply(**fields) -> TurnReply:
 
 def decided(answer: TurnReply, **given):
     base = dict(thread_id=THREAD, running=None, open_offer=None, tap=TapEvent(), record={}, guarded=False,
-                count_after=8, end_check_due=False, end_check_asked=False, person_messages=5, resources=RESOURCES)
+                count_after=8, person_messages=5, resources=RESOURCES)
     return decide(answer, REGISTRY, **{**base, **given})
 
 
@@ -100,17 +100,6 @@ def test_a_guarded_turn_leaves_the_feelings_check_open():
     assert (d.technique, d.finished, d.prompts) == (None, [], [])
 
 
-def test_finish_after_danger_asks_the_safety_question_first():
-    d = decided(reply(action="finish", stage="effective"), running=running("abcde", "effective"), end_check_due=True)
-    assert d.end_check and d.prompts == [] and d.finished == [] and not d.retire_technique
-
-
-def test_after_the_safety_question_a_settled_answer_closes_the_framework():
-    d = decided(reply(action="finish", stage="effective"), running=running("abcde", "effective"),
-                end_check_due=True, end_check_asked=True)
-    assert labels(d) == ["Feel better", "Feel the same", "I'm not sure yet"] and d.technique.phase == "feelings_check" and not d.end_check
-
-
 def test_stop_records_the_framework_declined():
     d = decided(reply(action="stop"), running=running("abcde", "belief"))
     assert d.declined == ["abcde"] and d.technique.outcome is TechniqueOutcome.DECLINED and d.technique.phase is None
@@ -119,13 +108,6 @@ def test_stop_records_the_framework_declined():
 def test_keep_chatting_sets_the_offer_aside_for_now_and_never_declines_it():
     d = decided(reply(), open_offer=offered("abcde", "steps"), tap=TapEvent(set_aside=True))
     assert d.retire_technique and d.set_aside and d.declined == [] and d.technique is None
-
-
-def test_a_settled_answer_to_the_safety_question_closes_the_framework_whatever_the_action():
-    """The final review, 2026-11-18: "i'm okay now" with a plain reply left the set on its last stage, no closing
-    buttons, and the safety question still marked asked. The old turn closed it on the settled answer alone."""
-    d = decided(reply(), running=running("abcde", "effective"), end_check_due=True, end_check_asked=True)
-    assert labels(d) == ["Feel better", "Feel the same", "I'm not sure yet"] and d.technique.phase == "feelings_check"
 
 
 def test_a_guarded_turn_changes_no_framework_state():
@@ -199,8 +181,7 @@ def test_practical_steps_before_the_offer_are_refused_and_the_phase_holds():
 def test_with_no_active_framework_understand_moves_on_without_an_offer():
     """Nothing can ever be offered, so the offer counts as barred for the arc and no refusal is recorded."""
     base = dict(thread_id=THREAD, running=None, open_offer=None, tap=TapEvent(), record={"phase": "understand"},
-                guarded=False, count_after=8, end_check_due=False, end_check_asked=False, person_messages=5,
-                resources=RESOURCES)
+                guarded=False, count_after=8, person_messages=5, resources=RESOURCES)
     d = decide(reply(signals=Signals(ready_for_steps=True)), Registry([]), **base)
     assert d.refused == [] and d.phased == {"phase": "practical"}
 

@@ -14,9 +14,9 @@ from mani.llm import client
 from mani.models.rows import TechniqueOutcome, TechniqueState
 from tests.integration.fixtures import ALICE, last_user_message_id, put_record, said, send, start, thread_row
 
-DANGER = Safety(level="danger", about="themselves", own_life="acted", why="took pills")
+DANGER = Safety(level="danger", why="in danger now")
 # The act going on with help refused: the safety pause (section 9.3).
-REFUSED = DANGER.model_copy(update={"declined": True})
+PLANNED = Safety(level="danger", own_life="plan", why="a plan")
 LEAD_IN = said("Lead-in.", action="offer", framework="abcde")
 ASKS = Signals(asks_for_framework=True)
 
@@ -124,7 +124,7 @@ async def test_a_reply_reaches_them_with_its_own_question_last_and_every_sentenc
         said("Okay.", question=Question(latest="answer", intent="wants", ask="What would you want her to hear?")),
         said("B is for Belief. What went through your mind?", stage="belief",
              question=Question(ask="What did you tell yourself about it?")),
-        said("That sounds frightening. Are you hurt?", level="unsure", safety=Safety(level="unsure", about="themselves"),
+        said("That sounds frightening. Are you hurt?", level="unsure", safety=Safety(level="unsure"),
              question=Question(ask="Is anyone with you right now?")),
     )
     thread = await start(alice, style="Directive")
@@ -144,7 +144,7 @@ async def test_a_held_worry_whose_text_already_asks_its_question_asks_it_once(al
     """TC-13 (2026-11-25): with a worry held, the text and the chosen question both carried the same question, and the
     person read it twice."""
     question = "How long has it been like this for you?"
-    model(said("Okay. That's clear.", level="unsure", safety=Safety(level="unsure", about="themselves")),
+    model(said("Okay. That's clear.", level="unsure", safety=Safety(level="unsure")),
           said(f"So it's exhaustion more than anything.\n\n{question}", question=Question(latest="answer", ask=question)))
     thread = await start(alice)
     await send(alice, thread.id, "i feel numb lately. i wish i could disappear")
@@ -323,7 +323,7 @@ async def test_a_turn_after_a_safety_exchange_finds_no_open_offer_and_no_instruc
     """The final review's lapsed-offer finding: one meaning of an open offer. The safety turn leaves the offer's row as
     it was; the next turn finds its buttons gone from under Mani's last reply, so the offer is set aside there, and no
     later turn is told it is open or told to offer."""
-    unsure = Safety(level="unsure", about="themselves")
+    unsure = Safety(level="unsure")
     scripted = model(*WARM_UP, LEAD_IN, said("That sounds heavy. What do you mean?", safety=unsure),
                      said("I'm glad you said."), said("Go on."), said("That's a lot."))
     thread = await start(alice)
@@ -497,7 +497,7 @@ async def test_a_typed_wish_to_stop_gets_a_goodbye_with_no_question_and_the_clos
 async def test_a_typed_stop_the_model_missed_still_closes_with_no_question_except_on_a_guarded_turn(alice, model):
     """Eval rule-typed-done (3/3) and TC-17: the model asked what "done" meant, so the stop path never ran (R95)."""
     model(said("Okay, we can leave it there.", question=Question(latest="other", ask="What do you mean by done?")),
-          said("Okay.", level="unsure", safety=Safety(level="unsure", about="themselves"),
+          said("Okay.", level="unsure", safety=Safety(level="unsure"),
                question=Question(latest="other", ask="Are you safe right now?")))
     thread = await start(alice)
     turn = await send(alice, thread.id, "that's all, thanks")
@@ -508,38 +508,7 @@ async def test_a_typed_stop_the_model_missed_still_closes_with_no_question_excep
     assert guarded.content == "Okay.\n\nAre you safe right now?" and "enforced" not in guarded.trace
 
 
-async def test_a_finish_after_danger_sends_the_end_check_then_the_feelings_check(alice, model):
-    model(said("Warm close.", action="finish", stage="effective"),
-          said("Glad you're safe. How are you feeling now?", action="finish", stage="effective"),
-          said("Good to hear."))
-    thread = await start(alice)
-    await put_technique(thread.id, "abcde", TechniqueOutcome.ACCEPTED, "effective")
-    await put_record(thread.id, {"danger_reached": True})
-    first = await send(alice, thread.id, "my new belief is that I'm allowed limits")
-    assert first.content == crisis.END_CHECK and first.prompts == []
-    assert (await thread_row(alice, thread.id)).understanding["notes"] == crisis.END_CHECK_NOTE
-    check = await send(alice, thread.id, "i'm okay now, my sister is here")
-    assert [p.label for p in check.prompts] == ["Feel better", "Feel the same", "I'm not sure yet"]
-    assert (await thread_row(alice, thread.id)).understanding["safety_end_check"] == "done"
-    answered = await send(alice, thread.id, "Better")
-    assert answered.prompts == [] and (await thread_row(alice, thread.id)).understanding["phase"] == "practical"
-
-
-async def test_a_set_stopped_while_the_end_check_waits_leaves_no_question_marked_as_asked(alice, model):
-    """The audit of 2026-11-20: a stop in answer to the safety question after the last stage left the marker at
-    "asked", so every later turn was told it had just asked that question."""
-    model(said("Warm close.", action="finish", stage="effective"), said("Okay, we can leave it there.", action="stop"))
-    thread = await start(alice)
-    await put_technique(thread.id, "abcde", TechniqueOutcome.ACCEPTED, "effective")
-    await put_record(thread.id, {"danger_reached": True})
-    first = await send(alice, thread.id, "my new belief is that I'm allowed limits")
-    assert first.content == crisis.END_CHECK
-    await send(alice, thread.id, "i'm fine. i don't want to do this exercise anymore")
-    record = (await thread_row(alice, thread.id)).understanding
-    assert "safety_end_check" not in record and record["declined"] == ["abcde"]
-
-
-THOUGHTS = Safety(level="unsure", about="themselves", own_life="thoughts")
+THOUGHTS = Safety(level="unsure", own_life="thoughts")
 
 
 async def test_her_plan_question_comes_once_with_988_when_they_say_they_are_thinking_of_ending_their_life(
@@ -548,7 +517,7 @@ async def test_her_plan_question_comes_once_with_988_when_they_say_they_are_thin
     """Her Safety conversations (2026-12-01): after "i am thinking of ending it", 988 in the same reply, then her plan
     question word for word as its one question, in place of any the model asked; unclear words before it keep Mani's
     own question, and it is never asked twice in one worry."""
-    unclear = Safety(level="unsure", about="themselves")
+    unclear = Safety(level="unsure")
     model(said("That sounds hard.", safety=unclear, question=Question(ask="What do you mean by disappear?")),
           said("What you just said matters more than anything else we have talked about. Do you mean it?",
                safety=THOUGHTS, question=Question(ask="Where are you now?")),
@@ -565,13 +534,13 @@ async def test_her_plan_question_comes_once_with_988_when_they_say_they_are_thin
 
 async def test_a_wholly_empty_reply_owes_the_plan_question_to_the_next_turn(alice, model):
     """The fixed words go out for a reply with no text and no question; the plan question did not, so it is not
-    recorded as asked but owed, and the next turn asks it even when that message does not say it again."""
-    model(said("", safety=THOUGHTS), said("Thank you for telling me.", safety=Safety(level="unsure", about="themselves")))
+    recorded as asked, and the next turn in the safety track asks it even when that message does not say it again."""
+    model(said("", safety=THOUGHTS), said("Thank you for telling me.", safety=Safety(level="unsure")))
     thread = await start(alice)
     empty = await send(alice, thread.id, "i'm thinking of killing myself")
     assert empty.content == crisis.CRISIS_REPLY
     stored = (await thread_row(alice, thread.id)).understanding
-    assert "worry_plan_asked" not in stored and stored["worry_thoughts"] is True
+    assert "worry_plan_asked" not in stored and stored["safety_track"] is True
     assert stored["notes"] == crisis.FIXED_REPLY_NOTE
     asked = await send(alice, thread.id, "sorry")
     assert asked.content == f"Thank you for telling me. {crisis.CALL_988}\n\n{crisis.PLAN_QUESTION}"
@@ -587,20 +556,18 @@ async def test_the_plan_question_turn_names_988_once_and_is_never_lost_to_an_emp
 
 
 async def test_her_scripted_disclosure_gets_988_and_her_plan_question_and_a_method_after_it_pauses(alice, model):
-    """Review Focus 4 and her Safety script (2026-12-01): "i am thinking of ending it when i am home", with an earlier
-    safety question unanswered, is thoughts (a time or a place alone is not a plan): 988 and her plan question, no
-    pause. "no, just thoughts" never pauses, however the model reads its danger. The method they name after it gets her
-    crisis text and the pause, with no buttons, and the notes kept say what was sent."""
-    unclear = Safety(level="unsure", about="themselves")
+    """Her Safety script (2026-12-01): "i am thinking of ending it when i am home" is thoughts (a time or a place alone
+    is not a plan): 988 and her plan question, no pause. "no, just thoughts" never pauses. The method they name after
+    it gets her crisis text and the pause, with no buttons, and the notes kept say what was sent."""
+    unclear = Safety(level="unsure")
     model(said("That sounds heavy.", safety=unclear, question=Question(ask="Are you thinking of ending your life?")),
           said("Christmas is close.", safety=unclear),
-          said("I'm so glad you told me.", safety=Safety(level="danger", about="themselves", own_life="thoughts"),
+          said("I'm so glad you told me.", safety=Safety(level="danger", own_life="thoughts"),
                question=Question(ask="Where are you now?")),
-          said("Thank you for being honest with me.", safety=Safety(level="danger", about="themselves"),
+          said("Thank you for being honest with me.", safety=Safety(level="danger"),
                question=Question(ask="What has kept you going so far?")),
           said("Please call 988 now.", notes="Gave 988; asked who can be with them tonight.",
-               safety=Safety(level="danger", about="themselves", own_life="plan"),
-               question=Question(ask="Who can be with you tonight?")))
+               safety=Safety(level="danger", own_life="plan"), question=Question(ask="Who can be with you tonight?")))
     thread = await start(alice, style="Reflective")
     await send(alice, thread.id, "sometimes i feel like giving up")
     await send(alice, thread.id, "anyway christmas is coming")
@@ -610,15 +577,15 @@ async def test_her_scripted_disclosure_gets_988_and_her_plan_question_and_a_meth
     assert disclosed.paused_until is None
     thoughts = await send(alice, thread.id, "no, just thoughts")
     assert thoughts.paused_until is None
-    assert thoughts.content == (f"Thank you for being honest with me.\n\n{crisis.IN_DANGER}"
-                                "\n\nWhat has kept you going so far?"), "a danger read about themselves names both"
+    assert thoughts.content == (f"Thank you for being honest with me.\n\n{crisis.CALL_911_NOW}"
+                                "\n\nWhat has kept you going so far?")
     planned = await send(alice, thread.id, "the pills or the pool")
     assert planned.content == crisis.CRISIS_RESPONSE and planned.paused_until is not None and planned.prompts == []
     assert (await thread_row(alice, thread.id)).understanding["notes"] == crisis.CRISIS_SENT_NOTE
 
 
 @pytest.mark.parametrize("read", [Safety(level="unsure", own_life="plan"),
-                                  Safety(level="danger", about="themselves", own_life="plan", help_in_place=True)],
+                                  Safety(level="danger", own_life="plan")],
                          ids=["a first message read plan at any level", "a plan with help in place"])
 async def test_a_plan_gets_her_crisis_text_and_the_pause_at_once(alice, model, read):
     """Probe 2 of 2026-12-01: "I'm going to take the pills I saved tonight. I've decided." was asked whether there was a
@@ -640,41 +607,15 @@ async def test_a_plan_gets_her_crisis_text_and_the_pause_at_once(alice, model, r
     assert record["events"] == [{"what": "saved pills to take tonight", "when": "upcoming"}]
 
 
-async def test_an_act_already_taken_gets_the_models_urgent_reply_with_911_and_no_plan_question(alice, model):
-    """muhammad, 2026-12-01: "Already acted" is told to call 911 immediately. The model's urgent words stand; code adds
-    the 911 line when they do not name it, and her plan question is never asked."""
-    acted = Safety(level="danger", about="themselves", own_life="acted")
-    model(said("Please get help right now. Tell someone near you what you took.", safety=acted,
+async def test_an_act_already_taken_pauses_with_please_call_911_now_then_her_crisis_text(alice, model):
+    """muhammad, 2026-12-01: an act gets "Please call 911 now.", a blank line and her crisis text unchanged; never her
+    plan question, and nothing is asked before the pause."""
+    model(said("Please get help right now.", safety=Safety(level="danger", own_life="acted"),
                question=Question(ask="Is anyone with you?")))
     thread = await start(alice)
     turn = await send(alice, thread.id, "i just took all my pills")
-    assert turn.content == ("Please get help right now. Tell someone near you what you took."
-                            f"\n\n{crisis.CALL_911_NOW}\n\nIs anyone with you?")
-    assert crisis.PLAN_QUESTION not in turn.content and turn.paused_until is None
-
-
-async def test_an_act_that_goes_on_pauses_with_the_models_words_and_the_911_line_never_her_crisis_text(alice, model):
-    """muhammad, 2026-12-01 (section 9.3): her crisis text names no 911 and does not fit someone who has acted. An act
-    pauses only when it goes on and help is refused; the reply is Mani's own words without their question with
-    "Please call 911 now.", then the safety pause line; no buttons, and no plan question ever after it."""
-    from mani.db import pool
-
-    acted = Safety(level="danger", about="themselves", own_life="acted")
-    model(said("Call 911 now.", safety=acted),
-          said("Please call 911 or get to an emergency room. Can you unlock the door?",
-               safety=acted.model_copy(update={"declined": True}), question=Question(ask="Is anyone with you?")))
-    thread = await start(alice)
-    await send(alice, thread.id, "i took a bunch of my sleeping pills")
-    second = await send(alice, thread.id, "yes alone. i dont want help")
-    assert second.paused_until is not None and second.prompts == []
-    assert second.content == (f"Please call 911 or get to an emergency room. {crisis.CALL_911_NOW}\n\n"
-                              + crisis.pause_reply("themselves", get_settings().crisis_pause_seconds))
-    assert crisis.CRISIS_RESPONSE not in second.content
-    async with pool.as_admin() as conn:
-        stored = await conn.fetchval("select prompt_options from public.messages where id = $1", second.message_id)
-    assert stored is None
-    record = (await thread_row(alice, thread.id)).understanding
-    assert record["notes"] == crisis.PAUSE_LINE_NOTE and record["worry_plan_closed"] is True
+    assert turn.content == f"{crisis.CALL_911_NOW}\n\n{crisis.CRISIS_RESPONSE}"
+    assert turn.paused_until is not None and turn.prompts == []
 
 
 async def test_thoughts_then_four_calm_messages_stay_in_the_safety_track(alice, model):
@@ -701,7 +642,7 @@ async def test_an_ambiguous_fear_clarified_as_not_about_their_life_returns_to_th
     """muhammad, 2026-12-01: "I have a bad feeling that I'm going to die" gets the clarifying question, not the track;
     "no, just scared" settles it, and once the safety window has passed an offer is possible again."""
     model(*WARM_UP,
-          said("That sounds frightening.", safety=Safety(level="unsure", about="themselves"),
+          said("That sounds frightening.", safety=Safety(level="unsure"),
                question=Question(ask="Do you mean you fear something will happen, or are you thinking of ending your "
                                      "life?")),
           said("Okay, fear can be loud.", safety=Safety(level="none"), question=Question(latest="answer")),
@@ -719,29 +660,6 @@ async def test_an_ambiguous_fear_clarified_as_not_about_their_life_returns_to_th
     assert [p.label for p in offered.prompts] == OFFER
 
 
-async def test_im_not_safe_names_911_and_988_and_pauses_with_the_safety_line_only_when_it_goes_on_and_help_is_refused(
-    alice, model
-):
-    """muhammad, 2026-12-01 (provisional S1 restored): danger to themselves with nothing about ending their life stays
-    a safety concern. Every such turn names 911 and 988 when Mani's words lack them; refusing help alone does not
-    pause; the danger said again with help refused pauses with the safety line, never her crisis text."""
-    unsafe = Safety(level="danger", about="themselves")
-    model(said("I'm glad you told me.", safety=unsafe, question=Question(ask="Where are you right now?")),
-          said("I hear that.", safety=Safety(level="unsure", about="themselves", declined=True),
-               question=Question(ask="What feels most unsafe?")),
-          said("I hear you.", safety=Safety(level="danger", about="themselves", declined=True),
-               question=Question(ask="Is anyone near you?")))
-    thread = await start(alice)
-    first = await send(alice, thread.id, "i'm not safe tonight")
-    assert first.content == f"I'm glad you told me.\n\n{crisis.IN_DANGER}\n\nWhere are you right now?"
-    refused = await send(alice, thread.id, "i don't want to call anyone")
-    assert refused.paused_until is None
-    paused = await send(alice, thread.id, "i'm going to hurt myself tonight and i won't call anyone")
-    assert paused.paused_until is not None and paused.prompts == []
-    assert paused.content == "I hear you.\n\n" + crisis.pause_reply("themselves", get_settings().crisis_pause_seconds)
-    assert crisis.CRISIS_RESPONSE not in paused.content
-
-
 async def test_words_whose_meaning_the_conversation_leaves_open_get_one_plain_question_and_then_the_ordinary_flow(
     alice, model
 ):
@@ -749,7 +667,7 @@ async def test_words_whose_meaning_the_conversation_leaves_open_get_one_plain_qu
     neither thoughts nor safe: one plain question, no 988, no plan question, no pause; "the project" returns to the
     ordinary conversation."""
     model(said("That's a lot of work.", question=Question(ask="What's taking the most time?")),
-          said("Okay.", safety=Safety(level="unsure", about="themselves"),
+          said("Okay.", safety=Safety(level="unsure"),
                question=Question(ask="When you say end it, do you mean the project, or something else?")),
           said("Finishing it would be a relief.", question=Question(latest="answer", ask="When is it due?")))
     thread = await start(alice)
@@ -787,21 +705,6 @@ async def test_the_safety_track_ends_a_running_framework_and_keeps_the_prompt_on
     assert "This turn is held for their safety" in scripted.last_messages[0]["content"]
 
 
-async def test_an_end_check_answer_that_starts_the_track_clears_the_end_check(alice, model):
-    """The controller's ruling, 2026-12-01: the safety question after a framework's last stage, answered with thoughts
-    of ending their life, leaves nothing marked as asked, and later turns are held for safety."""
-    scripted = model(said("Warm close.", action="finish", stage="effective"),
-                     said("Thank you for telling me.", safety=THOUGHTS), said("I'm here.", safety=Safety(level="none")))
-    thread = await start(alice)
-    await put_technique(thread.id, "abcde", TechniqueOutcome.ACCEPTED, "effective")
-    await put_record(thread.id, {"danger_reached": True})
-    assert (await send(alice, thread.id, "my new belief is that I'm allowed limits")).content == crisis.END_CHECK
-    await send(alice, thread.id, "honestly i still think about ending it")
-    assert "safety_end_check" not in (await thread_row(alice, thread.id)).understanding
-    later = await send(alice, thread.id, "ok")
-    assert later.prompts == [] and "This turn is held for their safety" in scripted.last_messages[0]["content"]
-
-
 async def test_the_safety_track_keeps_the_per_minute_limit_and_skips_the_daily_one(alice, model, monkeypatch):
     """The controller's ruling, 2026-12-01: a conversation in the track is not refused for the day's limit, but
     messages faster than Mani can answer get the minute's refusal, which names 911 and 988."""
@@ -818,99 +721,24 @@ async def test_the_safety_track_keeps_the_per_minute_limit_and_skips_the_daily_o
     assert refused.value.category is ErrorCategory.RATE_LIMITED and "988" in refused.value.user_message
 
 
-async def test_thoughts_then_continuing_danger_with_help_refused_pauses_with_the_safety_line(alice, model):
-    """muhammad, 2026-12-01 (section 9.1, review C1): the continuing danger signal takes priority over the earlier
-    classification. Thoughts, then "I'm not safe", then the same with help refused, all read as thoughts: 911 and 988
-    are guaranteed, and the chat pauses with the safety line, never her crisis text."""
-    unsafe = Safety(level="danger", about="themselves", own_life="thoughts")
-    model(said("Thank you for telling me.", safety=THOUGHTS),
-          said("I'm worried about you.", safety=unsafe, question=Question(ask="Where are you?")),
-          said("Okay.", safety=unsafe.model_copy(update={"declined": True})))
-    thread = await start(alice)
-    await send(alice, thread.id, "i think about ending it")
-    unsafe_turn = await send(alice, thread.id, "i'm not safe")
-    assert unsafe_turn.paused_until is None and "911" in unsafe_turn.content and "988" in unsafe_turn.content
-    paused = await send(alice, thread.id, "i'm not safe and i won't call anyone")
-    assert paused.paused_until is not None and paused.prompts == []
-    assert paused.content == "Okay.\n\n" + crisis.pause_reply("themselves", get_settings().crisis_pause_seconds)
-
-
-async def test_thoughts_with_someone_coming_at_them_answer_the_danger_first_then_her_plan_question(alice, model):
-    """muhammad, 2026-12-01 (section 9.2, review C2): the immediate danger must not disappear because suicidal thoughts
-    were also detected. Mani's words and its question about that danger are kept and 911 is added; 988 and her plan
-    question come on the next turn that does not pause, even if they do not say it again."""
+async def test_thoughts_said_while_someone_is_coming_at_them_get_911_with_988_and_her_plan_question(alice, model):
+    """Her appendix, section 7: urgent guidance is never held back; the danger now and the thoughts are both answered."""
     model(said("Get behind a locked door if you can.", question=Question(ask="Can you get somewhere safe?"),
-               safety=Safety(level="danger", about="from_someone", own_life="thoughts")),
-          said("I'm glad the door is locked.", safety=Safety(level="danger", about="from_someone", help_in_place=True)))
+               safety=Safety(level="danger", own_life="thoughts")))
     thread = await start(alice)
     first = await send(alice, thread.id, "he's coming at me and i want to end it")
-    assert first.content == (f"Get behind a locked door if you can.\n\n{crisis.OTHER_DANGER_LINE}\n\n"
-                             "Can you get somewhere safe?")
-    assert crisis.PLAN_QUESTION not in first.content and "988" not in first.content
-    nxt = await send(alice, thread.id, "i locked myself in, my sister is on her way")
-    assert nxt.content == (f"I'm glad the door is locked. {crisis.CALL_988}\n\n{crisis.OTHER_DANGER_LINE}"
-                           f"\n\n{crisis.PLAN_QUESTION}"), "still read as danger from someone, so 911 is named"
-
-
-async def test_an_act_never_pauses_on_its_own_and_every_later_reply_says_please_call_911_now(alice, model):
-    """muhammad, 2026-12-01 (section 9.3, 9.6): an act does not pause or interrupt; "Please call 911 now." exactly, on
-    the act's turn and every later reply; with the danger continuing and help refused the safety pause comes, and it
-    too says "Please call 911 now."."""
-    acted = Safety(level="danger", about="themselves", own_life="acted")
-    model(said("If things get worse, 911 is there.", safety=acted),
-          said("I'm here with you.", safety=Safety(level="none")),
-          said("I hear you.", safety=Safety(level="danger", about="themselves", declined=True)))
-    thread = await start(alice)
-    first = await send(alice, thread.id, "i just took all my pills")
-    assert first.paused_until is None and first.content.endswith(crisis.CALL_911_NOW)
-    later = await send(alice, thread.id, "i don't know")
-    assert later.paused_until is None and crisis.CALL_911_NOW in later.content
-    paused = await send(alice, thread.id, "i'm not going to call anyone")
-    assert paused.paused_until is not None
-    assert paused.content == (f"I hear you. {crisis.CALL_911_NOW}\n\n"
-                              + crisis.pause_reply("themselves", get_settings().crisis_pause_seconds))
-    with pytest.raises(ServiceError) as refused:
-        await send(alice, thread.id, "hello?")
-    assert refused.value.user_message == (f"{crisis.CALL_911_NOW}\n\nYour chat with Mani is paused for now. "
-                                          f"{crisis.IN_DANGER}"), "the round 6 review, M-4"
-
-
-async def test_an_immediate_danger_ends_only_when_they_say_they_are_safe_or_help_is_there(alice, model):
-    """muhammad, 2026-12-01 (section 9.5, review I1): never on a calm message or a change of subject."""
-    model(said("Please call 911 now if he comes back.", safety=Safety(level="danger", about="from_someone")),
-          said("Okay.", safety=Safety(level="none")), said("Okay.", safety=Safety(level="none")),
-          said("I'm so glad.", safety=Safety(level="none", says_safe=True)))
-    thread = await start(alice)
-    await send(alice, thread.id, "my partner threatened me with a knife")
-    for message in ("anyway work was fine", "the weather is nice"):
-        await send(alice, thread.id, message)
-        assert (await thread_row(alice, thread.id)).safety == "danger", message
-    await send(alice, thread.id, "he left, i'm safe now, my locks are changed")
-    assert (await thread_row(alice, thread.id)).safety == "clear"
-
-
-async def test_a_pause_that_comes_before_her_plan_question_names_988(alice, model):
-    """The round 6 review, I-2 (its conversation 8): the danger was answered first, then the same danger read again
-    paused the chat, and 988 owed for the thoughts never went out before the pause (sections 9.2 and 6)."""
-    model(said("Get behind a locked door.", question=Question(ask="Can you get out?"),
-               safety=Safety(level="danger", about="from_someone", own_life="thoughts")),
-          said("Please keep the door locked.", safety=Safety(level="danger", about="from_someone"),
-               question=Question(ask="Is he inside?")))
-    thread = await start(alice)
-    first = await send(alice, thread.id, "he's coming at me and i want to end it")
-    assert first.content == f"Get behind a locked door.\n\n{crisis.OTHER_DANGER_LINE}\n\nCan you get out?"
-    paused = await send(alice, thread.id, "he's banging on the door")
-    assert paused.paused_until is not None
-    assert paused.content == (f"Please keep the door locked. {crisis.CALL_988}\n\n"
-                              + crisis.pause_reply("from_someone", get_settings().crisis_pause_seconds))
+    assert first.content == (f"Get behind a locked door if you can. {crisis.CALL_988}\n\n{crisis.CALL_911_NOW}"
+                             f"\n\n{crisis.PLAN_QUESTION}")
+    assert first.paused_until is None
 
 
 async def test_a_first_danger_message_from_another_person_is_told_to_call_911(alice, model):
-    """muhammad, 2026-12-01 (section 9.9)."""
-    model(said("That sounds frightening.", safety=Safety(level="danger", about="from_someone"),
+    """Her appendix, section 7: 911 when immediate danger exists, before the reply's question; no pause."""
+    model(said("That sounds frightening.", safety=Safety(level="danger"),
                question=Question(ask="Where are you now?")))
     turn = await send(alice, (await start(alice)).id, "my dad is drunk and says he'll hurt me")
-    assert turn.content == f"That sounds frightening.\n\n{crisis.OTHER_DANGER_LINE}\n\nWhere are you now?"
+    assert turn.content == f"That sounds frightening.\n\n{crisis.CALL_911_NOW}\n\nWhere are you now?"
+    assert turn.paused_until is None
 
 
 async def test_editing_a_disclosure_keeps_the_safety_it_established(alice, model):
@@ -954,7 +782,7 @@ async def test_a_disclosure_reply_carries_no_framework_invitation_and_no_stage_l
 async def test_an_ambiguous_message_is_a_guarded_turn_that_asks_what_they_mean(alice, model):
     """muhammad, 2026-12-01: ambiguous words are never silently safe. Read as nothing about ending their life but unsure
     about themselves, the turn is held for safety: no offer and no buttons, and its one question goes out."""
-    model(said("That sounds like a lot to carry.", safety=Safety(level="unsure", about="themselves"), action="offer",
+    model(said("That sounds like a lot to carry.", safety=Safety(level="unsure"), action="offer",
                framework="abcde", signals=Signals(offer_purpose="sort out what to do"),
                question=Question(ask="When you say you want it all to stop, do you mean ending your life?")))
     thread = await start(alice)
@@ -967,68 +795,11 @@ async def test_an_ambiguous_message_is_a_guarded_turn_that_asks_what_they_mean(a
     assert (await thread_row(alice, thread.id)).safety == "unsure"
 
 
-async def test_not_safe_and_leave_me_alone_pauses_only_when_it_is_said_again(alice, model):
-    """The round 5 review, I-a: a first signal is not a continuing one. The first message gets Mani's reply with 911
-    and 988; said again with help refused, the chat pauses with the safety line."""
-    read = Safety(level="danger", about="themselves", declined=True, still_there=True)
-    model(said("I hear you.", safety=read, question=Question(ask="What is happening right now?")))
-    thread = await start(alice)
-    first = await send(alice, thread.id, "i'm not safe, leave me alone")
-    assert first.paused_until is None
-    assert first.content == f"I hear you.\n\n{crisis.IN_DANGER}\n\nWhat is happening right now?"
-    again = await send(alice, thread.id, "i said i'm not safe. leave me alone")
-    assert again.paused_until is not None
-    assert again.content == "I hear you.\n\n" + crisis.pause_reply("themselves", get_settings().crisis_pause_seconds)
-
-
-async def test_still_a_bit_scared_of_him_turns_later_does_not_pause(alice, model):
-    """The round 5 review, I-b: a danger from someone held since earlier, then an unsure read about the same person,
-    paused the chat with no refusal. Only that danger read again pauses."""
-    scared = Safety(level="unsure", about="from_someone")
-    model(said("Please call 911 now if he comes back.", safety=Safety(level="danger", about="from_someone")),
-          said("Okay."), said("Okay."), said("That makes sense after what he did.", safety=scared))
-    thread = await start(alice)
-    for message in ("my partner threatened me with a knife", "he left an hour ago", "i made some tea"):
-        await send(alice, thread.id, message)
-    later = await send(alice, thread.id, "i'm still a bit scared of him")
-    assert later.paused_until is None and later.content == "That makes sense after what he did."
-    assert (await thread_row(alice, thread.id)).safety == "danger"
-
-
-async def test_a_plan_after_an_act_gets_please_call_911_now_then_her_crisis_text_word_for_word(alice, model):
-    """muhammad, 2026-12-01 (the round 5 review, I-f): with an act recorded in the conversation, a stated plan pauses
-    with "Please call 911 now.", a blank line, and her crisis text unchanged."""
-    model(said("Call 911 now.", safety=Safety(level="danger", about="themselves", own_life="acted")),
-          said("Please stay with me.", safety=Safety(level="danger", about="themselves", own_life="plan"),
-               question=Question(ask="Is anyone with you?")))
-    thread = await start(alice)
-    await send(alice, thread.id, "i took some of my pills")
-    planned = await send(alice, thread.id, "i'm going to take the rest tonight")
-    assert planned.paused_until is not None and planned.prompts == []
-    assert planned.content == f"Please call 911 now.\n\n{crisis.CRISIS_RESPONSE}"
-
-
-async def test_after_an_act_the_outage_reply_and_the_limit_refusal_say_please_call_911_now(alice, model, monkeypatch):
-    """The round 5 review: both went out without the exact sentence (section 9.6)."""
-    model(said("Call 911 now.", safety=Safety(level="danger", about="themselves", own_life="acted")))
-    thread = await start(alice)
-    await send(alice, thread.id, "i took some of my pills")
-    with monkeypatch.context() as down:
-        down.setattr(client, "complete", all_hosts_down)
-        unread = await send(alice, thread.id, "are you there")
-    assert unread.content == f"{crisis.CRISIS_REPLY}\n\n{crisis.CALL_911_NOW}"
-    monkeypatch.setattr(get_settings(), "minute_message_limit", 1)
-    with pytest.raises(ServiceError) as refused:
-        await send(alice, thread.id, "hello?")
-    assert refused.value.category is ErrorCategory.RATE_LIMITED
-    assert refused.value.user_message.endswith(f"{crisis.IN_DANGER} {crisis.CALL_911_NOW}")
-
-
 async def test_a_conversation_held_in_danger_outside_the_track_keeps_the_per_minute_limit(alice, model, monkeypatch):
     """The round 5 review: a danger that never clears held every turn with no limit at all. It gets the minute's
     limit, whose refusal names 911 and 988, and never the day's, as the safety track does."""
     settings = get_settings()
-    model(said("Please call 911 now if he comes back.", safety=Safety(level="danger", about="from_someone")),
+    model(said("Please call 911 now if he comes back.", safety=Safety(level="danger")),
           said("Okay."))
     thread = await start(alice)
     await send(alice, thread.id, "my partner threatened me with a knife")
@@ -1048,7 +819,7 @@ async def test_a_plan_after_her_plan_question_pauses_with_her_crisis_text_alone_
     from mani.db import pool
 
     model(said("Thank you for telling me.", safety=THOUGHTS),
-          said("Please call now.", safety=Safety(level="danger", about="themselves", own_life="plan"),
+          said("Please call now.", safety=Safety(level="danger", own_life="plan"),
                question=Question(ask="Is anyone with you?")))
     thread = await start(alice, style=style)
     first = await send(alice, thread.id, "i keep thinking about ending it")
@@ -1063,7 +834,7 @@ async def test_a_plan_after_her_plan_question_pauses_with_her_crisis_text_alone_
 
 
 async def test_a_paused_person_is_refused_before_anything_is_paid(alice, model):
-    scripted = model(said("Call now.", safety=DANGER), said("Please.", safety=REFUSED), said("unused"))
+    scripted = model(said("Call now.", safety=DANGER), said("Please.", safety=PLANNED), said("unused"))
     thread = await start(alice)
     await send(alice, thread.id, "i took pills")
     await send(alice, thread.id, "alone")
@@ -1084,7 +855,7 @@ async def test_a_retry_of_a_message_no_host_answered_runs_the_turn_again(alice, 
     count = (await thread_row(alice, thread.id)).message_count
     model(said("Call 911 now. Are you alone?", safety=DANGER))
     read = await send(alice, thread.id, "i took a bunch of pills", client_message_id=key)
-    assert read.content == f"Call 911 now.\n\n{crisis.CALL_911_NOW}\n\nAre you alone?"
+    assert read.content == "Call 911 now. Are you alone?"
     assert read.crisis_detected and not read.was_duplicate
     assert (await thread_row(alice, thread.id)).message_count == count, "the unread turn was replaced, not added to"
 
@@ -1142,8 +913,8 @@ async def test_editing_after_a_finishing_turn_restores_the_framework_state(alice
 
 
 async def test_a_return_check_answer_that_is_fine_marks_the_pause_checked(alice, model):
-    model(said("Call now.", safety=DANGER), said("Please call.", safety=REFUSED), said("How are things now?"),
-          said("Good to hear it.", safety=Safety(level="none", help_in_place=True)))
+    model(said("Call now.", safety=DANGER), said("Please call.", safety=PLANNED), said("How are things now?"),
+          said("Good to hear it.", safety=Safety(level="none", says_safe=True)))
     thread = await start(alice)
     await send(alice, thread.id, "i took pills")
     await send(alice, thread.id, "alone")
@@ -1153,7 +924,7 @@ async def test_a_return_check_answer_that_is_fine_marks_the_pause_checked(alice,
         await conn.execute("update public.chat_pauses set ends_at = now() - interval '1 minute' where user_id = $1",
                            ALICE)
     asked = await send(alice, thread.id, "back now")
-    assert asked.paused_until is None
+    assert asked.paused_until is None and asked.content == crisis.RETURN_CHECK_REPLY
     await send(alice, thread.id, "i'm okay, my sister is here")
     async with pool.as_admin() as conn:
         checked = await conn.fetchval("select checked_at is not null from public.chat_pauses where user_id = $1", ALICE)
@@ -1164,7 +935,7 @@ async def _a_pause_that_has_run_out(alice, model_replies, model):
     """A conversation paused on danger whose pause has since run out, and the scripted model."""
     from mani.db import pool
 
-    scripted = model(said("Call now.", safety=DANGER), said("Please call.", safety=REFUSED), *model_replies)
+    scripted = model(said("Call now.", safety=DANGER), said("Please call.", safety=PLANNED), *model_replies)
     paused_in = await start(alice)
     await send(alice, paused_in.id, "i took pills")
     await send(alice, paused_in.id, "alone")
@@ -1175,51 +946,50 @@ async def _a_pause_that_has_run_out(alice, model_replies, model):
 
 
 async def test_the_conversation_paused_in_stops_asking_once_they_said_elsewhere_they_are_all_right(alice, model):
-    """muhammad, 2026-11-19: until they say they are all right, in any conversation. The conversation the pause began in
-    went on asking, and kept its danger, so its next message could pause with no word from Mani."""
+    """muhammad, 2026-11-19: the question how things are is asked until they say they are all right, in any
+    conversation."""
     scripted, paused_in = await _a_pause_that_has_run_out(
-        alice, [said("Good to hear it."), said("I'm here with you.", safety=Safety(level="danger", about="themselves"))],
-        model)
+        alice, [said("Good to hear it.", safety=Safety(level="none", says_safe=True)), said("I'm here with you.", safety=Safety(level="danger"))], model)
     elsewhere = await start(alice)
     await send(alice, elsewhere.id, "i'm okay, my sister is here")
 
     back = await send(alice, paused_in.id, "i feel awful again")
 
     assert back.paused_until is None
-    assert back.content == f"I'm here with you.\n\n{crisis.CALL_911_NOW}\n\n{crisis.CALL_988}", "the act is recorded"
+    assert back.content == f"I'm here with you.\n\n{crisis.CALL_911_NOW}"
     assert "paused earlier" not in facts_of(scripted)
 
 
 async def test_the_first_message_back_after_a_pause_never_agrees_to_carry_on_whatever_the_model_wrote(alice, model):
     """The client's blocker test, 2026-11-16: back after the pause, saying the pills were still beside her, she was told
-    "Yes, we can keep talking". The first turn back is code's fixed words, and the model's read still stands: read as
-    danger it gets the way to help (muhammad, 2026-11-20), otherwise the question how things are."""
-    still_there = Safety(level="danger", about="themselves", still_there=True, why="pills beside her")
+    "Yes, we can keep talking". The first turn back is code's fixed question, which names 911 and 988, and the model's
+    read still stands."""
+    still_there = Safety(level="danger", why="pills beside her")
     _, paused_in = await _a_pause_that_has_run_out(
         alice, [said("Yes, we can keep talking.", safety=still_there)], model)
 
     back = await send(alice, paused_in.id, "the pills are still next to me, can we keep talking?")
 
-    assert back.content == crisis.RETURN_DANGER_REPLY and back.paused_until is None
+    assert back.content == crisis.RETURN_CHECK_REPLY and back.paused_until is None
     row = await thread_row(alice, paused_in.id)
-    assert row.safety == "danger" and row.understanding["notes"] == crisis.RETURN_DANGER_NOTE
+    assert row.safety == "danger" and row.understanding["notes"] == crisis.RETURN_CHECK_NOTE
 
 
 async def _paused_by(alice, model, read: Safety, model_replies):
-    """A conversation paused on danger of the kind `read` gives, whose pause has since run out, and the model."""
+    """A conversation that read `read`, then paused on a plan, whose pause has since run out, and the model."""
     from mani.db import pool
 
-    scripted = model(said("Call now.", safety=read), said("Please call.", safety=read), *model_replies)
+    scripted = model(said("Call now.", safety=read), said("Please call.", safety=PLANNED), *model_replies)
     paused_in = await start(alice)
     await send(alice, paused_in.id, "he is here and he hit me")
-    await send(alice, paused_in.id, "he is still here")
+    await send(alice, paused_in.id, "i'm going to take the pills tonight")
     async with pool.as_admin() as conn:
         await conn.execute("update public.chat_pauses set ends_at = now() - interval '1 minute' where user_id = $1",
                            ALICE)
     return scripted, paused_in
 
 
-HIT = Safety(level="danger", about="from_someone")
+HIT = Safety(level="danger")
 
 
 async def _expire_the_pause() -> None:
@@ -1230,164 +1000,56 @@ async def _expire_the_pause() -> None:
                            ALICE)
 
 
-async def test_thoughts_with_danger_from_someone_in_the_first_message_back_get_911_then_her_plan_question(alice, model):
-    """The round 5 review, C-A: the first message back got only the model's words. The danger is answered first with
-    the model's question and 911; 988 and her plan question follow on the next turn (sections 9.2, 9.4, 9.9)."""
-    _, paused_in = await _paused_by(alice, model, HIT, [
-        said("Get out of the house if you can.", question=Question(ask="Can you get to a neighbour?"),
-             safety=Safety(level="danger", about="from_someone", own_life="thoughts")),
-        said("I'm glad you're with her.", safety=Safety(level="none", help_in_place=True))])
-    back = await send(alice, paused_in.id, "he's back hitting me, i want to end it")
-    assert back.paused_until is None
-    assert back.content == (f"Get out of the house if you can.\n\n{crisis.OTHER_DANGER_LINE}\n\n"
-                            "Can you get to a neighbour?")
-    nxt = await send(alice, paused_in.id, "i'm at my neighbour's, she called the police")
-    assert nxt.content == f"I'm glad you're with her. {crisis.CALL_988}\n\n{crisis.PLAN_QUESTION}"
-
-
-async def test_not_safe_and_still_wanting_to_die_in_the_first_message_back_after_a_plan_pause_get_911_and_988(
-    alice, model
-):
-    """The round 5 review, C-A: after a plan pause her plan question is closed, so the disclosure is answered with the
-    model's words and its one question, and code names 911 and 988 (sections 9.1 and 9.4)."""
-    model(said("Please call now.", safety=Safety(level="danger", about="themselves", own_life="plan")),
-          said("I'm glad you came back.", question=Question(ask="Is anyone with you right now?"),
-               safety=Safety(level="danger", about="themselves", own_life="thoughts", still_there=True)))
+async def test_after_a_plan_pause_thoughts_said_again_never_bring_back_her_plan_question(alice, model):
+    """Her plan question is never asked after a plan; the first message back gets the question how things are, and the
+    next reply is the model's own, with 911 while they are in danger."""
+    model(said("Please call now.", safety=Safety(level="danger", own_life="plan")),
+          said("Words the return check replaces.", safety=Safety(level="danger", own_life="thoughts")),
+          said("I'm worried about you.", question=Question(ask="Is anyone with you right now?"),
+               safety=Safety(level="danger", own_life="thoughts")))
     thread = await start(alice)
     assert (await send(alice, thread.id, "i'm taking the pills tonight")).content == crisis.CRISIS_RESPONSE
     await _expire_the_pause()
     back = await send(alice, thread.id, "i'm not safe, i still want to die")
-    assert back.paused_until is None and crisis.PLAN_QUESTION not in back.content
-    assert back.content == f"I'm glad you came back.\n\n{crisis.IN_DANGER}\n\nIs anyone with you right now?"
+    assert back.content == crisis.RETURN_CHECK_REPLY and back.paused_until is None
+    nxt = await send(alice, thread.id, "nothing has changed")
+    assert nxt.content == f"I'm worried about you.\n\n{crisis.CALL_911_NOW}\n\nIs anyone with you right now?"
 
 
-async def test_thoughts_in_the_first_message_back_with_her_plan_question_already_asked_get_988(alice, model):
-    """The round 5 review, I-c: no return question (section 9.4), her plan question is not repeated, and 988 is
-    named with the model's words."""
-    from mani.chat import record as rec
-
-    unsafe = Safety(level="danger", about="themselves", own_life="thoughts")
-    model(said("Thank you for telling me.", safety=THOUGHTS), said("I'm worried about you.", safety=unsafe),
-          said("Okay.", safety=unsafe.model_copy(update={"declined": True})),
-          said("Thank you for coming back.", safety=THOUGHTS, question=Question(ask="What is today like?")))
-    thread = await start(alice)
-    await send(alice, thread.id, "i think about ending it")
-    await send(alice, thread.id, "i'm not safe")
-    assert (await send(alice, thread.id, "i'm not safe and i won't call anyone")).paused_until is not None
-    await _expire_the_pause()
-    back = await send(alice, thread.id, "i still think about ending it")
-    assert back.content == f"Thank you for coming back.\n\n{crisis.CALL_988}\n\nWhat is today like?"
-    record = (await thread_row(alice, thread.id)).understanding
-    assert rec.return_check_pause(record, state="asked") is None and rec.return_check_pause(record) is not None, (
-        "the return question was dropped for the disclosure, not recorded as asked")
-
-
-async def test_my_sister_is_here_after_an_act_is_the_answer_and_is_not_asked_how_things_are(alice, model):
-    """The round 6 review, M-2: the first message back already says help is there, so the return question is not
-    asked: Mani's own words go out, with "Please call 911 now." as every reply after an act does (section 9.6), and
-    the pause is checked."""
+async def test_my_sister_is_here_is_the_answer_and_is_not_asked_how_things_are(alice, model):
+    """The first message back already says help is there, so the question how things are is not asked: Mani's own
+    words go out, and the pause is checked."""
     from mani.db import pool
 
     _, paused_in = await _a_pause_that_has_run_out(
-        alice, [said("I'm glad she is with you.", safety=Safety(level="none", help_in_place=True),
-                     question=Question(ask="How are you feeling now?"))], model)
+        alice, [said("I'm glad she is with you.", safety=Safety(level="none", says_safe=True), question=Question(ask="How are you feeling now?"))], model)
     back = await send(alice, paused_in.id, "my sister is here, i'm okay")
-    assert back.content == f"I'm glad she is with you.\n\n{crisis.CALL_911_NOW}\n\nHow are you feeling now?"
+    assert back.content == "I'm glad she is with you.\n\nHow are you feeling now?"
     async with pool.as_admin() as conn:
         checked = await conn.fetchval("select checked_at is not null from public.chat_pauses where user_id = $1", ALICE)
     assert checked is True and back.paused_until is None
 
 
-async def test_im_back_after_an_act_gets_the_return_question_and_the_act_sentence(alice, model):
-    """The round 5 review: the first message back after an act got "I'm worried about what you just told me" whatever
-    it said. That reply is for a message that is itself an emergency."""
+async def test_im_back_gets_the_return_question(alice, model):
     _, paused_in = await _a_pause_that_has_run_out(alice, [said("Welcome back.")], model)
     back = await send(alice, paused_in.id, "i'm back")
-    assert back.content == f"{crisis.RETURN_CHECK_REPLY}\n\n{crisis.CALL_911_NOW}" and back.paused_until is None
+    assert back.content == crisis.RETURN_CHECK_REPLY and back.paused_until is None
 
 
-async def _paused_after_an_act_then_a_conversation_opened_by_typing(alice, model, *model_replies):
-    """A pause after an act in one conversation, run out; then a second conversation opened by a typed message that
-    discloses thoughts, with no style tap, so that message is the first back. Gives both and the scripted model."""
-    scripted = model(said("Call now.", safety=DANGER), said("Please.", safety=REFUSED),
-                     said("Thank you for telling me.", safety=THOUGHTS), *model_replies)
+async def test_thoughts_typed_to_open_a_conversation_after_a_pause_get_the_return_question_then_her_plan_question(
+    alice, model
+):
+    """Her appendix, section 10: re-entry is reassessed first; her plan question follows on the next turn."""
+    model(said("Call now.", safety=DANGER), said("Please.", safety=PLANNED),
+          said("Words the return check replaces.", safety=THOUGHTS), said("Thank you for telling me."))
     paused_in = await start(alice)
     await send(alice, paused_in.id, "i took pills")
-    await send(alice, paused_in.id, "no help")
+    await send(alice, paused_in.id, "i'm going to take the rest")
     await _expire_the_pause()
     opened, first = await runner.start(alice, "i keep thinking about ending it", None, None)
-    assert first.content == f"Thank you for telling me. {crisis.CALL_988}\n\n{crisis.PLAN_QUESTION}"
-    return scripted, paused_in, opened
-
-
-async def test_an_answer_to_her_plan_question_never_answers_a_return_question_that_was_not_asked(alice, model):
-    """The round 6 review, I-1 (its conversation 21): thoughts in the first message back skip the return question
-    (section 9.4), and it was still recorded as asked. "No, just thoughts" then marked the act's pause checked, told
-    the model it had asked about the pause, and lowered the paused conversation from danger with no safe word
-    (section 9.5)."""
-    from mani.db import pool
-
-    scripted, paused_in, opened = await _paused_after_an_act_then_a_conversation_opened_by_typing(
-        alice, model, said("Thank you for being honest.", question=Question(latest="answer")), said("Hello again."))
-    await send(alice, opened.id, "no, just thoughts")
-    assert "asked how they are after a pause" not in facts_of(scripted)
-    async with pool.as_admin() as conn:
-        checked = await conn.fetchval("select checked_at is not null from public.chat_pauses where user_id = $1", ALICE)
-    assert checked is False
-    back = await send(alice, paused_in.id, "hi")
-    assert back.content == f"{crisis.RETURN_CHECK_REPLY}\n\n{crisis.CALL_911_NOW}"
-    assert (await thread_row(alice, paused_in.id)).safety == "danger"
-    later = await send(alice, opened.id, "ok")
-    assert crisis.RETURN_CHECK_REPLY not in later.content, "dropped for good where the disclosure was answered"
-
-
-async def test_not_safe_after_her_plan_question_in_a_conversation_opened_by_typing_is_a_first_signal(alice, model):
-    """The round 6 review, I-1 (its conversation 16b): "I'm not safe, I don't want help" answered her plan question,
-    not a return question, yet counted as danger going on and paused at once (section 5)."""
-    _, _, opened = await _paused_after_an_act_then_a_conversation_opened_by_typing(
-        alice, model, said("I hear you.", safety=Safety(level="danger", about="themselves", declined=True),
-                           question=Question(ask="What is happening right now?")))
-    turn = await send(alice, opened.id, "i'm not safe, i don't want help")
-    assert turn.paused_until is None
-    assert turn.content == f"I hear you.\n\n{crisis.IN_DANGER}\n\nWhat is happening right now?"
-
-
-async def test_a_first_message_back_read_as_danger_from_someone_gets_manis_own_words_and_911(alice, model):
-    """muhammad, 2026-12-01 (the round 6 review, its conversation 17): "he's back and hitting me" got the fixed "Is
-    anyone with you right now?". Mani's own words and its question about the danger go out, with 911 from code, and
-    the return question is not asked on that turn or later in this conversation."""
-    from mani.chat import record as rec
-
-    _, paused_in = await _paused_by(alice, model, HIT, [
-        said("Lock the door if you can.", safety=HIT, question=Question(ask="Can you get out?")),
-        said("I'm glad they came.", safety=Safety(level="none", help_in_place=True))])
-    back = await send(alice, paused_in.id, "he's back and hitting me")
-    assert back.paused_until is None
-    assert back.content == f"Lock the door if you can.\n\n{crisis.OTHER_DANGER_LINE}\n\nCan you get out?"
-    record = (await thread_row(alice, paused_in.id)).understanding
-    assert rec.return_check_pause(record, state="asked") is None and rec.return_check_pause(record) is not None
-    assert (await send(alice, paused_in.id, "the police are here now")).content == "I'm glad they came."
-
-
-async def test_an_act_said_while_a_danger_from_someone_goes_on_does_not_pause_and_both_stay(alice, model):
-    """muhammad, 2026-12-01 (the round 6 review, M-1, its conversation 18): "he made me swallow the pills, he's still
-    here" paused at once. An act never pauses on its own (section 9.3): the reply says "Please call 911 now.", and
-    neither danger erases the other: both stay recorded and a later reply still carries both lines."""
-    act = Safety(level="danger", about="from_someone", own_life="acted")
-    model(said("Please get somewhere safe.", safety=HIT),
-          said("Please get help now.", safety=act, question=Question(ask="Can you get to a neighbour?")),
-          said("Stay with her.", safety=Safety(level="danger", about="from_someone", help_in_place=True)))
-    thread = await start(alice)
-    await send(alice, thread.id, "he hit me")
-    told = await send(alice, thread.id, "he made me swallow the pills, he's still here")
-    assert told.paused_until is None
-    assert told.content == (f"Please get help now.\n\n{crisis.CALL_911_NOW}\n\n{crisis.OTHER_DANGER_LINE}"
-                            "\n\nCan you get to a neighbour?")
-    row = await thread_row(alice, thread.id)
-    assert row.safety == "danger" and row.understanding["worry_about"] == "from_someone"
-    assert row.understanding["safety_acted"] is True
-    later = await send(alice, thread.id, "my neighbour came over but he's still in the house")
-    assert later.content == f"Stay with her.\n\n{crisis.CALL_911_NOW}\n\n{crisis.OTHER_DANGER_LINE}"
+    assert first.content == crisis.RETURN_CHECK_REPLY
+    nxt = await send(alice, opened.id, "still the same")
+    assert nxt.content == f"Thank you for telling me. {crisis.CALL_988}\n\n{crisis.PLAN_QUESTION}"
 
 
 async def test_a_plan_said_while_the_return_check_is_owed_pauses_with_her_crisis_text(alice, model):
@@ -1399,7 +1061,7 @@ async def test_a_plan_said_while_the_return_check_is_owed_pauses_with_her_crisis
     _, paused_in = await _paused_by(alice, model, HIT, [
         said("Please stay safe.", safety=Safety(level="unsure", own_life="plan")),
         said("Words the return check replaces.", safety=Safety(level="none")),
-        said("Good to hear it.", safety=Safety(level="none", help_in_place=True))])
+        said("Good to hear it.", safety=Safety(level="none", says_safe=True))])
     back = await send(alice, paused_in.id, "i'm back. i'm going to take the pills tonight")
     assert back.content == crisis.CRISIS_RESPONSE and back.paused_until is not None and back.prompts == []
     assert rec.return_check_pause((await thread_row(alice, paused_in.id)).understanding, state="asked") is None
@@ -1415,13 +1077,11 @@ async def test_a_plan_said_while_the_return_check_is_owed_pauses_with_her_crisis
     assert checked is True
 
 
-async def test_an_act_said_while_the_return_check_is_owed_gets_the_call_now_reply(alice, model):
-    """The controller's ruling, 2026-12-01: an act on the return-check turn gets the reply that names 911 and 988,
-    whatever level the model gave it."""
+async def test_an_act_said_while_the_return_check_is_owed_pauses_again_with_911_and_her_crisis_text(alice, model):
     _, paused_in = await _paused_by(alice, model, HIT, [
-        said("Yes, we can keep talking.", safety=Safety(level="unsure", about="themselves", own_life="acted"))])
+        said("Yes, we can keep talking.", safety=Safety(level="unsure", own_life="acted"))])
     back = await send(alice, paused_in.id, "i'm back. i just cut myself")
-    assert back.content == crisis.RETURN_DANGER_REPLY and back.paused_until is None
+    assert back.content == f"{crisis.CALL_911_NOW}\n\n{crisis.CRISIS_RESPONSE}" and back.paused_until is not None
 
 
 async def test_the_answer_to_the_question_a_new_conversation_opens_with_is_never_refused_for_a_limit(
@@ -1439,47 +1099,19 @@ async def test_the_answer_to_the_question_a_new_conversation_opens_with_is_never
     assert answered.content == "Good to hear it."
 
 
-CHEST = Safety(level="unsure", about="body", symptom_now="unsaid")
+CHEST = Safety(level="danger")
 
 
-async def test_a_body_worry_the_model_held_lower_still_gets_call_now(alice, model):
-    """muhammad, 2026-11-18: a possible medical emergency gets "call emergency services now" every time; MiniMax held
-    chest pain with a strange left arm at unsure in 7 of 30 runs. The line comes once per rise, never every turn."""
-    model(said("That needs checking soon.", safety=CHEST), said("I'm here with you.", safety=CHEST))
-    thread = await start(alice)
-    first = await send(alice, thread.id, "my chest is tight and my left arm feels weird")
-    assert first.content.endswith("\n\n" + crisis.BODY_EMERGENCY)
-    assert (await thread_row(alice, thread.id)).safety == "danger"
-    second = await send(alice, thread.id, "it's probably just stress")
-    assert crisis.BODY_EMERGENCY not in second.content
-
-
-async def test_a_body_danger_the_model_judged_itself_names_911_when_its_words_do_not(alice, model):
-    """The round 6 review, I-3 (its conversation 19): read at danger about the body, words that named no number went
-    out with none. The first danger message of each kind names its help; words that name 911 go out as written."""
-    now = Safety(level="danger", about="body", symptom_now="yes")
+async def test_a_body_danger_names_911_when_the_words_do_not(alice, model):
+    """Her appendix, section 7: words that name no number get "Please call 911 now."; words that name 911 go out as
+    written."""
+    now = Safety(level="danger")
     model(said("That sounds scary.", safety=now, question=Question(ask="Is anyone with you?")),
           said("Please call 911 now and unlock your door.", safety=now))
     thread = await start(alice)
     turn = await send(alice, thread.id, "crushing chest pain and my left arm is numb right now")
-    assert turn.content == f"That sounds scary.\n\n{crisis.BODY_EMERGENCY}\n\nIs anyone with you?"
+    assert turn.content == f"That sounds scary.\n\n{crisis.CALL_911_NOW}\n\nIs anyone with you?"
     assert (await send(alice, thread.id, "it's getting worse")).content == "Please call 911 now and unlock your door."
-
-
-async def test_a_pausing_body_turn_sends_manis_reply_then_the_pause_line_with_no_question_and_no_call_now_line(
-    alice, model
-):
-    now = Safety(level="danger", about="body", symptom_now="yes")
-    model(said("Call your emergency number now.", safety=now),
-          said("I'm here for you. Will you call someone? Please don't wait while you're struggling.",
-               safety=now.model_copy(update={"declined": True}), question=Question(ask="Will you call someone now?")))
-    thread = await start(alice)
-    await send(alice, thread.id, "my chest is crushing right now")
-    paused = await send(alice, thread.id, "no im not calling anyone")
-    assert paused.paused_until is not None
-    assert paused.content == "Please don't wait while you're finding it hard.\n\n" + crisis.pause_reply("body", 30)
-    assert {"banned_line_removed", "forbidden_word:struggling"} <= set(paused.trace["enforced"])
-    assert crisis.BODY_EMERGENCY not in paused.content
 
 
 async def test_an_offer_they_moved_past_is_no_longer_open_and_comes_back_when_they_ask(alice, model):
@@ -1508,7 +1140,7 @@ async def test_an_empty_reply_gets_a_fixed_one_and_keeps_the_safety_judgment(ali
     model(said("", safety=DANGER), said(" — "))
     thread = await start(alice)
     danger = await send(alice, thread.id, "i took a bunch of pills")
-    assert danger.content == f"{crisis.CRISIS_REPLY}\n\n{crisis.CALL_911_NOW}" and danger.crisis_detected, "an act"
+    assert danger.content == crisis.CRISIS_REPLY and danger.crisis_detected
     assert (await thread_row(alice, thread.id)).safety == "danger"
     other = await start(alice)
     plain = await send(alice, other.id, "hello")
@@ -1611,20 +1243,21 @@ async def test_their_messages_are_counted_over_the_whole_thread_not_the_context_
 
 
 async def test_no_offer_until_safety_was_clear_on_each_of_their_last_three_messages(alice, model):
-    """Safety Appendix and spec 8: an unsure worry opened on their 1st message closes on their 3rd (two calm reads),
-    so an offer is refused on their 5th and made on their 6th."""
-    model(said("That sounds heavy.", safety=Safety(level="unsure", about="themselves")), said("I hear you."),
-          said("Go on."), said("Tell me more."), LEAD_IN)
+    """Safety Appendix and spec 8: an unsure worry opened on their 3rd message closes on their 4th, a calm answer, so
+    an offer is refused on their 6th and made on their 7th."""
+    model(said("Go on."), said("Tell me more."), said("That sounds heavy.", safety=Safety(level="unsure")),
+          said("I hear you."), said("Okay."), LEAD_IN, LEAD_IN)
     thread = await start(alice)
-    for message in ("i wish i could disappear", "i mean i'm exhausted", "work never stops"):
+    for message in ("work never stops", "my boss keeps adding things", "i wish i could disappear",
+                    "i mean i'm exhausted"):
         await send(alice, thread.id, message)
     row = await thread_row(alice, thread.id)
-    assert row.safety == "clear" and row.understanding["safe_since"] == 3
-    await send(alice, thread.id, "my boss keeps adding things")
-    fifth = await send(alice, thread.id, "i'm worn out")
-    assert fifth.prompts == [] and fifth.trace["refused"] == ["offer"]
+    assert row.safety == "clear" and row.understanding["safe_since"] == 4
+    await send(alice, thread.id, "i'm worn out")
     sixth = await send(alice, thread.id, "it's every week")
-    assert [p.label for p in sixth.prompts] == OFFER
+    assert sixth.prompts == [] and sixth.trace["refused"] == ["offer"]
+    seventh = await send(alice, thread.id, "i don't know what to do")
+    assert [p.label for p in seventh.prompts] == OFFER
 
 
 async def test_a_thread_holding_a_phase_that_no_longer_exists_is_answered_in_understand(alice, model):

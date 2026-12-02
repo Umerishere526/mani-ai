@@ -25,23 +25,18 @@ _REFUSALS = {
 # The record keys an edit never takes back (muhammad, 2026-12-01: editing a message must not erase previously
 # established safety information). Her plan question is not one: the edit deletes the reply that asked it, so it
 # stands as asked only when a reply before that one asked it.
-_SAFETY_KEYS = (rec.SAFETY_TRACK, rec.ACTED, rec.PLAN_CLOSED, rec.THOUGHTS_SAID, rec.DANGER_REACHED)
+_SAFETY_KEYS = (rec.SAFETY_TRACK,)
 _RANK = {State.CLEAR.value: 0, State.UNSURE.value: 1, State.DANGER.value: 2}
 
 
 def kept_safety(before: dict, now: dict) -> tuple[dict, str]:
     """The record and safety state an edit restores: the record from `before` the turn, with the safety keys `now`
-    holds kept, and the more serious of the two safety states with whose danger it is."""
+    holds kept, and the more serious of the two safety states."""
     restored = {**(before.get("understanding") or {})}
     current = now.get("understanding") or {}
     restored.update({key: current[key] for key in _SAFETY_KEYS if key in current})
     then, later = before.get("safety") or State.CLEAR.value, now.get("safety") or State.CLEAR.value
-    if _RANK[later] > _RANK[then]:
-        restored.pop(rec.ABOUT, None)
-        if rec.ABOUT in current:
-            restored[rec.ABOUT] = current[rec.ABOUT]
-        return restored, later
-    return restored, then
+    return restored, later if _RANK[later] > _RANK[then] else then
 
 
 def snapshot_of(ctx: TurnContext) -> dict:

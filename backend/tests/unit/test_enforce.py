@@ -75,7 +75,7 @@ def test_a_banned_line_is_taken_out_unless_it_is_all_the_reply_says_or_the_turn_
 
 
 def test_codes_fixed_safety_words_go_out_untouched():
-    reply = sent(f"Your chat is on hold. There's space.\n\n{crisis.END_CHECK}", fixed=True, guarded=True)
+    reply = sent(f"Your chat is on hold. There's space.\n\n{crisis.RETURN_CHECK_REPLY}", fixed=True, guarded=True)
     assert "space" in reply.text and reply.enforced == []
 
 

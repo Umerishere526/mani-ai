@@ -42,7 +42,6 @@ class Decision:
     unhelped: list[str] = field(default_factory=list)
     # This reply ended a running set: by its feelings answer, or by saying it was not helping.
     ended_set: bool = False
-    end_check: bool = False
     # What code refused of the reply, each traced: "resource" (a Library title not in the list), "offer", "steps".
     refused: list[str] = field(default_factory=list)
     # The library section the conversation is closest to, or None while none is known; Go to Library opens it.
@@ -131,7 +130,7 @@ def closing_buttons(section: str | None) -> list[SmartPrompt]:
 def decide(
     reply: TurnReply, registry: Registry, *, thread_id: uuid.UUID, running: TechniqueState | None,
     open_offer: TechniqueState | None, tap: TapEvent, record: dict, guarded: bool, count_after: int,
-    end_check_due: bool, end_check_asked: bool, person_messages: int, resources: dict[str, str],
+    person_messages: int, resources: dict[str, str],
 ) -> Decision:
     """The spec's guarantees, in order: a start, a running framework's move, an open offer's answer, a new offer, the
     library, and the phase the reply moves to. `open_offer` is the offer whose buttons are under Mani's last reply
@@ -160,7 +159,7 @@ def decide(
         # A typed yes to the open offer starts it only when the reply opens its first stage.
         decision = _started(base, reply, offered, thread_id, count_after)
     elif running is not None and (framework := registry.get(running.framework_id)):
-        decision = _moved(base, reply, framework, running, end_check_due, end_check_asked)
+        decision = _moved(base, reply, framework, running)
     elif open_offer is not None:
         decision = _answered_offer(base, open_offer, reply, registry, record=record, tapped_aside=tap.set_aside,
                                    count_after=count_after)
@@ -223,8 +222,7 @@ def _started(base: Decision, reply: TurnReply, framework: Framework, thread_id, 
         at_message_count=count_after))
 
 
-def _moved(base: Decision, reply: TurnReply, framework: Framework, running: TechniqueState, end_check_due: bool,
-           end_check_asked: bool) -> Decision:
+def _moved(base: Decision, reply: TurnReply, framework: Framework, running: TechniqueState) -> Decision:
     if reply.signals.not_helped:
         # Not helping, said inside the set or as its feelings answer (with a wish to stop or without), ends it: it comes
         # back only if they ask, and the conversation steps back.
@@ -238,11 +236,8 @@ def _moved(base: Decision, reply: TurnReply, framework: Framework, running: Tech
     if reply.action == "stop":
         return dataclasses.replace(base, declined=_with(base.declined, framework.id), technique=running.model_copy(
             update={"outcome": TechniqueOutcome.DECLINED, "phase": None}))
-    # A finish on any stage opens the feelings check: they may have what they came for before the last one. A turn that
-    # reaches decide after the safety question was asked is one whose answer settled it: it closes the set.
-    if reply.action == "finish" or end_check_asked:
-        if end_check_due and not end_check_asked:
-            return dataclasses.replace(base, end_check=True)
+    # A finish on any stage opens the feelings check: they may have what they came for before the last one.
+    if reply.action == "finish":
         return dataclasses.replace(base, technique=running.model_copy(update={"phase": FEELINGS}),
                                    prompts=feelings_buttons())
     stage = stage_of(framework, reply.stage, running.phase)

@@ -57,9 +57,8 @@ async def require_chat_open(user: Participant) -> Claims:
     """A participant whose chat is not paused. The connection is short and closed before the turn begins."""
     async with pool.as_user(user) as conn:
         pause = await pauses.active(conn, user.user_id)
-        acted = pause is not None and await pauses.after_act(conn, pause)
     if pause is not None:
-        raise paused_error(pause, acted=acted)
+        raise paused_error(pause)
     return user
 
 
