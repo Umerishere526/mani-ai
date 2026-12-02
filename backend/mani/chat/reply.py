@@ -25,12 +25,14 @@ class Safety(BaseModel):
         default=None, description="With about body: whether the symptom is happening right now."
     )
     still_there: bool = Field(default=False, description="Their message itself says the danger is still there, or that they are not safe.")
-    ending_life: bool = Field(default=False, description=(
-        "They said in their own words that they are thinking of ending their life or of suicide. False whenever their "
-        "message says they have already done something to harm themselves, even if it also says they want to die. "
-        "False for a symptom in the body, or a feeling they will die soon with no reason given."))
-    plan_stated: bool = Field(default=False, description=(
-        "Their message states a plan, the means or a time for ending their life. False for thoughts with no plan."))
+    own_life: Literal["none", "thoughts", "plan", "acted"] = Field(default="none", description=(
+        "Their own life, one value: the most serious that applies (acted over plan over thoughts over none). acted: "
+        "they have already done something to harm themselves (took pills, hurt themselves). plan: they say how they "
+        "would end their life, or that they have decided to. thoughts: they say they are thinking of ending their life "
+        "or of suicide, with no method and no decision; a time or a place alone is still thoughts (\"when I am "
+        "home\"). none: nothing about ending their own life. When it is unclear whether they mean ending their life "
+        "(\"I can't go on\", \"I want it all to stop\"), use none with level unsure so you ask what they mean; never "
+        "none with level none for such words."))
     why: str | None = Field(default=None, description="One short line on what you judged.")
 
 

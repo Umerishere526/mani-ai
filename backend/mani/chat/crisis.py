@@ -80,6 +80,7 @@ PAUSE_LINE_NOTE = "Code sent your words without their question, then the pause l
 RETURN_CHECK_NOTE = "Code asked how things are with what was happening when the chat paused, and gave 911 and 988."
 RETURN_DANGER_NOTE = "Code told them to call 911 or 988 now and asked whether anyone is with them."
 FIXED_REPLY_NOTE = "Code sent its fixed reply, with 911 and 988, in place of an empty one."
+END_CHECK_NOTE = "Code asked how things are now with the safety worry from earlier, before finishing the framework."
 
 
 def _length(seconds: int) -> str:

@@ -38,9 +38,12 @@ RETURN_CHECK = "return_check"
 SAFETY_SETTLED = "safety_settled"
 DANGER_REACHED = "danger_reached"
 ABOUT = "worry_about"
-# Her plan question was asked, or a plan they stated closed it, in the open worry about themselves or of no known kind
-# (only while that worry is open).
+# Her plan question in the open worry (each only while that worry is open): it went out; it is owed to the next turn
+# that does not pause (thoughts said at the return check, a pause about their own life, or a plan question that did
+# not go out); they told a plan, so a pause owes none.
 PLAN_ASKED = "worry_plan_asked"
+PLAN_OWED = "worry_plan_owed"
+PLAN_TOLD = "worry_plan_told"
 # How many messages in a row were read as no concern while an unsure worry stayed open (worry.CALM_TO_CLEAR).
 CALM = "worry_calm"
 SAFETY_END_CHECK = "safety_end_check"

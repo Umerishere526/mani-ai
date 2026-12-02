@@ -121,10 +121,8 @@ def prompt_phase(record: dict, running: TechniqueState | None, open_offer: Techn
     return phase.current(record, running, open_offer)
 
 
-# Said while the open worry about themselves has had her plan question, which code asks only once in it, or a plan
-# they stated closed it.
-PLAN_ASKED_LINE = ("Code already asked the plan question in this worry, or they stated a plan: ask your own safety "
-                   "question as needed.")
+# Said while the open worry has had her plan question, which code asks only once in it.
+PLAN_ASKED_LINE = "Code already asked the plan question in this worry: ask your own safety question as needed."
 
 
 def facts(

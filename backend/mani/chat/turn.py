@@ -282,6 +282,7 @@ async def _apply(
         notes = crisis.pause_note(judgment.about)
     elif decision.end_check:
         text = crisis.END_CHECK
+        notes = crisis.END_CHECK_NOTE
     elif check is not None:
         danger = reply.safety.level == "danger"
         text = crisis.RETURN_DANGER_REPLY if danger else crisis.RETURN_CHECK_REPLY
@@ -328,11 +329,12 @@ async def _apply(
         text = (crisis.CRISIS_REPLY if holding or judgment.state is not safety.State.CLEAR
                 else crisis.TROUBLE_REPLY)
         decision = decide_mod.Decision.kept(record)
-        # Her plan question did not go out, so it is not recorded as asked and the next turn may ask it.
-        judgment = replace(judgment, plan_question=False)
+        # Her plan question did not go out, so it is not recorded as asked: the next turn that does not pause asks it.
+        judgment = judgment.plan_question_unsent()
         notes = crisis.FIXED_REPLY_NOTE
-    # Code's own pieces follow the reply only once it says something: the call-now line.
-    if judgment.body_emergency and not judgment.pausing:
+    # Code's own pieces follow the reply only once it says something: the call-now line, for a body worry code raised
+    # and for an act already taken whose reply does not name 911 (muhammad, 2026-12-01).
+    if not judgment.pausing and (judgment.body_emergency or (judgment.acted and "911" not in text)):
         text = f"{text}\n\n{crisis.BODY_EMERGENCY}"
     prompts = decision.prompts
     updates, after = _updates(ctx, reply, decision, judgment, record=record, check=check, answering=answering,
@@ -476,10 +478,11 @@ async def _record_danger(conn, ctx, before: safety.State, judgment, pair) -> boo
 
 
 async def _pause_writes(conn, ctx, judgment, reply: TurnReply, *, answering, pair, seconds):
-    """An answer to the return check that settles it marks that pause checked; a pausing turn starts a pause."""
+    """An answer to the return check read as no danger marks that pause checked, even while the worry stays open for
+    her plan question; a pausing turn starts a pause."""
     if pair.was_duplicate:
         return None
-    if answering is not None and judgment.state is safety.State.CLEAR:
+    if answering is not None and judgment.read_clear:
         await pauses.mark_checked(conn, answering)
     if judgment.pausing:
         return await pauses.start(conn, ctx.thread.user_id, ctx.thread.id, seconds, reply.safety.why)

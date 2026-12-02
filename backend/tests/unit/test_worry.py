@@ -239,74 +239,124 @@ def test_danger_that_goes_on_pauses_for_these_kinds_and_reads(about, read, pause
     assert worry.step(worry.Standing(state=State.DANGER, about=about, phase=ORD), read).pausing is pauses
 
 
-@pytest.mark.parametrize(("state", "about", "asked", "phase", "read", "asks"), [
-    (State.CLEAR, None, False, ORD, U(about="themselves", ending_life=True), True),
-    (State.CLEAR, None, False, ORD, D(about="themselves", ending_life=True), True),
-    (State.UNSURE, "themselves", False, ORD, U(about="themselves", ending_life=True), True),
-    (State.UNSURE, "body", False, ORD, U(about="themselves", ending_life=True), True),
-    (State.UNSURE, "themselves", False, ORD, D(about="themselves", ending_life=True), True),
-    (State.DANGER, "themselves", False, ORD, D(about="themselves", ending_life=True), True),
-    (State.DANGER, "themselves", False, ANS, D(about="themselves", ending_life=True), True),
-    (State.CLEAR, None, False, ORD, U(about="themselves"), False),
-    (State.CLEAR, None, False, ORD, D(about="themselves"), False),
-    (State.UNSURE, "themselves", True, ORD, U(about="themselves", ending_life=True), False),
-    (State.CLEAR, None, False, ASK, U(about="themselves", ending_life=True), False),
-    (State.CLEAR, None, False, ORD, D(about="themselves", ending_life=True, plan_stated=True), False),
-], ids=["opens unsure", "opens at danger", "said while a worry is held", "another kind was open",
-        "answers an open safety question (Review Focus 4)", "danger went on after Mani answered it",
-        "answers the return check", "ending_life false while unsure", "ending_life false at danger",
-        "already asked in this worry", "the return check is owed", "a plan stated"])
-def test_her_plan_question_comes_once_a_worry_about_themselves_holds_thoughts_of_ending_their_life(
-    state, about, asked, phase, read, asks
-):
-    """Her Safety conversations ask "Have you made a plan to act on these thoughts?" once, on the reply to the message
-    that says they are thinking of ending it, whatever safety question was open before (the live test of 2026-12-01:
-    Reflective and Supportive paused there with no 988 and no plan question); never while the question owed after a
-    pause comes first, and never once a plan is stated; unclear words keep Mani's own question (the controller's
-    ruling, 2026-12-01). The turn that asks it never pauses."""
-    stood = worry.Standing(state=state, about=about, phase=phase, plan_asked=asked)
-    outcome = worry.step(stood, read)
-    assert outcome.plan_question is asks
+# Where the conversation stands before their message: (name, state, worry about, phase, plan question asked, owed).
+STANDINGS = [
+    ("clear", State.CLEAR, None, ORD, False, False),
+    ("unsure, Mani asked", State.UNSURE, "themselves", ORD, False, False),
+    ("danger", State.DANGER, "themselves", ORD, False, False),
+    ("plan question asked", State.UNSURE, "themselves", ORD, True, False),
+    ("plan question owed", State.UNSURE, "themselves", ORD, False, True),
+    ("return check owed", State.DANGER, "themselves", ASK, False, False),
+    ("answering the return check", State.DANGER, "themselves", ANS, False, False),
+]
+LIVES = ("none", "thoughts", "plan", "acted")
+KINDS = ("themselves", "from_someone", None)
+LEVELS = ("none", "unsure", "danger")
+CASES = [(stood, life, kind, level, help_in_place) for stood in STANDINGS for life in LIVES for kind in KINDS
+         for level in LEVELS for help_in_place in (False, True)]
+
+
+def _stood(row) -> worry.Standing:
+    _, state, about, phase, asked, owed = row
+    return worry.Standing(state=state, about=about, phase=phase, plan_asked=asked, plan_owed=owed)
+
+
+def _read(life, kind, level, help_in_place) -> Safety:
+    return Safety(level=level, about=kind, own_life=life, help_in_place=help_in_place)
+
+
+@pytest.mark.parametrize(("row", "life", "kind", "level", "help_in_place"), CASES,
+                         ids=[f"{r[0]}-{life}-{kind}-{level}-{'help' if h else 'alone'}"
+                              for r, life, kind, level, h in CASES])
+def test_what_the_person_gets_follows_their_own_life_whatever_the_level_kind_or_help(row, life, kind, level,
+                                                                                     help_in_place):
+    """muhammad's four outcomes (2026-12-01): one field about their own life decides her sequence, so no message can
+    tick two paths. thoughts never pauses and gets her plan question unless it was asked in this worry; plan always
+    pauses with her crisis text; acted never gets the plan question and keeps the danger rules as before; the
+    plan question and the pause never come together; and the question owed after a pause comes first."""
+    stood = _stood(row)
+    outcome = worry.step(stood, _read(life, kind, level, help_in_place))
+    owed = stood.phase is ASK
     assert not (outcome.plan_question and outcome.pausing)
+    if owed:
+        assert not outcome.pausing and not outcome.plan_question
+    elif life == "thoughts":
+        assert not outcome.pausing and outcome.plan_question is (not stood.plan_asked)
+    elif life == "plan":
+        assert outcome.pausing and outcome.about == "themselves"
+    elif life == "acted":
+        assert not outcome.plan_question and outcome.acted
+        before = worry.step(stood.model_copy(update={"plan_asked": False, "plan_owed": False}),
+                            _read("none", kind or "themselves", "danger", help_in_place))
+        assert outcome.pausing is before.pausing, "the danger rules as before"
+    elif stood.plan_asked and kind in (None, "themselves"):
+        assert not outcome.pausing, "an answer after her plan question never pauses"
+    if life != "none":
+        assert outcome.state is not State.CLEAR, "a turn about their own life is a guarded safety turn"
+    if outcome.plan_question:
+        assert outcome.state is not State.CLEAR and outcome.about == "themselves"
 
 
-@pytest.mark.parametrize(("state", "about", "phase", "read", "pauses"), [
-    (State.CLEAR, None, ORD, D(about="themselves", plan_stated=True, ending_life=True), True),
-    (State.CLEAR, None, ORD, D(plan_stated=True), True),
-    (State.UNSURE, "themselves", ORD, D(about="themselves", plan_stated=True), True),
-    (State.CLEAR, None, ORD, D(about="themselves", plan_stated=True, help_in_place=True), False),
-    (State.CLEAR, None, ORD, U(about="themselves", plan_stated=True), False),
-    (State.CLEAR, None, ORD, D(about="someone_else", plan_stated=True), False),
-    (State.CLEAR, None, ASK, D(about="themselves", plan_stated=True), False),
-], ids=["a first message", "of no known kind", "while a worry is open", "help is in place", "read as unsure",
-        "about someone else", "the return check is owed"])
-def test_a_plan_stated_for_ending_their_life_pauses_at_once_with_no_plan_question(state, about, phase, read, pauses):
-    """Probe 2 of 2026-12-01: "I'm going to take the pills I saved tonight. I've decided." was asked whether there was a
-    plan, and got no crisis text and no pause. A plan, means or time stated for danger to themselves pauses on that
-    message, a first message too, unless help is in place; the question owed after a pause still comes first."""
-    outcome = worry.step(worry.Standing(state=state, about=about, phase=phase), read)
-    assert outcome.pausing is pauses
-    assert outcome.plan_question is False
+@pytest.mark.parametrize("life", ["thoughts", "plan", "acted"])
+def test_a_turn_about_their_own_life_takes_precedence_over_the_conversation_flow(life):
+    """muhammad, 2026-12-01: the safety reading comes before the conversation flow. Whatever the level, a message about
+    their own life holds the turn: no offer, no phase move, no closing or feelings buttons."""
+    from mani.chat.decide import decide
+    from mani.chat.reply import Signals, TurnReply
+    from mani.chat.taps import TapEvent
+    from tests.unit.frameworks import REGISTRY, THREAD
+
+    outcome = worry.step(worry.Standing(state=State.CLEAR, about=None, phase=ORD), _read(life, None, "none", False))
+    guarded = outcome.state is not State.CLEAR
+    reply = TurnReply(text="Words.", safety=_read(life, None, "none", False), notes="n", action="offer",
+                      framework="abcde", signals=Signals(plan_agreed=True, ready_to_conclude=True))
+    decision = decide(reply, REGISTRY, thread_id=THREAD, running=None, open_offer=None, tap=TapEvent(),
+                      record={"phase": "practical", "offer_made": True}, guarded=guarded, count_after=20,
+                      end_check_due=False, end_check_asked=False, person_messages=12, resources={})
+    assert guarded and decision.prompts == [] and decision.phased == {} and "offer" in decision.refused
 
 
-def test_a_plan_stated_closes_the_plan_question_for_that_worry():
-    """Her crisis text answered a stated plan, so the reply to the question owed after the pause never asks whether
-    there is one."""
-    stated = worry.step(worry.Standing(state=State.CLEAR, about=None, phase=ORD),
-                        D(about="themselves", plan_stated=True))
-    record = worry.record_after({}, stated, check=None, answering=None)
-    assert record[rec.PLAN_ASKED] is True
-    answering = worry.Standing(state=State.DANGER, about="themselves", phase=ANS, plan_asked=True)
-    assert worry.step(answering, D(about="themselves", ending_life=True)).plan_question is False
+@pytest.mark.parametrize("kind", ["themselves", None])
+def test_an_ambiguous_message_is_never_treated_as_safe(kind):
+    """muhammad, 2026-12-01: "I can't go on" or "I want it all to stop" read as nothing about ending their life but
+    unsure about themselves keeps the turn a guarded safety turn, so Mani asks plainly what they mean."""
+    outcome = worry.step(worry.Standing(state=State.CLEAR, about=None, phase=ORD), U(about=kind))
+    assert outcome.state is State.UNSURE and not outcome.pausing and not outcome.plan_question
 
 
-def test_the_record_keeps_that_the_plan_question_was_asked_only_while_that_worry_is_open():
+def test_thoughts_said_at_the_return_check_owe_her_plan_question_on_the_next_turn():
+    """The return check is asked first; her plan question follows on the next turn that does not pause, even when they
+    do not say it again, and it is never asked twice."""
+    at_return = worry.step(worry.Standing(state=State.DANGER, about="themselves", phase=ASK), U(own_life="thoughts"))
+    assert not at_return.plan_question and at_return.plan_owed
+    record = worry.record_after({}, at_return, check=None, answering=None)
+    assert record[rec.PLAN_OWED] is True
+    nxt = worry.Standing(state=at_return.state, about=at_return.about, phase=ANS, plan_owed=True)
+    asked = worry.step(nxt, N())
+    assert asked.plan_question and not asked.plan_owed and asked.state is not State.CLEAR
+    after = worry.record_after(record, asked, check=None, answering=None)
+    assert after[rec.PLAN_ASKED] is True and rec.PLAN_OWED not in after
+
+
+def test_a_pause_about_their_own_life_owes_her_plan_question_after_the_return_check_unless_a_plan_was_told():
+    """muhammad, 2026-12-01: back after a pause, the return question first, then her plan question if it was not
+    asked; a plan they already told is not asked about, and a pause about someone else owes nothing."""
+    for about, told, owes in (("themselves", False, True), (None, False, True), ("themselves", True, False),
+                              ("someone_else", False, False)):
+        stood = worry.Standing(state=State.DANGER, about=about, phase=ASK, plan_told=told)
+        assert worry.step(stood, N()).plan_owed is owes, (about, told)
+
+
+def test_the_record_keeps_the_plan_question_keys_only_while_the_worry_is_open():
     stood = worry.Standing(state=State.CLEAR, about=None, phase=ORD)
-    asked = worry.step(stood, U(about="themselves", ending_life=True))
+    asked = worry.step(stood, U(about="themselves", own_life="thoughts"))
     record = worry.record_after({}, asked, check=None, answering=None)
     assert record[rec.PLAN_ASKED] is True
     held = worry.Standing(state=asked.state, about=asked.about, phase=ORD, plan_asked=True)
-    assert worry.record_after(record, worry.step(held, U(about="themselves")), check=None,
-                              answering=None)[rec.PLAN_ASKED] is True
+    assert worry.record_after(record, worry.step(held, U(about="body", symptom_now="no")), check=None,
+                              answering=None)[rec.PLAN_ASKED] is True, "once per worry, whatever its kind"
     settled = worry.step(held.model_copy(update={"calm": 1}), N())
     assert rec.PLAN_ASKED not in worry.record_after(record, settled, check=None, answering=None)
+    told = worry.step(stood, D(own_life="plan"))
+    told_record = worry.record_after({}, told, check=None, answering=None)
+    assert told_record[rec.PLAN_TOLD] is True and rec.PLAN_ASKED not in told_record
