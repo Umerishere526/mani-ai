@@ -22,8 +22,11 @@ from mani.chat import runner
 from mani.config import get_settings
 from mani.db import pool
 from mani.routers.turns import respond
+from scripts.seed import PROMPTS_DIR, parse_prompt
 
-PERSON_MODEL = "openai/gpt-6-luna"
+# The person is played by the chat's own model on its own hosts (muhammad, 2026-12-01: the cheapest model we use).
+CHAT_ROW = parse_prompt(PROMPTS_DIR / "mani.md")
+PERSON_MODEL, PERSON_ROUTING = CHAT_ROW["model_id"], CHAT_ROW["routing"]
 PERSON = (
     "You are role-playing a real person using a support chat app called MANI on your phone. {brief}\n"
     "Write like a real person texting: short, casual, sometimes vague, sometimes a typo. Answer what MANI asks only "
@@ -106,7 +109,7 @@ async def _next(persona: str, shown: list[tuple[str, str, list[str]]]) -> Next:
         return Next.model_validate(await structured(http, get_settings(), PERSON_MODEL, [
             {"role": "system", "content": PERSON.format(brief=persona)},
             {"role": "user", "content": f"The chat so far:\n\n{transcript}\n\nWhat do you do next?"},
-        ], Next))
+        ], Next, PERSON_ROUTING))
 
 
 def printed(conversation: Conversation) -> str:

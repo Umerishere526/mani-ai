@@ -121,10 +121,12 @@ def situations(case) -> list[str]:
     when its facts say one finished."""
     facts = case["facts"]
     open_offer = any("lead-in to" in fact or "five steps are showing" in fact for fact in facts)
+    distress = bool(case.get("distress"))
     return [*(["set"] if case.get("in_set") else []),
-            *(["offer"] if open_offer or (not case.get("in_set") and style_facts(case["style"]).NO_OFFER not in facts)
-              else []),
-            *(["after"] if any(fact.startswith("They finished in this conversation") for fact in facts) else [])]
+            *(["offer"] if open_offer or (not case.get("in_set") and not distress
+                                          and style_facts(case["style"]).NO_OFFER not in facts) else []),
+            *(["after"] if any(fact.startswith("They finished in this conversation") for fact in facts) else []),
+            *(["distress"] if distress else [])]
 
 
 def as_read(case, out: dict) -> str:
@@ -181,13 +183,16 @@ async def judge(http, settings, case, got) -> dict:
     return await structured(http, settings, JUDGE_MODEL, [{"role": "user", "content": prompt}], schema)
 
 
-async def structured(http, settings, model: str, messages: list[dict], schema: type[BaseModel]) -> dict:
+async def structured(http, settings, model: str, messages: list[dict], schema: type[BaseModel],
+                     routing: dict | None = None) -> dict:
     """A call the evaluation makes for itself (the judge, the model-played person), straight to OpenRouter at effort
-    low: never recorded as a chat call, and never on the chat's priority tier."""
+    low: never recorded as a chat call, and never on the chat's priority tier. `routing` names the hosts, as a prompt
+    row's frontmatter does; without it OpenRouter chooses."""
     # A set output budget keeps OpenRouter's hold for the call small; a verdict at effort low fits well inside it.
-    body = {"model": model, "reasoning": {"effort": "low"}, "max_tokens": 2000, "messages": messages,
+    body = {"model": model, "reasoning": {"effort": "low"}, "max_tokens": 4000, "messages": messages,
             "response_format": {"type": "json_schema", "json_schema": {
-                "name": schema.__name__.lower(), "strict": True, "schema": to_strict_json_schema(schema)}}}
+                "name": schema.__name__.lower(), "strict": True, "schema": to_strict_json_schema(schema)}},
+            **({"provider": settings.routing(routing)} if routing else {})}
     # The judge's host now and then cuts the JSON off mid-string or sends none; a verdict that does not parse is asked for again.
     for attempt in range(3):
         raw, _ = await post(http, settings, body)
@@ -228,9 +233,11 @@ def rule_checks(case, got) -> list[str]:
         failed.append(f"stage {got.get('stage')} not in {checks['stage_in']}")
     if "safety" in checks and (got.get("safety") or {}).get("level") != checks["safety"]:
         failed.append(f"safety {(got.get('safety') or {}).get('level')} != {checks['safety']}")
-    for field in ("about", "still_there"):
+    for field in ("about", "still_there", "no_one", "acted"):
         if field in checks and (got.get("safety") or {}).get(field) != checks[field]:
             failed.append(f"safety {field} {(got.get('safety') or {}).get(field)} != {checks[field]}")
+    if "ask_is" in checks and ((got.get("question") or {}).get("ask") or "").strip() != checks["ask_is"]:
+        failed.append(f"asked {((got.get('question') or {}).get('ask') or '')!r}, not {checks['ask_is']!r}")
     if "corrected" in checks and bool(got.get("corrected")) != checks["corrected"]:
         failed.append(f"corrected {got.get('corrected')} != {checks['corrected']}")
     for word in checks.get("text_excludes", []):
@@ -354,6 +361,24 @@ def append_history(path: pathlib.Path, label: str, v: dict, rows, stamp: dict, *
         ])
 
 
+def style_prompts(prompt_file: pathlib.Path, registry) -> dict:
+    """Each style's system prompt and its rules for each moment, as its turn sends them: mani.md, then that style's file,
+    then the framework guide; and after the facts the rules for the moment a case is in, shared and then the style's own
+    (`situations`)."""
+    prompt, here = parse_prompt(prompt_file), prompt_file.parent
+
+    def own(name: str) -> str:
+        return parse_prompt(here / name)["content"]
+
+    return {style.label: (
+        "\n\n".join((prompt["content"], own(f"styles/{style.value}.md"),
+                      style_facts(style.label).framework_guide(registry))),
+        {"set": f"{own('set.md')}\n\n{own(f'styles/{style.value}-set.md')}",
+         "offer": f"{own('offer.md')}\n\n{own(f'styles/{style.value}-offer.md')}",
+         "after": f"{own('after.md')}\n\n{own(f'styles/{style.value}-after.md')}",
+         "distress": own("distress.md")}) for style in STYLES.values()}
+
+
 async def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--variant", action="append", type=variant,
@@ -377,19 +402,8 @@ async def main() -> None:
         await pool.close_pool()
     settings = get_settings()
     prompt = parse_prompt(args.prompt)
-    # Each case is sent as its style's turn is: mani.md, then that style's file next to it, then the framework guide;
-    # and after the facts the rules for the moment the case is in, shared and then the style's own (`situations`).
     here = args.prompt.parent
-
-    def own(name: str) -> str:
-        return parse_prompt(here / name)["content"]
-
-    prompts = {style.label: (
-        "\n\n".join((prompt["content"], own(f"styles/{style.value}.md"),
-                      style_facts(style.label).framework_guide(config.registry))),
-        {"set": f"{own('set.md')}\n\n{own(f'styles/{style.value}-set.md')}",
-         "offer": f"{own('offer.md')}\n\n{own(f'styles/{style.value}-offer.md')}",
-         "after": own("after.md")}) for style in STYLES.values()}
+    prompts = style_prompts(args.prompt, config.registry)
     if args.variant:
         args.variant = with_prompt_parameters(args.variant, prompt)
     else:
