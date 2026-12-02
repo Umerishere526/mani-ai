@@ -112,6 +112,8 @@ class Signals(BaseModel):
     ready_to_conclude: bool = Field(default=False, description=(
         "They are settled and nothing they raised is left open." + THEIR_WORDS))
     asks_for_framework: bool = Field(default=False, description="They ask for the framework." + THEIR_WORDS)
+    keeps_chatting: bool = Field(default=False, description=(
+        "They would rather keep talking than try the framework you offered." + THEIR_WORDS))
     offer_purpose: str = Field(default="", description=(
         "With action offer: what ABCDE would help them with, as a phrase that follows 'to help you'."))
 

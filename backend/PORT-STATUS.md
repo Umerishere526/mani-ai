@@ -1323,9 +1323,14 @@ the same change as the work.**
   `mobile/src/lib/api/threads.ts`.
 - **The offer is a few sentences of Mani's naming the framework and why it fits, with Try it | Tell me more | Keep
   chatting; Try it starts A at once; Tell me more sends her explanation for their style, then Start ABCDE | Keep
-  chatting; Keep chatting goes on without the framework** (muhammad, 2026-12-01). Because Lolly's threshold standard is
-  binding (muhammad's ruling, 2026-12-01): her capsule specification, "If the user initially selects Try it, proceed
-  directly to ABCDE without presenting another set of invitation capsules" (Master Threshold Appendix). It replaces the
+  chatting; Keep chatting, tapped, typed or said in their own words, goes on without the framework** (muhammad,
+  2026-12-01; their own words, 2026-12-02). Because Lolly's threshold standard is binding (muhammad's ruling,
+  2026-12-01): her capsule specification, "If the user initially selects Try it, proceed directly to ABCDE without
+  presenting another set of invitation capsules" (Master Threshold Appendix); and Lolly, 2026-12-02 (R224): typing it
+  "or expressing the same preference in their own words, should function the same way as selecting the capsule". The
+  typed label is matched as a tap (`taps.find_tapped_prompt`); their own words set `signals.keeps_chatting`, read in
+  `decide._answered_offer`; `test_keep_chatting_in_their_own_words_sets_the_offer_aside_as_the_button_does` in
+  `test_decide.py`. It replaces the
   lead-in, the five steps and Not sure / Show me how / Give me a tool / Talk more first (2026-11-18 to 2026-11-25). To
   build: plan Task 3; list D34 in `../docs/superpowers/specs/2026-12-01-retired-decisions.md`.
 - **Retired 2026-12-01: I need an example is dropped; the five steps carry Start and Talk more first** (muhammad,

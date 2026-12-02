@@ -396,6 +396,20 @@ async def test_keep_chatting_sets_the_offer_aside_and_it_comes_back_only_when_th
     assert [p.label for p in again.prompts] == OFFER
 
 
+async def test_keep_chatting_in_their_own_words_sets_the_offer_aside_at_once_as_the_button_does(alice, model):
+    """Lolly, 2026-12-02 (R224): "I'd rather just talk for now" under her buttons works like tapping Keep chatting."""
+    model(*WARM_UP, LEAD_IN, said("Of course, let's keep talking.", signals=Signals(keeps_chatting=True)),
+          said("Lead-in again.", action="offer", framework="abcde"))
+    thread = await start(alice)
+    await warm_up(alice, thread.id)
+    await send(alice, thread.id, "i feel like a pushover")
+    aside = await send(alice, thread.id, "i'd rather just talk for now")
+    assert aside.prompts == [] and (await technique_of(alice, thread.id)).phase is None
+    assert (await thread_row(alice, thread.id)).understanding["set_aside"] is True
+    unasked = await send(alice, thread.id, "he did it again today")
+    assert unasked.prompts == [] and unasked.trace["refused"] == ["offer"]
+
+
 async def test_a_declined_framework_comes_back_only_when_they_ask_for_it(alice, model):
     """Spec 5.2 and 9: after a typed no, the framework is not offered again unless they ask for it."""
     scripted = model(*WARM_UP, LEAD_IN, said("Okay, we'll leave it.", action="stop"),

@@ -282,6 +282,7 @@ def test_the_open_offer_line_says_which_step_is_showing_and_a_typed_answer_decid
     assert "Your last reply offered ABCDE" in lead_in and "explanation of ABCDE is showing" in steps
     for told in (lead_in, steps):
         assert "A clear yes in their words starts it" in told and "action to stop" in told
+        assert "Rather keep talking: set keeps_chatting" in told
         assert "what they already told you for that stage" in told and "one moment" not in told
         assert "her buttons show again under your reply" in told and "set aside" not in told
 

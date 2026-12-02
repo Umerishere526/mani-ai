@@ -257,8 +257,8 @@ def _moved(base: Decision, reply: TurnReply, framework: Framework, running: Tech
 
 def _answered_offer(base: Decision, open_offer: TechniqueState, reply: TurnReply, registry: Registry, *,
                     record: dict, tapped_aside: bool, count_after: int) -> Decision:
-    """An open offer answered without starting it: a clear no declines it, and Keep chatting retires it with no
-    buttons. Any other answer keeps it open once, at the same step with the same buttons under the reply that answers
+    """An open offer answered without starting it: a clear no declines it, and Keep chatting, tapped, typed or said in
+    their own words (Lolly, 2026-12-02), retires it with no buttons. Any other answer keeps it open once, at the same step with the same buttons under the reply that answers
     it; the next such answer retires it (spec 5.3). Declined or retired, it is set aside, so no offer comes again unless
     they ask."""
     if reply.action == "stop":
@@ -266,7 +266,7 @@ def _answered_offer(base: Decision, open_offer: TechniqueState, reply: TurnReply
                                    technique=open_offer.model_copy(
                                        update={"outcome": TechniqueOutcome.DECLINED, "phase": None}))
     framework = registry.get(open_offer.framework_id)
-    if tapped_aside or rec.offer_kept(record) or framework is None:
+    if tapped_aside or reply.signals.keeps_chatting or rec.offer_kept(record) or framework is None:
         return dataclasses.replace(base, set_aside=True, retire_technique=True)
     return dataclasses.replace(
         base, kept_open=True, prompts=start_buttons(framework) if open_offer.phase == STEPS else offer_buttons(),

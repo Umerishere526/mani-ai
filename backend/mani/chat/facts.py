@@ -320,6 +320,7 @@ def _offer_line(framework, at: str | None, *, kept: bool) -> str:
     return (f"{showing} A clear yes in their words starts it: set stage to its first stage, `{first}`, and open it "
             f"with {FIRST_STAGE_OPENING} (its line: \"{line_of(framework, first)}\"), even when their message already "
             "tells the event or a later step. Never open with a later stage's line. A clear no: set action to stop. "
+            "Rather keep talking: set keeps_chatting and carry on with them. "
             f"Anything else: answer what they said and do not start the set; {after}")
 
 
