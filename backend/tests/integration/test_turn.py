@@ -6,6 +6,7 @@ import uuid
 import pytest
 
 from mani.chat import crisis, runner
+from mani.chat.greeting import MOST_HELPFUL_QUESTION
 from mani.config import get_settings
 from mani.chat.reply import Event, Person, Question, Safety, Said, Signals
 from mani.db import threads
@@ -342,12 +343,13 @@ async def test_a_turn_after_a_safety_exchange_finds_no_open_offer_and_no_instruc
 
 async def test_an_offer_answered_in_prose_still_reaches_practical_effectiveness_and_one_conclusion(alice, model):
     """Review Focus 1: two typed replies set the offer aside, and the conversation still reaches practical steps, how
-    they feel about the plan, and one conclusion with the closing buttons once."""
+    they feel about the plan, her question on what felt most helpful, and one conclusion with the closing buttons
+    once."""
     model(*WARM_UP, LEAD_IN, said("That makes sense."), said("Let's stay with it then."),
           said("Here are two options you could try.", signals=Signals(ready_for_steps=True)),
           said("Good. How do you feel about that plan?", signals=Signals(plan_agreed=True)),
-          said("You found a way to say what you can deliver. Try the Boundaries section.",
-               signals=Signals(ready_to_conclude=True)),
+          said("I'm glad.", signals=Signals(ready_to_conclude=True)),
+          said("You found a way to say what you can deliver. Try the Boundaries section."),
           said("Take care."))
     thread = await start(alice)
     await warm_up(alice, thread.id)
@@ -366,7 +368,9 @@ async def test_an_offer_answered_in_prose_still_reaches_practical_effectiveness_
     agreed, now = await phase_after("i'll tell him what i can deliver this week")
     assert [p.label for p in agreed.prompts] == ["Feel better", "Feel the same", "I'm not sure yet"]
     assert now == "effectiveness"
-    concluded, now = await phase_after("Feel better")
+    asked, now = await phase_after("Feel better")
+    assert asked.prompts == [] and asked.content.endswith(MOST_HELPFUL_QUESTION) and now == "helpful"
+    concluded, now = await phase_after("saying what i can deliver")
     assert [p.label for p in concluded.prompts] == CLOSE and now == "conclusion"
     later, now = await phase_after("thanks, bye")
     assert later.prompts == [] and now == "after"
@@ -425,15 +429,18 @@ async def test_a_question_asked_in_a_set_and_what_the_reply_gave_reach_the_next_
 
 
 async def test_after_e_the_feelings_check_then_practical_effectiveness_and_one_conclusion(alice, model):
-    """Her standard after the set: practical options, how they feel about the plan, then one conclusion that asks
-    nothing with the closing buttons; Review Focus 5: a stop after it shows no second close."""
+    """Her standard after the set: practical options, how they feel about the plan, her question on what felt most
+    helpful, then one conclusion that asks nothing with the closing buttons; Review Focus 5: a stop after it shows no
+    second close."""
     scripted = model(
         said("That's a strong shift. How are you feeling now?", action="finish", stage="effective"),
         said("Good. Are you open to some practical options?"),
         said("Then start with those two. How do you feel about handling the next request?",
              signals=Signals(plan_agreed=True)),
+        said("Good to hear. Anything else on your mind?", question=Question(ask="Anything else on your mind?"),
+             signals=Signals(ready_to_conclude=True)),
         said("You learned limits need not mean a fight. Try the Boundaries section.",
-             question=Question(ask="Anything else on your mind?"), signals=Signals(ready_to_conclude=True)),
+             question=Question(ask="Anything else on your mind?")),
         said("Take care."),
     )
     thread = await start(alice)
@@ -448,7 +455,9 @@ async def test_after_e_the_feelings_check_then_practical_effectiveness_and_one_c
     assert row.understanding["phase"] == "practical"
     feeling = await send(alice, thread.id, "yes, I'll say what I can deliver and keep a record")
     assert [p.label for p in feeling.prompts] == ["Feel better", "Feel the same", "I'm not sure yet"]
-    concluded = await send(alice, thread.id, "Feel better")
+    asked = await send(alice, thread.id, "Feel better")
+    assert asked.prompts == [] and asked.content == f"Good to hear.\n\n{MOST_HELPFUL_QUESTION}"
+    concluded = await send(alice, thread.id, "that I can say no and still be a team player")
     assert [p.label for p in concluded.prompts] == ["Continue chatting", "Go to Library"]
     assert concluded.content == "You learned limits need not mean a fight. Try the Boundaries section."
     stopped = await send(alice, thread.id, "that's all, thanks")
@@ -1677,27 +1686,31 @@ async def test_the_conclusion_asks_nothing_even_inside_its_text_and_the_trace_sa
                question=Question(latest="answer", ask="Anything else on your mind?"),
                signals=Signals(ready_to_conclude=True)))
     thread = await start(alice)
-    await put_record(thread.id, {"phase": "effectiveness", "finished": ["abcde"]})
-    turn = await send(alice, thread.id, "I feel better")
+    await put_record(thread.id, {"phase": "helpful", "finished": ["abcde"]})
+    turn = await send(alice, thread.id, "the two steps")
     assert turn.content == "You learned limits need not mean a fight. Keep the two steps you agreed."
     assert turn.prompts and [p.label for p in turn.prompts] == CLOSE
-    assert turn.trace["phase"] == "effectiveness" and turn.trace["signals"] == ["ready_to_conclude"]
+    assert turn.trace["phase"] == "helpful"
 
 
 async def test_a_stop_before_the_conclusion_shows_the_close_once_and_the_conclusion_still_comes(alice, model):
     """The controller's ruling on the final review's M8: a stop shows the closing buttons, never the conclusion; a
-    person who carries on still gets the conclusion with its Library recommendation, and no buttons again."""
+    person who carries on is still asked what felt most helpful and gets the conclusion with its Library
+    recommendation, and no buttons again."""
     scripted = model(said("Of course.", question=Question(latest="wants_to_stop")),
+                     said("I'm glad.", signals=Signals(ready_to_conclude=True)),
                      said("You learned limits need not mean a fight. Try Winding Down for Sleep.",
-                          resource="Winding Down for Sleep", signals=Signals(ready_to_conclude=True)))
+                          resource="Winding Down for Sleep"))
     thread = await start(alice)
     await put_record(thread.id, {"phase": "effectiveness", "finished": ["abcde"]})
     stopped = await send(alice, thread.id, "I'm done for now")
     assert [p.label for p in stopped.prompts] == CLOSE
     row = await thread_row(alice, thread.id)
     assert row.understanding.get("close_shown") and not row.understanding.get("concluded")
-    concluded = await send(alice, thread.id, "actually, I do feel better about it")
+    asked = await send(alice, thread.id, "actually, I do feel better about it")
     assert "You gave the conclusion already" not in facts_of(scripted) and "set ready_to_conclude" in facts_of(scripted)
+    assert asked.prompts == [] and asked.content.endswith(MOST_HELPFUL_QUESTION)
+    concluded = await send(alice, thread.id, "knowing limits need not mean a fight")
     assert concluded.prompts == [] and concluded.content.startswith("You learned limits")
     assert (await thread_row(alice, thread.id)).understanding["concluded"] is True
 
@@ -1779,8 +1792,8 @@ async def test_a_conclusion_naming_a_title_not_in_the_library_loses_that_sentenc
     model(said("You learned limits need not mean a fight. Try Unmaking Your Anxiety tonight. Keep the two steps.",
                resource="Unmaking Your Anxiety", library="Sleep", signals=Signals(ready_to_conclude=True)))
     thread = await start(alice)
-    await put_record(thread.id, {"phase": "effectiveness", "finished": ["abcde"]})
-    turn = await send(alice, thread.id, "Feel better")
+    await put_record(thread.id, {"phase": "helpful", "finished": ["abcde"]})
+    turn = await send(alice, thread.id, "the two steps")
     assert turn.content == ("You learned limits need not mean a fight. Keep the two steps.\n\n"
                             "I recommend the Sleep section of our Library.")
     assert turn.trace["refused"] == ["resource"] and [p.label for p in turn.prompts] == CLOSE
@@ -1794,11 +1807,11 @@ async def test_a_refused_title_the_text_never_names_adds_no_section_line_and_a_l
           said("Try Unmaking Your Anxiety tonight.", resource="Unmaking Your Anxiety",
                signals=Signals(ready_to_conclude=True)))
     unnamed = await start(alice)
-    await put_record(unnamed.id, {"phase": "effectiveness", "finished": ["abcde"]})
-    turn = await send(alice, unnamed.id, "Feel better")
+    await put_record(unnamed.id, {"phase": "helpful", "finished": ["abcde"]})
+    turn = await send(alice, unnamed.id, "the two steps")
     assert turn.content == "You learned limits need not mean a fight. Keep the two steps."
     assert turn.trace["refused"] == ["resource"]
     lone = await start(alice)
-    await put_record(lone.id, {"phase": "effectiveness", "finished": ["abcde"]})
-    kept = await send(alice, lone.id, "Feel better")
+    await put_record(lone.id, {"phase": "helpful", "finished": ["abcde"]})
+    kept = await send(alice, lone.id, "the two steps")
     assert kept.content == "Try Unmaking Your Anxiety tonight." and kept.trace["refused"] == ["resource"]

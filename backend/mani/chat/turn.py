@@ -18,7 +18,8 @@ from mani.chat import (
     crisis, decide as decide_mod, enforce, facts, pause, phase, questions, record as rec, rewind, safety, taps, worry,
 )
 from mani.chat.greeting import (
-    COPIED_BACK, OPENING_MESSAGES, STYLE_OPTIONS, explanation, greeting, openers, resolve_style, section_line,
+    COPIED_BACK, MOST_HELPFUL_QUESTION, OPENING_MESSAGES, STYLE_OPTIONS, explanation, greeting, openers, resolve_style,
+    section_line,
 )
 from mani.chat.repairs import clean_title, start_buttons
 from mani.chat.reply import TurnReply, shaped
@@ -307,6 +308,10 @@ async def _apply(
     elif decision.end_check:
         text = crisis.END_CHECK
         notes = crisis.END_CHECK_NOTE
+    elif decision.asks_most_helpful:
+        # Her question before the conclusion, word for word, as the reply's one question (Lolly, 2026-12-02).
+        text = questions.kept(reply.text, lambda _, sentence: not questions.asks(sentence))
+        ask = MOST_HELPFUL_QUESTION
     elif decision.concludes:
         # The conclusion asks nothing, in its text or after it: her closing buttons follow it. It names only a Library
         # title the facts listed.
@@ -391,12 +396,14 @@ def _framework_names(config) -> tuple[str, ...]:
 
 
 def _drops_question(record: dict, now: str, content: str, reply: TurnReply, *, holding: bool) -> bool:
-    """Whether code will drop the reply's question: on a turn not held for safety, the conclusion asks nothing, and
+    """Whether code will drop the reply's question: on a turn not held for safety, the conclusion asks nothing, the
+    reply that asks her question of what felt most helpful asks only that, and
     neither does a reply to a wish to stop, as the reply reads their message or as they typed it (enforce.read_stop).
     A held turn keeps its question."""
     if holding:
         return False
-    return (phase.concludes(record, now, reply.signals) or enforce.typed_stop(content)
+    return (phase.concludes(record, now, reply.signals) or phase.asks_most_helpful(record, now, reply.signals)
+            or enforce.typed_stop(content)
             or reply.question.latest.strip().lower() == questions.WANTS_TO_STOP)
 
 

@@ -99,8 +99,8 @@ async def test_the_directive_conclusion_asks_nothing_and_makes_no_repair_call(al
                           question={"latest": "answer", "ask": ""}, signals=Signals(ready_to_conclude=True)),
                      ("You learned limits need not mean a fight.", "What will you try first?"))
     thread = await start(alice, style="Directive")
-    await put_record(thread.id, {"phase": "effectiveness", "finished": ["abcde"]})
-    turn = await send(alice, thread.id, "I feel better about it")
+    await put_record(thread.id, {"phase": "helpful", "finished": ["abcde"]})
+    turn = await send(alice, thread.id, "the two steps")
     assert model.checks == 0
     assert turn.content == "You learned limits need not mean a fight. Keep the two steps you agreed."
     assert [p.label for p in turn.prompts] == ["Continue chatting", "Go to Library"]
@@ -113,8 +113,8 @@ async def test_a_conclusion_is_repaired_for_its_text_and_never_for_the_question_
                           signals=Signals(ready_to_conclude=True)),
                      ("That part matters. Keep the two steps.", "When a stretch goes by, what happens in you?"))
     thread = await start(alice)
-    await put_record(thread.id, {"phase": "effectiveness", "finished": ["abcde"]})
-    turn = await send(alice, thread.id, "I feel better about it")
+    await put_record(thread.id, {"phase": "helpful", "finished": ["abcde"]})
+    turn = await send(alice, thread.id, "the two steps")
     assert model.checks == 1 and turn.content == "That part matters. Keep the two steps."
     assert len(turn.trace["reply_checked"]) == 1 and "figure of speech" in turn.trace["reply_checked"][0]
 

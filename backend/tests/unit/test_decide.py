@@ -146,8 +146,7 @@ def test_visit_library_opens_the_section_that_fits_the_conversation():
     assert kept.prompts[0].library == "Sleep" and kept.library == "Sleep"
     retired = decided(reply(action="library"), record={"library": "NarcissisticDynamics"})
     assert retired.prompts[0].library == "home" and retired.library is None
-    closed = decided(reply(signals=Signals(ready_to_conclude=True)), record={"phase": "effectiveness",
-                                                                          "library": "Burnout"})
+    closed = decided(reply(), record={"phase": "helpful", "library": "Burnout"})
     assert [(p.label, p.library) for p in closed.prompts] == [("Continue chatting", None), ("Go to Library", "Burnout")]
 
 
@@ -311,9 +310,13 @@ def test_the_reply_that_agrees_the_plan_asks_how_they_feel_with_her_three_button
     assert labels(decided(reply(), record={"phase": "practical"})) == []
 
 
-def test_the_conclusion_shows_the_closing_buttons_and_asks_nothing():
-    d = decided(reply(signals=Signals(ready_to_conclude=True)), record={"phase": "effectiveness"})
-    assert labels(d) == ["Continue chatting", "Go to Library"] and d.concludes
+def test_settled_they_are_asked_what_felt_most_helpful_and_their_answer_gets_the_conclusion():
+    """Lolly, 2026-12-02 (R225): before concluding MANI asks what feels most helpful and lets them answer; then the
+    Library recommendation and the closing buttons."""
+    asking = decided(reply(signals=Signals(ready_to_conclude=True)), record={"phase": "effectiveness"})
+    assert asking.asks_most_helpful and not asking.concludes and labels(asking) == []
+    d = decided(reply(), record={"phase": "helpful"})
+    assert labels(d) == ["Continue chatting", "Go to Library"] and d.concludes and not d.asks_most_helpful
     assert not decided(reply(), record={"phase": "effectiveness"}).concludes
 
 
@@ -336,8 +339,7 @@ def test_a_wish_to_stop_before_the_conclusion_shows_the_close_once_and_the_concl
     stop = Question(latest="wants_to_stop")
     d = decided(reply(question=stop), record={"phase": "practical"})
     assert labels(d) == ["Continue chatting", "Go to Library"] and d.phased == {"close_shown": True}
-    later = decided(reply(signals=Signals(ready_to_conclude=True), resource="Winding Down for Sleep"),
-                    record={"phase": "effectiveness", **d.phased})
+    later = decided(reply(resource="Winding Down for Sleep"), record={"phase": "helpful", **d.phased})
     assert later.concludes and labels(later) == [] and later.refused == []
     assert labels(decided(reply(question=stop), record={"phase": "effectiveness", **d.phased})) == []
 
@@ -355,15 +357,13 @@ def test_not_helped_while_a_set_runs_ends_it_and_steps_back():
 
 
 def test_the_conclusion_names_a_real_exercise_and_go_to_library_opens_its_section():
-    d = decided(reply(signals=Signals(ready_to_conclude=True), library="Sleep", resource="Strengthening Your Confidence"),
-                record={"phase": "effectiveness"})
+    d = decided(reply(library="Sleep", resource="Strengthening Your Confidence"), record={"phase": "helpful"})
     assert d.concludes and d.library == "BuildingHabits" and d.refused == []
     assert [(p.label, p.library) for p in d.prompts] == [("Continue chatting", None), ("Go to Library", "BuildingHabits")]
 
 
 def test_a_made_up_exercise_leaves_the_section_from_the_library_and_records_the_refusal():
-    d = decided(reply(signals=Signals(ready_to_conclude=True), library="Sleep", resource="Unmaking Your Anxiety"),
-                record={"phase": "effectiveness"})
+    d = decided(reply(library="Sleep", resource="Unmaking Your Anxiety"), record={"phase": "helpful"})
     assert d.library == "Sleep" and d.refused == ["resource"] and d.prompts[1].library == "Sleep"
 
 

@@ -1382,11 +1382,16 @@ the same change as the work.**
   `test_the_starting_turn_opens_the_first_stage_only`, `test_finish_before_the_last_stage_is_ignored`,
   `test_stop_records_the_framework_declined` in `test_decide.py`;
   `test_after_e_the_feelings_check_then_the_closing_buttons` in `test_turn.py`.
-- **The conclusion reinforces what they learned and the steps agreed, encourages using them on their own, recommends a
-  Library resource, then the closing capsules; it asks nothing new and comes only once the issue is resolved**
-  (muhammad, 2026-12-01). Because Lolly's threshold standard is binding (muhammad's ruling, 2026-12-01): her "Conclusion
-  and Library recommendation" section (Master Threshold Appendix). It replaces "the close names what moved and what is
-  still open, with no praise" (R172, 2026-11-25). To build: plan Task 5; list D40.
+- **Once the issue is resolved, MANI first asks "Of everything we discussed today, what feels most helpful to you?"
+  word for word, with no buttons; their answer gets the conclusion, which reinforces what they learned and the steps
+  agreed, encourages using them on their own, recommends a Library resource, then the closing capsules, and asks
+  nothing new** (muhammad, 2026-12-01; her question, 2026-12-02). Because Lolly's threshold standard is binding
+  (muhammad's ruling, 2026-12-01): her "Conclusion and Library recommendation" section (Master Threshold Appendix), and
+  her email of 2026-12-02 asks the question before concluding and lets them answer (R225). It replaces "the close names
+  what moved and what is still open, with no praise" (R172, 2026-11-25). Code sets the question (`turn.py`,
+  `greeting.MOST_HELPFUL_QUESTION`) in the `helpful` phase (`phase.after_turn`); "nothing helped" there steps back.
+  Tests: `test_settled_in_effectiveness_they_are_asked_what_felt_most_helpful_then_their_answer_concludes`,
+  `test_after_e_the_feelings_check_then_practical_effectiveness_and_one_conclusion`. List D40.
 - **Retired 2026-12-01: after the feelings check, a short breathing exercise may be offered from the library**
   (muhammad, 2026-11-25). Because Lolly's threshold standard, binding by muhammad's ruling, puts the practical phase
   after the effectiveness check and the Library recommendation in the conclusion (2026-12-01). List D41.

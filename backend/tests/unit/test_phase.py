@@ -73,10 +73,15 @@ def test_practical_moves_to_effectiveness_once_the_plan_is_agreed():
     assert after({"phase": "practical"}, "practical", plan_agreed=True) == {"phase": "effectiveness"}
 
 
-def test_effectiveness_concludes_only_when_they_are_settled_and_helped():
+def test_settled_in_effectiveness_they_are_asked_what_felt_most_helpful_then_their_answer_concludes():
+    """Lolly, 2026-12-02 (R225): her question comes before the conclusion, and they answer it first."""
     record = {"phase": "effectiveness"}
-    assert after(record, "effectiveness", ready_to_conclude=True) == {"phase": "conclusion", "concluded": True}
+    assert after(record, "effectiveness", ready_to_conclude=True) == {"phase": "helpful"}
+    assert phase.asks_most_helpful(record, "effectiveness", Signals(ready_to_conclude=True))
     assert after(record, "effectiveness", ready_to_conclude=True, not_helped=True)["phase"] == "understand"
+    assert after({"phase": "helpful"}, "helpful") == {"phase": "conclusion", "concluded": True}
+    assert phase.concludes({"phase": "helpful"}, "helpful", Signals())
+    assert after({"phase": "helpful"}, "helpful", not_helped=True)["phase"] == "understand"
 
 
 def test_not_helped_twice_goes_back_to_understand_then_to_practical_never_a_loop():

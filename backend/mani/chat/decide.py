@@ -61,6 +61,11 @@ class Decision:
         return cls(declined=rec.declined(record), finished=rec.finished(record), unhelped=rec.unhelped(record))
 
     @property
+    def asks_most_helpful(self) -> bool:
+        """This reply asks her question of what felt most helpful, as its one question, with no buttons."""
+        return self.phased.get(rec.PHASE) == phase.HELPFUL
+
+    @property
     def concludes(self) -> bool:
         """This reply is the conclusion: it asks nothing, and the closing buttons follow it unless they were shown."""
         return self.phased.get(rec.PHASE) == phase.CONCLUSION
@@ -208,6 +213,8 @@ def _phased(decision: Decision, reply: TurnReply, record: dict, *, now: str, gua
     entered = phased.get(rec.PHASE)
     if entered == phase.EFFECTIVENESS:
         return dataclasses.replace(decision, phased=phased, prompts=feelings_buttons())
+    if entered == phase.HELPFUL:
+        return dataclasses.replace(decision, phased=phased, prompts=[])
     if entered == phase.CONCLUSION and not rec.close_shown(record):
         return dataclasses.replace(decision, phased=phased, prompts=closing_buttons(decision.library))
     return dataclasses.replace(decision, phased=phased)

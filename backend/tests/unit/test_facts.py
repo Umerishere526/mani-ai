@@ -25,7 +25,7 @@ NOW = dt.datetime(2026, 11, 17, tzinfo=dt.UTC)
 CONFIG = Config(prompts={}, registry=REGISTRY, loaded_at=time.monotonic())
 STYLES = ("directive", "reflective", "supportive")
 EVERY_PHASE = (phase.UNDERSTAND, phase.OFFER, phase.EXPLAIN, phase.ABCDE, phase.FEELINGS, phase.PRACTICAL,
-               phase.EFFECTIVENESS, phase.CONCLUSION, phase.AFTER, SAFETY)
+               phase.EFFECTIVENESS, phase.HELPFUL, phase.CONCLUSION, phase.AFTER, SAFETY)
 
 
 @functools.cache
@@ -404,8 +404,11 @@ def test_after_a_set_each_phase_line_names_its_job_and_a_held_turn_gets_the_phas
     assert "one at a time" in practical and "set plan_agreed" in practical and "how they feel" in practical
     assert "set out together" in practical and "choose" in practical, "her cadence: options together, then steps"
     effectiveness = facts_for(ctx(), record={"phase": "effectiveness", "finished": ["abcde"]})
-    assert "set ready_to_conclude" in effectiveness and "Library resource by name" in effectiveness
-    assert "set not_helped" in effectiveness
+    assert "set ready_to_conclude" in effectiveness and "feels most helpful to them" in effectiveness
+    assert "set not_helped" in effectiveness and "Library resource by name" not in effectiveness
+    helpful = facts_for(ctx(), record={"phase": "helpful", "finished": ["abcde"]})
+    assert "This reply is the conclusion" in helpful and "Library resource by name" in helpful
+    assert "set not_helped" in helpful
     held = facts_for(ctx(safety="unsure"), record={"phase": "practical", "finished": ["abcde"]}, holding=True)
     assert "The conversation is in its practical phase." in held and "plan_agreed" not in held
 
@@ -418,10 +421,11 @@ def test_after_the_conclusion_the_facts_never_ask_for_another():
 
 def test_after_a_wish_to_stop_showed_the_close_the_conclusion_is_still_asked_for():
     """The controller's ruling on the final review's M8: a stop shows the closing buttons, never the conclusion."""
-    told = facts_for(ctx(), record={"phase": "effectiveness", "finished": ["abcde"], "close_shown": True})
-    assert "set ready_to_conclude" in told and "You gave the conclusion already" not in told
-    assert "closing buttons follow" not in told
-    assert "closing buttons follow" in facts_for(ctx(), record={"phase": "effectiveness", "finished": ["abcde"]})
+    asked = facts_for(ctx(), record={"phase": "effectiveness", "finished": ["abcde"], "close_shown": True})
+    assert "set ready_to_conclude" in asked and "You gave the conclusion already" not in asked
+    told = facts_for(ctx(), record={"phase": "helpful", "finished": ["abcde"], "close_shown": True})
+    assert "This reply is the conclusion" in told and "closing buttons follow" not in told
+    assert "closing buttons follow" in facts_for(ctx(), record={"phase": "helpful", "finished": ["abcde"]})
 
 
 def test_the_effectiveness_line_never_claims_every_message_there_answers_how_they_feel():
@@ -441,12 +445,12 @@ def test_after_the_step_back_the_facts_go_back_to_what_is_unresolved():
 def test_the_reply_that_concludes_is_told_the_titles_in_the_conversations_section_and_no_other_phase_is():
     config = dataclasses.replace(CONFIG, resources={"Strengthening Your Confidence": "BuildingHabits",
                                                     "Winding Down for Sleep": "Sleep"})
-    concluding = {"phase": "effectiveness", "library": "Sleep"}
+    concluding = {"phase": "helpful", "library": "Sleep"}
     text = facts(ctx(), config, **{**FACT_ARGS, "record": concluding})
     assert "Winding Down for Sleep" in text and "Strengthening Your Confidence" not in text
-    elsewhere = facts(ctx(), config, **{**FACT_ARGS, "record": {"phase": "effectiveness"}})
+    elsewhere = facts(ctx(), config, **{**FACT_ARGS, "record": {"phase": "helpful"}})
     assert "Winding Down for Sleep" in elsewhere and "Strengthening Your Confidence" in elsewhere
-    for record in ({"phase": "practical"}, {"phase": "after", "concluded": True}, {}):
+    for record in ({"phase": "practical"}, {"phase": "effectiveness"}, {"phase": "after", "concluded": True}, {}):
         assert "Winding Down for Sleep" not in facts(ctx(), config, **{**FACT_ARGS, "record": record})
     held = facts(ctx(), config, **{**FACT_ARGS, "record": concluding, "holding": True})
     assert "Winding Down for Sleep" not in held
@@ -463,7 +467,8 @@ def test_the_facts_say_the_plan_question_was_asked_only_while_its_worry_is_open(
 
 def test_the_conclusion_follows_only_when_it_helped_or_they_are_settled_and_otherwise_asks_what_is_unresolved():
     told = facts_for(ctx(), record={"phase": "effectiveness", "finished": ["abcde"]})
-    assert "only when they say this helped or they are settled" in told and "set ready_to_conclude" in told
+    assert "Only when they say this helped or they are settled" in told and "set ready_to_conclude" in told
+    assert "code adds her question" in told
     assert "Feel the same or I'm not sure yet" in told and "still unresolved" in told
     concluded = facts_for(ctx(), record={"phase": "effectiveness", "concluded": True})
     assert "still unresolved" in concluded and "ready_to_conclude" not in concluded

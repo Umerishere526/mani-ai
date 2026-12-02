@@ -42,6 +42,9 @@ JOBS = {
     phase.CONCLUSION: ("reinforce what they learned and the steps agreed, recommend one Library resource by name, "
                        "set resource to its exact title, and ask nothing."),
 }
+# What the reply that settles the effectiveness check does: code adds her question as its one question.
+MOST_HELPFUL_COMES = ("this reply acknowledges where they are in a sentence or two and asks nothing of its own: code "
+                      "adds her question of what, of everything you discussed today, feels most helpful to them.")
 # Said with the conclusion's job unless the closing buttons were already shown, under a wish to stop.
 CLOSE_FOLLOWS = " The closing buttons follow it."
 # What a turn held for safety reads in place of its phase's sections: the style's safety exchanges and that job.
@@ -52,7 +55,8 @@ SAFETY = "safety"
 STYLE_SECTIONS = {
     phase.UNDERSTAND: ("understand", "offer"), phase.AFTER: ("understand",), phase.OFFER: ("offer",),
     phase.EXPLAIN: ("offer",), phase.ABCDE: ("abcde",), phase.FEELINGS: ("abcde",), phase.PRACTICAL: ("practical",),
-    phase.EFFECTIVENESS: ("conclusion",), phase.CONCLUSION: ("understand",), SAFETY: ("safety",),
+    phase.EFFECTIVENESS: ("conclusion",), phase.HELPFUL: ("conclusion",), phase.CONCLUSION: ("understand",),
+    SAFETY: ("safety",),
 }
 # The phases whose reply may need the framework guide: while the framework is offered or running.
 WITH_GUIDE = (phase.OFFER, phase.EXPLAIN, phase.ABCDE, phase.FEELINGS)
@@ -237,8 +241,9 @@ def resource_line(record: dict, resources: dict[str, str]) -> str:
 
 def after_set_lines(record: dict, now: str, resources: dict[str, str]) -> list[str]:
     """After a set: in practical its job and the plan that moves on to how they feel (after an answer that did not
-    settle them, only steps added or changed since); in effectiveness their answer and the conclusion it may bring,
-    with the exercises it may recommend; once the conclusion was given, that it never comes again."""
+    settle them, only steps added or changed since); in effectiveness their answer and her question of what felt most
+    helpful that settling it brings; once that was asked, that this reply is the conclusion, with the exercises it may
+    recommend; once the conclusion was given, that it never comes again."""
     if now == phase.PRACTICAL:
         agree = ("They were not settled when you asked how they feel: set plan_agreed only for steps added or changed "
                  "since you asked how they feel" if rec.unsettled(record)
@@ -250,9 +255,13 @@ def after_set_lines(record: dict, now: str, resources: dict[str, str]) -> list[s
                 "what is still unresolved for them.")
         if rec.concluded(record):
             return [line, CONCLUDED]
-        conclusion = [f"{line} The conclusion follows only when they say this helped or they are settled and nothing "
-                      f"they raised is open: then set ready_to_conclude, and this reply is the conclusion: "
-                      f"{JOBS[phase.CONCLUSION]}{'' if rec.close_shown(record) else CLOSE_FOLLOWS}"]
+        return [f"{line} Only when they say this helped or they are settled and nothing they raised is open, set "
+                f"ready_to_conclude: {MOST_HELPFUL_COMES}"]
+    if now == phase.HELPFUL:
+        conclusion = [f"You asked what, of everything you discussed, feels most helpful to them. This reply is the "
+                      f"conclusion, built on their answer in their words: {JOBS[phase.CONCLUSION]}"
+                      f"{'' if rec.close_shown(record) else CLOSE_FOLLOWS} If they say nothing helped or something is "
+                      "still open for them, set not_helped instead."]
         return [*conclusion, resource_line(record, resources)] if resources else conclusion
     return [CONCLUDED] if rec.concluded(record) else []
 

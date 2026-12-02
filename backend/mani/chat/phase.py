@@ -11,9 +11,12 @@ from mani.models.rows import TechniqueState
 UNDERSTAND = "understand"
 PRACTICAL = "practical"
 EFFECTIVENESS = "effectiveness"
+# Between the effectiveness check that settled them and the conclusion: her question of what felt most helpful was
+# asked, and their answer gets the conclusion (Lolly, 2026-12-02, R225).
+HELPFUL = "helpful"
 CONCLUSION = "conclusion"
 AFTER = "after"
-RECORD_PHASES = (UNDERSTAND, PRACTICAL, EFFECTIVENESS, CONCLUSION, AFTER)
+RECORD_PHASES = (UNDERSTAND, PRACTICAL, EFFECTIVENESS, HELPFUL, CONCLUSION, AFTER)
 # The phases read from the framework row, never kept on the record.
 OFFER = "offer"
 EXPLAIN = "explain"
@@ -54,7 +57,8 @@ def after_turn(record: dict, *, now: str, signals: Signals, finished_set: bool, 
     was not helping), practical options come; once the offer was made or the framework is barred (`none_active`: no
     framework is active, so none can be offered), understand moves on to practical when they want to move on, or
     straight to how they feel when a plan is agreed, settled or not, so the check is never skipped; then how they feel
-    about the plan, then the conclusion, given once. A reply that says it has not helped steps back; an answer that
+    about the plan, then her question of what felt most helpful, then, with their answer, the conclusion, given once.
+    A reply that says it has not helped steps back; an answer that
     neither settles them nor says it has not helped (Feel the same, I'm not sure yet) goes back to practical. A wish to
     stop (`stopping`) shows the close in place of the feelings buttons, so a plan agreed with it waits for their next
     reply, and in effectiveness it is no answer. A reply that offers or starts a set (`offers_or_starts`, as they asked)
@@ -76,7 +80,12 @@ def after_turn(record: dict, *, now: str, signals: Signals, finished_set: bool, 
     if now == EFFECTIVENESS and signals.not_helped:
         return _stepped_back(record)
     if now == EFFECTIVENESS and signals.ready_to_conclude:
-        return {**record, rec.PHASE: AFTER if rec.concluded(record) else CONCLUSION, rec.CONCLUDED: True}
+        return {**record, rec.PHASE: AFTER, rec.CONCLUDED: True} if rec.concluded(record) else {**record,
+                                                                                             rec.PHASE: HELPFUL}
+    if now == HELPFUL and signals.not_helped:
+        return _stepped_back(record)
+    if now == HELPFUL:
+        return {**record, rec.PHASE: CONCLUSION, rec.CONCLUDED: True}
     if now == EFFECTIVENESS and not stopping:
         return {**record, rec.PHASE: PRACTICAL, rec.UNSETTLED: True}
     if now == CONCLUSION:
@@ -102,6 +111,13 @@ def concludes(record: dict, now: str, signals: Signals) -> bool:
     into it."""
     after = after_turn(record, now=now, signals=signals, finished_set=False, guarded=False)
     return after.get(rec.PHASE) == CONCLUSION and rec.phase(record) != CONCLUSION
+
+
+def asks_most_helpful(record: dict, now: str, signals: Signals) -> bool:
+    """Whether a reply with `signals`, written in phase `now`, is the one that asks her question of what felt most
+    helpful: the one that moves the conversation into HELPFUL."""
+    after = after_turn(record, now=now, signals=signals, finished_set=False, guarded=False)
+    return after.get(rec.PHASE) == HELPFUL and rec.phase(record) != HELPFUL
 
 
 def _stepped_back(record: dict) -> dict:

@@ -64,6 +64,8 @@ OFFER_LABELS = (TRY_IT_LABEL, TELL_ME_MORE_LABEL, KEEP_CHATTING_LABEL)
 # How they feel, after a framework's last stage and again once the practical steps are agreed.
 FEELINGS_LABELS = ("Feel better", "Feel the same", "I'm not sure yet")
 # The close.
+# Asked, word for word, after the effectiveness check settles and before the conclusion (Lolly, 2026-12-02, R225).
+MOST_HELPFUL_QUESTION = "Of everything we discussed today, what feels most helpful to you?"
 CONTINUE_CHATTING_LABEL = "Continue chatting"
 GO_TO_LIBRARY_LABEL = "Go to Library"
 
