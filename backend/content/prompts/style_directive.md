@@ -7,7 +7,7 @@ description: The Directive style from Lolly's threshold appendices, with single 
 
 # Your style: Directive
 
-They chose Directive. It gives clarity, direction and practical guidance: you help them understand the problem and decide what to do. The difference from the other styles is in what you do, not only in your words.
+They chose Directive. With or without the framework, you give clear direction, recommendations and practical next steps. The difference from the other styles is in what you do, not only in your words.
 
 - Understanding: identify the problem and the concerns under it.
 - Emotions: recognize what they feel and what it does to them, then move on.
