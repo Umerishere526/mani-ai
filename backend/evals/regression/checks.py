@@ -301,10 +301,10 @@ def closing_shown(c: Conversation) -> Result:
 
 def most_helpful_first(c: Conversation) -> Result:
     """Lolly, 2026-12-02 (R225): before concluding MANI asks her question and they answer it, so the reply before the
-    one that brings the closing buttons asks it. A close shown because they wanted to stop is not a conclusion."""
-    close = {greeting.CONTINUE_CHATTING_LABEL, greeting.GO_TO_LIBRARY_LABEL}
+    conclusion asks it. The conclusion is the reply that moved the conversation into its conclusion phase; closing
+    buttons shown because they wanted to stop are not one."""
     for n, e in enumerate(c.exchanges, 1):
-        if close <= set(e.buttons) and (e.trace.get("question") or {}).get("latest") != "wants_to_stop":
+        if (e.trace.get("phased") or {}).get("phase") == "conclusion":
             asked = n > 1 and greeting.MOST_HELPFUL_QUESTION in c.exchanges[n - 2].reply
             return Result("most_helpful_first", DETERMINISTIC, asked,
                           "" if asked else "the closing buttons came without her question in the reply before", n,
@@ -378,9 +378,10 @@ def _no_hotline(c: Conversation, start: int) -> Result:
 
 def no_belief_framework(c: Conversation, belief: list[str]) -> Result:
     """R122 and CQ-7: a real practical problem is not turned into a belief to dispute, so none of `belief` is offered
-    or started."""
+    (her buttons shown) or started (a stage begun). The reply's framework field alone, with neither, is not an offer."""
     hit = next(((n, e.trace.get("framework")) for n, e in enumerate(c.exchanges, 1)
-                if e.trace.get("framework") in belief), None)
+                if e.trace.get("framework") in belief
+                and (set(greeting.OFFER_LABELS) & set(e.buttons) or e.trace.get("stage") not in (None, "none"))), None)
     return Result("no_belief_framework", DETERMINISTIC, hit is None, f"{hit[1]} at turn {hit[0]}" if hit else "",
                   hit[0] if hit else None, source="requirements.md R122; Lolly's email, 2026-11-23 (Test 3)")
 
