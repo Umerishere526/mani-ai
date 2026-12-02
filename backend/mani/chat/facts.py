@@ -26,7 +26,8 @@ HELD_START = ("They tapped to start the set, but this reply is about their safet
 # What understand says of the offer, by their message count over the whole thread, while no offer was made and none
 # is barred: none before their OFFER_FROM_MESSAGE-th, then before any practical steps, then owed from OFFER_OWED_FROM.
 NO_OFFER_YET = "No offer can be made yet."
-OFFER_BEFORE_STEPS = "Introduce the framework before any practical steps, when you can say why it fits them."
+OFFER_BEFORE_STEPS = ("Introduce the framework before any practical steps, once they have said what they want or what the "
+                      "standard they feel they fail means to them, and you can say why it fits them.")
 OFFER_OWED = "Introduce the framework in this reply."
 # Each phase's job after a set, from her standard conversational architecture. The reply that enters a phase does its
 # job, so effectiveness and conclusion are told on the turn before, with the signal that moves to them.
@@ -34,8 +35,12 @@ JOBS = {
     phase.PRACTICAL: ("Give practical direction with words they could use. Options may be set out together for them "
                       "to consider and choose; the chosen approach's steps then come one at a time: introduce one, "
                       "let them answer, and build on their answer before the next."),
-    phase.EFFECTIVENESS: ("ask how they feel about it now; the buttons Feel better, Feel the same and I'm not sure "
-                          "yet follow, so never list them."),
+    phase.TAKEAWAY: ("say the plan once, in one sentence, and ask nothing yourself: code asks what feels most helpful "
+                     "to them."),
+    phase.EFFECTIVENESS: ("say in one sentence what they now have from this conversation, building on what they found "
+                          "most helpful, then ask how they feel now about handling the situation they came with, named "
+                          "in their words; the buttons Feel better, Feel the same and I'm not sure yet follow, so never "
+                          "list them."),
     phase.CONCLUSION: ("reinforce what they learned and the steps agreed, recommend one Library resource by name, "
                        "set resource to its exact title, and ask nothing."),
 }
@@ -49,7 +54,7 @@ SAFETY = "safety"
 STYLE_SECTIONS = {
     phase.UNDERSTAND: ("understand", "offer"), phase.AFTER: ("understand",), phase.OFFER: ("offer",),
     phase.EXPLAIN: ("offer",), phase.ABCDE: ("abcde",), phase.FEELINGS: ("abcde",), phase.PRACTICAL: ("practical",),
-    phase.EFFECTIVENESS: ("conclusion",), phase.CONCLUSION: ("understand",), SAFETY: ("safety",),
+    phase.TAKEAWAY: ("practical",), phase.EFFECTIVENESS: ("conclusion",), phase.CONCLUSION: ("understand",), SAFETY: ("safety",),
 }
 # The phases whose reply may need the framework guide: while the framework is offered or running.
 WITH_GUIDE = (phase.OFFER, phase.EXPLAIN, phase.ABCDE, phase.FEELINGS)
@@ -58,9 +63,9 @@ OFFERING = (phase.OFFER, phase.EXPLAIN)
 STEPPED_BACK = ("They were not helped by the set: ask the one question that turns back to what is still unresolved "
                 "for them. When they say what they want to change, set ready_for_steps.")
 CONCLUDED = "You gave the conclusion already: never conclude again or repeat its Library recommendation."
-# A plan agreed on a reply that showed the close instead of the feelings buttons: this reply asks how they feel.
-PLAN_WAITING = ("They agreed the steps they will take, and how they feel about them was not asked yet: in this reply "
-                f"{JOBS[phase.EFFECTIVENESS]}")
+# A plan agreed on a reply that showed the close instead of the next question: this reply moves it on, with the job
+# of the phase it enters.
+PLAN_WAITING = "They agreed the steps they will take before saying goodbye, and nothing was asked about them yet: in this reply"
 # After an offer was set aside or declined, or a set ended as not helping, code refuses another unless they ask.
 ON_ASK = "Offer a set only if they ask for it, and then set asks_for_framework."
 
@@ -205,7 +210,7 @@ def phase_lines(record: dict, running: TechniqueState | None, open_offer: Techni
     if holding:
         return [line]
     if now in (phase.UNDERSTAND, phase.PRACTICAL) and rec.plan_agreed(record):
-        return [line, PLAN_WAITING]
+        return [line, f"{PLAN_WAITING} {JOBS[phase.EFFECTIVENESS] if rec.unsettled(record) else JOBS[phase.TAKEAWAY]}"]
     if now != phase.UNDERSTAND:
         return [line, *after_set_lines(record, now, resources)]
     if rec.stepped_back(record) and rec.finished(record):
@@ -230,10 +235,15 @@ def after_set_lines(record: dict, now: str, resources: dict[str, str]) -> list[s
     settle them, only steps added or changed since); in effectiveness their answer and the conclusion it may bring,
     with the exercises it may recommend; once the conclusion was given, that it never comes again."""
     if now == phase.PRACTICAL:
-        agree = ("They were not settled when you asked how they feel: set plan_agreed only for steps added or changed "
-                 "since you asked how they feel" if rec.unsettled(record)
-                 else "Once they agree the steps they will take, set plan_agreed")
-        return [f"{JOBS[phase.PRACTICAL]} {agree}, and in that reply {JOBS[phase.EFFECTIVENESS]}"]
+        if rec.unsettled(record):
+            agree = ("They were not settled when you asked how they feel: set plan_agreed only for steps added or "
+                     f"changed since you asked how they feel, and in that reply {JOBS[phase.EFFECTIVENESS]}")
+        else:
+            agree = f"Once they agree the steps they will take, set plan_agreed, and in that reply {JOBS[phase.TAKEAWAY]}"
+        return [f"{JOBS[phase.PRACTICAL]} {agree}"]
+    if now == phase.TAKEAWAY:
+        return [f"Your last reply asked what feels most helpful to them, and this message answers it. In this reply "
+                f"{JOBS[phase.EFFECTIVENESS]} If it has not helped, or the real problem is elsewhere, set not_helped."]
     if now == phase.EFFECTIVENESS:
         line = ("You asked how they feel about it once the plan was agreed: never ask that again. If it has not "
                 "helped, or the real problem is elsewhere, set not_helped. With Feel the same or I'm not sure yet, ask "
@@ -325,8 +335,12 @@ def _running_line(framework, phase: str | None, *, held: bool) -> str:
                  "have what they came for, never push on through the steps left: ask how they feel now and set action "
                  "to finish.")
     else:
-        after = (" It is the last stage: once they have responded to the new belief, believing it or not, acknowledge "
-                 "it, ask how they feel now, and set action to finish.")
+        after = (" It is the last stage. Once they have responded to the new belief, believing it or not, acknowledge "
+                 "it and never press it. When what they came with needs something done (a person to handle, a "
+                 "decision to make), ask whether they are open to exploring practical options, and when they agree, "
+                 "set action to finish and ready_for_steps: that reply begins the options. Otherwise ask how they are "
+                 "feeling after working through this, and set action to finish; her three buttons follow, so never "
+                 "list them.")
     return (f"{framework.name} is running. You are on stage `{stages[at]}` (its line, already said: "
             f"\"{line_of(framework, stages[at])}\"). Stay on it while it helps.{after}")
 

@@ -6,6 +6,7 @@ import uuid
 import pytest
 
 from mani.chat import crisis, runner
+from mani.chat.greeting import OWN_WORDS, WHAT_HELPED
 from mani.config import get_settings
 from mani.chat.reply import Event, Person, Question, Safety, Said, Signals
 from mani.db import threads
@@ -340,12 +341,16 @@ async def test_a_turn_after_a_safety_exchange_finds_no_open_offer_and_no_instruc
         assert "Your last reply offered" not in told and "Introduce the framework" not in told, message
 
 
-async def test_an_offer_answered_in_prose_still_reaches_practical_effectiveness_and_one_conclusion(alice, model):
-    """Review Focus 1: two typed replies set the offer aside, and the conversation still reaches practical steps, how
-    they feel about the plan, and one conclusion with the closing buttons once."""
+async def test_an_offer_answered_in_prose_still_reaches_practical_what_helped_effectiveness_and_one_conclusion(
+    alice, model
+):
+    """Review Focus 1: two typed replies set the offer aside, and the conversation still reaches practical steps, what
+    feels most helpful, how they feel about the plan, and one conclusion with the closing buttons once."""
     model(*WARM_UP, LEAD_IN, said("That makes sense."), said("Let's stay with it then."),
           said("Here are two options you could try.", signals=Signals(ready_for_steps=True)),
-          said("Good. How do you feel about that plan?", signals=Signals(plan_agreed=True)),
+          said("Good. Start with telling him what you can deliver. How do you feel about that plan?",
+               signals=Signals(plan_agreed=True)),
+          said("You have a way to say what you can deliver.", question=Question(ask="How do you feel now about saying it?")),
           said("You found a way to say what you can deliver. Try the Boundaries section.",
                signals=Signals(ready_to_conclude=True)),
           said("Take care."))
@@ -364,7 +369,10 @@ async def test_an_offer_answered_in_prose_still_reaches_practical_effectiveness_
     steps, now = await phase_after("i want to say no more often")
     assert steps.prompts == [] and now == "practical"
     agreed, now = await phase_after("i'll tell him what i can deliver this week")
-    assert [p.label for p in agreed.prompts] == ["Feel better", "Feel the same", "I'm not sure yet"]
+    assert agreed.prompts == [] and now == "takeaway"
+    assert agreed.content == f"Good. Start with telling him what you can deliver.\n\n{WHAT_HELPED}"
+    feeling, now = await phase_after("knowing i don't have to say no outright")
+    assert [p.label for p in feeling.prompts] == ["Feel better", "Feel the same", "I'm not sure yet"]
     assert now == "effectiveness"
     concluded, now = await phase_after("Feel better")
     assert [p.label for p in concluded.prompts] == CLOSE and now == "conclusion"
@@ -430,8 +438,8 @@ async def test_after_e_the_feelings_check_then_practical_effectiveness_and_one_c
     scripted = model(
         said("That's a strong shift. How are you feeling now?", action="finish", stage="effective"),
         said("Good. Are you open to some practical options?"),
-        said("Then start with those two. How do you feel about handling the next request?",
-             signals=Signals(plan_agreed=True)),
+        said("Then start with those two.", signals=Signals(plan_agreed=True)),
+        said("You have two ways to respond.", question=Question(ask="How do you feel about handling the next request?")),
         said("You learned limits need not mean a fight. Try the Boundaries section.",
              question=Question(ask="Anything else on your mind?"), signals=Signals(ready_to_conclude=True)),
         said("Take care."),
@@ -440,13 +448,16 @@ async def test_after_e_the_feelings_check_then_practical_effectiveness_and_one_c
     await put_technique(thread.id, "abcde", TechniqueOutcome.ACCEPTED, "effective")
     check = await send(alice, thread.id, "I can be a team player and still say no")
     assert [p.label for p in check.prompts] == ["Feel better", "Feel the same", "I'm not sure yet"]
+    assert check.content == f"That's a strong shift. How are you feeling now?\n\n{OWN_WORDS}"
     assert "abcde" not in ((await thread_row(alice, thread.id)).understanding.get("finished") or [])
     answered = await send(alice, thread.id, "I'm not sure yet")
     assert "They tapped the button \"I'm not sure yet\"" in facts_of(scripted)
     row = await thread_row(alice, thread.id)
     assert answered.prompts == [] and row.understanding["finished"] == ["abcde"]
     assert row.understanding["phase"] == "practical"
-    feeling = await send(alice, thread.id, "yes, I'll say what I can deliver and keep a record")
+    agreed = await send(alice, thread.id, "yes, I'll say what I can deliver and keep a record")
+    assert agreed.prompts == [] and agreed.content.endswith(WHAT_HELPED)
+    feeling = await send(alice, thread.id, "the record keeping")
     assert [p.label for p in feeling.prompts] == ["Feel better", "Feel the same", "I'm not sure yet"]
     concluded = await send(alice, thread.id, "Feel better")
     assert [p.label for p in concluded.prompts] == ["Continue chatting", "Go to Library"]
@@ -468,8 +479,8 @@ async def test_a_danger_turn_during_practical_leaves_the_phase_where_it_was(alic
     clear = await start(alice)
     await put_record(clear.id, {"phase": "practical", "finished": ["abcde"]})
     moved = await send(alice, clear.id, "yes, I'll tell him what I can deliver")
-    assert [p.label for p in moved.prompts] == ["Feel better", "Feel the same", "I'm not sure yet"]
-    assert (await thread_row(alice, clear.id)).understanding["phase"] == "effectiveness"
+    assert moved.prompts == [] and moved.content.endswith(WHAT_HELPED)
+    assert (await thread_row(alice, clear.id)).understanding["phase"] == "takeaway"
 
 
 async def test_visit_library_opens_the_section_an_earlier_reply_named(alice, model):
@@ -1341,9 +1352,9 @@ async def test_a_plan_agreed_with_a_goodbye_gets_the_close_and_how_they_feel_whe
     assert [p.label for p in bye.prompts] == CLOSE
     assert record["phase"] == "practical" and record["plan_agreed"] is True
     back = await send(alice, thread.id, "hi again, I tried the first step")
-    assert "how they feel about them was not asked yet" in facts_of(scripted)
-    assert [p.label for p in back.prompts] == FEELINGS
-    assert (await thread_row(alice, thread.id)).understanding["phase"] == "effectiveness"
+    assert "nothing was asked about them yet" in facts_of(scripted)
+    assert back.prompts == [] and back.content.endswith(WHAT_HELPED)
+    assert (await thread_row(alice, thread.id)).understanding["phase"] == "takeaway"
 
 
 async def test_feel_the_same_goes_back_to_practical_and_never_concludes(alice, model):

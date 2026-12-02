@@ -49,6 +49,11 @@ KEEP_CHATTING_LABEL = "Keep chatting"
 OFFER_LABELS = (TRY_IT_LABEL, TELL_ME_MORE_LABEL, KEEP_CHATTING_LABEL)
 # How they feel, after a framework's last stage and again once the practical steps are agreed.
 FEELINGS_LABELS = ("Feel better", "Feel the same", "I'm not sure yet")
+# Said after the feelings question that ends a framework, so a typed answer is welcome (her Personal conversations).
+OWN_WORDS = "You can also describe how you feel in your own words."
+# Asked once the practical steps are agreed, before how they feel about them; their answer comes before the Library
+# recommendation and the close (Lolly's email of 2026-12-02 and her Personal conversations).
+WHAT_HELPED = "Of everything we discussed today, what feels most helpful to you?"
 # The close.
 CONTINUE_CHATTING_LABEL = "Continue chatting"
 GO_TO_LIBRARY_LABEL = "Go to Library"

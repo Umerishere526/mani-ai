@@ -10,10 +10,12 @@ from mani.models.rows import TechniqueState
 # The phases kept on the record, her names, and the conversation going on once the conclusion was given.
 UNDERSTAND = "understand"
 PRACTICAL = "practical"
+# The steps are agreed and Mani asked what feels most helpful; the reply to their answer asks how they feel.
+TAKEAWAY = "takeaway"
 EFFECTIVENESS = "effectiveness"
 CONCLUSION = "conclusion"
 AFTER = "after"
-RECORD_PHASES = (UNDERSTAND, PRACTICAL, EFFECTIVENESS, CONCLUSION, AFTER)
+RECORD_PHASES = (UNDERSTAND, PRACTICAL, TAKEAWAY, EFFECTIVENESS, CONCLUSION, AFTER)
 # The phases read from the framework row, never kept on the record.
 OFFER = "offer"
 EXPLAIN = "explain"
@@ -51,8 +53,8 @@ def after_turn(record: dict, *, now: str, signals: Signals, finished_set: bool, 
     A barred framework is kept. After a set (`finished_set`: this reply ended it, by its feelings answer or by saying it
     was not helping), practical options come; once the offer was made or the framework is barred (`none_active`: no
     framework is active, so none can be offered), understand moves on to practical when they want to move on, or
-    straight to how they feel when a plan is agreed, settled or not, so the check is never skipped; then how they feel
-    about the plan, then the conclusion, given once. A reply that says it has not helped steps back; an answer that
+    straight to what helped when a plan is agreed, settled or not, so the check is never skipped; their answer to what
+    helped brings how they feel about it, then the conclusion, given once. A reply that says it has not helped steps back; an answer that
     neither settles them nor says it has not helped (Feel the same, I'm not sure yet) goes back to practical. A wish to
     stop (`stopping`) shows the close in place of the feelings buttons, so a plan agreed with it waits for their next
     reply, and in effectiveness it is no answer. A reply that offers or starts a set (`offers_or_starts`, as they asked)
@@ -66,11 +68,15 @@ def after_turn(record: dict, *, now: str, signals: Signals, finished_set: bool, 
     agreed = signals.plan_agreed or (rec.plan_agreed(record) and not offers_or_starts)
     if now == UNDERSTAND and _offer_settled(record, signals, none_active):
         if agreed:
-            return _asked_how_they_feel(record, stopping)
+            return _asked_what_helped(record, stopping)
         if signals.ready_for_steps:
             return {**record, rec.PHASE: PRACTICAL}
     if now == PRACTICAL and agreed:
-        return _asked_how_they_feel(record, stopping)
+        return _asked_what_helped(record, stopping)
+    if now == TAKEAWAY and signals.not_helped:
+        return _stepped_back(record)
+    if now == TAKEAWAY and not stopping:
+        return {**record, rec.PHASE: EFFECTIVENESS}
     if now == EFFECTIVENESS and signals.not_helped:
         return _stepped_back(record)
     if now == EFFECTIVENESS and signals.ready_to_conclude:
@@ -82,12 +88,14 @@ def after_turn(record: dict, *, now: str, signals: Signals, finished_set: bool, 
     return record
 
 
-def _asked_how_they_feel(record: dict, stopping: bool) -> dict:
-    """Into effectiveness, where how they feel about the agreed plan is asked with her three buttons; when they want to
-    stop, the close goes out in their place (PR 65 review), so the plan waits for their next reply."""
+def _asked_what_helped(record: dict, stopping: bool) -> dict:
+    """Into takeaway, where code asks what feels most helpful (her email of 2026-12-02); once they were asked how they
+    feel and were not settled (`UNSETTLED`), it was already asked, so straight to effectiveness and her three buttons.
+    When they want to stop, the close goes out in their place (PR 65 review), so the plan waits for their next reply."""
     if stopping:
         return {**record, rec.PLAN_AGREED: True}
-    return {**_cleared(record, rec.PLAN_AGREED, rec.UNSETTLED), rec.PHASE: EFFECTIVENESS}
+    enters = EFFECTIVENESS if rec.unsettled(record) else TAKEAWAY
+    return {**_cleared(record, rec.PLAN_AGREED, rec.UNSETTLED), rec.PHASE: enters}
 
 
 def _cleared(record: dict, *keys: str) -> dict:

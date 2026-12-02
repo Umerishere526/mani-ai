@@ -87,6 +87,14 @@ def test_finish_on_the_last_stage_opens_the_feelings_check_and_finishes_nothing_
     assert d.finished == [] and not d.retire_technique
 
 
+def test_a_finish_they_agreed_to_take_to_practical_options_ends_the_set_with_no_buttons():
+    """Her Workplace conversations: after E, "Are you open to exploring some practical options?", and their "Okay"
+    goes straight to the options, with no feelings check."""
+    d = decided(reply(action="finish", stage="effective", signals=Signals(ready_for_steps=True)),
+                running=running("abcde", "effective"))
+    assert labels(d) == [] and d.finished == ["abcde"] and d.retire_technique and d.phased == {"phase": "practical"}
+
+
 def test_any_answer_to_the_feelings_check_closes_the_set_with_no_buttons_and_moves_to_practical():
     """Her standard: practical options follow the set, so its feelings answer is not the close."""
     for answer in (reply(), reply(action="finish"), reply(stage="effective")):
@@ -186,11 +194,11 @@ def test_with_no_active_framework_understand_moves_on_without_an_offer():
     assert d.refused == [] and d.phased == {"phase": "practical"}
 
 
-def test_a_plan_agreed_in_understand_after_keep_chatting_asks_how_they_feel_with_her_three_buttons():
+def test_a_plan_agreed_in_understand_after_keep_chatting_asks_what_helped():
     """Review Focus 5: the model never set ready_for_steps after Keep chatting."""
     aside = {"phase": "understand", "offer_made": True, "set_aside": True}
     d = decided(reply(signals=Signals(plan_agreed=True)), record=aside)
-    assert labels(d) == ["Feel better", "Feel the same", "I'm not sure yet"] and d.phased == {"phase": "effectiveness"}
+    assert labels(d) == [] and d.asks_what_helped and d.phased == {"phase": "takeaway"}
 
 
 def test_an_offer_the_model_made_on_a_correction_keeps_its_buttons():
@@ -286,10 +294,13 @@ def test_an_offer_moved_past_can_be_taken_up_again_unless_a_set_was_worked_throu
     assert set_aside_offer({"set_aside": True}, row, Registry([]), person_messages=6) is None
 
 
-def test_the_reply_that_agrees_the_plan_asks_how_they_feel_with_her_three_buttons():
+def test_the_reply_that_agrees_the_plan_asks_what_helped_and_the_next_asks_how_they_feel_with_her_buttons():
     d = decided(reply(signals=Signals(plan_agreed=True)), record={"phase": "practical", "finished": ["abcde"]})
-    assert labels(d) == ["Feel better", "Feel the same", "I'm not sure yet"] and d.phased == {"phase": "effectiveness"}
+    assert labels(d) == [] and d.asks_what_helped and d.phased == {"phase": "takeaway"}
     assert labels(decided(reply(), record={"phase": "practical"})) == []
+    answered = decided(reply(), record={"phase": "takeaway", "finished": ["abcde"]})
+    assert labels(answered) == FEELINGS and answered.phased == {"phase": "effectiveness"}
+    assert not answered.asks_what_helped
 
 
 def test_the_conclusion_shows_the_closing_buttons_and_asks_nothing():
@@ -404,20 +415,21 @@ def test_a_plan_agreed_with_a_goodbye_shows_the_close_and_asks_how_they_feel_whe
     d = decided(bye, record={"phase": "practical"})
     assert labels(d) == CLOSE and d.phased == {"plan_agreed": True, "close_shown": True}
     back = decided(reply(), record={"phase": "practical", **d.phased})
-    assert labels(back) == FEELINGS and back.phased == {"phase": "effectiveness", "plan_agreed": False}
+    assert back.asks_what_helped and back.phased == {"phase": "takeaway", "plan_agreed": False}
     shown = decided(bye, record={"phase": "practical", "close_shown": True})
     assert labels(shown) == [] and shown.phased == {"plan_agreed": True}
     settled = decided(reply(signals=Signals(ready_to_conclude=True)),
                       record={"phase": "practical", "plan_agreed": True})
-    assert labels(settled) == FEELINGS and not settled.concludes
+    assert settled.asks_what_helped and not settled.concludes
 
 
 def test_feel_the_same_or_not_sure_yet_goes_back_to_practical_and_never_concludes():
     """The controller's ruling: the check comes again only after a further plan agreed."""
     d = decided(reply(), record={"phase": "effectiveness", "finished": ["abcde"]})
     assert d.phased == {"phase": "practical", "unsettled": True} and not d.concludes and labels(d) == []
-    again = decided(reply(signals=Signals(plan_agreed=True)), record={"phase": "practical", "finished": ["abcde"]})
-    assert labels(again) == FEELINGS
+    again = decided(reply(signals=Signals(plan_agreed=True)),
+                    record={"phase": "practical", "finished": ["abcde"], "unsettled": True})
+    assert labels(again) == FEELINGS and not again.asks_what_helped, "what helped was already asked"
 
 
 def test_didnt_help_at_the_feelings_check_ends_the_set_as_not_helping_so_it_comes_back_when_they_ask():

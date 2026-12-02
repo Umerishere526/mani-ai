@@ -6,8 +6,9 @@ the same change as the work.**
 
 ## Status, 2026-11-25
 
-- 2026-12-02: safety was cut to her Master Safety Appendix (see "Safety follows her Master Safety Appendix"); `pytest`
-  runs 723 tests, all passing.
+- 2026-12-02: safety was cut to her Master Safety Appendix (see "Safety follows her Master Safety Appendix"), and the
+  six phases follow her benchmarks (see "Phase 1 follows her benchmarks" and the three entries after it); `pytest` runs
+  724 tests, all passing.
 
 - The TypeScript to Python port is complete. FastAPI is the only thing that touches the database.
 - Tests: `pytest` runs 599 tests, all passing against the local database (2026-11-25, after the fix wave); the tests that mint a
@@ -1205,10 +1206,14 @@ the same change as the work.**
   held about 2,000 lines of code, and still asked again what they had said (2026-11-17). The reply's `stage` is the
   stage whose question it asks; code stores it but never more than one past the stored stage, and the starting turn
   opens the first stage only, even when the chat touched it, as the client's sequence asks every letter on its own reply
-  (`decide.stage_of`; 2026-11-18). A stage of another framework changes nothing. After E the effectiveness check asks
-  how they feel, with Feel better | Feel the same | I'm not sure yet (a typed answer counts, and it is not asked again
-  once answered), and leads to the practical phase, not the close (reworded 2026-12-01, because Lolly's threshold
-  standard is binding, muhammad's ruling: her capsule specification and phases; to build: plan Tasks 3 and 5; list D39).
+  (`decide.stage_of`; 2026-11-18). A stage of another framework changes nothing. After E, when what they came with
+  needs something done, Mani asks whether they are open to exploring practical options, and their yes ends the set and
+  goes straight to the options with no feelings check (`action` finish with `ready_for_steps`; her Workplace
+  conversations; muhammad, 2026-12-02). Otherwise the check asks how they are feeling after working through it, with
+  Feel better | Feel the same | I'm not sure yet and her line "You can also describe how you feel in your own words."
+  (`greeting.OWN_WORDS`, her Personal conversations, 2026-12-02); a typed answer counts and it is not asked again once
+  answered, and it leads to the practical phase, not the close (reworded 2026-12-01, because Lolly's threshold standard
+  is binding, muhammad's ruling: her capsule specification and phases).
   The closing reply forces no question: a next step only when useful, a check only when it is unclear they got what they
   came for (Lolly 2026-11-20, approved by muhammad 2026-11-24, superseding R120; `facts._running_line`); what it says is
   "The conclusion reinforces what they learned". E ends on the new belief, with no "one thing they'll do" (muhammad,
@@ -1223,6 +1228,31 @@ the same change as the work.**
   `test_the_starting_turn_opens_the_first_stage_only`, `test_finish_before_the_last_stage_is_ignored`,
   `test_stop_records_the_framework_declined` in `test_decide.py`;
   `test_after_e_the_feelings_check_then_the_closing_buttons` in `test_turn.py`.
+- **Phase 1 follows her benchmarks: each reply adds one thing from what they said and asks one question; before the
+  framework Mani knows the concrete problem, what they tried, what they fear or concluded, what is at stake, how it
+  affects them and what they want; the offer comes in the reply after they say what they want, or what the standard
+  they feel they fail means to them** (muhammad, 2026-12-02: "follow them … what should it ask and what movement").
+  Because the live test of 2026-12-01 found Phase 1 cut short and Directive interpreting before it understood, while
+  her Workplace and Personal conversations take five to seven replies to reach the offer. `phases.md` understand,
+  `facts.OFFER_BEFORE_STEPS`.
+- **Inside ABCDE each stage makes her move: A stays until the moment is specific; B says the belief back in their
+  words; C connects it to what they felt and did; D keeps what is real and challenges only the conclusion; E first asks
+  which belief still feels true, offers one in quotes and never presses a doubt** (muhammad, 2026-12-02). Because her
+  three Personal and three Workplace conversations do so in every style. The stage purposes in
+  `content/frameworks/abcde.md`, sent in the framework guide; `phases.md` abcde.
+- **Practical options take one of her two shapes: with another person or a decision, two or three approaches with the
+  words to say, their choice, how the other person may respond and what to do then; for a habit, steps one at a time,
+  each tried there and then** (muhammad, 2026-12-02). Because her Workplace and Personal conversations. `phases.md`
+  practical.
+- **Once the practical steps are agreed, code asks "Of everything we discussed today, what feels most helpful to you?";
+  the reply to their answer says what they now have and asks how they feel, with her three buttons; after Feel the
+  same or I'm not sure yet it is not asked again** (muhammad, 2026-12-02). Because Lolly's email after the threshold
+  standard: "Before concluding, MANI should also ask: 'Of everything we discussed today, what feels most helpful to
+  you?' MANI must allow the user to respond before providing a relevant Library recommendation", and her Personal
+  conversations ask it before the effectiveness check. `greeting.WHAT_HELPED`, `phase.TAKEAWAY`,
+  `decide.Decision.asks_what_helped`; `test_an_agreed_plan_asks_what_helped_and_their_answer_brings_how_they_feel` in
+  `test_phase.py`, `test_an_offer_answered_in_prose_still_reaches_practical_what_helped_effectiveness_and_one_conclusion`
+  in `test_turn.py`.
 - **The conclusion reinforces what they learned and the steps agreed, encourages using them on their own, recommends a
   Library resource, then the closing capsules; it asks nothing new and comes only once the issue is resolved**
   (muhammad, 2026-12-01). Because Lolly's threshold standard is binding (muhammad's ruling, 2026-12-01): her "Conclusion

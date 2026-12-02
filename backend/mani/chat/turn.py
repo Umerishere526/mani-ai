@@ -18,11 +18,12 @@ from mani.chat import (
     crisis, decide as decide_mod, enforce, facts, pause, phase, questions, record as rec, rewind, safety, taps, worry,
 )
 from mani.chat.greeting import (
-    COPIED_BACK, OPENERS, OPENING_MESSAGES, STYLE_OPTIONS, explanation, greeting, resolve_style, section_line,
+    COPIED_BACK, OPENERS, OPENING_MESSAGES, OWN_WORDS, STYLE_OPTIONS, WHAT_HELPED, explanation, greeting,
+    resolve_style, section_line,
 )
 from mani.chat.repairs import clean_title, start_buttons
 from mani.chat.reply import TurnReply, shaped
-from mani.chat.techniques import OFFERING, STEPS
+from mani.chat.techniques import FEELINGS, OFFERING, STEPS
 from mani.config import get_settings
 from mani.text import copies_last_reply
 from mani.db import llm_calls, messages as messages_db, pauses, profiles, threads
@@ -291,6 +292,9 @@ async def _apply(
         said = questions.kept(written, lambda _, sentence: not questions.asks(sentence))
         text = said if "988" in said else " ".join(part for part in (said, crisis.CALL_988) if part)
         ask = crisis.PLAN_QUESTION
+    elif decision.asks_what_helped:
+        # The reply that agrees the plan asks what feels most helpful, in her words, in place of any question it asked.
+        text, ask = questions.kept(written, lambda _, sentence: not questions.asks(sentence)), WHAT_HELPED
     elif decision.concludes:
         # The conclusion asks nothing, in its text or after it: her closing buttons follow it. It names only a Library
         # title the facts listed.
@@ -334,6 +338,10 @@ async def _apply(
     # ends on (her Master Safety Appendix, section 7: urgent guidance is never held back for the pop-up).
     if judgment.call_911:
         text = crisis.with_911(text, before=asked)
+    if decision.technique is not None and decision.technique.phase == FEELINGS and (
+            running is None or running.phase != FEELINGS):
+        # Her line after the feelings question that ends a framework: a typed answer is welcome.
+        text = f"{text}\n\n{OWN_WORDS}"
     prompts = decision.prompts
     updates, after = _updates(ctx, reply, decision, judgment, record=record, check=check, answering=answering,
                               wants_title=wants_title, entry=entry, guarded=guarded,

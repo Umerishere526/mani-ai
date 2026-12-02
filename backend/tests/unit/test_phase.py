@@ -41,17 +41,17 @@ def test_a_stored_phase_that_is_not_one_of_the_record_phases_is_understand():
 def test_with_no_active_framework_the_offer_counts_as_barred_and_understand_moves_on():
     """Nothing can ever be offered, so understand is never a dead end."""
     assert after({"phase": "understand"}, "understand", none_active=True, ready_for_steps=True)["phase"] == "practical"
-    assert after({"phase": "understand"}, "understand", none_active=True, plan_agreed=True)["phase"] == "effectiveness"
+    assert after({"phase": "understand"}, "understand", none_active=True, plan_agreed=True)["phase"] == "takeaway"
     assert not phase.steps_refused({}, phase.UNDERSTAND, Signals(ready_for_steps=True), none_active=True)
     assert "offer_barred" not in after({}, "understand", none_active=True, ready_for_steps=True), "nothing is stored"
 
 
-def test_ready_to_conclude_in_understand_after_the_offer_opens_the_effectiveness_check_first():
-    """Spec 8: honoured from understand once the offer was made, never skipping how they feel about the plan; settled
-    with no plan agreed moves nothing."""
+def test_ready_to_conclude_in_understand_after_the_offer_asks_what_helped_first():
+    """Spec 8: honoured from understand once the offer was made, never skipping what helped and how they feel about
+    the plan; settled with no plan agreed moves nothing."""
     made = {"phase": "understand", "offer_made": True, "set_aside": True}
     moved = after(made, "understand", ready_to_conclude=True, plan_agreed=True)
-    assert moved["phase"] == "effectiveness" and not moved.get("concluded")
+    assert moved["phase"] == "takeaway" and not moved.get("concluded")
     assert after(made, "understand", ready_to_conclude=True) == made
 
 
@@ -68,9 +68,16 @@ def test_a_sets_feelings_answer_moves_to_practical_or_steps_back_to_understand_o
     assert after({"stepped_back": True}, "feelings", finished_set=True, not_helped=True)["phase"] == "practical"
 
 
-def test_practical_moves_to_effectiveness_once_the_plan_is_agreed():
+def test_an_agreed_plan_asks_what_helped_and_their_answer_brings_how_they_feel():
+    """Lolly's email of 2026-12-02 and her Personal conversations: "Of everything we discussed today, what feels most
+    helpful to you?" comes before how they feel; after Feel the same it is not asked again."""
     assert after({"phase": "practical"}, "practical") == {"phase": "practical"}
-    assert after({"phase": "practical"}, "practical", plan_agreed=True) == {"phase": "effectiveness"}
+    assert after({"phase": "practical"}, "practical", plan_agreed=True) == {"phase": "takeaway"}
+    assert after({"phase": "takeaway"}, "takeaway") == {"phase": "effectiveness"}
+    assert after({"phase": "takeaway"}, "takeaway", not_helped=True)["phase"] == "understand"
+    assert after({"phase": "takeaway"}, "takeaway", stopping=True) == {"phase": "takeaway"}
+    again = after({"phase": "practical", "unsettled": True}, "practical", plan_agreed=True)
+    assert again == {"phase": "effectiveness", "unsettled": False}
 
 
 def test_effectiveness_concludes_only_when_they_are_settled_and_helped():
@@ -129,8 +136,8 @@ def test_no_practical_steps_before_the_offer_and_the_hold_is_a_refusal():
 def test_a_plan_agreed_in_understand_after_the_offer_opens_the_effectiveness_check():
     """Review Focus 5: the model never sets ready_for_steps after Keep chatting, and the plan is agreed anyway."""
     made = {"phase": "understand", "offer_made": True, "set_aside": True}
-    assert after(made, "understand", plan_agreed=True)["phase"] == "effectiveness"
-    assert after(made, "understand", plan_agreed=True, ready_for_steps=True)["phase"] == "effectiveness"
+    assert after(made, "understand", plan_agreed=True)["phase"] == "takeaway"
+    assert after(made, "understand", plan_agreed=True, ready_for_steps=True)["phase"] == "takeaway"
 
 
 def test_a_barred_framework_lets_understand_move_on_without_an_offer():
@@ -166,8 +173,8 @@ def test_a_plan_agreed_with_a_wish_to_stop_is_remembered_and_its_check_comes_wit
                         ("understand", {"phase": "understand", "offer_made": True})):
         waiting = after(record, now, plan_agreed=True, stopping=True)
         assert waiting == {**record, "plan_agreed": True}, now
-        assert after(waiting, now) == {**record, "phase": "effectiveness", "plan_agreed": False}, now
-        assert after(waiting, now, ready_to_conclude=True)["phase"] == "effectiveness", now
+        assert after(waiting, now) == {**record, "phase": "takeaway", "plan_agreed": False}, now
+        assert after(waiting, now, ready_to_conclude=True)["phase"] == "takeaway", now
         assert after(waiting, now, guarded=True) == waiting, now
         assert after(waiting, now, stopping=True) == waiting, now
     assert after({"phase": "practical"}, "practical", stopping=True) == {"phase": "practical"}

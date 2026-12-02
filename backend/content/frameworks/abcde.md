@@ -68,7 +68,7 @@ stages:
   activate:
     title: "A: Activating Event"
     intro: "A is for Activating Event."
-    purpose: "Identify the activating situation: what happened, or keeps happening, to them or around them that sets off the reaction."
+    purpose: "Name the moment from what they told you: what happened, or keeps happening, that sets off the reaction. While it is still general, stay on A and ask what was happening, or being said, when the feeling started."
     # The parts of the experience this stage can open, each only when it adds something (muhammad, 2026-11-06).
     explore:
       - {id: what_happened, about: "what happened or keeps happening, in plain facts"}
@@ -103,7 +103,7 @@ stages:
     intro: "B is for Belief."
     # The part of Mani's picture that feeds this stage once it has passed: a new thought replaces its words.
     picture: thought
-    purpose: "Identify what they started believing or telling themselves about the event: the interpretation that sits between what happened and how they reacted."
+    purpose: "Say back what they told themselves, in their words, as the belief you will work with. You may point out an absolute such as \"never\" that turns the present into a prediction; never dispute it here."
     # The parts of the experience this stage can open, each only when it adds something (muhammad, 2026-11-06).
     explore:
       - {id: thought, about: "what they told themselves about it"}
@@ -130,7 +130,7 @@ stages:
     intro: "C is for Consequences."
     # The part of Mani's picture that feeds this stage once it has passed: a new feeling is added to its words.
     picture: feelings
-    purpose: "Identify how believing that affected what they felt and what they did or avoided, so they can see the link from event to belief to reaction."
+    purpose: "Connect the belief to what they said it does to how they feel and what they do, and how that can feed the belief. Ask only about the effect they have not said."
     # The parts of the experience this stage can open, each only when it adds something (muhammad, 2026-11-06).
     explore:
       - {id: feelings, about: "what they feel when they believe it"}
@@ -155,7 +155,7 @@ stages:
     title: "D: Dispute"
     carries_case: true
     intro: "D is for Dispute."
-    purpose: "Challenge the conclusion they drew, never what they lived through: say plainly that a fear their experience supports is real, then challenge only the conclusion, such as that they have no choice or that it will never change. Directive challenges the limitation they see, Reflective invites another perspective, Supportive challenges it gently without dismissing their concerns."
+    purpose: "Say plainly that a fear their experience supports is real, and that another person's behavior is theirs to answer for; challenge only the conclusion they drew: what they have not tried yet, or what their experience does not prove. Directive challenges the limitation they see, Reflective invites another perspective, Supportive challenges it gently without dismissing their concerns."
     # The parts of the experience this stage can open, each only when it adds something (muhammad, 2026-11-06).
     explore:
       - {id: supports, about: "what makes it feel true"}
@@ -197,13 +197,13 @@ stages:
     carries_case: true
     intro: "E is for Effective New Belief."
     # E ends on the new belief, as the client's sequence document does (muhammad, 2026-11-18): how they feel comes next.
-    purpose: "A more realistic belief, in one sentence they could say to themselves, that keeps what is true in their experience. Directive offers it and asks whether it fits, Reflective invites them to consider whether it holds some truth for them, Supportive develops it with them and leaves room for doubt."
+    purpose: "When they may have moved, first ask which belief still feels true. Then one realistic belief in quotes that keeps what is true, and ask whether it fits or what makes it hard to believe. Never press a doubt: make it smaller, or give one thing to do. Directive offers it, Reflective invites them to consider it, Supportive develops it with them."
     # The parts of the experience this stage can open, each only when it adds something (muhammad, 2026-11-06).
     explore:
       - {id: new_view, about: "what they would tell themselves now instead, in their words"}
     reach: "Report effective as known only where they've given, at this stage, what they would tell themselves now instead of the old belief, in their own words. What they said in D never counts as the new belief: a challenge to the old belief is not yet a new one. If only an action or intention has come, report it as partial with the gap 'belief', so your text asks what they would tell themselves about the belief now. A new view already forming in the chat before the framework counts: help them refine it rather than start again."
     listen_for: "A view that fits what they know and helps them, that separates what they know from what they assumed, usually more flexible than the original belief ('I made a mistake' rather than 'I'm a failure')."
-    ready_when: "They have responded to it, believing it or not ('I am not sure' counts: take the doubt seriously, never press). A plan, an action or a commitment for next time is not the new belief."
+    ready_when: "They have responded to it, believing it or not. A plan or an action for next time is not the new belief."
     # Optional follow-ups. One at a time, and only before they have a clear view.
     question_bank:
       - "Saying it that way, how do you feel now?"

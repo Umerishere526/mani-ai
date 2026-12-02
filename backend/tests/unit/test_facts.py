@@ -256,7 +256,7 @@ def test_after_frustration_a_feelings_answer_or_a_step_back_the_reply_asks_the_q
 def test_practical_and_effectiveness_say_the_plan_once():
     """The live test recapped a settled plan three and four times (topics T2 and T3), in effectiveness too."""
     phases = seeded().require("phases").content
-    assert "never recap it" in composer.section(phases, "practical")
+    assert "Never recap the plan after that." in composer.section(phases, "practical")
     assert ("- Never recap the plan they agreed: the conclusion reinforces it once."
             in composer.section(phases, "effectiveness"))
 
@@ -298,7 +298,8 @@ def test_the_yes_that_starts_a_set_never_skips_its_first_stage():
 
 def test_the_last_stage_asks_how_they_feel_and_the_check_in_presumes_no_success():
     last = facts_for(ctx(), running=running("abcde", "effective"))
-    assert "ask how they feel now" in last and "set action to finish" in last
+    assert "ask how they are feeling after working through this" in last and "set action to finish" in last
+    assert "open to exploring practical options" in last and "ready_for_steps" in last, "her Workplace E"
     assert "believing it or not" in last and "in their own words" not in last, "her E: they respond to the alternative"
     check_in = facts_for(ctx(), running=running("abcde", "feelings_check"))
     assert "never calling the set a success" in check_in and "force no question" in check_in
@@ -343,7 +344,7 @@ def test_nothing_may_be_offered_when_code_would_refuse_it_and_the_facts_say_so()
 
 
 NOT_YET = "No offer can be made yet."
-BEFORE_STEPS = "Introduce the framework before any practical steps, when you can say why it fits them."
+BEFORE_STEPS = "Introduce the framework before any practical steps, once they have said what they want"
 OWED = "Introduce the framework in this reply."
 
 
@@ -394,7 +395,9 @@ def test_after_a_no_or_a_set_that_was_not_helping_the_facts_say_it_comes_back_on
 
 def test_after_a_set_each_phase_line_names_its_job_and_a_held_turn_gets_the_phase_only():
     practical = facts_for(ctx(), record={"phase": "practical", "finished": ["abcde"]})
-    assert "one at a time" in practical and "set plan_agreed" in practical and "how they feel" in practical
+    assert "one at a time" in practical and "set plan_agreed" in practical and "most helpful" in practical
+    takeaway = facts_for(ctx(), record={"phase": "takeaway", "finished": ["abcde"]})
+    assert "answers it" in takeaway and "how they feel now" in takeaway and "never list them" in takeaway
     assert "set out together" in practical and "choose" in practical, "her cadence: options together, then steps"
     effectiveness = facts_for(ctx(), record={"phase": "effectiveness", "finished": ["abcde"]})
     assert "set ready_to_conclude" in effectiveness and "Library resource by name" in effectiveness
@@ -458,7 +461,7 @@ def test_a_plan_agreed_before_a_goodbye_is_asked_about_when_they_return():
     for record in ({"phase": "practical", "plan_agreed": True},
                    {"phase": "understand", "offer_made": True, "plan_agreed": True}):
         told = facts_for(ctx(), record=record)
-        assert PLAN_WAITING in told and "ask how they feel about it now" in told, record
+        assert PLAN_WAITING in told and "code asks what feels most helpful" in told, record
         assert PLAN_WAITING not in facts_for(ctx(safety="unsure"), record=record, holding=True), record
     assert PLAN_WAITING not in facts_for(ctx(), record={"phase": "practical", "plan_agreed": False})
 

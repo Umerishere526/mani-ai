@@ -42,6 +42,8 @@ class Decision:
     unhelped: list[str] = field(default_factory=list)
     # This reply ended a running set: by its feelings answer, or by saying it was not helping.
     ended_set: bool = False
+    # This reply agrees the plan: code asks what feels most helpful in place of its question.
+    asks_what_helped: bool = False
     # What code refused of the reply, each traced: "resource" (a Library title not in the list), "offer", "steps".
     refused: list[str] = field(default_factory=list)
     # The library section the conversation is closest to, or None while none is known; Go to Library opens it.
@@ -208,6 +210,8 @@ def _phased(decision: Decision, reply: TurnReply, record: dict, *, now: str, gua
     if not guarded and phase.steps_refused(record, now, reply.signals, none_active=none_active):
         decision = _refused(decision, "steps")
     entered = phased.get(rec.PHASE)
+    if entered == phase.TAKEAWAY:
+        return dataclasses.replace(decision, phased=phased, asks_what_helped=True)
     if entered == phase.EFFECTIVENESS:
         return dataclasses.replace(decision, phased=phased, prompts=feelings_buttons())
     if entered == phase.CONCLUSION and not rec.close_shown(record):
@@ -236,7 +240,12 @@ def _moved(base: Decision, reply: TurnReply, framework: Framework, running: Tech
     if reply.action == "stop":
         return dataclasses.replace(base, declined=_with(base.declined, framework.id), technique=running.model_copy(
             update={"outcome": TechniqueOutcome.DECLINED, "phase": None}))
-    # A finish on any stage opens the feelings check: they may have what they came for before the last one.
+    # A finish with ready_for_steps ends the set for the practical options they agreed to explore (her Workplace
+    # conversations); any other finish opens the feelings check, on any stage: they may have what they came for before
+    # the last one.
+    if reply.action == "finish" and reply.signals.ready_for_steps:
+        return dataclasses.replace(base, finished=_with(base.finished, framework.id), retire_technique=True,
+                                   unhelped=[fid for fid in base.unhelped if fid != framework.id], ended_set=True)
     if reply.action == "finish":
         return dataclasses.replace(base, technique=running.model_copy(update={"phase": FEELINGS}),
                                    prompts=feelings_buttons())
