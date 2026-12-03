@@ -27,3 +27,19 @@ Same class, fixed the same day: a person already settled in the practical phase 
 does, to "what feels most helpful" and then how they feel, so neither is skipped. One thing to watch live: someone who
 types "I feel better" in practical is still asked how they feel after the takeaway question, which her appendix calls
 a repeated assessment. See [[six-phases-from-her-benchmarks-2026-12-02]].
+
+Later the same day, a bug in this change: the signals say "what their words show so far", so `not_helped` stays true
+once said. In a relationship chat it was set when ABCDE was dropped at D and stayed true for eleven turns. My new
+practical exit read it before `plan_agreed`, so three plain "yes" answers to an agreed step never reached her
+question, the feelings buttons or the conclusion. The same would have happened in takeaway and effectiveness, which
+read it the same way before today. Now `not_helped` steps the conversation back once and moves nothing after that
+(`phase.after_turn`). Open, same class: `ready_for_steps` is cumulative too, so after a step back the conversation
+returns to practical on the next reply instead of staying to find what is unresolved. A signal read as an event needs
+either a description that says "in their latest message" or code that acts only when it turns true.
+
+Closed the same evening: the first reply after a step back now stays in understand whatever the signals say
+(`rec.UNRESOLVED_HEARD`, `facts.STAY_WITH_ANSWER`), since `ready_for_steps` had been true since the offer and sent
+the family chat back to steps one reply after it asked what was unresolved. It is a hold of one reply, not a cure for
+cumulative signals: from the second reply on, a `ready_for_steps` that is still true moves on. Also: in practical,
+their own conclusion after at least one step, with no new worry, counts as the plan agreed, so the family chat's last
+message would have reached her question instead of a reply that asked nothing. Neither seen live yet.

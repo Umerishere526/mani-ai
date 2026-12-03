@@ -102,7 +102,9 @@ class Signals(BaseModel):
     not_helped: bool = Field(default=False, description=(
         "They say the framework is not helping, or that the real problem is elsewhere, or a second practical option "
         "met the same objection as the first." + THEIR_WORDS))
-    plan_agreed: bool = Field(default=False, description="They agreed the steps they will take." + THEIR_WORDS)
+    plan_agreed: bool = Field(default=False, description=(
+        "They agreed the steps they will take, or, after at least one step, said what they will do or now see with no "
+        "new worry." + THEIR_WORDS))
     ready_to_conclude: bool = Field(default=False, description=(
         "They are settled and nothing they raised is left open." + THEIR_WORDS))
     asks_for_framework: bool = Field(default=False, description="They ask for the framework." + THEIR_WORDS)

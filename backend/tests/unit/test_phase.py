@@ -91,7 +91,7 @@ def test_not_helped_twice_goes_back_to_understand_then_to_practical_never_a_loop
     first = after({"phase": "effectiveness"}, "effectiveness", not_helped=True)
     assert first == {"phase": "understand", "stepped_back": True}
     second = after({**first, "phase": "effectiveness"}, "effectiveness", not_helped=True)
-    assert second == {"phase": "practical", "stepped_back": True}
+    assert second == {"phase": "practical", "stepped_back": True, "unsettled": True}
 
 
 def test_options_that_keep_meeting_the_same_objection_step_back_from_practical_once():
@@ -121,6 +121,18 @@ def test_the_conversation_is_turning_back_only_in_understand_after_a_step_back_f
     assert not phase.turning_back({"phase": "understand", "finished": ["abcde"]}, phase.UNDERSTAND)
 
 
+def test_not_helped_said_earlier_never_holds_back_the_plan_the_feelings_check_or_the_conclusion():
+    """The relationship chat of 2026-12-02: signals say what their words show so far, so not_helped stayed true from
+    the step back out of ABCDE to the end, and the agreed plan (three "yes") never reached her question, the feelings
+    buttons or the conclusion. Once the conversation has stepped back, not_helped moves nothing by itself."""
+    back = {"phase": "practical", "stepped_back": True, "finished": ["abcde"]}
+    assert after(back, "practical", not_helped=True, plan_agreed=True)["phase"] == "takeaway"
+    assert after({**back, "phase": "takeaway"}, "takeaway", not_helped=True)["phase"] == "effectiveness"
+    done = after({**back, "phase": "effectiveness"}, "effectiveness", not_helped=True, ready_to_conclude=True)
+    assert done["phase"] == "conclusion" and done["concluded"]
+    assert after({**back, "phase": "understand"}, "understand", not_helped=True)["phase"] == "understand"
+
+
 def test_a_concluded_conversation_that_goes_on_is_after_and_never_concludes_again():
     """Review Focus 5: the conclusion fires once per conversation."""
     assert after({"phase": "conclusion"}, "conclusion") == {"phase": "after", "concluded": True}
@@ -132,15 +144,26 @@ def test_not_helped_in_understand_or_after_a_set_steps_back_as_the_feelings_answ
     done = {"finished": ["abcde"]}
     assert after({**done, "phase": "after"}, "after", not_helped=True)["phase"] == "understand"
     assert after({**done, "phase": "understand", "stepped_back": True}, "understand",
-                 not_helped=True)["phase"] == "practical"
+                 not_helped=True)["phase"] == "understand"
     assert after({"phase": "after"}, "after", not_helped=True) == {"phase": "after"}
 
 
 def test_after_the_step_back_their_wish_to_move_on_goes_to_practical():
     """Her Personal conversation: "Is that the change you want to make?" "yes that is what i want", then practical."""
-    back = {"phase": "understand", "stepped_back": True, "finished": ["abcde"], "offer_made": True}
+    back = {"phase": "understand", "stepped_back": True, "finished": ["abcde"], "offer_made": True,
+            "unresolved_heard": True}
     assert after(back, "understand", ready_for_steps=True)["phase"] == "practical"
     assert after(back, "understand") == back
+
+
+def test_the_first_reply_after_a_step_back_stays_with_their_answer_whatever_the_signals_say():
+    """The family chat of 2026-12-02: asked what they would need, they said "that's much easier to say than actually
+    believe", and the next reply handed out a step, because ready_for_steps had been true since the offer. The reply to
+    their answer stays in understand; the one after may move on."""
+    back = {"phase": "understand", "stepped_back": True, "finished": ["abcde"], "offer_made": True}
+    heard = after(back, "understand", ready_for_steps=True, plan_agreed=True)
+    assert heard == {**back, "unresolved_heard": True}
+    assert after(heard, "understand", ready_for_steps=True)["phase"] == "practical"
 
 
 def test_understand_moves_to_practical_once_the_offer_was_made_and_they_want_to_move_on():

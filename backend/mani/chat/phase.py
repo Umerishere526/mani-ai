@@ -64,7 +64,9 @@ def after_turn(record: dict, *, now: str, signals: Signals, finished_set: bool, 
     straight to what helped when a plan is agreed, settled or not, so the check is never skipped; in practical, being
     settled with nothing open moves on as an agreed plan does; their answer to what
     helped brings how they feel about it, then the conclusion, given once. A reply that says it has not helped steps
-    back, from practical too, where it means the options keep meeting the same objection; an answer that
+    back, from practical too, where it means the options keep meeting the same objection, and only once: the signal
+    stays true once said, so after the step back it moves nothing by itself, and the first reply after it stays in
+    understand with their answer, whatever the signals say; an answer that
     neither settles them nor says it has not helped (Feel the same, I'm not sure yet) goes back to practical. A wish to
     stop (`stopping`) shows the close in place of the feelings buttons, so a plan agreed with it waits for their next
     reply, and in effectiveness it is no answer. A reply that offers or starts a set (`offers_or_starts`, as they asked)
@@ -73,23 +75,28 @@ def after_turn(record: dict, *, now: str, signals: Signals, finished_set: bool, 
         return record
     if signals.framework_barred and not rec.offer_barred(record):
         record = {**record, rec.OFFER_BARRED: True}
-    if finished_set or (now in (UNDERSTAND, AFTER) and signals.not_helped and rec.finished(record)):
+    # The signals say what their words show so far, so not_helped stays true once said: it steps the conversation back
+    # once (her Personal conversation), and after that moves nothing by itself.
+    not_helped = signals.not_helped and not rec.stepped_back(record)
+    if finished_set or (now in (UNDERSTAND, AFTER) and not_helped and rec.finished(record)):
         return _stepped_back(record) if signals.not_helped else {**record, rec.PHASE: PRACTICAL}
+    if turning_back(record, now) and not rec.unresolved_heard(record):
+        return {**record, rec.UNRESOLVED_HEARD: True}
     agreed = signals.plan_agreed or (rec.plan_agreed(record) and not offers_or_starts)
     if now == UNDERSTAND and _offer_settled(record, signals, none_active):
         if agreed:
             return _asked_what_helped(record, stopping)
         if signals.ready_for_steps:
             return {**record, rec.PHASE: PRACTICAL}
-    if now == PRACTICAL and signals.not_helped:
+    if now == PRACTICAL and not_helped:
         return _stepped_back(record)
     if now == PRACTICAL and (agreed or signals.ready_to_conclude):
         return _asked_what_helped(record, stopping)
-    if now == TAKEAWAY and signals.not_helped:
+    if now == TAKEAWAY and not_helped:
         return _stepped_back(record)
     if now == TAKEAWAY and not stopping:
         return {**record, rec.PHASE: EFFECTIVENESS}
-    if now == EFFECTIVENESS and signals.not_helped:
+    if now == EFFECTIVENESS and not_helped:
         return _stepped_back(record)
     if now == EFFECTIVENESS and signals.ready_to_conclude:
         return {**record, rec.PHASE: AFTER if rec.concluded(record) else CONCLUSION, rec.CONCLUDED: True}

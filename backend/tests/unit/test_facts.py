@@ -9,7 +9,7 @@ import uuid
 
 from mani.chat import phase
 from mani.chat.facts import (
-    ON_ASK, PLAN_WAITING, SAFETY, SAFETY_TRACK_LINE, STEPPED_BACK, facts, framework_guide, offerable,
+    ON_ASK, PLAN_WAITING, SAFETY, SAFETY_TRACK_LINE, STAY_WITH_ANSWER, STEPPED_BACK, facts, framework_guide, offerable,
     prompt_phase, system_prompt,
 )
 from mani.chat.questions import sentences
@@ -430,7 +430,9 @@ def test_the_effectiveness_line_never_claims_every_message_there_answers_how_the
 
 def test_after_the_step_back_the_facts_go_back_to_what_is_unresolved():
     back = {"phase": "understand", "stepped_back": True, "finished": ["abcde"], "offer_made": True}
-    told = facts_for(ctx(), record=back)
+    first = facts_for(ctx(), record=back)
+    assert "stay with their answer" in first and "No step" in first and "set ready_for_steps" not in first
+    told = facts_for(ctx(), record={**back, "unresolved_heard": True})
     assert "not helped by what you worked on" in told and "set ready_for_steps" in told
     held = facts_for(ctx(safety="unsure"), record=back, holding=True)
     assert "not helped by what you worked on" not in held
@@ -472,8 +474,9 @@ def test_after_didnt_help_at_the_feelings_check_the_facts_say_only_the_step_back
     """PR 65 review 3: the facts said both that the set was worked through and that it did not help."""
     record = {"phase": "understand", "stepped_back": True, "finished": ["abcde"], "unhelped": ["abcde"],
               "offer_made": True}
-    told = facts_for(ctx(), record=record)
-    assert STEPPED_BACK in told and "They finished in this conversation" not in told and "Never offer" not in told
+    for heard, line in ((False, STAY_WITH_ANSWER), (True, STEPPED_BACK)):
+        told = facts_for(ctx(), record={**record, "unresolved_heard": heard})
+        assert line in told and "They finished in this conversation" not in told and "Never offer" not in told
 
 
 def test_after_feel_the_same_a_plan_is_agreed_only_for_steps_added_or_changed_since_the_check():

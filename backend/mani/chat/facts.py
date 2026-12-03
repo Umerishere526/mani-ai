@@ -66,6 +66,10 @@ WITH_GUIDE = (phase.OFFER, phase.EXPLAIN, phase.ABCDE, phase.FEELINGS)
 OFFERING = (phase.OFFER, phase.EXPLAIN)
 STEPPED_BACK = ("They were not helped by what you worked on: ask the one question that turns back to what is still "
                 "unresolved for them. When they say what they want to change, set ready_for_steps.")
+# The first reply after the step back: their message answers what is still unresolved, and code holds the phase.
+STAY_WITH_ANSWER = ("They were not helped by what you worked on, and this message says what is still unresolved for them: "
+                    "stay with their answer, say what it shows, and ask one question about it. No step, option or "
+                    "wording to use in this reply.")
 CONCLUDED = "You gave the conclusion already: never conclude again or repeat its Library recommendation."
 # A plan agreed on a reply that showed the close instead of the next question: this reply moves it on, with the job
 # of the phase it enters.
@@ -218,7 +222,7 @@ def phase_lines(record: dict, running: TechniqueState | None, open_offer: Techni
     if now != phase.UNDERSTAND:
         return [line, *after_set_lines(record, now, resources)]
     if phase.turning_back(record, now):
-        return [line, STEPPED_BACK]
+        return [line, STEPPED_BACK if rec.unresolved_heard(record) else STAY_WITH_ANSWER]
     if person_messages < OFFER_FROM_MESSAGE:
         return [line, NO_OFFER_YET]
     if not may_offer or rec.on_ask_only(record) or rec.offer_made(record) or rec.offer_barred(record):

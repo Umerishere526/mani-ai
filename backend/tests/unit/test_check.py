@@ -146,5 +146,8 @@ def test_saying_again_that_mani_got_it_wrong_is_named_and_the_first_time_is_not(
     named = check.problems(again, earlier=earlier)
     assert len(named) == 1 and "My suggestions kept putting" in named[0] and "already said" in named[0]
     assert check.problems(again) == [] and check.problems(again, earlier=["That makes sense."]) == []
+    # The relationship chat of the same day: neither of these two was found, so the second went out.
+    sorry = reply("I'm sorry I kept suggesting another conversation without knowing you'd already brought it up.", "What feels unresolved?")
+    assert len(check.problems(sorry, earlier=["I focused on their response and missed that you want them to reach out."])) == 1
     drafted = reply('You could say, "I missed the deadline, and here is my plan."', "How does that sound?")
     assert check.problems(drafted, earlier=earlier) == []

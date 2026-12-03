@@ -59,6 +59,8 @@ SET_ASIDE = "set_aside"
 OFFER_KEPT = "offer_kept"
 # A step back to understand happened once in this conversation; the conclusion was given once.
 STEPPED_BACK = "stepped_back"
+# After the step back, the reply to their answer about what is still unresolved stayed with it: the next may move on.
+UNRESOLVED_HEARD = "unresolved_heard"
 CONCLUDED = "concluded"
 # The closing buttons went out under a wish to stop before the conclusion: they never show again, and the conclusion
 # still comes if they carry on.
@@ -122,6 +124,11 @@ def offer_unkept(record: dict) -> dict:
 def stepped_back(record: dict) -> bool:
     """Whether the conversation already stepped back to understand once."""
     return bool(record.get(STEPPED_BACK))
+
+
+def unresolved_heard(record: dict) -> bool:
+    """Whether, since the step back, a reply already stayed with their answer about what is still unresolved."""
+    return bool(record.get(UNRESOLVED_HEARD))
 
 
 def concluded(record: dict) -> bool:

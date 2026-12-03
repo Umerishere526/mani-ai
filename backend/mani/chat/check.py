@@ -87,6 +87,7 @@ def _genders_given(everything: str) -> set[str]:
 # MANI naming its own miss ("I missed that…", "My suggestions kept putting…"). Once in a conversation it is honest;
 # the workplace chat of 2026-12-02 said it in three of seven replies.
 _OWN_MISS = re.compile(r"\b(?:I (?:missed|misread|misunderstood|was wrong|got (?:that|it|this) wrong)|"
+                       r"I(?:'m| am) sorry (?:that )?I|and missed (?:that|what|how)|"
                        r"I(?:'ve| have)? kept (?:suggesting|offering|giving|asking)|my (?:suggestions?|options?|questions?))\b",
                        re.IGNORECASE)
 
