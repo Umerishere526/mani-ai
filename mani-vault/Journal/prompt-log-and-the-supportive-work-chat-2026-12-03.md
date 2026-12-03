@@ -143,6 +143,16 @@ they take with them (`mani.md`; the 2026-11-25 stop decision is edited). Neither
   question asked at once and no buttons, and their answer brings the conclusion (`phase.felt_better`,
   `rec.FELT_BETTER`). Any other answer there still goes to practical options.
 
+**Azure as the chat's second host** (muhammad's decision, 2026-12-03, after two 45 s timeouts on OpenAI left a
+chat without its conclusion). `mani.md` now routes `only: [openai, azure]`. OpenRouter sorts the hosts it is given
+by speed, and Azure measured faster than OpenAI that day, so allowing both on one request would have sent most
+turns to Azure, as on 2026-10-26 ([[azure-content-filter-dropped-2026-10-26]]). `llm.client._first_host` therefore
+sends every call's first request to the first host named alone; the others are for a chat call's second request,
+after a failure or a silence of `chat_hedge_seconds`. Not verified against the provider: no call has gone to Azure
+yet, and whether its filter still stops ordinary replies on this model is untested. Also seen the same day:
+OpenRouter's zero-retention list now shows OpenAI's own endpoints for `openai/gpt-6.1-terra` (it did not on
+2026-12-02), so `zdr: true` may work again; untested.
+
 Stack facts are in `.claude/BACKEND.md`; see also [[lolly-threshold-standard-2026-12-01]].
 
 **The prompt budget.** The limit was a test of ours (`test_facts.PROMPT_BUDGET`), not a decision or a client

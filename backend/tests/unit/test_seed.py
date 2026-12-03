@@ -8,7 +8,7 @@ def test_a_prompt_file_carries_its_routing():
     prompt = parse_prompt(PROMPTS_DIR / "mani.md")
     assert prompt["model_id"] == "openai/gpt-6.1-terra"
     assert prompt["model_parameters"] == {"reasoning_effort": "high"}
-    assert prompt["routing"] == {"only": ["openai"], "zdr": False}
+    assert prompt["routing"] == {"only": ["openai", "azure"], "zdr": False}
 
 
 def test_a_prompt_file_without_routing_has_none():

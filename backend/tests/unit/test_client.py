@@ -791,13 +791,13 @@ TWO_HOSTS = {"only": ["sail-research", "deepinfra"], "sort": "price"}
 
 
 def hosts(monkeypatch, first: Host, other: Host) -> list[dict]:
-    """chain.build answering with `first` for the prompt row's routing and `other` for any other; returns what each
+    """chain.build answering with `first` for the prompt row's first host and `other` for any other; returns what each
     build was asked for."""
     built: list[dict] = []
 
     def build(*args, routing, session, **kwargs):
         built.append({"only": routing["only"], "session": session})
-        return first if routing == TWO_HOSTS else other
+        return first if routing["only"] == TWO_HOSTS["only"][:1] else other
 
     monkeypatch.setattr(client.chain, "build", build)
     return built
@@ -820,7 +820,7 @@ async def test_a_host_that_sends_nothing_is_raced_on_the_other_host_and_the_slow
 
     assert call.value.text == "from the other host"
     assert asyncio.get_running_loop().time() - began < 1.0
-    assert built == [{"only": ["sail-research", "deepinfra"], "session": f"{THREAD}:chat"},
+    assert built == [{"only": ["sail-research"], "session": f"{THREAD}:chat"},
                      {"only": ["deepinfra"], "session": None}], "no sticky key, so the race never re-pins the thread"
     assert stalled.cancelled
     assert [(r["outcome"], r["error_message"]) for r in recorded] == [
@@ -864,7 +864,7 @@ async def test_an_empty_reply_is_retried_on_the_other_host(monkeypatch, recorded
                                  settings=racing(chat_hedge_seconds=8.0))
 
     assert call.value.text == "second host"
-    assert [b["only"] for b in built] == [["sail-research", "deepinfra"], ["deepinfra"]]
+    assert [b["only"] for b in built] == [["sail-research"], ["deepinfra"]]
     assert [r["outcome"] for r in recorded] == [llm_calls.Outcome.SCHEMA_INVALID, llm_calls.Outcome.OK]
 
 
@@ -915,3 +915,13 @@ async def test_in_debug_a_reply_that_did_not_parse_is_recorded_with_what_it_was_
 
     assert [c["outcome"] for c in recorded] == [llm_calls.Outcome.SCHEMA_INVALID, llm_calls.Outcome.OK]
     assert recorded[0]["request"]["messages"] == messages and recorded[0]["reply"] is None
+
+
+async def test_the_first_request_goes_to_the_first_host_named_whichever_is_faster(monkeypatch, recorded):
+    """Azure joined OpenAI as the chat's second host (muhammad, 2026-12-03). OpenRouter sorts the hosts it is given by
+    speed, and Azure, whose content filter has stopped ordinary replies (2026-10-26), measured faster: the order
+    written in `only` is the order used, for the repair's call as for the chat's."""
+    for purpose in (llm_calls.Purpose.CHAT, llm_calls.Purpose.REPLY_CHECK):
+        built = hosts(monkeypatch, Host(valid("from the first")), Host(valid("never asked")))
+        call = await client.complete([], Said, model="m", purpose=purpose, routing=TWO_HOSTS, settings=racing())
+        assert call.value.text == "from the first" and [b["only"] for b in built] == [["sail-research"]], purpose

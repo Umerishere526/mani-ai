@@ -349,7 +349,7 @@ async def complete[T: BaseModel](
     # One key per thread and purpose: chat may use the priority endpoint and the other calls may not,
     # so a key they shared would pin the conversation to a different endpoint after every call, and
     # their prompts never share a cached prefix anyway (each starts from its own reply schema).
-    runnable = build(routing, f"{thread_id}:{purpose.value}" if thread_id else None)
+    runnable = build(_first_host(routing, settings), f"{thread_id}:{purpose.value}" if thread_id else None)
     messages = _apply_model_quirks(messages, model)
     # What the call is sent carries their words: kept only for a review in debug, and only on a thread, so it goes
     # when the conversation does.
@@ -424,6 +424,14 @@ async def complete[T: BaseModel](
         # The cause rides along on the log and the error report, so one that quotes the reply or them is dropped.
         quoting = last.unparsed or isinstance(last.failure, _QUOTES_THE_REPLY + _QUOTES_THEIR_WORDS)
         raise error from (None if quoting else last.failure)
+
+
+def _first_host(routing: dict[str, Any] | None, settings: Settings) -> dict[str, Any] | None:
+    """Where a call's first request goes: the first host in `only` alone. OpenRouter sorts the hosts it is given by
+    its own measurements, so with two allowed the faster one would serve most turns; the order written is the order
+    used, and the others are for the second request."""
+    hosts = (routing or {}).get("only", settings.openrouter_providers)
+    return {**(routing or {}), "only": hosts[:1]} if len(hosts) > 1 else routing
 
 
 def _other_hosts(routing: dict[str, Any] | None, settings: Settings) -> dict[str, Any] | None:

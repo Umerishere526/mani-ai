@@ -122,9 +122,10 @@ class Settings(BaseSettings):
     # The only companies a conversation may go to. Without this OpenRouter may route it to any
     # provider serving the model, under whatever terms that provider applies. A base slug
     # matches every region of that provider and never a tier endpoint such as `openai/flex`.
-    # A prompt row's `routing` column overrides these when it needs to. Not Azure: its content
-    # filter, which OpenRouter configures and we cannot, stops replies to ordinary conversations,
-    # and a filtered reply is not an error, so nothing falls back.
+    # A prompt row's `routing` column overrides these when it needs to. Not Azure as a first host: its
+    # content filter, which OpenRouter configures and we cannot, stops replies to ordinary conversations,
+    # and a filtered reply is not an error, so nothing falls back. The chat prompt names it second, for
+    # the request made when OpenAI fails or stalls (llm.client._first_host).
     openrouter_providers: list[str] = Field(
         default_factory=lambda: ["openai"]
     )

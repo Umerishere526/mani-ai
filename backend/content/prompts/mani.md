@@ -9,9 +9,11 @@ model_parameters:
   # No temperature: OpenAI's reasoning models fix their own sampling and reject the key (chain.sampling).
   reasoning_effort: high
 routing:
-  # OpenAI only. Not Azure: its content filter stops replies to ordinary conversations (mani/config.py). Never an
-  # `order`: an order turns off sticky routing, and the warm prompt cache with it (muhammad, 2026-11-22).
-  only: [openai]
+  # OpenAI first, and Azure only for a chat call's second request, when OpenAI fails or sends nothing (muhammad,
+  # 2026-12-03; llm.client sends the first request to the first host alone). Azure's content filter has stopped
+  # replies to ordinary conversations (mani/config.py), so it never goes first. Never an `order`: an order turns
+  # off sticky routing, and the warm prompt cache with it (muhammad, 2026-11-22).
+  only: [openai, azure]
   # Local testing only (muhammad, 2026-12-02): OpenAI's endpoints for this model are not zero-data-retention, and
   # Azure's is the only one that is. Not to be deployed with real conversations while this is false.
   zdr: false

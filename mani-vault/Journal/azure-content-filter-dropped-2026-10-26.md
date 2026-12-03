@@ -6,6 +6,7 @@ summary: "Azure's content filter blocked ordinary replies with no fallback, so c
 failed:
   - "Tried OpenRouter fallbacks plus a schema retry; failed because a content filter is a finish reason, not an HTTP error."
 ---
+> Superseded 2026-12-03 (chat pinned to OpenAI only; the filter finding stands and Azure never goes first) — see [[prompt-log-and-the-supportive-work-chat-2026-12-03]]
 
 # Azure's content filter stopped ordinary replies, so chat goes to OpenAI only (2026-10-26)
 
