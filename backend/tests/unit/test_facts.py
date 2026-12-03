@@ -539,3 +539,16 @@ def test_a_running_stage_is_stayed_on_until_it_is_clear_and_the_next_line_waits_
     assert "say it only in the reply that moves there, once this stage's purpose is met" in told
     section = composer.section(seeded().require(cache.PHASES_PROMPT).content, "abcde")
     assert "never a questionnaire" in section and "A reply that stays says no stage line." in section
+
+
+def test_a_bare_choice_between_options_is_not_a_reason_to_gather_the_plan():
+    """The fear-of-being-fired chat (2026-12-03, Supportive): they picked the résumé and the finances from three options
+    and the next reply gathered the plan, with nothing worked through and the fear at work never named."""
+    practical = composer.section(seeded().require(cache.PHASES_PROMPT).content, "practical")
+    assert "after at least one option or step has been worked through with them, their message says what they will do" in practical
+
+
+def test_a_goodbye_to_someone_still_unsettled_names_what_they_take_with_them():
+    """The same chat: "Feel the same", then "i think it's ok", got "Okay, we can leave it there. Take care." """
+    core = seeded().require("mani").content
+    assert "still unsettled after you asked how they feel" in core and "what they take with them" in core

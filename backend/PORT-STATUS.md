@@ -347,7 +347,9 @@ the same change as the work.**
   2026-12-01): "Directive: Provides an interpretation", and only "interpretations about the origins of emotional or
   behavioral patterns" are possibilities (Master Threshold Appendix). To build: plan Tasks 2 and 7; list D6.
 - **Readings come only from what they said; one short varied acknowledgment, never restating a reflected feeling; a
-  typed stop gets a one or two sentence goodbye** (muhammad, 2026-11-25). Because the final audit found readings beyond
+  typed stop gets a one or two sentence goodbye, which names what they take with them when they leave still unsettled
+  after the feelings question (2026-12-03, after "Feel the same" was answered with "Okay, we can leave it there. Take
+  care.")** (muhammad, 2026-11-25). Because the final audit found readings beyond
   what was said, repeated acknowledgments and restated feelings (whole conversations 2.41 of 5), yes or no checks,
   belief work before practical help, and questions after a typed stop (CQ-4, CQ-10, CQ-8, CQ-7, CQ-2). `mani.md`. Not
   yet eval-gated. Reworded 2026-12-01 ("at most one per reply, as a question", "open questions only" and "practical
@@ -1270,7 +1272,7 @@ the same change as the work.**
   each tried there and then** (muhammad, 2026-12-02). Because her Workplace and Personal conversations. `phases.md`
   practical.
 - **Once Mani's reply gathers what was worked through with them (the chosen approach and how the other person may
-  respond, or the last step tried, or their own conclusion), code asks "Of everything we discussed today, what feels
+  respond, or the last step tried, or their own conclusion once an option or step has been worked through), code asks "Of everything we discussed today, what feels
   most helpful to you?";
   the reply to their answer says what they now have and asks how they feel, with her three buttons; after Feel the
   same or I'm not sure yet it is not asked again** (muhammad, 2026-12-02). Because Lolly's email after the threshold

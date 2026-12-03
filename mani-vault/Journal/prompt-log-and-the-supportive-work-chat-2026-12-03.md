@@ -121,6 +121,13 @@ things they care about, with a fear of regretting the choice, is something ABCDE
 fired twice and worked, but once what it left was only their own words said back; its instruction now replaces
 such a leftover with one line that adds something. Neither seen live yet.
 
+**The fear-of-being-fired chat, Supportive** (7.3 out of 10; understand, the offer and ABCDE needed no repair).
+The first live failure of the gather exit, in the direction expected: they picked two of three options and the next
+reply gathered. The practical text said a choice is not the end and also listed "their message says what they will
+do" as a reason to gather; that reason now needs an option or step worked through first. The chat then ended on
+"Okay, we can leave it there. Take care." after "Feel the same": a goodbye to someone still unsettled now names what
+they take with them (`mani.md`; the 2026-11-25 stop decision is edited). Neither seen live yet.
+
 Stack facts are in `.claude/BACKEND.md`; see also [[lolly-threshold-standard-2026-12-01]].
 
 **The prompt budget.** The limit was a test of ours (`test_facts.PROMPT_BUDGET`), not a decision or a client
