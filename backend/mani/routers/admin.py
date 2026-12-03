@@ -9,7 +9,7 @@ from pydantic import BaseModel
 
 from mani import storage
 from mani.auth.deps import AdminUser
-from mani.db import admin_threads, config_tables, exercise_feedback, turn_traces
+from mani.db import admin_threads, config_tables, exercise_feedback, llm_call_contents, turn_traces
 from mani.db import exercises as exercises_db
 from mani.db.admin_threads import AdminThread
 from mani.db.deps import AdminConn
@@ -43,6 +43,9 @@ class AdminTranscriptOut(BaseModel):
     # Each Mani reply's trace by its message id: what code decided and why, and the model's raw reply while it is
     # kept (admin.turn_traces). Read under the same logged transcript read.
     traces: dict[str, dict] = {}
+    # Every model call the conversation made, under the id of the reply each served: its purpose, outcome, cost and
+    # time, and what it was sent and answered while that is kept (admin.llm_call_contents).
+    calls: dict[str, list[dict]] = {}
 
 
 class CrisisEventOut(BaseModel):
@@ -238,4 +241,7 @@ async def read_thread(
     return AdminTranscriptOut(
         thread=thread, messages=[to_message(m) for m in messages],
         traces=await turn_traces.for_thread(conn, thread_id),
+        calls=llm_call_contents.by_reply(
+            await llm_call_contents.calls_for_thread(conn, thread_id),
+            [(str(m.id), m.created_at) for m in messages if m.role == "mani"]),
     )

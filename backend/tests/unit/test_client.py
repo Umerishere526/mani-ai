@@ -878,3 +878,40 @@ async def test_with_one_host_allowed_a_silent_call_is_never_raced(monkeypatch, r
                                  settings=racing())
 
     assert call.value.text == "one host" and slow.calls == 1 and len(built) == 1
+
+
+async def test_in_debug_a_call_on_a_thread_is_recorded_with_what_it_was_sent_and_what_it_answered(monkeypatch, recorded):
+    """The Supportive work chat (2026-12-03): nothing stored said what the model had been told on the turn it judged
+    the framework unfit."""
+    install(monkeypatch, FakeRunnable(valid("hello")))
+    messages = [{"role": "system", "content": "be kind"}, {"role": "user", "content": "i'm sad"}]
+
+    await client.complete(messages, Said, model="m", purpose=llm_calls.Purpose.CHAT, reasoning_effort="high",
+                          thread_id=uuid.uuid4(), settings=settings().model_copy(update={"ai_debug_mode": True}))
+
+    assert recorded[0]["request"]["messages"] == messages
+    assert recorded[0]["request"]["reasoning_effort"] == "high"
+    assert recorded[0]["reply"] == {"text": "hello"}
+
+
+@pytest.mark.parametrize("debug, thread_id", [(False, uuid.uuid4()), (True, None)])
+async def test_their_words_are_kept_with_a_call_only_in_debug_and_only_on_a_thread(monkeypatch, recorded, debug, thread_id):
+    """What a call was sent carries their words: it is kept for review only, and only where it goes when the
+    conversation does."""
+    install(monkeypatch, FakeRunnable(valid()))
+
+    await client.complete([{"role": "user", "content": "i'm sad"}], Said, model="m", purpose=llm_calls.Purpose.CHAT,
+                          thread_id=thread_id, settings=settings().model_copy(update={"ai_debug_mode": debug}))
+
+    assert recorded[0]["request"] is None and recorded[0]["reply"] is None
+
+
+async def test_in_debug_a_reply_that_did_not_parse_is_recorded_with_what_it_was_sent(monkeypatch, recorded):
+    install(monkeypatch, FakeRunnable(invalid(), valid()))
+    messages = [{"role": "user", "content": "i'm sad"}]
+
+    await client.complete(messages, Said, model="m", purpose=llm_calls.Purpose.CHAT, thread_id=uuid.uuid4(),
+                          settings=settings().model_copy(update={"ai_debug_mode": True}))
+
+    assert [c["outcome"] for c in recorded] == [llm_calls.Outcome.SCHEMA_INVALID, llm_calls.Outcome.OK]
+    assert recorded[0]["request"]["messages"] == messages and recorded[0]["reply"] is None

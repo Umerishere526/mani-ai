@@ -32,6 +32,7 @@ python evals/regress.py --bench 5 --scenario TC-01   # the selection 5 times, la
 # is evals/results/regress-latest.md; evals/results/summaries/ is committed so each run is compared with the last.
 # Free plumbing check: run scripts/fake_openrouter.py, set OPENROUTER_BASE_URL to it, and run script-only scenarios with
 # --no-judge (the fake only streams, so the model-played person and the judge cannot use it).
+python scripts/trace.py --latest [--text] [--raw] [--prompts]   # why each turn of a conversation went the way it did: phase, signals, what code did, every model call with its cost, and a summary; --prompts prints what each call was sent and answered (kept 14 days, only with AI_DEBUG_MODE on); reads only, no calls
 ./scripts/test_db.sh       # schema + RLS against a throwaway Postgres (needs Docker)
 python scripts/fake_openrouter.py   # a local stand-in for OpenRouter at the production latency profile, for load tests
 python scripts/load_users.py create 100 --out tokens.json   # synthetic local users and their tokens; `remove` deletes them
