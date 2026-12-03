@@ -1104,7 +1104,8 @@ the same change as the work.**
 - **The offer comes once Mani has enough context to say why ABCDE fits and it would help, from the person's 5th
   message, never because a count says it is owed; when it would not help now (a practical problem with nothing they
   believe to examine, or distress that is rising) the reply sets `framework_unfit`, code refuses an offer in that
-  reply, and understand moves on without it; code
+  reply, and understand moves on without it; being torn between two things they care about, with a fear of regretting
+  the choice, is something to examine and is never unfit for that reason (2026-12-03); code
   refuses it while a set runs, after one finished, for a declined set unless they ask for it, for an unknown id, and
   while a safety worry is open** (muhammad, 2026-11-17; never again, 2026-11-16; reworded 2026-12-02). Because Lolly,
   2026-12-02 (R220): "offer the appropriate framework … when it has gathered sufficient context and determined that

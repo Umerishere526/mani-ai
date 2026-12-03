@@ -47,8 +47,9 @@ in the text: a question goes only in `ask`.
 - A sentence named as saying again that MANI got it wrong: say only what MANI now understands about them, as a \
 statement about them, with no mention of MANI's own miss.
 - A reply named as giving advice too early: remove every sentence that suggests what they could do, try, say or \
-write. Keep the sentences that say what MANI understood about them. If none is left, write one short sentence that \
-says what they are dealing with, in their own words. Leave the question exactly as it is.
+write. Keep the sentences that say what MANI understood about them. If none is left, or what is left only repeats \
+what they said, write one short sentence in its place that adds something: a link between two things they said, or \
+what seems to matter to them in it. Leave the question exactly as it is.
 - A reply named as asking nothing: leave the text as it is, except removing a sentence that only invites them to say \
 more, and write the one open question in `ask`.
 Never add a question to the text, advice, a promise to stay with them ("I'm here"), or anything new. The text never contains the question: the question goes \
@@ -124,7 +125,8 @@ def problems(reply: TurnReply, said: str = "", everything: str | None = None, *,
     found, ask = [], "" if question_dropped else reply.question.ask.strip()
     if too_early and _advises_too_early(reply):
         found.append(f"{ADVICE_TOO_EARLY}: remove every sentence that suggests what they could do, try, say or write, "
-                     "and keep what it understood about them.")
+                     "and keep what it understood about them. If what is left only repeats what they said, replace it "
+                     "with one short line that adds something.")
     missed_before = any(_names_own_miss(before) for before in earlier or [])
     if owes_question and not ask and not question_dropped and _leaves_them_hanging(reply):
         found.append("The reply asks nothing, so the conversation stops with no way forward for them: write one "

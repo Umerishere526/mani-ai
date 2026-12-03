@@ -114,6 +114,13 @@ own line (`enforce._own_words`), as the verdict rule already spared it. The conc
 error and two 45 s timeouts with no token back, on consecutive sends. Cause not established (the provider or the
 network at that minute, or the call itself); the failed calls' prompts are in `admin.llm_call_contents` to replay.
 
+**The grandma's birthday chat, Reflective** (6.3 out of 10). A choice between a company trip and a 90th birthday.
+`framework_unfit` was set on turn 3 although they had said "opportunity of a lifetime" and "I don't want to regret
+either decision", so the conversation went straight to options; the signal now says that being torn between two
+things they care about, with a fear of regretting the choice, is something ABCDE can examine. The advice repair
+fired twice and worked, but once what it left was only their own words said back; its instruction now replaces
+such a leftover with one line that adds something. Neither seen live yet.
+
 Stack facts are in `.claude/BACKEND.md`; see also [[lolly-threshold-standard-2026-12-01]].
 
 **The prompt budget.** The limit was a test of ours (`test_facts.PROMPT_BUDGET`), not a decision or a client

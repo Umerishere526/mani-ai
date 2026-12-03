@@ -176,3 +176,11 @@ def test_a_repair_that_takes_early_advice_out_may_drop_the_wording_it_drafted_an
     repaired = check.Repaired(text="That sounds lonely.", ask="How have you been confirming the requirements so far?")
     assert check.acceptable(drafted, repaired, drops_advice=True)
     assert not check.acceptable(drafted, repaired)
+
+
+def test_taking_early_advice_out_never_leaves_only_their_own_words_said_back():
+    """The grandma's birthday chat (2026-12-03): with the advice removed, the reply that reached them was "You're not
+    sure about the travel arrangements or whether attending… would be possible", their message handed back."""
+    named = check.problems(advising(), too_early=True)[0]
+    assert "only repeats what they said" in named and "adds something" in named
+    assert "only repeats what they said" in check.INSTRUCTIONS

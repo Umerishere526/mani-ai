@@ -56,3 +56,11 @@ def test_the_framework_is_unfit_only_when_nothing_they_said_is_a_conclusion_to_e
     was still judged unfit, so the signal names what they think others think of them."""
     told = str(to_strict_json_schema(TurnReply))
     assert "nothing they have said is a conclusion about themselves, about what others think of them" in told
+
+
+def test_being_torn_between_two_things_with_a_fear_of_regret_is_never_read_as_unfit():
+    """The grandma's birthday chat (2026-12-03, Reflective): "opportunity of a lifetime" and "I don't want to regret
+    either decision" were judged to leave nothing to examine, and the conversation went straight to options. Her
+    workplace benchmark offers the framework to a person torn between two things they care about."""
+    told = str(to_strict_json_schema(TurnReply))
+    assert "torn between two things they care about" in told and "is something ABCDE can examine" in told

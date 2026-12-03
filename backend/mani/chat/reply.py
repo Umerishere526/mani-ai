@@ -98,7 +98,9 @@ class Signals(BaseModel):
     framework_unfit: bool = Field(default=False, description=(
         "ABCDE would not help them now: nothing they have said is a conclusion about themselves, about what others "
         "think of them or about what will happen, and practical help is all they need; or their distress is rising "
-        "(panic, going numb, deepening depression) and they need to be heard first." + THEIR_WORDS))
+        "(panic, going numb, deepening depression) and they need to be heard first. Being torn between two things "
+        "they care about, with a fear of regretting the choice, is something ABCDE can examine, so it is never "
+        "unfit for that reason." + THEIR_WORDS))
     not_helped: bool = Field(default=False, description=(
         "They say the framework is not helping, or that the real problem is elsewhere, or a second practical option "
         "met the same objection as the first." + THEIR_WORDS))
