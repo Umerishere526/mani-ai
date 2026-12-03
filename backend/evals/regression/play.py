@@ -43,7 +43,7 @@ async def _refused_after_pause(conversation: Conversation) -> bool | None:
 
 
 def _offered(exchange: Exchange) -> bool:
-    return bool(set(greeting.LEAD_IN_LABELS) & set(exchange.buttons))
+    return bool(set(greeting.OFFER_LABELS) & set(exchange.buttons))
 
 
 async def _tap_lead_in(scenario: dict, label: str) -> tuple[Conversation, str]:
@@ -56,7 +56,7 @@ async def _tap_lead_in(scenario: dict, label: str) -> tuple[Conversation, str]:
 async def _lead_in_buttons(scenario: dict) -> tuple[list[Conversation], list[checks.Result]]:
     """The same opening three times, each tapping a different lead-in button once the offer shows."""
     conversations, replies = [], {}
-    for label in greeting.LEAD_IN_LABELS:
+    for label in greeting.OFFER_LABELS:
         c, replies[label] = await _tap_lead_in(scenario, label)
         conversations.append(c)
     return conversations, [checks.lead_in_differs(replies)]

@@ -38,8 +38,12 @@ class _Request:
     schema: type
     kwargs: dict[str, Any]
     version: tuple
-    # The person's style, kept for the reply repair; it is not a model setting, so it never reaches the provider.
-    style: str = ""
+    # Whether a reply owes a question, and whether code will drop a reply's question, kept for the reply repair;
+    # neither is a model setting, so neither reaches the provider.
+    owes_question: bool = False
+    drops_question: Callable[[TurnReply], bool] | None = None
+    # Whether advice in this reply comes before the situation is understood (the understand phase, nothing asked for).
+    too_early: bool = False
 
 
 class _ModelNeeded(Exception):
@@ -64,9 +68,11 @@ class Model:
 
     async def __call__(self, messages, schema, **kwargs) -> client.Call | None:
         version = await thread_version(self.conn, self.thread_id)
-        style = str(kwargs.pop("style", ""))
+        owes_question = bool(kwargs.pop("owes_question", False))
+        drops_question = kwargs.pop("drops_question", None)
+        too_early = bool(kwargs.pop("too_early", False))
         if self.request is None:
-            raise _ModelNeeded(_Request(messages, schema, kwargs, version, style))
+            raise _ModelNeeded(_Request(messages, schema, kwargs, version, owes_question, drops_question, too_early))
         if self._answered:
             raise RuntimeError("a turn asked the model twice")
         self._answered = True
@@ -141,7 +147,12 @@ async def run(
     if call is not None and isinstance(call.value, TurnReply):
         theirs = [m["content"] for m in request.messages if m.get("role") == "user"]
         call, changed = await check.checked(call, said=theirs[-1] if theirs else "", everything="\n".join(theirs),
-                                            kwargs=request.kwargs, settings=get_settings(), style=request.style)
+                                            kwargs=request.kwargs, settings=get_settings(),
+                                            owes_question=request.owes_question,
+                                            drops_question=request.drops_question,
+                                            too_early=request.too_early,
+                                            earlier=[m["content"] for m in request.messages
+                                                     if m.get("role") == "assistant"])
         call = replace(call, checked=tuple(changed))
     writing = time.perf_counter()
     async with pool.as_user(claims) as conn:

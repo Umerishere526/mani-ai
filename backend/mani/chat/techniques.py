@@ -8,13 +8,15 @@ from mani.models.rows import Framework
 # Every framework opens by offering itself. The schema enforces it; the machine relies
 # on it to tell "nothing started" apart from "started at the beginning".
 OFFERING = "offering"
-# An offer whose five steps have been shown: the next answer starts the set, sets it aside, or lets it lapse.
+# An offer whose five steps have been shown: the next answer starts the set, sets it aside, or is answered with the
+# steps kept open once.
 STEPS = "steps"
 # A framework whose last stage is answered, while Mani asks how they feel now; the next answer closes it.
 FEELINGS = "feelings_check"
-# How the reply that starts a set opens, so the jump from the chat into the first stage is not abrupt.
-FIRST_STAGE_OPENING = ("one short sentence that takes them from the whole story to one moment, then its line and that "
-                       "stage's question")
+# How the reply that starts a set opens: Lolly's A uses what they already said, a moment or the pattern, and asks
+# only what is missing (Master Threshold Appendix, Framework and progression).
+FIRST_STAGE_OPENING = ("its line, then what they already told you for that stage in a sentence, and only the question "
+                       "it still needs")
 
 
 def stages_of(framework: Framework) -> list[str]:
@@ -25,11 +27,6 @@ def stages_of(framework: Framework) -> list[str]:
 def line_of(framework: Framework, stage: str) -> str:
     """What opens a stage when it is reached, such as "A is for Activating Event."."""
     return (framework.stages.get(stage) or {}).get("intro", "")
-
-
-def steps_text(framework: Framework, style: str) -> str:
-    """The client's five steps for this style, with the ready question that closes them."""
-    return ((framework.stages.get(OFFERING) or {}).get("explain") or {}).get(style) or framework.summary
 
 
 class Registry:

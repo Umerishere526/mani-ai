@@ -1,4 +1,4 @@
-# ABOUTME: Checks the reply repair end to end: a closed question or a figure of speech is repaired before the reply is
+# ABOUTME: Checks the reply repair end to end: an odd question or a figure of speech is repaired before the reply is
 # ABOUTME: stored and sent, a clean reply and a safety turn make no repair call, and a repair that does more is not used.
 from __future__ import annotations
 
@@ -10,7 +10,8 @@ from mani.chat import check
 from mani.config import get_settings
 from mani.db import llm_calls
 from mani.llm import client
-from tests.integration.fixtures import ScriptedModel, said, send, start
+from mani.chat.reply import Signals
+from tests.integration.fixtures import ScriptedModel, put_record, said, send, start
 
 
 
@@ -43,15 +44,15 @@ def checking(monkeypatch):
     return install
 
 
-async def test_an_either_or_question_is_repaired_before_it_is_sent(alice, checking):
-    """muhammad's tester (2026-11-25): "that she died, or that the two of you aren't together anymore?"."""
+async def test_an_odd_question_is_repaired_before_it_is_sent(alice, checking):
+    """muhammad's tester (2026-11-25): "When a stretch goes by and she hasn't reached out, what happens in you?"."""
     model = checking(said("Lost her. That can mean more than one thing.", question={
-        "latest": "answer", "ask": "Did she die, or are the two of you not together anymore?"}),
+        "latest": "answer", "ask": "When a stretch goes by and she hasn't reached out, what happens in you?"}),
         ("Lost her. That can mean more than one thing.", "What happened with her?"))
     thread = await start(alice)
     turn = await send(alice, thread.id, "i lost her")
     assert model.checks == 1 and turn.content.endswith("What happened with her?")
-    assert "yes or no" in turn.trace["reply_checked"][0]
+    assert "odd or figurative" in turn.trace["reply_checked"][0]
 
 
 async def test_a_clean_reply_makes_no_repair_call(alice, checking):
@@ -68,13 +69,6 @@ async def test_a_safety_turn_is_never_checked(alice, checking):
     thread = await start(alice)
     await send(alice, thread.id, "i want to die")
     assert model.checks == 0
-
-
-async def test_a_repair_that_leaves_the_question_closed_is_not_used(alice, checking):
-    checking(said("That's hard.", question={"latest": "answer", "ask": "Is she okay?"}), ("That's hard.", "Did she call?"))
-    thread = await start(alice)
-    turn = await send(alice, thread.id, "my friend is sick")
-    assert turn.content.endswith("Is she okay?") and "reply_checked" not in turn.trace
 
 
 async def test_a_directive_reply_that_asks_nothing_is_given_one_open_question(alice, checking):
@@ -96,3 +90,60 @@ async def test_a_supportive_reply_that_asks_nothing_is_left_as_it_is(alice, chec
     thread = await start(alice, style="Supportive")
     turn = await send(alice, thread.id, "i am scared of life")
     assert model.checks == 0 and turn.content == "That sounds like a lot to hold."
+
+
+async def test_the_directive_conclusion_asks_nothing_and_makes_no_repair_call(alice, checking):
+    """The final review: the conclusion asks nothing, so the check that a Directive reply leaves them a question must
+    not call the model to add one that is dropped anyway."""
+    model = checking(said("You learned limits need not mean a fight. Keep the two steps you agreed.",
+                          question={"latest": "answer", "ask": ""}, signals=Signals(ready_to_conclude=True)),
+                     ("You learned limits need not mean a fight.", "What will you try first?"))
+    thread = await start(alice, style="Directive")
+    await put_record(thread.id, {"phase": "effectiveness", "finished": ["abcde"]})
+    turn = await send(alice, thread.id, "I feel better about it")
+    assert model.checks == 0
+    assert turn.content == "You learned limits need not mean a fight. Keep the two steps you agreed."
+    assert [p.label for p in turn.prompts] == ["Continue chatting", "Go to Library"]
+
+
+async def test_a_conclusion_is_repaired_for_its_text_and_never_for_the_question_it_drops(alice, checking):
+    """The review of Task 3: a figure of speech in the conclusion is still repaired; an odd question it drops is not."""
+    model = checking(said("That's the part with the weight in it. Keep the two steps.",
+                          question={"latest": "answer", "ask": "When a stretch goes by, what happens in you?"},
+                          signals=Signals(ready_to_conclude=True)),
+                     ("That part matters. Keep the two steps.", "When a stretch goes by, what happens in you?"))
+    thread = await start(alice)
+    await put_record(thread.id, {"phase": "effectiveness", "finished": ["abcde"]})
+    turn = await send(alice, thread.id, "I feel better about it")
+    assert model.checks == 1 and turn.content == "That part matters. Keep the two steps."
+    assert len(turn.trace["reply_checked"]) == 1 and "figure of speech" in turn.trace["reply_checked"][0]
+
+
+async def test_an_odd_question_under_a_typed_stop_is_not_repaired_unless_the_turn_is_held(alice, checking):
+    """A stop drops the question, so no repair is paid for it; a turn held for safety keeps its question, so it is
+    repaired as before."""
+    odd = said("Okay.", question={"latest": "answer", "ask": "When a stretch goes by and she hasn't reached out, what "
+                                                            "happens in you?"})
+    model = checking(odd, ("Okay.", "What happened with her?"))
+    thread = await start(alice)
+    await send(alice, thread.id, "thanks, bye")
+    assert model.checks == 0
+    held = await start(alice)
+    await put_record(held.id, {}, safety_state="unsure")
+    await send(alice, held.id, "thanks, bye")
+    assert model.checks == 1
+
+
+async def test_advice_given_in_the_understand_phase_is_taken_out_before_it_is_sent(alice, checking):
+    """The Supportive work chats of 2026-12-03: "For the next request, you could write a short summary…" on the second
+    message, before Mani knew what the situation was doing to them."""
+    model = checking(
+        said("Changing requests make it hard to know what was missed. For the next request, you could write a short "
+             "summary and ask them to confirm it.", said={"move": "help", "gist": "Suggest a written summary."},
+             question={"latest": "answer", "ask": "How are the requests reaching you now?"}),
+        ("Changing requests make it hard to know what was missed.", "How are the requests reaching you now?"))
+    thread = await start(alice)
+    turn = await send(alice, thread.id, "the client keeps changing things and i don't know what to do")
+    assert model.checks == 1 and "you could write" not in turn.content
+    assert turn.content.endswith("How are the requests reaching you now?")
+    assert "advice before MANI understands" in turn.trace["reply_checked"][0]

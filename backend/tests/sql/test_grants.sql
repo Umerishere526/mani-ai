@@ -254,6 +254,9 @@ select pg_temp.want('a user cannot read the call log',
 select pg_temp.want('a user cannot read the turn traces',
   has_table_privilege('authenticated', 'admin.turn_traces', 'SELECT'), false);
 
+select pg_temp.want('a user cannot read what a model call was sent',
+  has_table_privilege('authenticated', 'admin.llm_call_contents', 'SELECT'), false);
+
 select pg_temp.want('a user cannot read crisis events',
   has_table_privilege('authenticated', 'admin.crisis_events', 'SELECT'), false);
 

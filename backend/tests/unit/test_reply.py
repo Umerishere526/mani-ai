@@ -8,14 +8,14 @@ from mani.chat.reply import TurnReply, shaped
 
 def test_the_reply_schema_is_accepted_as_a_strict_json_schema():
     schema = to_strict_json_schema(TurnReply)
-    assert set(schema["properties"]) == {"question", "people", "events", "text", "readings", "request_open", "said", "action", "framework", "stage",
-                                         "safety", "notes", "library", "title", "corrected"}
+    assert set(schema["properties"]) == {"question", "people", "events", "text", "request_open", "said", "action", "framework", "stage",
+                                         "safety", "notes", "library", "resource", "title", "corrected", "signals"}
 
 
 
 def test_a_turn_that_may_not_offer_is_never_shown_offer_or_a_set_to_name():
     schema = to_strict_json_schema(shaped(()))
-    assert schema["properties"]["action"]["enum"] == ["none", "finish", "stop", "library"]
+    assert schema["properties"]["action"]["enum"] == ["none", "finish", "stop", "library", "gather"]
     assert "framework" not in schema["properties"] and "framework" not in schema["required"]
 
 
@@ -42,3 +42,25 @@ def test_the_fields_mani_writes_about_people_call_the_person_they():
     properties = to_strict_json_schema(TurnReply)["properties"]
     for name in ("notes", "people", "events"):
         assert 'Call the person "they"' in properties[name]["description"], name
+
+
+def test_feeling_stuck_is_not_carried_forward_as_a_request():
+    """The Supportive work chat (2026-12-03): "i don't know what to do", said with what happened, was kept as an open
+    request, and the next reply was told to give it, so advice came before the situation was understood."""
+    told = to_strict_json_schema(TurnReply)["properties"]["request_open"]["description"]
+    assert "Not knowing what to do, said as part of what happened or how they feel, is not a request." in told
+
+
+def test_the_framework_is_unfit_only_when_nothing_they_said_is_a_conclusion_to_examine():
+    """The Supportive work chat (2026-12-03): "they are thinking that i'm unable" was in Mani's notes and the framework
+    was still judged unfit, so the signal names what they think others think of them."""
+    told = str(to_strict_json_schema(TurnReply))
+    assert "nothing they have said is a conclusion about themselves, about what others think of them" in told
+
+
+def test_being_torn_between_two_things_with_a_fear_of_regret_is_never_read_as_unfit():
+    """The grandma's birthday chat (2026-12-03, Reflective): "opportunity of a lifetime" and "I don't want to regret
+    either decision" were judged to leave nothing to examine, and the conversation went straight to options. Her
+    workplace benchmark offers the framework to a person torn between two things they care about."""
+    told = str(to_strict_json_schema(TurnReply))
+    assert "torn between two things they care about" in told and "is something ABCDE can examine" in told

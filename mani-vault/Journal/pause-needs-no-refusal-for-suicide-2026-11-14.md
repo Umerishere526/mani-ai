@@ -7,6 +7,7 @@ summary: "The crisis pause needs no refusal for suicide, harm to others or a thr
 failed:
   - "Tried requiring a refusal for every kind of danger; failed because a person answering honestly never paused."
 ---
+> Superseded 2026-12-02 (pauses on danger said again; only a plan or an act pauses now) — see [[safety-cut-to-her-appendix-2026-12-02]]
 
 # The pause needs no refusal for suicide, harm to others or a threat (2026-11-14)
 

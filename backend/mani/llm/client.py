@@ -20,7 +20,7 @@ from langchain_openai import StreamChunkTimeoutError
 from pydantic import BaseModel, ValidationError
 
 from mani.config import Settings, get_settings
-from mani.db import llm_calls
+from mani.db import llm_call_contents, llm_calls
 from mani.errors import ErrorCategory, ServiceError
 from mani.llm import chain
 
@@ -256,19 +256,22 @@ async def _record(
     prompt_version_id: uuid.UUID | str | None,
     error_message: str | None,
     generation_id: str | None = None,
+    request: dict[str, Any] | None = None,
+    reply: dict[str, Any] | None = None,
 ) -> uuid.UUID | None:
     """Write the cost row for a call, successful or not.
 
     Done here rather than at each call site so it cannot be forgotten - usage previously
     went to a debug log and was gone by the time anyone asked what a turn cost. It takes
     its own admin connection because admin.llm_calls is deliberately unreadable by users,
-    and it never fails a turn that otherwise succeeded.
+    and it never fails a turn that otherwise succeeded. A `request` is what the call was sent,
+    kept beside the row with its `reply` for a review (admin.llm_call_contents).
     """
     from mani.db import pool
 
     try:
         async with pool.as_admin() as conn:
-            return await llm_calls.record(
+            call_id = await llm_calls.record(
                 conn,
                 purpose=purpose,
                 model=model,
@@ -281,6 +284,9 @@ async def _record(
                 error_message=error_message,
                 generation_id=generation_id,
             )
+            if request is not None and thread_id is not None:
+                await llm_call_contents.record(conn, call_id=call_id, thread_id=thread_id, request=request, reply=reply)
+            return call_id
     except Exception:
         logger.exception("failed to record llm call")
         return None
@@ -343,14 +349,19 @@ async def complete[T: BaseModel](
     # One key per thread and purpose: chat may use the priority endpoint and the other calls may not,
     # so a key they shared would pin the conversation to a different endpoint after every call, and
     # their prompts never share a cached prefix anyway (each starts from its own reply schema).
-    runnable = build(routing, f"{thread_id}:{purpose.value}" if thread_id else None)
+    runnable = build(_first_host(routing, settings), f"{thread_id}:{purpose.value}" if thread_id else None)
+    messages = _apply_model_quirks(messages, model)
+    # What the call is sent carries their words: kept only for a review in debug, and only on a thread, so it goes
+    # when the conversation does.
+    request = ({"messages": messages, "reasoning_effort": reasoning_effort, "routing": routing,
+                "temperature": temperature, "max_tokens": max_tokens}
+               if settings.ai_debug_mode and thread_id else None)
     row = functools.partial(
         _record, purpose=purpose, model=model, user_id=user_id, thread_id=thread_id,
-        prompt_version_id=prompt_version_id,
+        prompt_version_id=prompt_version_id, request=request, reply=None,
     )
 
     async with _model_slot(settings):
-        messages = _apply_model_quirks(messages, model)
         began = time.perf_counter()
         running: dict[asyncio.Task[_Attempt], _Attempt] = {}
 
@@ -390,6 +401,7 @@ async def complete[T: BaseModel](
                         call_id = await row(
                             outcome=llm_calls.Outcome.OK, usage=attempt.usage, latency_ms=attempt.latency_ms(),
                             error_message=None, generation_id=attempt.generation_id,
+                            reply=attempt.parsed.model_dump(mode="json") if request is not None else None,
                         )
                         return Call(
                             value=attempt.parsed, model=model, usage=attempt.usage, latency_ms=attempt.latency_ms(),
@@ -412,6 +424,14 @@ async def complete[T: BaseModel](
         # The cause rides along on the log and the error report, so one that quotes the reply or them is dropped.
         quoting = last.unparsed or isinstance(last.failure, _QUOTES_THE_REPLY + _QUOTES_THEIR_WORDS)
         raise error from (None if quoting else last.failure)
+
+
+def _first_host(routing: dict[str, Any] | None, settings: Settings) -> dict[str, Any] | None:
+    """Where a call's first request goes: the first host in `only` alone. OpenRouter sorts the hosts it is given by
+    its own measurements, so with two allowed the faster one would serve most turns; the order written is the order
+    used, and the others are for the second request."""
+    hosts = (routing or {}).get("only", settings.openrouter_providers)
+    return {**(routing or {}), "only": hosts[:1]} if len(hosts) > 1 else routing
 
 
 def _other_hosts(routing: dict[str, Any] | None, settings: Settings) -> dict[str, Any] | None:
@@ -512,7 +532,7 @@ async def _settle_losers(running: dict[asyncio.Task[_Attempt], _Attempt], winner
         note = f"attempt {attempt.number}/{MAX_SCHEMA_ATTEMPTS}: not used, attempt {winner.number} answered first"
         if task.cancelled():
             await row(outcome=llm_calls.Outcome.TIMEOUT, usage=llm_calls.Usage(), latency_ms=attempt.latency_ms(),
-                      error_message=f"{note} and this one was cancelled", generation_id=None)
+                      error_message=f"{note} and this one was cancelled", generation_id=None, request=None)
         else:
             outcome = (llm_calls.Outcome.OK if attempt.answered else llm_calls.Outcome.SCHEMA_INVALID
                        if attempt.unparsed else _as_service_error(attempt.failure)[1])

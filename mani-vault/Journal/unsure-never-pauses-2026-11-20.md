@@ -8,6 +8,7 @@ failed:
   - "Tried holding a second unsure answer as danger after Mani asked once; failed because the next sad message paused a person the model never judged in danger"
   - "Guessed from code alone that the model read the family as danger; failed because the stored traces showed unsure on every turn, so the fix belonged in code's rule, not first in the prompt"
 ---
+> Superseded 2026-12-02 (the hold rules; an unsure read still never pauses) — see [[safety-cut-to-her-appendix-2026-12-02]]
 2026-11-20
 
 # An answer judged unsure never pauses

@@ -1,5 +1,5 @@
 # ABOUTME: The thread record a turn keeps in threads.understanding: Mani's notes, the people and events they spoke of,
-# ABOUTME: what each reply asked and gave, the frameworks declined or finished, and the safety keys. Pure helpers.
+# ABOUTME: what each reply asked and gave, the frameworks declined or finished, the phase keys and the safety keys.
 
 from __future__ import annotations
 
@@ -32,28 +32,165 @@ PENDING_REQUEST = "pending_request"
 REQUEST_CHARS = 200
 # The library section the conversation is closest to, as the latest reply that named a valid one said.
 LIBRARY = "library"
-# The safety keys: where the question owed after a pause stands, whether a worry settled and whether danger was reached
-# (each lasts the conversation), and whose danger the open worry is about (only while it is open).
+# Where the question owed after a pause stands (worry.record_after).
 RETURN_CHECK = "return_check"
-SAFETY_SETTLED = "safety_settled"
-DANGER_REACHED = "danger_reached"
-ABOUT = "worry_about"
-# How many messages in a row were read as no concern while an unsure worry stayed open (worry.CALM_TO_CLEAR).
-CALM = "worry_calm"
-SAFETY_END_CHECK = "safety_end_check"
-# Where the safety question after a framework's last stage stands.
-END_CHECK_ASKED = "asked"
-END_CHECK_DONE = "done"
+# Her plan question is done in this conversation: it went out, or a plan or an act was told, so it is never asked.
+PLAN_ASKED = "worry_plan_asked"
+# Thoughts of ending their life, a plan or an act was disclosed in this conversation: it stays in the safety track to
+# its end, never cleared (muhammad, 2026-12-01). A new conversation starts without it.
+SAFETY_TRACK = "safety_track"
+
+
+# The conversation's phase as code moved it (chat/phase.py).
+PHASE = "phase"
+# An offer's buttons went out in this conversation; her ABCDE document bars the framework here (abuse or danger whose
+# reality would be the thing examined). Either lets understand move on to practical steps.
+OFFER_MADE = "offer_made"
+OFFER_BARRED = "offer_barred"
+# Their message count, over the whole thread, at which the safety state last returned to clear; unset while it never
+# left clear.
+SAFE_SINCE = "safe_since"
+# What the offer said ABCDE would help them with, for the goal line of her explanation.
+OFFER_PURPOSE = "offer_purpose"
+# An offer they moved past without starting it: no offer comes again unless they ask for the framework.
+SET_ASIDE = "set_aside"
+# The open offer was answered once with neither one of her labels nor a clear no, and its buttons showed again: the
+# next such answer sets it aside. Cleared by any turn that does not keep an offer open.
+OFFER_KEPT = "offer_kept"
+# A step back to understand happened once in this conversation; the conclusion was given once.
+STEPPED_BACK = "stepped_back"
+# After the step back, the reply to their answer about what is still unresolved stayed with it: the next may move on.
+UNRESOLVED_HEARD = "unresolved_heard"
+# The last reply asked to move on to practical steps while the conversation was still in understand, and code
+# refused it: the next reply is told, with what comes first.
+STEPS_REFUSED = "steps_refused"
+# At the framework's own feelings check they said they feel better: her question on what helped follows, and how
+# they feel is never asked a second time.
+FELT_BETTER = "felt_better"
+CONCLUDED = "concluded"
+# The closing buttons went out under a wish to stop before the conclusion: they never show again, and the conclusion
+# still comes if they carry on.
+CLOSE_SHOWN = "close_shown"
+# A plan was agreed on a reply whose close went out in place of the feelings buttons: how they feel about it is asked
+# with their next reply. False once it was asked.
+PLAN_AGREED = "plan_agreed"
+# Their answer to how they feel about the plan neither settled them nor said it did not help (Feel the same, I'm not
+# sure yet), and the conversation went back to practical. False once how they feel is asked again.
+UNSETTLED = "unsettled"
+# The frameworks whose set ended because it was not helping: unlike one worked through to its feelings check, it comes
+# back when they ask for it.
+UNHELPED = "unhelped"
+
+
+def phase(record: dict) -> str | None:
+    """The phase code last moved the conversation to, or None before it moved."""
+    return record.get(PHASE)
+
+
+def offer_made(record: dict) -> bool:
+    """Whether an offer's buttons went out in this conversation."""
+    return bool(record.get(OFFER_MADE))
+
+
+def offer_barred(record: dict) -> bool:
+    """Whether her ABCDE document bars the framework in this conversation."""
+    return bool(record.get(OFFER_BARRED))
+
+
+def in_safety_track(record: dict | None) -> bool:
+    """Whether this conversation is in the safety track: held for safety on every turn to its end."""
+    return bool((record or {}).get(SAFETY_TRACK))
+
+
+def safe_since(record: dict) -> int | None:
+    """Their message at which the safety state last returned to clear, or None while it never left clear."""
+    return record.get(SAFE_SINCE)
+
+
+def offer_purpose(record: dict) -> str:
+    """What the offer said ABCDE would help them with, or "" when no offer said."""
+    return record.get(OFFER_PURPOSE) or ""
+
+
+def set_aside(record: dict) -> bool:
+    """Whether an offer in this conversation was moved past without starting."""
+    return bool(record.get(SET_ASIDE))
+
+
+def offer_kept(record: dict) -> bool:
+    """Whether the open offer was already kept open once after an answer that was neither a label nor a clear no."""
+    return bool(record.get(OFFER_KEPT))
+
+
+def offer_unkept(record: dict) -> dict:
+    """The record with no offer kept open: after any turn that did not keep one open."""
+    return {key: value for key, value in record.items() if key != OFFER_KEPT}
+
+
+def stepped_back(record: dict) -> bool:
+    """Whether the conversation already stepped back to understand once."""
+    return bool(record.get(STEPPED_BACK))
+
+
+def unresolved_heard(record: dict) -> bool:
+    """Whether, since the step back, a reply already stayed with their answer about what is still unresolved."""
+    return bool(record.get(UNRESOLVED_HEARD))
+
+
+def felt_better(record: dict) -> bool:
+    """Whether they already said, at the framework's feelings check, that they feel better."""
+    return bool(record.get(FELT_BETTER))
+
+
+def steps_refused(record: dict) -> bool:
+    """Whether code refused the last reply's move to practical steps."""
+    return bool(record.get(STEPS_REFUSED))
+
+
+def concluded(record: dict) -> bool:
+    """Whether the conclusion was given in this conversation."""
+    return bool(record.get(CONCLUDED))
+
+
+def plan_agreed(record: dict) -> bool:
+    """Whether a plan agreed in this conversation still waits for how they feel about it to be asked."""
+    return bool(record.get(PLAN_AGREED))
+
+
+def unsettled(record: dict) -> bool:
+    """Whether the conversation went back to practical after an answer to how they feel that did not settle them."""
+    return bool(record.get(UNSETTLED))
+
+
+def close_shown(record: dict) -> bool:
+    """Whether the closing buttons were shown in this conversation: under the conclusion, or under a wish to stop."""
+    return bool(record.get(CLOSE_SHOWN)) or concluded(record)
 
 
 def declined(record: dict) -> list[str]:
-    """The frameworks declined in this conversation, never offered again."""
+    """The frameworks declined in this conversation, offered again only when they ask for one."""
     return list(record.get(DECLINED) or [])
 
 
 def finished(record: dict) -> list[str]:
-    """The frameworks finished in this conversation, after which no framework is offered."""
+    """The frameworks whose set ended in this conversation, worked through or ended as not helping."""
     return list(record.get(FINISHED) or [])
+
+
+def unhelped(record: dict) -> list[str]:
+    """The frameworks whose set ended because it was not helping, offered again only when they ask for one."""
+    return list(record.get(UNHELPED) or [])
+
+
+def completed(record: dict) -> list[str]:
+    """The frameworks worked through to the feelings check, after which no framework is offered."""
+    return [framework_id for framework_id in finished(record) if framework_id not in unhelped(record)]
+
+
+def on_ask_only(record: dict) -> bool:
+    """Whether an offer comes only when they ask for the framework: after one was set aside, declined, or ended as
+    not helping."""
+    return set_aside(record) or bool(declined(record)) or bool(unhelped(record))
 
 
 def library(record: dict) -> str | None:
@@ -92,7 +229,8 @@ def with_reply(record: dict, *, question: str, intent: str, open_chat: bool, mov
 
 
 def return_check(record: dict, pause_id: str, state: str) -> dict:
-    """The record with the question about pause `pause_id` at `state`: asked, or answered."""
+    """The record with the question about pause `pause_id` at `state`: asked, answered, or dropped (never sent,
+    because their message was answered for what it disclosed, and not owed again in this conversation)."""
     return {**record, RETURN_CHECK: {"pause": pause_id, "state": state}}
 
 
@@ -101,10 +239,6 @@ def return_check_pause(record: dict, *, state: str | None = None) -> str | None:
     check = record.get(RETURN_CHECK) or {}
     return check.get("pause") if state is None or check.get("state") == state else None
 
-
-def end_check(record: dict) -> str | None:
-    """Where the safety question after a framework's last stage stands: asked, done, or None."""
-    return record.get(SAFETY_END_CHECK)
 
 
 def people(record: dict) -> list[dict]:
@@ -139,13 +273,15 @@ def bounded_events(given: list[dict]) -> list[dict]:
 
 
 def with_outcomes(record: dict, *, notes: str | None, people: list[dict], events: list[dict], declined: list[str],
-                  finished: list[str], library: str | None = None) -> dict:
+                  finished: list[str], library: str | None = None, unhelped: list[str] | None = None) -> dict:
     """The record with this turn's outcomes. The reply rewrites its people and events whole each turn, so they replace
-    what is stored; `notes=None` and `library=None` keep what is already stored."""
+    what is stored; `notes=None`, `library=None` and `unhelped=None` keep what is already stored."""
     after = {**record, PEOPLE: bounded_people(people), EVENTS: bounded_events(events), DECLINED: declined,
              FINISHED: finished}
     if notes is not None:
         after[NOTES] = notes
     if library is not None:
         after[LIBRARY] = library
+    if unhelped is not None:
+        after[UNHELPED] = unhelped
     return after

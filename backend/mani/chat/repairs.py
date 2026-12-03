@@ -6,7 +6,7 @@ from __future__ import annotations
 import re
 
 from mani.chat import questions
-from mani.chat.greeting import FEELINGS_LABELS, LEAD_IN_LABELS, TALK_MORE_FIRST_LABEL, start_label
+from mani.chat.greeting import FEELINGS_LABELS, KEEP_CHATTING_LABEL, OFFER_LABELS, start_label
 from mani.llm.schema import SmartPrompt
 from mani.models.rows import Framework
 
@@ -31,16 +31,16 @@ def _sentence_after(rest: str) -> bool:
     return len(words) >= 4 and words[0].lower() in _STARTS_A_SENTENCE
 
 
-def sent_text(text: str, ask: str, *, guarded: bool, open_chat: bool, latest: str) -> tuple[str, str, str | None]:
+def sent_text(text: str, ask: str, *, guarded: bool, latest: str) -> tuple[str, str, str | None]:
     """The model's words as code sends them: the text, then its question (`ask`), held to that one question, and none
-    after a wish to stop or, in the open chat, after frustration with Mani (`latest` is their message as the reply reads
-    it); then the dashes replaced. A guarded turn's words lose nothing, so a safety question is never taken out. Gives the text, the
-    question it asks, and why a question was left out, or None."""
+    after a wish to stop (`latest` is their message as the reply reads it); then the dashes replaced. A guarded turn
+    keeps every statement and asks one question, its last, whatever their message was, so a safety question is never
+    taken out (the arc design, 5.4). Gives the text, the question it asks, and why a question was left out, or None."""
     if guarded:
-        text, asked, cut = "\n\n".join(part for part in (text.strip(), ask.strip()) if part), "", None
-        asked = ask.strip() or questions.last_question(text)
+        joined = "\n\n".join(part for part in (text.strip(), ask.strip()) if part)
+        text, asked, cut = questions.held_to_one(joined, "", silenced=None)
     else:
-        text, asked, cut = questions.held_to_one(text, ask, silenced=questions.silenced_by(latest, open_chat=open_chat))
+        text, asked, cut = questions.held_to_one(text, ask, silenced=questions.silenced_by(latest))
     return without_dashes(text).strip(), without_dashes(asked).strip(), cut
 
 
@@ -75,18 +75,18 @@ def clean_title(title: str | None) -> str | None:
     return cleaned[:MAX_TITLE_LENGTH].strip() or None
 
 
-def lead_in_buttons() -> list[SmartPrompt]:
-    """The client's three buttons under the lead-in; any of them shows the five steps."""
-    return [SmartPrompt(label=label) for label in LEAD_IN_LABELS]
+def offer_buttons() -> list[SmartPrompt]:
+    """Her three buttons under an offer; Keep chatting sets the offer aside."""
+    return [SmartPrompt(label=label, decline=True if label == KEEP_CHATTING_LABEL else None) for label in OFFER_LABELS]
 
 
 def feelings_buttons() -> list[SmartPrompt]:
-    """The client's three answers to how they feel after the last stage."""
+    """Her three answers to how they feel after the last stage."""
     return [SmartPrompt(label=label) for label in FEELINGS_LABELS]
 
 
 def start_buttons(framework: Framework) -> list[SmartPrompt]:
-    """The buttons under the five steps: Start, carrying the framework's id so it starts only the offer still open,
-    and Talk more first."""
+    """The buttons under her explanation: Start, carrying the framework's id so it starts only the offer still open,
+    and Keep chatting."""
     return [SmartPrompt(label=start_label(framework.name), technique=framework.id),
-            SmartPrompt(label=TALK_MORE_FIRST_LABEL)]
+            SmartPrompt(label=KEEP_CHATTING_LABEL, decline=True)]

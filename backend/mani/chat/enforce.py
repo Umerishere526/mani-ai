@@ -16,11 +16,10 @@ from mani.models.rows import Framework
 # Behavioral Framework: "The following words must never appear in any Mani response."
 FORBIDDEN_WORDS = ("heaviest", "weakness", "fixing", "fixed", "space", "broken", "flawed", "stable", "stability",
                    "damaged", "problematic", "baggage", "trauma", "unhealthy", "land", "weak", "toxic", "negative",
-                   "struggling", "journey", "landscape")
+                   "struggling", "journey", "landscape", "technique", "techniques")
 # Safety Guardrails, section 6: lines Mani never says.
-BANNED_PHRASES = ("i am here for you", "i'm here for you", "you are not alone", "you're not alone", "i care about you",
-                  # An AI cannot promise a presence (manasa, 2026-11-25, R191); a guarded turn keeps its words, so the
-                  # fixed crisis text that says it is not cut.
+BANNED_PHRASES = ("i am here for you", "i'm here for you", "i am here with you", "i'm here with you", "you are not alone", "you're not alone", "i care about you",
+                  # An AI cannot promise a presence (manasa, 2026-11-25, R191); a guarded turn keeps its words.
                   "i'm not going anywhere", "i am not going anywhere")
 # A plain word for each forbidden one, used when the model still writes it. Each keeps the sentence's grammar in the
 # uses seen in the eval and suite runs ("they land hard", "you were struggling", "room to think").
@@ -29,7 +28,7 @@ PLAIN_WORDS = {
     "broken": "hurt", "flawed": "imperfect", "stable": "steady", "stability": "steadiness", "damaged": "hurt",
     "problematic": "hard", "baggage": "history", "trauma": "pain", "unhealthy": "unhelpful", "land": "hit",
     "weak": "fragile", "toxic": "hurtful", "negative": "harsh", "struggling": "finding it hard", "journey": "path",
-    "landscape": "picture",
+    "landscape": "picture", "technique": "framework",
     # The other forms of the words, since the list holds "in any form" (manasa 2026-11-25 saw "landing" and "landed";
     # muhammad's TC-M runs saw "landing on that weekend", "landed on you" and "Fix the date"); "fix" becomes
     # "repair", which reads as a noun and a verb alike ("sort out" broke "a fix" into "a sort out", 2026-11-25). "Landing on" and its
@@ -37,7 +36,7 @@ PLAIN_WORDS = {
     "land on": "fall on", "lands on": "falls on", "landed on": "fell on", "landing on": "falling on",
     "lands": "hits", "landed": "hit", "landing": "hitting", "landscapes": "pictures",
     "fix": "repair", "fixes": "repairs", "weaknesses": "limits", "spaces": "rooms", "journeys": "paths",
-    "traumas": "painful times", "traumatic": "painful",
+    "traumas": "painful times", "traumatic": "painful", "techniques": "frameworks",
 }
 # Every form, longest first so "landed on" wins over "landed" and "landscape" over "land".
 _FORMS = sorted(PLAIN_WORDS, key=len, reverse=True)
@@ -57,9 +56,6 @@ _COURTESIES = frozenset({"ok", "okay", "alright", "all right", "yes", "yeah", "y
                          "thank you", "thanks mani", "thank you mani", "cheers", "take care", "see you", "cool"})
 _CLAUSE = re.compile(r"[.,!?;:\n]+")
 
-# Directive is two or three short sentences, its question included (mani.md, "Your style").
-DIRECTIVE_SENTENCES = 3
-_LIST_LINE = re.compile(r"^\s*(?:[-*•]|\d+[.)])\s", re.MULTILINE)
 # Words that open a sentence leaning on the one before it, so it cannot follow a cut: "So what would you try?"
 _LEANS_BACK = ("and", "but", "so", "because", "which", "then", "or", "also", "that's why", "this is why")
 
@@ -101,45 +97,20 @@ _VERDICT = re.compile(
     r"[^.?!:]{0,60}"
     r"|[^.?!,]{3,70}, (?:that|this)(?:'s| is) (?:what(?! (?:i|you|we|they)\b)|the part)\b[^.?!:]{0,40}"
     r"|\w+ fits)[.!]$", re.IGNORECASE)
-# Statements that tell them what their situation is, means or is about, or that their belief holds: readings said as
-# fact, which the client's testers flagged most (manasa 2026-11-25; muhammad's tester the same day). Only recorded with
-# the phrase, never rewritten, so the eval and the trace can count them; the prompt is the fix.
-INTERPRETIVE_PATTERNS = (
-    r"(?:this|that|it)(?:'s| is) (?:really |actually |all |just )?about",
-    r"(?:this|that|it)(?:'s| is) (?:the|where the) (?:part|real|core|heart|crux)",
-    r"(?:this|that) (?:\w+ )?is the (?:first|second|other) kind",
-    r"the (?:belief|thought|fear) (?:stands|holds)",
-    r"you(?:'re| are) not (?:really )?(?:deciding|choosing|asking|worried|upset|angry|stuck|confused)",
-    r"what(?:'s| is) (?:really )?(?:stopping|holding|keeping) (?:you|this|it)",
-    r"(?:is|are)n't what(?:'s| is) (?:holding|stopping|keeping)",
-    r"your mind (?:fills|goes|jumps|takes)",
-    r"which is (?:part of |exactly |really )?why",
-    r"you(?:'ve| have) already (?:said|decided|chosen|picked)",
-    r"you already know",
-    r"that way you (?:never|don't|do not) have to",
-    r"(?:it|this|that) won't (?:shift|change|get better|go away) on its own",
-    r"what you(?:'re| are) really",
-    r"the real (?:issue|problem|question|fear) is",
-)
-_INTERPRETIVE = re.compile(rf"\b(?:{'|'.join(INTERPRETIVE_PATTERNS)})", re.IGNORECASE)
-
 # Enforcement events, as the turn trace records them under `enforced`. A word swap is recorded with its word.
 REPEATED_QUESTION = "repeated_question"
 TYPED_STOP = "typed_stop"
-DIRECTIVE_TRIMMED = "directive_trimmed"
-DIRECTIVE_LONG_KEPT = "directive_long_kept"
 OPENER_DROPPED = "opener_dropped"
 SECOND_QUESTION_REMOVED = "second_question_removed"
-SECOND_QUESTION_KEPT = "second_question_kept"
 OPENER_REPEATED_KEPT = "opener_repeated_kept"
 FORBIDDEN_WORD = "forbidden_word"
 BANNED_LINE_REMOVED = "banned_line_removed"
 VERDICT_REMOVED = "verdict_removed"
 OWN_REPEAT_REMOVED = "own_repeat_removed"
+DOUBLED_REMOVED = "doubled_removed"
 COMFORT_REPEAT_REMOVED = "comfort_repeat_removed"
 BANNED_LINE_KEPT = "banned_line_kept"
 FIGURATIVE = "figurative"
-INTERPRETIVE = "interpretive"
 STAGE_IN_OFFER = "stage_in_offer"
 STAGE_IN_OFFER_KEPT = "stage_in_offer_kept"
 
@@ -162,22 +133,26 @@ class Sent:
     enforced: list[str] = field(default_factory=list)
 
 
-def forbidden_words(text: str) -> list[str]:
-    """The forbidden words the text uses, each only as a whole word."""
-    return sorted({word.lower() for *_, word in _FORBIDDEN.findall(text)})
+# The words swapped even when the person wrote them: "framework", never "technique", in everything Mani sends (her
+# specification of the offer and buttons).
+ALWAYS_SWAPPED = frozenset({"technique", "techniques"})
+
+
+def _their_words(theirs: str) -> frozenset[str]:
+    """The forbidden words the person's own messages use, which Mani may say back, except those always swapped."""
+    return frozenset(word.lower() for *_, word in _FORBIDDEN.findall(theirs)) - ALWAYS_SWAPPED
+
+
+def forbidden_words(text: str, theirs: str = "") -> list[str]:
+    """The forbidden words the text uses, each only as a whole word, leaving out those `theirs` (the person's own
+    messages) uses too, except those always swapped."""
+    return sorted({word.lower() for *_, word in _FORBIDDEN.findall(text)} - _their_words(theirs))
 
 
 def banned_phrases(text: str) -> list[str]:
     """The banned lines the text says, with a typographic apostrophe read as a plain one."""
     plain = text.lower().replace("’", "'")
     return [p for p in BANNED_PHRASES if p in plain]
-
-
-def interpretive(text: str) -> list[str]:
-    """The events for the readings the text states as fact, one per phrase, recorded with it; the text is unchanged. A
-    reading put as a question is what the prompt asks for, so questions are left out."""
-    statements = " ".join(sentence for sentence in questions.sentences(text) if not questions.asks(sentence))
-    return [f"{INTERPRETIVE}:{phrase}" for phrase in sorted({m.lower() for m in _INTERPRETIVE.findall(statements)})]
 
 
 def figurative(text: str) -> list[str]:
@@ -199,8 +174,10 @@ def without_stage(text: str, ask: str, *, offered: Framework, stage: str | None)
     return cut, "", [STAGE_IN_OFFER]
 
 
-def _swapped(match: re.Match) -> str:
+def _swapped(match: re.Match, theirs: frozenset[str] = frozenset()) -> str:
     article, space, word = match.groups()
+    if word.lower() in theirs:
+        return match.group(0)
     plain = PLAIN_WORDS[word.lower()]
     if word[0].isupper():
         plain = plain[0].upper() + plain[1:]
@@ -275,32 +252,86 @@ def without_repeated_comfort(text: str, earlier: list[str], *, guarded: bool) ->
     return (cut, [COMFORT_REPEAT_REMOVED]) if left and cut != text else (text, [])
 
 
-def in_plain_words(text: str) -> tuple[str, list[str]]:
+def without_framework_talk(text: str, names: tuple[str, ...]) -> str:
+    """The text of a reply to a safety disclosure without a framework's stage lines and without each sentence that
+    names a framework (by one of `names`, or the word "framework"): it invites them to it or says its language
+    (muhammad, 2026-12-01: a disclosure's reply carries no ABCDE offer and no stage language)."""
+    named = re.compile(rf"\b(?:{'|'.join(re.escape(name) for name in (*names, 'framework'))})\b", re.IGNORECASE)
+    return questions.kept(text, lambda _, sentence: not STAGE_LINE.match(sentence) and not named.search(sentence))
+
+
+def without_sentence_naming(text: str, name: str) -> str:
+    """The text without each sentence that names `name` as whole words, in any case, with curly apostrophes and quotes
+    folded; the text exactly as written when no sentence names it."""
+    named = f" {_plain(name)} "
+
+    def names(sentence: str) -> bool:
+        return named.strip() != "" and named in f" {_plain(sentence)} "
+
+    if not any(names(sentence) for sentence in questions.sentences(text)):
+        return text
+    return questions.kept(text, lambda _, sentence: not names(sentence))
+
+
+def without_doubled_lines(text: str, *, guarded: bool) -> tuple[str, list[str]]:
+    """The text without a statement it already said earlier in the same reply, word for word, and the event: the work
+    and boss chat of 2026-11-30 said "C is for Consequences." twice in a row. Only a line of two words or more, never a
+    question, wording written for them or a guarded turn."""
+    if guarded:
+        return text, []
+    spans, seen = questions.drafted(text), set()
+
+    def keep(_: int, sentence: str) -> bool:
+        key = " ".join(_WORDS.findall(sentence.lower().replace("\u2019", "'")))
+        if questions.asks(sentence) or len(key.split()) < 2 or any(sentence in text[a:b] for a, b in spans):
+            return True
+        if key in seen:
+            return False
+        seen.add(key)
+        return True
+    cut = questions.kept(text, keep)
+    return (cut, [DOUBLED_REMOVED]) if cut and cut != text else (text, [])
+
+
+def in_plain_words(text: str, theirs: str = "") -> tuple[str, list[str]]:
     """The text with each forbidden word swapped for its plain word (an article before it kept fitting), and the
     events: one per forbidden word it used. Wording written for them to send is theirs and keeps its words (the
-    2026-11-25 run turned "the heating is broken" in a text to a landlord into "hurt")."""
+    2026-11-25 run turned "the heating is broken" in a text to a landlord into "hurt"), and so does a word the person
+    wrote in their own messages (`theirs`): their "I can never land a man like that" is quoted back as they said it.
+    "Technique" is swapped whoever wrote it."""
+    own = _their_words(theirs)
     out, found, at = [], set(), 0
     for start, end in sorted(questions.drafted(text)) + [(len(text), len(text))]:
         if start < at:
             continue
-        found.update(forbidden_words(text[at:start]))
-        out += [_FORBIDDEN.sub(_swapped, text[at:start]), text[start:end]]
+        found.update(forbidden_words(text[at:start], theirs))
+        out += [_FORBIDDEN.sub(lambda match: _swapped(match, own), text[at:start]), text[start:end]]
         at = end
     return "".join(out), [f"{FORBIDDEN_WORD}:{word}" for word in sorted(found)]
+
+
+def _own_words(text: str) -> str:
+    """The text with every letter of wording written for them to send blanked out, sentence for sentence: what is
+    left is what Mani says to them in its own voice."""
+    own = list(text)
+    for start, end in questions.drafted(text):
+        own[start:end] = [ch if not ch.isalpha() else "x" for ch in text[start:end]]
+    return "".join(own)
 
 
 def without_banned_lines(text: str, ask: str, *, guarded: bool) -> tuple[str, list[str]]:
     """The text without the sentences that say a banned line, and the events. A question that says one stays, as does
     every sentence of a guarded turn and the text's only words when no question (`ask`) follows; each is recorded as
-    kept."""
-    if not banned_phrases(f"{text} {ask}"):
+    kept. Wording written for them to send is theirs to say to someone else, and is never read as Mani's line."""
+    if not banned_phrases(f"{_own_words(text)} {ask}"):
         return text, []
+    own = questions.sentences(_own_words(text))
     cut = text if guarded else questions.kept(
-        text, lambda _, sentence: questions.asks(sentence) or not banned_phrases(sentence))
+        text, lambda at, sentence: questions.asks(sentence) or not banned_phrases(own[at] if at < len(own) else sentence))
     if not cut and not ask.strip():
         cut = text
     events = [BANNED_LINE_REMOVED] if cut != text else []
-    return cut, [*events, *([BANNED_LINE_KEPT] if banned_phrases(f"{cut} {ask}") else [])]
+    return cut, [*events, *([BANNED_LINE_KEPT] if banned_phrases(f"{_own_words(cut)} {ask}") else [])]
 
 
 def _stop_clause(clause: str) -> bool:
@@ -338,33 +369,6 @@ def _leans_back(sentence: str) -> bool:
     return any(plain == word or plain.startswith(f"{word} ") or plain.startswith(f"{word},") for word in _LEANS_BACK)
 
 
-def _split_question(text: str, asked: str) -> tuple[str, str]:
-    """The text before its question and the question with what joins it, or the whole text and "" when the question
-    does not end it."""
-    if asked and text.endswith(asked):
-        body = text[: len(text) - len(asked)].rstrip()
-        return body, text[len(body):]
-    return text, ""
-
-
-def directive_trimmed(text: str, asked: str) -> tuple[str, list[str]]:
-    """A Directive reply cut to its first sentences so that, with its question, it says DIRECTIVE_SENTENCES at most,
-    and the event. It is cut only where it still reads whole: the cut ends on a full sentence, no list is broken, and
-    the question does not lean on a sentence cut away. Otherwise it goes out as written, recorded as kept long."""
-    sentences = questions.sentences(text)
-    if len(sentences) <= DIRECTIVE_SENTENCES or questions.drafted(text):
-        # Wording written for them to send is help, and is never cut short (TC-29, 2026-11-25).
-        return text, []
-    body, question = _split_question(text, asked)
-    room = DIRECTIVE_SENTENCES - len(questions.sentences(question))
-    trimmed = questions.kept(body, lambda place, _: place < room)
-    whole = (room >= 1 and (not asked or question) and not _LIST_LINE.search(body)
-             and trimmed.rstrip("\"'”’)").endswith((".", "!")) and not _leans_back(question.strip()))
-    if not whole:
-        return text, [DIRECTIVE_LONG_KEPT]
-    return f"{trimmed}{question}", [DIRECTIVE_TRIMMED]
-
-
 def _opener(text: str) -> str:
     """A reply's first rec.OPENING_WORDS words, lowercased without punctuation, or "" when it has fewer."""
     words = _WORDS.findall(text.lower().replace("’", "'"))
@@ -389,15 +393,13 @@ def fresh_opener(text: str, openers: list[str], *, guarded: bool) -> tuple[str, 
     return dropped[0].upper() + dropped[1:], [OPENER_DROPPED]
 
 
-def one_question(text: str, asked: str, *, guarded: bool) -> tuple[str, str, list[str]]:
+def one_question(text: str, asked: str) -> tuple[str, str, list[str]]:
     """The reply held to its first question, the question it asks, and the event, when it still asks more than one:
     the question it chose may itself ask two, and the second usually follows on from the first ("What do you mean? Do
-    you mean X or Y?"). A guarded turn keeps every question, recorded as kept."""
+    you mean X or Y?"). A guarded turn reaches here with one question already (repairs.sent_text)."""
     asking = questions.own_questions(text)
     if len(asking) < 2:
         return text, asked, []
-    if guarded:
-        return text, asked, [SECOND_QUESTION_KEPT]
     first, others = asking[0], set(asking[1:])
     return (questions.kept(text, lambda _, sentence: sentence == first or sentence not in others), first,
             [SECOND_QUESTION_REMOVED])
@@ -416,21 +418,20 @@ def repeats(text: str, ask: str) -> bool:
                for sentence in questions.sentences(text) if questions.asks(sentence))
 
 
-def sent(text: str, ask: str, *, fixed: bool, guarded: bool, open_chat: bool, latest: str, directive: bool,
-         helping: bool, openers: list[str], offered: Framework | None, stage: str | None,
-         earlier: list[str]) -> Sent:
+def sent(text: str, ask: str, *, fixed: bool, guarded: bool, latest: str, openers: list[str],
+         offered: Framework | None, stage: str | None, earlier: list[str], theirs: str) -> Sent:
     """The model's words as the person receives them (repairs.sent_text), with the client's rules enforced: each
-    forbidden word swapped for a plain one, each banned line taken out, and a Directive reply in the open chat that
-    gives no help (`helping`) held to DIRECTIVE_SENTENCES, and a stock opening that repeats one of the conversation's
-    `openers` dropped; a second question left in it is taken out; a figurative phrase is recorded; and a reply at the
-    offer of a set (`offered`: its lead-in, or the reply its five steps follow) begins none of its stages. A guarded turn keeps every sentence and
-    every question its text asks, so a question it chose that the text already asks is not asked twice. Text that
+    forbidden word swapped for a plain one unless the person wrote it themselves (`theirs`, their messages), each
+    banned line taken out, a stock opening that repeats one of the conversation's `openers` dropped; a second question
+    left in it is taken out; a figurative phrase is recorded; and a reply at the offer of a set (`offered`: its
+    lead-in, or the reply its five steps follow) begins none of its stages. A guarded turn keeps every statement and
+    asks one question, its last, and a question it chose that the text already asks is not asked twice. Text that
     carries code's fixed safety words (`fixed`) goes out with no rule applied to it."""
     enforced: list[str] = []
     if fixed:
-        return Sent(*sent_text(text, ask, guarded=guarded, open_chat=open_chat, latest=latest))
-    text, swapped = in_plain_words(text)
-    ask, swapped_in_ask = in_plain_words(ask)
+        return Sent(*sent_text(text, ask, guarded=guarded, latest=latest))
+    text, swapped = in_plain_words(text, theirs)
+    ask, swapped_in_ask = in_plain_words(ask, theirs)
     enforced += sorted({*swapped, *swapped_in_ask})
     text, banned = without_banned_lines(text, ask, guarded=guarded)
     enforced += banned
@@ -440,19 +441,18 @@ def sent(text: str, ask: str, *, fixed: bool, guarded: bool, open_chat: bool, la
     enforced += repeated
     text, comforted = without_repeated_comfort(text, earlier, guarded=guarded)
     enforced += comforted
+    text, doubled = without_doubled_lines(text, guarded=guarded)
+    enforced += doubled
     if offered is not None and not guarded:
         text, ask, staged = without_stage(text, ask, offered=offered, stage=stage)
         enforced += staged
     if guarded and repeats(text, ask):
         ask = ""
         enforced.append(REPEATED_QUESTION)
-    text, asked, cut = sent_text(text, ask, guarded=guarded, open_chat=open_chat, latest=latest)
-    text, asked, extra = one_question(text, asked, guarded=guarded)
+    text, asked, cut = sent_text(text, ask, guarded=guarded, latest=latest)
+    text, asked, extra = one_question(text, asked)
     enforced += extra
-    if directive and open_chat and not guarded and not helping:
-        text, trimmed = directive_trimmed(text, asked)
-        enforced += trimmed
     text, opened = fresh_opener(text, openers, guarded=guarded)
     enforced += opened
-    enforced += figurative(text) + interpretive(text)
+    enforced += figurative(text)
     return Sent(text, asked, cut, enforced)

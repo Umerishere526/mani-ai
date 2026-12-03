@@ -5,6 +5,7 @@ apps: [backend, chat-tester]
 tags: [journal, safety, crisis, pause]
 summary: "Two pause gaps on feat/crisis-paused-rework: a body refusal checked the model's level instead of the level code raised it to, and a danger answer after a pause waited for still_there; also a 30 s pause and a readable chat behind the closed pop-up, for testing."
 ---
+> Superseded 2026-12-02 (the body pause and `still_there`) — see [[safety-cut-to-her-appendix-2026-12-02]]
 2026-11-23
 
 # The pause reads the level code holds

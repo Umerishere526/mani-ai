@@ -5,7 +5,8 @@ import pytest
 
 from mani.chat.enforce import forbidden_words
 from mani.chat.facts import framework_guide
-from mani.chat.techniques import Registry, steps_text
+from mani.chat import greeting
+from mani.chat.techniques import Registry
 from mani.models.rows import Framework
 from scripts.seed import FRAMEWORKS_DIR, missing_for_activation, parse_framework
 
@@ -24,9 +25,10 @@ def as_framework(parsed: dict) -> Framework:
     )
 
 
-def test_abcde_and_thought_reframe_are_the_frameworks_seeded():
+def test_abcde_is_the_only_framework_seeded():
+    """Her standard covers ABCDE only (design, section 2): Thought Reframe waits in paused/ with the others."""
     seeded = sorted(p.stem for p in FRAMEWORKS_DIR.glob("*.md"))
-    assert seeded == ["abcde", "thought_reframe"]
+    assert seeded == ["abcde"]
 
 
 @pytest.mark.parametrize("path", sorted(FRAMEWORKS_DIR.glob("*.md")), ids=lambda p: p.stem)
@@ -37,7 +39,7 @@ def test_every_seeded_framework_is_complete_and_free_of_the_forbidden_words(path
     assert missing_for_activation(parsed) == []
     framework = as_framework(parsed)
     read = [framework_guide(Registry([framework])),
-            *(steps_text(framework, style) for style in STYLES)]
+            *(greeting.explanation(framework, style, None) for style in STYLES)]
     assert forbidden_words("\n".join(read)) == []
 
 
@@ -55,27 +57,43 @@ def test_each_letter_line_reaches_the_guide_in_order(abcde):
     assert positions == sorted(positions)
 
 
-LIST = (
-    "- A: Activating event (what happened)\n"
-    "- B: Belief (what did your mind start saying)\n"
-    "- C: Consequences (what did you feel or do)\n"
-    "- D: Dispute (how can you challenge this belief)\n"
-    "- E: Effective new belief (What kind of belief could you hold instead)"
-)
-STEPS = {
-    "directive": f"The ABCDE technique can really help. It breaks down thoughts into five steps:\n\n{LIST}\n\n"
-                 "Ready to dive into a real life situation?",
-    "reflective": f"The ABCDE technique can help reflect on these thoughts by breaking them down:\n\n{LIST}\n\n"
-                  "Are you ready to dive into a real life situation?",
-    "supportive": f"The ABCDE technique is a kind way to help break these thoughts down:\n\n{LIST}\n\n"
-                  "Would you like to try diving into a real life situation together?",
+STEPS = """ABCDE is a five-step framework:
+A: Activating Event. {a}
+B: Belief. Recognize what you told yourself about it.
+C: Consequences. {c}
+D: Dispute. {d}
+E: Effective New Belief. {e}"""
+EXPLAINED = {
+    "directive": (
+        "Let me explain how it works and why I think it could be helpful for you.",
+        STEPS.format(a="Identify what happened.", c="Understand how that belief affected your feelings and behavior.",
+                     d="Challenge the accuracy of that belief.", e="Establish a more realistic way of thinking."),
+        "I'll guide you through each step.",
+    ),
+    "reflective": (
+        "Let me explain how it works so you can see how it might help.",
+        STEPS.format(a="Explore what happened.", c="Consider how that belief affected your feelings and behavior.",
+                     d="Examine the evidence for your belief and consider other perspectives.",
+                     e="Develop a more realistic perspective that feels meaningful to you."),
+        "We can explore each step together.",
+    ),
+    "supportive": (
+        "That's okay. Let me explain how it could help.",
+        STEPS.format(a="Understand what happened.", c="Understand how that belief affected your feelings and behavior.",
+                     d="Gently challenge beliefs that may be unfair to you.",
+                     e="Develop a kinder and more realistic way of seeing yourself."),
+        "We'll take it one step at a time. You don't need to have all the answers.",
+    ),
 }
 
 
-def test_the_five_steps_are_the_clients_in_every_style(abcde):
-    """The client's sequence document, 2026-11-18, minus the openers that answer only Not sure."""
-    for style, text in STEPS.items():
-        assert steps_text(as_framework(abcde), style) == text, style
+def test_the_explanation_is_hers_in_every_style(abcde):
+    """Her three Tell me more texts, word for word (mani-personal-threshold-chat), around the goal line."""
+    for style, (opening, steps, closing) in EXPLAINED.items():
+        framework = as_framework(abcde)
+        assert greeting.explanation(framework, style, None) == f"{opening}\n\n{steps}\n\n{closing}", style
+        assert greeting.explanation(framework, style, "see it clearly") == (
+            f"{opening}\n\n{steps}\n\nThe goal is to help you see it clearly.\n\n{closing}"), style
 
 
 def test_when_a_stage_counts_as_answered_keeps_the_clients_reading(abcde):
@@ -85,3 +103,25 @@ def test_when_a_stage_counts_as_answered_keeps_the_clients_reading(abcde):
     assert "is not the new belief" in stages["effective"]["ready_when"], (
         "muhammad, 2026-11-18: E ends on the new belief, as the client's sequence document does")
     assert "path" not in stages["effective"]["ready_when"]
+
+
+def test_d_challenges_the_conclusion_never_the_experience_and_e_follows_the_style(abcde):
+    """Her Framework and progression (MTA 69-72) and her style table for Dispute and the Effective New Belief: D keeps
+    a fear their experience supports, E is offered, invited or developed with them, and is done once they respond."""
+    dispute, effective = abcde["stages"]["dispute"], abcde["stages"]["effective"]
+    assert "conclusion" in dispute["purpose"] and "fear their experience supports" in dispute["purpose"]
+    assert "responded" in dispute["ready_when"]
+    for way in ("Directive offers", "Reflective invites", "Supportive develops"):
+        assert way in effective["purpose"], way
+    assert "believing it or not" in effective["ready_when"]
+
+
+def test_no_stage_forbids_a_yes_or_no_check():
+    """Her B asks "Do you believe that accommodating his demands is your only option?" (W-D 79-80)."""
+    assert "yes or no" not in (FRAMEWORKS_DIR / "abcde.md").read_text()
+
+
+def test_the_offer_is_her_phase_two(abcde):
+    """Her Phase 2 (appendix, "Standard conversational architecture"), word for word: no checklist decides the offer."""
+    assert abcde["stages"]["offering"]["purpose"] == (
+        "Introduce an appropriate framework, explain its relevance, and allow the user to decide whether to participate.")

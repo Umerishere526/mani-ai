@@ -108,6 +108,7 @@ def _render_transcript(client: mani.ManiClient, thread_id: str) -> None:
         return
     thread, messages = found["thread"], found["messages"]
     traces = found.get("traces") or {}
+    calls = found.get("calls") or {}
 
     st.title(_title(thread))
     st.caption(
@@ -137,7 +138,7 @@ def _render_transcript(client: mani.ManiClient, thread_id: str) -> None:
                 timing += f"  ·  tapped “{message['selected_prompt']}”"
             st.caption(timing)
             if show_why and is_mani and (stored := traces.get(str(message.get("id")))):
-                trace_view.render(stored.get("trace"), stored.get("raw_reply"))
+                trace_view.render(stored.get("trace"), stored.get("raw_reply"), calls.get(str(message.get("id"))))
         previous = message["created_at"]
     if not messages:
         st.caption("This conversation has no messages.")

@@ -1,5 +1,5 @@
 # ABOUTME: Checks that seeding a prompt keeps the history of which prompt was live when: a changed prompt file puts
-# ABOUTME: the row it replaces into admin.prompt_versions, and an unchanged one writes nothing. Rolled back after.
+# ABOUTME: the row it replaces into admin.prompt_versions, an unchanged one writes nothing, and a seeded row is on.
 
 import asyncpg
 import pytest
@@ -51,3 +51,12 @@ async def test_a_reseeded_prompt_keeps_what_it_replaced_and_an_unchanged_one_wri
     assert await conn.fetchval(
         "select change_summary from admin.prompt_versions v join admin.prompts p on p.id = v.prompt_id "
         "where p.name = $1 and v.version = 1", NAME) == "replaced by the seed of content/prompts/test.md"
+
+
+async def test_a_prompt_switched_off_comes_back_on_when_its_file_is_seeded(conn):
+    """The style prompts were retired once and are read again: a file in content/prompts is live, as a framework file
+    is, so a row an earlier seed switched off cannot leave a turn without its style."""
+    await seed_prompt(conn, prompt_file("first"), "content/prompts/test.md")
+    await conn.execute("update admin.prompts set is_active = false where name = $1", NAME)
+    await seed_prompt(conn, prompt_file("first"), "content/prompts/test.md")
+    assert await conn.fetchval("select is_active from admin.prompts where name = $1", NAME) is True

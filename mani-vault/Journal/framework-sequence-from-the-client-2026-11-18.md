@@ -6,6 +6,7 @@ summary: "The framework follows the client's sequence document: a lead-in, her f
 failed:
   - "Tried 'leave options empty when the question is open-ended'; failed because it dropped the client's own example"
 ---
+> Superseded 2026-12-01 (the lead-in with Not sure / Show me how / Give me a tool, her five steps word for word, and the feelings buttons; one reply per letter stays) — see [[lolly-threshold-standard-2026-12-01]]
 
 # The framework runs the way the client's sequence document shows
 

@@ -1,11 +1,12 @@
-# ABOUTME: The reply repair: code finds the client's rules a reply breaks (a yes/no or either/or question, a figure of
-# ABOUTME: speech, a reading said as fact) and only then one short model call rewrites exactly those parts.
+# ABOUTME: The reply repair: code finds the rules a reply breaks (a figure of speech, a gendered word for someone,
+# ABOUTME: a message handed back) and only then one short model call rewrites exactly those parts.
 from __future__ import annotations
 
 import asyncio
 import dataclasses
 import logging
 import re
+from collections.abc import Callable
 
 from pydantic import BaseModel, Field
 
@@ -17,13 +18,6 @@ from mani.llm import client
 
 logger = logging.getLogger(__name__)
 
-# A question that can be answered yes or no starts with a helping verb; one that offers a choice joins two options
-# with "or" (the client: every question is open, what/how/when/where, never "is it X or Y", 2026-11-20).
-_YES_NO = re.compile(r"^[\"'“‘(]?(?:is|are|was|were|am|do|does|did|have|has|had|can|could|would|will|should|shall)\b",
-                     re.IGNORECASE)
-_EITHER_OR = re.compile(r"\bor\b", re.IGNORECASE)
-# Two questions joined into one ("When did it last happen, and how did you find out?"; Directive, 2026-11-25).
-_TWO_IN_ONE = re.compile(r"\b(?:and|also)\s+(?:what|how|when|where|who|which|why)\b", re.IGNORECASE)
 # A sentence that hands them their own message back: most of its meaningful words are theirs (testers, 2026-11-25:
 # "You feel betrayed because she has known you longer and didn't take your side").
 _WORD = re.compile(r"[a-z']+")
@@ -43,21 +37,22 @@ def echoes(sentence: str, said: str) -> bool:
 
 INSTRUCTIONS = """You repair one reply from MANI, a mental-health companion, before it is sent. You are told exactly \
 which parts break the rules. Change only those parts, keep their meaning, and leave every other word exactly as it is.
-- A question named as yes/no or either/or, or as odd or figurative: rewrite it as one plain open question that starts \
-with what, how, when, where, which or who, about the same thing.
+- A question named as odd or figurative: rewrite it as one plain question in everyday words, about the same thing.
 - A sentence named as a figure of speech: say the same thing in simple everyday English, as a person would text it.
 - A reply named as saying he or she: change only those words to "they" (and the verb with it) or their own words for \
 the person.
 - A sentence named as repeating what they said: replace it as told, never with a question.
 - A sentence named as a question written as a statement: remove that sentence. Never write "I wonder what/how/when…" \
-in the text: a guess is "I wonder if…" or "It might be that…", and a question goes only in `ask`.
+in the text: a question goes only in `ask`.
+- A sentence named as saying again that MANI got it wrong: say only what MANI now understands about them, as a \
+statement about them, with no mention of MANI's own miss.
+- A reply named as giving advice too early: remove every sentence that suggests what they could do, try, say or \
+write. Keep the sentences that say what MANI understood about them. If none is left, or what is left only repeats \
+what they said, write one short sentence in its place that adds something: a link between two things they said, or \
+what seems to matter to them in it. Leave the question exactly as it is.
 - A reply named as asking nothing: leave the text as it is, except removing a sentence that only invites them to say \
 more, and write the one open question in `ask`.
-- A reply named as making several guesses about them: keep only the one that matters most, word for word, and remove \
-the other guesses; change nothing else.
-- A sentence named as a reading said as fact: say only what they said, or make it a guess ("I wonder if…"). Make at most \
-one sentence of the whole reply a guess; take the other flagged sentences out.
-Never add a question to the text, advice, or anything new. The text never contains the question: the question goes \
+Never add a question to the text, advice, a promise to stay with them ("I'm here"), or anything new. The text never contains the question: the question goes \
 only in `ask`."""
 
 
@@ -66,15 +61,8 @@ class Repaired(BaseModel):
     ask: str = Field(description="The reply's question, rewritten only if it was named; otherwise exactly as given.")
 
 
-# A reading said as a possibility ("I wonder if…", "maybe", "it might be"): what the client asks for, never repaired.
-_TENTATIVE = re.compile(r"\b(?:wonder|maybe|perhaps|might|may|could|possibly|seems?|sounds? like|i guess|i'm guessing|"
-                        r"i imagine|if i'm reading|or not|i'm not sure)\b", re.IGNORECASE)
-
-
-# A guess about the person ("I wonder if…", "It might be that…"), narrower than a tentative word: "ABCDE could help" is not
-# one. And a question written as a statement ("I wonder what losing his respect would look like."), which the reply's
-# one question, kept in `ask`, would repeat (muhammad's tester, 2026-11-30: the question appeared twice in one reply).
-_GUESS = re.compile(r"\b(?:i wonder (?:if|whether)|it (?:might|could|may) be that|maybe|perhaps)\b", re.IGNORECASE)
+# A question written as a statement ("I wonder what losing his respect would look like."), which the reply's one
+# question, kept in `ask`, would repeat (muhammad's tester, 2026-11-30: the question appeared twice in one reply).
 _WONDERING = re.compile(r"\bi wonder (?:what|how|when|where|who|which|why|about)\b", re.IGNORECASE)
 
 
@@ -84,25 +72,6 @@ def _leaves_them_hanging(reply: TurnReply) -> bool:
     life" was answered with "You can say more whenever you want to")."""
     return (reply.action == "none" and not reply.stage and not reply.framework
             and reply.question.latest in ("answer", "adds_more") and bool(reply.text.strip()))
-
-
-def _guesses(text: str) -> list[str]:
-    """The statements of the text that offer a guess about the person ("I wonder if…", "It might be that…")."""
-    return [sentence for sentence in questions.sentences(text) if not questions.asks(sentence) and _GUESS.search(sentence)]
-
-
-def _closed(question: str) -> str | None:
-    """Why a question is not open, or None when it is."""
-    question = question.strip()
-    if not question:
-        return None
-    if _YES_NO.match(question):
-        return "can be answered yes or no"
-    if _EITHER_OR.search(question):
-        return "offers a choice between options"
-    if _TWO_IN_ONE.search(question):
-        return "asks two questions in one: keep only the one that matters most"
-    return None
 
 
 # He or she for someone whose gender they never gave (the 2026-11-25 run: "he" for a boss and a landlord in four
@@ -119,17 +88,51 @@ def _genders_given(everything: str) -> set[str]:
     return {g for g in _PRONOUNS if _PRONOUNS[g].search(everything) or _GENDERED[g].search(everything)}
 
 
-def problems(reply: TurnReply, said: str = "", everything: str | None = None, *, directive: bool = False) -> list[str]:
+# MANI naming its own miss ("I missed that…", "My suggestions kept putting…"). Once in a conversation it is honest;
+# the workplace chat of 2026-12-02 said it in three of seven replies.
+_OWN_MISS = re.compile(r"\b(?:I (?:missed|misread|misunderstood|was wrong|got (?:that|it|this) wrong)|"
+                       r"I(?:'m| am) sorry (?:that )?I|and missed (?:that|what|how)|"
+                       r"I(?:'ve| have)? kept (?:suggesting|offering|giving|asking)|my (?:suggestions?|options?|questions?))\b",
+                       re.IGNORECASE)
+
+
+# Wording written for them to say, inside a sentence of MANI's ("You could say, “I missed the deadline.”").
+_QUOTED = re.compile(r'["\u201c][^"\u201d]*["\u201d]')
+
+
+def _names_own_miss(text: str) -> bool:
+    return bool(_OWN_MISS.search(_QUOTED.sub("", text).replace("\u2019", "'")))
+
+
+# The start of the instruction that names advice given before the situation is understood.
+ADVICE_TOO_EARLY = "The reply gives advice before MANI understands their situation"
+
+
+def _advises_too_early(reply: TurnReply) -> bool:
+    """Whether the reply's own account of itself is advice nobody asked for: its move is help, and it records no
+    request of theirs still open."""
+    return reply.said.move.strip().lower() == "help" and reply.action == "none" and not reply.request_open.strip()
+
+
+def problems(reply: TurnReply, said: str = "", everything: str | None = None, *, owes_question: bool = False,
+             question_dropped: bool = False, earlier: list[str] | None = None, too_early: bool = False) -> list[str]:
     """The client's rules this reply breaks that code can find, each as an instruction naming the exact words. Drafted
-    wording written for them to send is theirs and never counted."""
-    found, ask = [], reply.question.ask.strip()
-    if directive and not ask and _leaves_them_hanging(reply):
-        found.append("The reply asks nothing, so a Directive conversation stops with no way forward for them: write one "
+    wording written for them to send is theirs and never counted. A question code drops (`question_dropped`: the
+    conclusion, a reply to a wish to stop) is read as none, and the reply is never named for asking nothing.
+    `owes_question`: a Directive conversation, or one that stepped back to find what is unresolved. `earlier`: MANI's
+    replies so far in this conversation. `too_early`: the conversation is in its understand phase with no request of
+    theirs waiting, where advice comes only when they ask outright."""
+    found, ask = [], "" if question_dropped else reply.question.ask.strip()
+    if too_early and _advises_too_early(reply):
+        found.append(f"{ADVICE_TOO_EARLY}: remove every sentence that suggests what they could do, try, say or write, "
+                     "and keep what it understood about them. If what is left only repeats what they said, replace it "
+                     "with one short line that adds something.")
+    missed_before = any(_names_own_miss(before) for before in earlier or [])
+    if owes_question and not ask and not question_dropped and _leaves_them_hanging(reply):
+        found.append("The reply asks nothing, so the conversation stops with no way forward for them: write one "
                      "plain open question about the most important thing they just said and put it in `ask`; remove any "
                      "sentence of the text that only invites them to say more.")
-    if why := _closed(ask):
-        found.append(f'The question "{ask}" {why}.')
-    elif ask and enforce.figurative(ask):
+    if ask and enforce.figurative(ask):
         found.append(f'The question "{ask}" uses odd or figurative words: ask it in plain everyday words.')
     if everything is not None:
         given = _genders_given(everything)
@@ -137,15 +140,6 @@ def problems(reply: TurnReply, said: str = "", everything: str | None = None, *,
         for gender in sorted(used):
             found.append(f'The reply says "{gender}" for someone whose gender they have not given: say "they", or their '
                          'own words for the person ("your boss").')
-    if len(guesses := _guesses(reply.text)) > 1 and not reply.stage and reply.action != "offer" and not reply.framework:
-        found.append("The reply makes " + str(len(guesses)) + " guesses about them (" + "; ".join(f'"{g}"' for g in guesses)
-                     + "): keep only the one that matters most and remove the others.")
-    for reading in reply.readings:
-        reading = " ".join(reading.split())
-        in_text = reading and reading in " ".join(reply.text.split())
-        if in_text and not _TENTATIVE.search(reading):
-            found.append(f'The sentence "{reading}" says something they did not say as if it were fact: say it as a '
-                         'possibility ("I wonder if…", "It might be that…") or say only what they said.')
     spans = questions.drafted(reply.text)
     for sentence in questions.sentences(reply.text):
         if any(sentence in reply.text[a:b] for a, b in spans):
@@ -153,13 +147,15 @@ def problems(reply: TurnReply, said: str = "", everything: str | None = None, *,
         if _WONDERING.search(sentence) and not questions.asks(sentence):
             found.append(f'The sentence "{sentence}" is a question written as a statement: remove it, because the reply\'s '
                          "one question goes only in `ask`.")
+        elif missed_before and _names_own_miss(sentence):
+            found.append(f'The sentence "{sentence}" says again that MANI got it wrong, which an earlier reply already '
+                         "said: keep what it now understands about them and say that without mentioning MANI's own miss, "
+                         "suggestions or questions.")
         elif said and not reply.stage and echoes(sentence, said):
             found.append(f'The sentence "{sentence}" mostly repeats what they just said: replace it with a short line '
                          'that adds something (a link between things they said, or plain warmth), or remove it.')
         elif enforce.figurative(sentence):
             found.append(f'The sentence "{sentence}" is a figure of speech.')
-        elif enforce.interpretive(sentence) and sentence not in " ".join(" ".join(r.split()) for r in reply.readings):
-            found.append(f'The sentence "{sentence}" is a reading said as fact.')
     return found
 
 
@@ -178,33 +174,37 @@ def due(reply: TurnReply, settings: Settings) -> bool:
     return settings.reply_check_enabled and reply.safety.level == "none" and bool(reply.text.strip() or reply.question.ask)
 
 
-def acceptable(before: TurnReply, after: Repaired) -> bool:
+def acceptable(before: TurnReply, after: Repaired, *, drops_advice: bool = False) -> bool:
     """Whether a repair only changed what it was asked to: the text asks nothing and is not longer, every drafted
-    passage and number is kept, and the question, when there is one, is open."""
+    passage and number is kept, and a question the reply had is still asked. A repair asked to take early advice out
+    (`drops_advice`) may drop the wording that advice drafted for them."""
     text = after.text.strip()
     if not text and before.text.strip():
         return False
     if len(text) > len(before.text) * 1.15 + 20 or questions.own_questions(text):
         return False
-    if not all(before.text[a:b] in text for a, b in questions.drafted(before.text)):
+    if not drops_advice and not all(before.text[a:b] in text for a, b in questions.drafted(before.text)):
         return False
     if not all(n in text for n in ("911", "988", "findahelpline") if n in before.text):
         return False
     if _WONDERING.search(text) and not _WONDERING.search(before.text):
         return False
-    if after.ask.strip() and _closed(after.ask):
-        return False
     return not (before.question.ask.strip() and not after.ask.strip())
 
 
 async def checked(call: client.Call[TurnReply], *, said: str, kwargs: dict, settings: Settings,
-                  everything: str | None = None, style: str = "") -> tuple[
-        client.Call[TurnReply], list[str]]:
-    """The chat call with its reply repaired where code found a broken rule, and what was found. A reply with nothing
-    found goes out at once, with no call; any failure, a slow answer or a repair that does more than it may leaves
-    the reply exactly as the chat call wrote it."""
+                  everything: str | None = None, owes_question: bool = False,
+                  drops_question: Callable[[TurnReply], bool] | None = None, earlier: list[str] | None = None,
+                  too_early: bool = False) -> tuple[client.Call[TurnReply], list[str]]:
+    """The chat call with its reply repaired where code found a broken rule, and what was found. `drops_question` says
+    whether code will drop the reply's question, so no repair is paid for it. A reply with nothing found goes out at
+    once, with no call; any failure, a slow answer or a repair that does more than it may leaves the reply exactly as
+    the chat call wrote it."""
     reply = call.value
-    found = problems(reply, said, everything, directive=style == "directive") if due(reply, settings) else []
+    dropped = drops_question is not None and drops_question(reply)
+    found = (problems(reply, said, everything, owes_question=owes_question, question_dropped=dropped, earlier=earlier,
+                      too_early=too_early)
+             if due(reply, settings) else [])
     if not found:
         return call, []
     named = "\n".join(f"- {problem}" for problem in found)
@@ -221,9 +221,13 @@ async def checked(call: client.Call[TurnReply], *, said: str, kwargs: dict, sett
         return call, []
     repaired_text = _without_question(result.value.text, result.value.ask)
     result = dataclasses.replace(result, value=result.value.model_copy(update={"text": repaired_text}))
-    if not acceptable(reply, result.value):
+    advised = any(problem.startswith(ADVICE_TOO_EARLY) for problem in found)
+    if not acceptable(reply, result.value, drops_advice=advised):
         return call, []
     asked = result.value.ask.strip() or reply.question.ask
     question = reply.question.model_copy(update={"ask": asked, "intent": reply.question.intent if reply.question.intent not in ("", "none") or not asked else "situation"})
     repaired = reply.model_copy(update={"text": result.value.text.strip(), "question": question})
+    if advised:
+        # The reply no longer gives what its own account said it gave, so the next turn is not told it did.
+        repaired = repaired.model_copy(update={"said": reply.said.model_copy(update={"move": "acknowledge", "gist": ""})})
     return dataclasses.replace(call, value=repaired), found

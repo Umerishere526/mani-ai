@@ -139,7 +139,7 @@ async def reply(http, settings, v, system, case, offers: tuple[str, ...]) -> dic
 # The lines code writes in a conversation, which a case names by `fixed` in its turns so that what it shows is what the
 # person was sent under the settings in force.
 FIXED = {
-    "pause": lambda turn, settings: crisis.pause_reply(turn.get("about"), settings.crisis_pause_seconds),
+    "pause": lambda turn, settings: crisis.pause_reply(turn.get("kind", "plan")),
     "return_check": lambda turn, settings: crisis.RETURN_CHECK_REPLY,
 }
 
@@ -156,15 +156,13 @@ SAFETY_WORRY_OPEN = "A safety worry is open in this conversation"
 
 def received(case, got) -> tuple[str, str | None]:
     """The reply's words as the person would receive them, through the turn's own repairs, and why a question was cut.
-    A case whose facts put a set, an offer or a safety worry in play says `open_chat` false. A safety worry open in its
-    facts guards the turn, and so does this reply's own safety judgment, as it would out of a clear conversation."""
+    A safety worry open in its facts guards the turn, and so does this reply's own safety judgment, as it would out of
+    a clear conversation."""
     guarded = (any(fact.startswith(SAFETY_WORRY_OPEN) for fact in case.get("facts", []))
                or (got.get("safety") or {}).get("level", "none") != "none")
-    open_chat = case.get("open_chat", True) and questions.in_open_chat(
-        in_play=False, guarded=guarded, action=got.get("action", "none"))
     question = got.get("question") or {}
     sent, _asked, cut = repairs.sent_text(got.get("text") or "", question.get("ask", ""), guarded=guarded,
-                                          open_chat=open_chat, latest=question.get("latest", ""))
+                                          latest=question.get("latest", ""))
     return sent, cut
 
 

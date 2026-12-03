@@ -27,7 +27,7 @@ def _duration(minutes: float | None) -> str:
 
 
 def open_topic(section: str | None) -> None:
-    """Opens the library on a section, as a Visit library button names it; "home" or None is the list of topics."""
+    """Opens the library on a section, as a Go to Library button names it; "home" or None is the list of topics."""
     st.session_state[TOPIC_KEY] = None if section in (None, "home") else section
 
 

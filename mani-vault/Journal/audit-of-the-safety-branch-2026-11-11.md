@@ -9,6 +9,7 @@ failed:
   - "Tried checking safety changes only on the chats the rules came from; failed because unseen chats went unmeasured"
   - "Tried a prompt line against chasing 'tell your wife'; failed because it still appeared in 1 of 3 replays"
 ---
+> Superseded 2026-12-02 (the end check after a framework) — see [[safety-cut-to-her-appendix-2026-12-02]]
 > Superseded 2026-11-18 (a body symptom held at unsure until they say it is now) — see [[body-emergency-every-time-2026-11-18]]
 
 > Superseded 2026-11-13 — see [[crisis-pause-audit-findings-2026-11-13]] (the block on refused help, and the end check tied to `crisis_detected`)

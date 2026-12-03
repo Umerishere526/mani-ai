@@ -106,3 +106,12 @@ async def user_messages(thread_id) -> list[str]:
             "select content from public.messages where thread_id = $1 and role = 'user' order by created_at", thread_id
         )
     return [r["content"] for r in rows]
+
+
+async def put_record(thread_id, record: dict, safety_state: str = "clear") -> None:
+    """Set a thread's record and safety state directly, as an earlier turn would have left them."""
+    from mani.db import pool
+
+    async with pool.as_admin() as conn:
+        await conn.execute("update public.threads set understanding = $2::jsonb, safety = $3 where id = $1",
+                           thread_id, record, safety_state)

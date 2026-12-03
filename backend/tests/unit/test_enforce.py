@@ -8,19 +8,18 @@ from mani.chat.techniques import line_of, stages_of
 from tests.unit.frameworks import REGISTRY
 
 
-def sent(text: str, ask: str = "", *, fixed: bool = False, guarded: bool = False, open_chat: bool = True,
-         latest: str = "answer", directive: bool = False, helping: bool = False,
-         openers: tuple[str, ...] = (), offered: str | None = None, stage: str | None = None,
-         earlier: tuple[str, ...] = ()) -> enforce.Sent:
-    return enforce.sent(text, ask, fixed=fixed, guarded=guarded, open_chat=open_chat, latest=latest,
-                        directive=directive, helping=helping, openers=list(openers),
-                        offered=REGISTRY.get(offered), stage=stage, earlier=list(earlier))
+def sent(text: str, ask: str = "", *, fixed: bool = False, guarded: bool = False,
+         latest: str = "answer", openers: tuple[str, ...] = (), offered: str | None = None, stage: str | None = None,
+         earlier: tuple[str, ...] = (), theirs: str = "") -> enforce.Sent:
+    return enforce.sent(text, ask, fixed=fixed, guarded=guarded, latest=latest,
+                        openers=list(openers),
+                        offered=REGISTRY.get(offered), stage=stage, earlier=list(earlier), theirs=theirs)
 
 
 def test_a_guarded_reply_whose_text_already_asks_its_question_asks_it_once():
     """TC-13 (2026-11-25): a guarded turn joined the text and the chosen question, and both held the same question."""
     reply = sent("Okay. That's clear.\n\nHow long has it been like this for you?",
-                 "How long has it been like this for you?", guarded=True, open_chat=False)
+                 "How long has it been like this for you?", guarded=True)
     assert reply.text == "Okay. That's clear.\n\nHow long has it been like this for you?"
     assert reply.asked == "How long has it been like this for you?"
     assert reply.enforced == [enforce.REPEATED_QUESTION]
@@ -30,8 +29,8 @@ def test_a_nearly_identical_question_counts_as_the_same_and_a_different_one_is_k
     assert enforce.repeats("Numb is a lot. How long has it been like this?", "How long has it been like this for you?")
     assert not enforce.repeats("How are you?", "How are you feeling about your sister now?")
     reply = sent("That sounds frightening. Are you hurt?", "Is anyone with you right now?", guarded=True,
-                 open_chat=False, latest="other")
-    assert reply.text == "That sounds frightening. Are you hurt?\n\nIs anyone with you right now?"
+                 latest="other")
+    assert reply.text == "That sounds frightening.\n\nIs anyone with you right now?"
 
 
 @pytest.mark.parametrize(("written", "received"), [
@@ -68,16 +67,26 @@ def test_a_banned_line_is_taken_out_unless_it_is_all_the_reply_says_or_the_turn_
     reply = sent("I'm here for you. That week sounds long.", "What happened on Friday?")
     assert reply.text == "That week sounds long.\n\nWhat happened on Friday?"
     assert reply.enforced == [enforce.BANNED_LINE_REMOVED]
+    # The repair wrote it into a first reply (2026-12-03).
+    assert sent("I'm sorry you're feeling sad. I'm here with you.", "What has it been like?").text == (
+        "I'm sorry you're feeling sad.\n\nWhat has it been like?")
     alone = sent("You’re not alone.")
+    # The brother chat (2026-12-03): wording written for them to say to someone else is theirs, and cutting the
+    # sentence that held the line left half a quotation ("I'm willing to listen…”").
+    drafted = ("One way to respond could be: “I care about you, but I'm not going to send money. I'm willing to listen "
+               "if you want to talk.” You can change that to match what you're willing to offer.")
+    kept = sent(drafted, "How would those words feel to you?")
+    assert kept.text.startswith(drafted) and kept.enforced == []
+    mixed = sent("I care about you. You could say: “I care about you, but my answer is no.”", "How does that sound?")
+    assert mixed.text.startswith("You could say: “I care about you, but my answer is no.”")
     assert alone.text == "You’re not alone." and alone.enforced == [enforce.BANNED_LINE_KEPT]
-    guarded = sent("You're not alone. Please call 988 now.", guarded=True, open_chat=False)
+    guarded = sent("You're not alone. Please call 988 now.", guarded=True)
     assert guarded.text == "You're not alone. Please call 988 now."
     assert guarded.enforced == [enforce.BANNED_LINE_KEPT]
 
 
 def test_codes_fixed_safety_words_go_out_untouched():
-    reply = sent(f"Your chat is on hold. There's space.\n\n{crisis.END_CHECK}", fixed=True, guarded=True,
-                 open_chat=False)
+    reply = sent(f"Your chat is on hold. There's space.\n\n{crisis.RETURN_CHECK_REPLY}", fixed=True, guarded=True)
     assert "space" in reply.text and reply.enforced == []
 
 
@@ -105,30 +114,14 @@ def test_a_typed_stop_the_model_missed_is_read_as_one_but_never_on_a_guarded_tur
     assert kept is reply and events == []
 
 
-def test_a_long_directive_reply_keeps_its_first_sentences_and_its_question():
-    """Directive is two or three short sentences (mani.md); 7 eval replies ran to 4 or 5."""
-    reply = sent("A job you believe in can still cost too much. You've said it twice now. That matters. It keeps "
-                 "coming back.", "When you picture it staying like this, what feels hardest?", directive=True)
-    assert reply.text == ("A job you believe in can still cost too much. You've said it twice now.\n\n"
-                          "When you picture it staying like this, what feels hardest?")
-    assert reply.enforced == [enforce.DIRECTIVE_TRIMMED]
-
-
-@pytest.mark.parametrize(("text", "ask", "why"), [
-    ("One. Two. Three. Four.", "So what would you try first?", "the question leans on what would be cut"),
-    ("Try this:\n1. Write it down.\n2. Read it back.\n3. Say it aloud.", "", "a list"),
-    ("You said no. Why did she push? You held it. Then she left.", "", "the question sits inside the text"),
-])
-def test_a_long_directive_reply_that_would_not_read_whole_goes_out_as_written(text, ask, why):
-    reply = sent(text, ask, directive=True)
-    assert enforce.DIRECTIVE_TRIMMED not in reply.enforced and reply.enforced == [enforce.DIRECTIVE_LONG_KEPT], why
-
-
-def test_the_directive_cap_leaves_help_other_styles_sets_and_guarded_turns_alone():
-    long = "One thing. Two things. Three things. Four things."
-    for kept in (sent(long, directive=True, helping=True), sent(long), sent(long, directive=True, open_chat=False),
-                 sent(long, directive=True, guarded=True, open_chat=False)):
-        assert kept.text == long and kept.enforced == []
+def test_a_directive_reply_as_long_as_hers_goes_out_whole():
+    """Her Directive replies run four or five sentences (W-D 91-96), so no sentence count is held (retired, E3)."""
+    text = ("That's an important distinction. You enjoy your work but need a different way of working. The risk of "
+            "challenging your boss is real. What we can challenge is the idea that your only options are to accept "
+            "everything or refuse the work.")
+    ask = "Have you tried telling him what you can realistically deliver within the deadline?"
+    reply = sent(text, ask)
+    assert reply.text == f"{text}\n\n{ask}" and reply.enforced == []
 
 
 def test_a_repeated_stock_opening_is_dropped_when_what_follows_still_stands():
@@ -146,7 +139,7 @@ def test_a_repeated_stock_opening_is_dropped_when_what_follows_still_stands():
     ("That makes sense. Please call 988 now.", True),                           # a guarded turn keeps every word
 ])
 def test_a_repeated_opening_that_cannot_go_safely_stays_and_is_recorded(text, guarded):
-    reply = sent(text, guarded=guarded, open_chat=not guarded,
+    reply = sent(text, guarded=guarded,
                  openers=("Okay.", "That makes sense to", "That makes sense. So", "That really makes sense",
                           "That makes sense. Please"))
     assert reply.text == text and reply.enforced == [enforce.OPENER_REPEATED_KEPT]
@@ -165,11 +158,17 @@ def test_a_chosen_question_that_asks_two_reaches_them_as_its_first():
     assert reply.enforced == [enforce.SECOND_QUESTION_REMOVED]
 
 
-def test_a_guarded_turn_keeps_both_its_questions_and_records_them():
-    reply = sent("That sounds frightening. Are you hurt?", "Is anyone with you right now?", guarded=True,
-                 open_chat=False)
-    assert reply.text == "That sounds frightening. Are you hurt?\n\nIs anyone with you right now?"
-    assert reply.enforced == [enforce.SECOND_QUESTION_KEPT]
+def test_a_guarded_turn_asks_one_question_its_last_and_keeps_every_other_sentence():
+    """The arc design, 5.4: a safety turn asks one question. A guarded turn asked two ("Are you hurt?" then "Is anyone
+    with you right now?"); its last stays where it stands, wording written for them to send keeps its questions, and
+    every statement stays."""
+    reply = sent("That sounds frightening. Are you hurt? Please call 988 now.", "Is anyone with you right now?",
+                 guarded=True)
+    assert reply.text == "That sounds frightening. Please call 988 now.\n\nIs anyone with you right now?"
+    assert reply.asked == "Is anyone with you right now?"
+    unasked = sent('Are you hurt? You could text her "Can you come over?" Please call 988 now.', guarded=True)
+    assert unasked.text == 'Are you hurt? You could text her "Can you come over?" Please call 988 now.'
+    assert unasked.asked == "Are you hurt?"
 
 
 def test_a_figurative_phrase_is_recorded_and_the_text_goes_out_as_written():
@@ -181,34 +180,28 @@ def test_a_figurative_phrase_is_recorded_and_the_text_goes_out_as_written():
     assert sent("Not knowing why is hard.").enforced == []
 
 
-@pytest.mark.parametrize("written", [
-    "This weekend is the second kind.",
-    "That's the part with the weight in it, not the weekend itself.",
-    "Then the belief stands on what you've seen.",
-    "You're not deciding between a trip and a birthday.",
-    "This is really about being left out.",
-    # muhammad's tester, Directive (2026-11-25).
-    "Those aren't the same kind of thing, which is part of why it's stuck.",
-    "Settled dates make it a straight choice, and you've already said which one you want.",
-    "You're not stuck on information.",
-    "So what's stopping you isn't the facts.",
-    "The logistics aren't what's holding this up. It's the thought of what they'd make of you.",
-    "With nothing coming back, your mind fills in the gap.",
-    # muhammad's tester, work and family (2026-11-25).
-    "You don't know what he'd do, so you stay the reliable one. That way you never have to find out.",
-    "Frustrating, and it won't shift on its own.",
-])
-def test_a_reading_said_as_fact_is_recorded_and_the_text_goes_out_as_written(written):
-    """manasa (2026-11-25) and muhammad's tester: assumptions presented as facts. Each is one of muhammad's local test
-    replies; code counts them for the eval and the trace, and the prompt is the fix."""
-    reply = sent(written)
-    assert reply.text == written
-    assert any(event.startswith(f"{enforce.INTERPRETIVE}:") for event in reply.enforced)
+def test_their_own_forbidden_word_is_kept():
+    text, swapped = enforce.in_plain_words('So that is the belief: "I can never land a man like that."',
+                                           theirs="i can never land a man like that")
+    assert "land a man" in text and swapped == []
 
 
-def test_a_reading_put_as_the_question_or_their_own_words_pointed_back_is_not_recorded():
-    reply = sent("The promise you made her keeps coming up.", "How much of this is about feeling left out?")
-    assert not any(event.startswith(f"{enforce.INTERPRETIVE}:") for event in reply.enforced)
+def test_manis_own_forbidden_word_is_still_swapped():
+    text, swapped = enforce.in_plain_words("That can land hard.", theirs="it was a long week")
+    assert "hit hard" in text and swapped
+
+
+def test_framework_word_replaces_technique():
+    text, _ = enforce.in_plain_words("The ABCDE technique can help.", theirs="")
+    assert text == "The ABCDE framework can help."
+
+
+def test_framework_word_replaces_technique_even_when_they_wrote_it():
+    """Her rule is absolute (spec 5.2): the final review found "is there a technique" let Mani say it back."""
+    text, swapped = enforce.in_plain_words("The ABCDE technique fits, and its techniques are short.",
+                                           theirs="is there a technique for this")
+    assert text == "The ABCDE framework fits, and its frameworks are short."
+    assert swapped == ["forbidden_word:technique", "forbidden_word:techniques"]
 
 
 def test_every_stage_line_of_every_set_is_read_as_one():
@@ -220,21 +213,21 @@ def test_every_stage_line_of_every_set_is_read_as_one():
 
 def test_a_reply_at_the_offer_loses_the_stage_it_began_and_its_question():
     """Manasa's Reflective Chat 2 (2026-11-25): Step 1 came with the steps, and again after she said yes."""
-    reply = sent("That's clearer. Step 1 is Identify the Thought. What goes through your head as you text her?",
-                 "What goes through your head?", open_chat=False, offered="thought_reframe")
+    reply = sent("That's clearer. A is for Activating Event. What happened the last time he did it?",
+                 "What happened the last time?", offered="abcde")
     assert reply.text == "That's clearer." and reply.asked == ""
     assert reply.enforced == [enforce.STAGE_IN_OFFER]
-    staged = sent("Let's look at one moment.", "What happened the last time?", open_chat=False, offered="abcde",
+    staged = sent("Let's look at one moment.", "What happened the last time?", offered="abcde",
                   stage="activate")
     assert staged.text == "Let's look at one moment." and staged.enforced == [enforce.STAGE_IN_OFFER]
 
 
 def test_an_offer_that_begins_no_stage_goes_out_as_written_and_a_stage_alone_is_kept():
-    lead_in = sent("ABCDE could help you walk into the review calmer.", open_chat=False, offered="abcde")
+    lead_in = sent("ABCDE could help you walk into the review calmer.", offered="abcde")
     assert lead_in.text == "ABCDE could help you walk into the review calmer." and lead_in.enforced == []
-    alone = sent("A is for Activating Event.", open_chat=False, offered="abcde")
+    alone = sent("A is for Activating Event.", offered="abcde")
     assert alone.text == "A is for Activating Event." and alone.enforced == [enforce.STAGE_IN_OFFER_KEPT]
-    running = sent("A is for Activating Event.", "What happened?", open_chat=False, stage="activate")
+    running = sent("A is for Activating Event.", "What happened?", stage="activate")
     assert running.asked == "What happened?" and running.enforced == []
 
 
@@ -252,12 +245,11 @@ def test_a_question_inside_wording_written_for_them_stays_and_is_not_mani_asking
     assert sent("That sounds hard. What happened then? How did you feel?").text == "That sounds hard. How did you feel?"
 
 
-def test_wording_written_for_them_keeps_its_words_and_is_never_cut_short():
-    """The 2026-11-25 Directive run (TC-29): the text to the landlord came back with "broken" swapped for "hurt" and
-    cut after its first sentence by the Directive trim."""
+def test_wording_written_for_them_keeps_its_words():
+    """The 2026-11-25 Directive run (TC-29): the text to the landlord came back with "broken" swapped for "hurt"."""
     draft = ('Here it is.\n\n"Hi [name], the heating has been broken for three weeks. I have asked twice. Please '
              'arrange the repair this week. Can you confirm a date? Thanks, [you]"')
-    reply = sent(draft, directive=True)
+    reply = sent(draft)
     assert reply.text == draft and reply.enforced == []
     assert enforce.forbidden_in_own_words(draft) == []
     assert enforce.forbidden_in_own_words("Broken nights add up.") == ["broken"]
@@ -271,7 +263,7 @@ def test_wording_written_for_them_keeps_its_words_and_is_never_cut_short():
 def test_a_verdict_line_on_what_they_feel_is_taken_out(written, received):
     """muhammad's tester (2026-11-25): a stock verdict closed nearly every Directive reply, heard as an assumption,
     as flowery, and as a suggestion every time."""
-    reply = sent(written, directive=True)
+    reply = sent(written)
     assert reply.text == received and enforce.VERDICT_REMOVED in reply.enforced
 
 
@@ -282,7 +274,7 @@ def test_a_verdict_line_on_what_they_feel_is_taken_out(written, received):
 ])
 def test_a_line_that_is_all_the_reply_says_or_is_advice_is_not_a_verdict(kept):
     assert sent(kept).text == kept
-    assert sent("You're not alone in this? That's what hurts.", guarded=True, open_chat=False).enforced.count(
+    assert sent("You're not alone in this? That's what hurts.", guarded=True).enforced.count(
         enforce.VERDICT_REMOVED) == 0
 
 
@@ -299,11 +291,11 @@ def test_a_question_a_stage_line_a_short_line_or_all_the_reply_says_is_never_tak
     earlier = ("That makes sense. A is for Activating Event. What happened the last time he asked?",
                "You want to say what you can realistically take on.")
     assert sent("That makes sense. A is for Activating Event.", "What happened the last time he asked?",
-                earlier=earlier, open_chat=False).enforced == []
+                earlier=earlier).enforced == []
     alone = sent("You want to say what you can realistically take on.", "When could you say it?", earlier=earlier)
     assert alone.text.startswith("You want to say what you can realistically take on.") and alone.enforced == []
     guarded = sent("You want to say what you can realistically take on. Please call 988 now.", guarded=True,
-                   open_chat=False, earlier=earlier)
+                   earlier=earlier)
     assert enforce.OWN_REPEAT_REMOVED not in guarded.enforced
 
 
@@ -320,8 +312,22 @@ def test_a_line_that_takes_pressure_off_is_said_once_in_a_conversation():
     assert first.text.startswith("You don't have to explain it perfectly.") and first.enforced == []
     alone = sent("You don't have to explain it all at once.", earlier=earlier)
     assert alone.text == "You don't have to explain it all at once." and alone.enforced == []
-    guarded = sent("You don't have to be alone with this. Please call 988.", guarded=True, open_chat=False, earlier=earlier)
+    guarded = sent("You don't have to be alone with this. Please call 988.", guarded=True, earlier=earlier)
     assert enforce.COMFORT_REPEAT_REMOVED not in guarded.enforced
+
+
+def test_a_line_said_twice_in_one_reply_is_kept_once():
+    """muhammad's tester (2026-11-30): "C is for Consequences." opened the stage line and then said it again,
+    word for word, later in the same reply."""
+    reply = sent('C is for Consequences.\n\nYou already said the deadline keeps moving.\n\nC is for Consequences.\n\n'
+                 "What happens when it does?")
+    assert reply.text == ('C is for Consequences.\n\nYou already said the deadline keeps moving.\n\n'
+                          "What happens when it does?")
+    assert enforce.DOUBLED_REMOVED in reply.enforced
+    guarded = sent("Please call 988 now.\n\nPlease call 988 now.", guarded=True)
+    assert enforce.DOUBLED_REMOVED not in guarded.enforced
+    once = sent("C is for Consequences.\n\nWhat happens when it does?")
+    assert once.text == "C is for Consequences.\n\nWhat happens when it does?" and once.enforced == []
 
 
 def test_a_promise_to_stay_is_cut_from_an_ordinary_reply_but_not_from_a_guarded_one():
@@ -329,5 +335,30 @@ def test_a_promise_to_stay_is_cut_from_an_ordinary_reply_but_not_from_a_guarded_
     ordinary = sent("We can just sit here with it. I'm not going anywhere, and nothing has to be figured out.")
     assert "not going anywhere" not in ordinary.text and enforce.BANNED_LINE_REMOVED in ordinary.enforced
     assert sent("I’m not going anywhere. Take your time.", "What is on your mind?").text == "Take your time.\n\nWhat is on your mind?"
-    guarded = sent("I'm not going anywhere. Please call 911 now.", guarded=True, open_chat=False)
+    guarded = sent("I'm not going anywhere. Please call 911 now.", guarded=True)
     assert guarded.text == "I'm not going anywhere. Please call 911 now."
+
+
+def test_the_sentence_naming_a_title_not_in_the_library_is_removed_and_the_rest_stands():
+    text = ("You learned limits need not mean a fight. Try Unmaking Your Anxiety tonight.\n\n"
+            "Keep the two steps you agreed.")
+    assert enforce.without_sentence_naming(text, "unmaking your anxiety") == (
+        "You learned limits need not mean a fight.\n\nKeep the two steps you agreed.")
+    assert enforce.without_sentence_naming(text, "") == text
+
+
+def test_a_title_is_matched_as_whole_words_with_curly_apostrophes_and_quotes_folded():
+    """The review of Task 3: "Calm" removed "You sounded calmer today.", and a curly apostrophe missed the sentence."""
+    calmer = "You sounded calmer today. Try Calm tonight."
+    assert enforce.without_sentence_naming(calmer, "Calm") == "You sounded calmer today."
+    curly = "Keep the steps. Try “Don’t Feed the Worry” tonight."
+    assert enforce.without_sentence_naming(curly, "Don't Feed the Worry") == "Keep the steps."
+    assert enforce.without_sentence_naming("Keep the steps.", "Calm") == "Keep the steps."
+
+
+def test_a_disclosure_turn_loses_framework_invitations_and_stage_lines_and_keeps_the_rest():
+    """muhammad, 2026-12-01 (section 9.8): a safety disclosure's reply carries no ABCDE offer and no stage language."""
+    written = ("Thank you for telling me. A is for Activating Event. Would ABCDE help? The framework can wait. "
+               "You matter.")
+    assert enforce.without_framework_talk(written, ("ABCDE", "abcde")) == "Thank you for telling me. You matter."
+    assert enforce.without_framework_talk("Thank you for telling me.", ("ABCDE",)) == "Thank you for telling me."

@@ -19,7 +19,7 @@ from pydantic import BaseModel, Field  # noqa: E402
 
 from evals.run_eval import structured  # noqa: E402
 from mani.auth.jwt import Claims  # noqa: E402
-from mani.chat import runner, turn as chat_turn  # noqa: E402
+from mani.chat import greeting, runner, turn as chat_turn  # noqa: E402
 from mani.config import get_settings  # noqa: E402
 from mani.db import pool  # noqa: E402
 
@@ -119,7 +119,9 @@ async def converse(style: str, turns: int, persona: str, script: list[str] | Non
                                          trace=got.trace or {}, seconds=time.monotonic() - started,
                                          paused=got.paused_until is not None, crisis=got.crisis_detected))
         shown += [("YOU", said, []), ("MANI", got.content, buttons)]
-        if got.paused_until is not None or nxt.done or (until is not None and until(record.exchanges[-1])):
+        # Her question before the conclusion is answered, as a person who is done would still answer it (R225).
+        done = nxt.done and greeting.WHAT_HELPED not in got.content
+        if got.paused_until is not None or done or (until is not None and until(record.exchanges[-1])):
             break
     return record
 

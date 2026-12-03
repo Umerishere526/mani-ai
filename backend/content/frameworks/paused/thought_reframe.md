@@ -60,36 +60,36 @@ stages:
       - when: "the user declines"
         reply: "You do not want to use a framework. What would be most helpful to talk through?"
     explain:
-      directive: |-
-        The Thought Reframe framework has five steps:
+      directive:
+        steps: |-
+          The Thought Reframe framework has five steps:
 
-        1. Identify the Thought: What thought is troubling you?
-        2. Name What Makes It Painful: What is the most upsetting thing it might mean?
-        3. Explore What Makes the Thought Feel True: What makes it convincing, and is there anything that complicates it?
-        4. Consider Another Interpretation: Is there another explanation that could also make sense?
-        5. Create a Believable Replacement Thought: What could you tell yourself instead that you can believe?
+          1. Identify the Thought: What thought is troubling you?
+          2. Name What Makes It Painful: What is the most upsetting thing it might mean?
+          3. Explore What Makes the Thought Feel True: What makes it convincing, and is there anything that complicates it?
+          4. Consider Another Interpretation: Is there another explanation that could also make sense?
+          5. Create a Believable Replacement Thought: What could you tell yourself instead that you can believe?
+        closing: "Ready to dive into a real life situation?"
+      supportive:
+        steps: |-
+          The Thought Reframe framework has five steps. Each one helps you understand a thought that is weighing on you and consider another way to see it.
 
-        Ready to dive into a real life situation?
-      supportive: |-
-        The Thought Reframe framework has five steps. Each one helps you understand a thought that is weighing on you and consider another way to see it.
+          1. Identify the Thought: What thought has been weighing on you?
+          2. Name What Makes It Painful: What feels most upsetting about what it might mean?
+          3. Explore What Makes the Thought Feel True: What makes it so convincing, and is there anything that complicates it?
+          4. Consider Another Interpretation: Is there another explanation that could also make sense?
+          5. Create a Believable Replacement Thought: What could you tell yourself instead that you could genuinely believe?
+        closing: "Would you like to try diving into a real life situation together?"
+      reflective:
+        steps: |-
+          The Thought Reframe framework has five steps that help you examine one thought and what it means to you.
 
-        1. Identify the Thought: What thought has been weighing on you?
-        2. Name What Makes It Painful: What feels most upsetting about what it might mean?
-        3. Explore What Makes the Thought Feel True: What makes it so convincing, and is there anything that complicates it?
-        4. Consider Another Interpretation: Is there another explanation that could also make sense?
-        5. Create a Believable Replacement Thought: What could you tell yourself instead that you could genuinely believe?
-
-        Would you like to try diving into a real life situation together?
-      reflective: |-
-        The Thought Reframe framework has five steps that help you examine one thought and what it means to you.
-
-        1. Identify the Thought: What thought about yourself, someone else, or the situation keeps coming back?
-        2. Name What Makes It Painful: When you think about what it might mean, what feels most painful?
-        3. Explore What Makes the Thought Feel True: What seems to support it, and is there anything that makes you see it a little differently?
-        4. Consider Another Interpretation: Given what you know, is there another explanation that could also fit?
-        5. Create a Believable Replacement Thought: Knowing what you've looked at, what could you genuinely believe instead?
-
-        Are you ready to dive into a real life situation?
+          1. Identify the Thought: What thought about yourself, someone else, or the situation keeps coming back?
+          2. Name What Makes It Painful: When you think about what it might mean, what feels most painful?
+          3. Explore What Makes the Thought Feel True: What seems to support it, and is there anything that makes you see it a little differently?
+          4. Consider Another Interpretation: Given what you know, is there another explanation that could also fit?
+          5. Create a Believable Replacement Thought: Knowing what you've looked at, what could you genuinely believe instead?
+        closing: "Are you ready to dive into a real life situation?"
   thought:
     title: "Identify the Thought"
     intro: "Step 1 is Identify the Thought."
@@ -319,7 +319,7 @@ person is at fault, or that the thought must be replaced by a positive one.
 
 When Thought Reframe reaches a meaningful conclusion, MANI acknowledges the person's own
 understanding, or the step they chose, in one short sentence. It doesn't overexplain or reopen
-completed steps. Continue chatting and Visit library follow (the body check-in is paused), never
+completed steps. Continue chatting and Go to Library follow (the body check-in is paused), never
 overriding a request to stop or change topic.
 
 Thought Reframe must not be used to question an accurate experience of abuse, threats, coercion,

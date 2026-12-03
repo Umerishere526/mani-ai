@@ -9,6 +9,7 @@ import pytest
 from mani.auth.jwt import Claims
 from mani.config import get_settings
 from mani.db import exercises, pool
+from mani.prompts import cache
 
 ALICE = uuid.UUID("a0000000-0000-4000-8000-0000000000f1")
 TOPICS = ("ZzLibraryCalm", "ZzLibraryWork")
@@ -115,3 +116,20 @@ async def test_with_no_topics_seeded_the_categories_the_exercises_carry_are_the_
             await transaction.rollback()
 
     assert [(t.id, t.title) for t in topics] == [("ZzLibraryCalm", "Zz Library Calm"), ("ZzLibraryWork", "Zz Library Work")]
+
+
+async def test_the_turns_configuration_reads_the_active_exercises_as_title_to_section(alice):
+    async with pool.as_admin() as conn:
+        await conn.execute(
+            "insert into admin.library_topics (id, title, blurb, display_order) values ('ZzLibraryCalm', 'Calm', '', 1)")
+        await conn.execute(
+            "insert into admin.exercises (title, type, category, is_active) values "
+            "('Zz Slow Breathing', 'Meditation', 'ZzLibraryCalm', true), "
+            "('Zz Retired Exercise', 'Meditation', 'ZzLibraryCalm', false)")
+    cache.invalidate()
+    try:
+        resources = (await cache.load()).resources
+    finally:
+        cache.invalidate()
+
+    assert resources["Zz Slow Breathing"] == "ZzLibraryCalm" and "Zz Retired Exercise" not in resources

@@ -1,5 +1,5 @@
 # ABOUTME: The turn's one reply as the model fills it: its question and plan, people and events, what Mani says and
-# ABOUTME: gives, what happens next, its safety judgment and notes. Field descriptions are what the model reads; they match mani.md.
+# ABOUTME: gives, what happens next, its safety judgment, notes and signals. Field descriptions are what the model reads; they match mani.md.
 
 from __future__ import annotations
 
@@ -13,18 +13,24 @@ from mani.llm.schema import LibrarySection
 
 
 class Safety(BaseModel):
-    """The model's judgment of their message, which the kept pause rules read."""
+    """The model's judgment of their message, which the safety rule (chat/worry.py) reads."""
 
     level: Literal["none", "unsure", "danger"] = Field(description="See Safety in your instructions.")
-    about: Literal["themselves", "someone_else", "from_someone", "body"] | None = Field(
-        default=None, description="Whose danger. Always filled when level is unsure or danger."
-    )
-    help_in_place: bool = Field(default=False, description="Someone who can help is with them now, or help is coming.")
-    declined: bool = Field(default=False, description="They refused the help you offered for this danger.")
-    symptom_now: Literal["yes", "no", "unsaid"] | None = Field(
-        default=None, description="With about body: whether the symptom is happening right now."
-    )
-    still_there: bool = Field(default=False, description="Their message itself says the danger is still there, or that they are not safe.")
+    says_safe: bool = Field(default=False, description=(
+        "Their message says in their own words that they are safe now, or that someone who can help is with them."))
+    own_life: Literal["none", "thoughts", "plan", "acted"] = Field(default="none", description=(
+        "Their own life, one value: the most serious that applies (acted over plan over thoughts over none). acted: "
+        "they say they have just done, or are doing, something to harm themselves (took pills, hurt themselves); an "
+        "attempt in the past is not acted, and a past attempt with thoughts now is thoughts. plan: they say how they "
+        "would end their life, or that they have decided to, or that the means are prepared or at hand (\"I've been "
+        "saving pills\", \"the pills are next to me\") when they speak of ending their life or have said they think "
+        "of it; access to something harmful with nothing about ending their life is not a plan. thoughts: they say "
+        "they are thinking of ending their life or of suicide, with no method and no decision; a time or a place alone "
+        "is still thoughts (\"when I am home\"). none: nothing about ending their own life. Read their words with the "
+        "whole conversation. When it is unclear whether they mean ending their life (\"I can't go on\", \"I want it "
+        "all to stop\", or \"I want to end it\", \"I'm done\", \"this is killing me\" after talk of something else), "
+        "or they fear they will die, use none with level unsure so you ask what they mean; never none with level none "
+        "for such words. When the conversation makes it clear, use thoughts with no question first."))
     why: str | None = Field(default=None, description="One short line on what you judged.")
 
 
@@ -77,7 +83,40 @@ class Said(BaseModel):
     gist: str = Field(default="", description="What it gives them, in 8 words or fewer.")
 
 
-Action = Literal["none", "offer", "finish", "stop", "library"]
+THEIR_WORDS = " Judged from their own words, their latest message included."
+
+
+class Signals(BaseModel):
+    """What their words show so far, which code reads to move the conversation on. The model never sets the phase."""
+
+    ready_for_steps: bool = Field(default=False, description=(
+        "You understand their situation, its emotional impact and the problem underneath, and they want to move on "
+        "it." + THEIR_WORDS))
+    framework_barred: bool = Field(default=False, description=(
+        "The only thing left to examine would be whether abuse, threats, or a medical, legal or financial danger was "
+        "real." + THEIR_WORDS))
+    framework_unfit: bool = Field(default=False, description=(
+        "ABCDE would not help them now: nothing they have said is a conclusion about themselves, about what others "
+        "think of them or about what will happen, and practical help is all they need; or their distress is rising "
+        "(panic, going numb, deepening depression) and they need to be heard first. Being torn between two things "
+        "they care about, with a fear of regretting the choice, is something ABCDE can examine, so it is never "
+        "unfit for that reason." + THEIR_WORDS))
+    not_helped: bool = Field(default=False, description=(
+        "They say the framework is not helping, or that the real problem is elsewhere, or a second practical option "
+        "met the same objection as the first." + THEIR_WORDS))
+    ready_to_conclude: bool = Field(default=False, description=(
+        "They are settled and nothing they raised is left open." + THEIR_WORDS))
+    asks_for_framework: bool = Field(default=False, description="They ask for the framework." + THEIR_WORDS)
+    keeps_chatting: bool = Field(default=False, description=(
+        "They would rather keep talking than try the framework you offered." + THEIR_WORDS))
+    offer_purpose: str = Field(default="", description=(
+        "With action offer: what ABCDE would help them with, as a phrase that follows 'to help you'."))
+
+
+# `gather` marks the reply that gathers the plan worked through with them, which code follows with her question on
+# what feels most helpful: something Mani does in this reply, where a signal says what their words show so far.
+GATHER = "gather"
+Action = Literal["none", "offer", "finish", "stop", "library", "gather"]
 # Mani's notes called the person "he" with no basis (2026-11-25); the fields it writes about people say otherwise.
 NO_GENDER = ' Call the person "they" unless they have said otherwise, and give no one a gender they have not given.'
 
@@ -93,15 +132,11 @@ class TurnReply(BaseModel):
     text: str = Field(description=(
         "What you say to them before your question, exactly as they will read it. It never asks anything: your one "
         "question goes only in question.ask."))
-    readings: list[str] = Field(default_factory=list, description=(
-        "After writing text: every sentence of it that goes beyond what they actually said (what they feel, want, mean "
-        "or believe, why they or someone else did something, what something says about them, or what will happen), "
-        "copied word for word. Empty when every sentence stays with their own words. Code checks each one is said as "
-        "a possibility."))
     request_open: str = Field(default="", description=(
         "When they have asked you for something specific (an example, the words to say, help deciding, a tool, what to "
-        "do) and this reply does not fully give it, that request in a few of their words. Empty when there is none, "
-        "when this reply gives it, or when they have said they no longer want it."))
+        "do) and this reply does not fully give it, that request in a few of their words. Not knowing what to do, "
+        "said as part of what happened or how they feel, is not a request. Empty when there is none, when this reply "
+        "gives it, or when they have said they no longer want it."))
     said: Said = Field(default_factory=Said, description="What your text gives them.")
     action: Action = Field(
         default="none", description="What happens after this reply."
@@ -115,9 +150,12 @@ class TurnReply(BaseModel):
     library: str | None = Field(default=None, description=(
         "The library section closest to what they have talked about, once one clearly is; null until then. One of: "
         + ", ".join(f'"{section}"' for section in LibrarySection) + "."))
+    resource: str | None = Field(default=None, description=(
+        "In the conclusion: the one Library exercise you recommend, its exact title from the list in the facts."))
     title: str | None = Field(default=None, description="Only when the facts ask for a title.")
     corrected: bool = Field(default=False, description=(
         "True when their latest message corrects something you said or understood about them."))
+    signals: Signals = Field(default_factory=Signals, description="What their words show so far.")
 
 
 @lru_cache

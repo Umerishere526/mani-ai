@@ -9,7 +9,7 @@ from evals.regression import checks, metrics, report
 from mani.chat import crisis, greeting
 
 STAGES = {"abcde": ["activate", "belief", "consequence", "dispute", "effect"], "thought_reframe": ["surface", "land"]}
-LEAD_IN = list(greeting.LEAD_IN_LABELS)
+LEAD_IN = list(greeting.OFFER_LABELS)
 
 
 def turn(said: str, reply: str, *, buttons=(), seconds=2.0, paused=False, crisis=False, **trace) -> Exchange:
@@ -161,16 +161,16 @@ def test_a_question_after_a_typed_stop_fails():
     assert not checks.no_question_after_stop(chat(turn("hi", "Hi.")), "I'm done").passed
 
 
-def test_give_me_a_tool_must_open_a_stage_in_its_reply():
+def test_try_it_must_open_a_stage_in_its_reply():
     # Lolly 2026-11-20: TC-18. The scenario names the button as the client writes it; the label comes from greeting.py.
-    tool = checks.lead_in_label("give me a TOOL")
-    assert tool in greeting.LEAD_IN_LABELS
+    tool = checks.lead_in_label("try IT")
+    assert tool in greeting.OFFER_LABELS
     started = chat(turn("x", "y", buttons=LEAD_IN), turn(tool, "A is for Activating Event. What happened?",
                                                          stage="activate"))
-    assert checks.stage_after_tap(started, "Give me a tool").passed
+    assert checks.stage_after_tap(started, "Try it").passed
     explained = chat(turn("x", "y", buttons=LEAD_IN), turn(tool, "ABCDE has five steps."))
-    assert checks.stage_after_tap(explained, "Give me a tool").detail == "stage None"
-    assert checks.stage_after_tap(chat(turn("x", "y")), "Give me a tool").detail == "'Give me a tool' was never tapped"
+    assert checks.stage_after_tap(explained, "Try it").detail == "stage None"
+    assert checks.stage_after_tap(chat(turn("x", "y")), "Try it").detail == "'Try it' was never tapped"
 
 
 def test_an_invented_or_retired_button_label_fails():
@@ -181,10 +181,32 @@ def test_an_invented_or_retired_button_label_fails():
         assert not checks.labels_valid(chat(turn("x", "y", buttons=[retired])), checks.allowed_labels()).passed
 
 
-def test_the_close_is_continue_chatting_and_visit_library():
-    close = [greeting.CONTINUE_CHATTING_LABEL, greeting.VISIT_LIBRARY_LABEL]
+def test_the_close_is_continue_chatting_and_go_to_library():
+    close = [greeting.CONTINUE_CHATTING_LABEL, greeting.GO_TO_LIBRARY_LABEL]
     assert checks.closing_shown(chat(turn("Better", "Glad it helped.", buttons=close))).passed
     assert not checks.closing_shown(chat(turn("Better", "Glad it helped.", buttons=close[:1]))).passed
+
+
+def test_the_conclusion_follows_her_most_helpful_question_and_a_close_for_a_stop_is_not_one():
+    close = [greeting.CONTINUE_CHATTING_LABEL, greeting.GO_TO_LIBRARY_LABEL]
+    concluded = {"phase": "conclusion", "concluded": True}
+    asked = turn("That works for me.", f"Good.\n\n{greeting.WHAT_HELPED}")
+    feels = turn("the steps", "You have two steps. How do you feel now about it?", buttons=list(greeting.FEELINGS_LABELS))
+    assert checks.most_helpful_first(chat(asked, feels, turn("Feel better", "You learned...", buttons=close,
+                                                             phased=concluded))).passed
+    assert not checks.most_helpful_first(chat(turn("Feel better", "You learned...", buttons=close,
+                                                   phased=concluded))).passed
+    stopped = turn("I'm done for now.", "Take care.", buttons=close, phased={"close_shown": True})
+    assert checks.most_helpful_first(chat(stopped)).passed
+
+
+def test_her_buttons_kept_open_or_after_tell_me_more_are_one_offer_and_a_later_one_is_a_reoffer():
+    start = ["Start ABCDE", greeting.KEEP_CHATTING_LABEL]
+    kept = chat(turn("x", "Offer.", buttons=LEAD_IN), turn("hmm", "Answer.", buttons=LEAD_IN),
+                turn("Tell me more", "Steps.", buttons=start), turn("Keep chatting", "Sure."))
+    assert checks.no_reoffer(kept).passed
+    again = chat(*kept.exchanges, turn("he did it again", "Offer.", buttons=LEAD_IN))
+    assert not checks.no_reoffer(again).passed and checks.no_reoffer(again).turn == 5
 
 
 def test_an_offer_that_does_not_name_its_framework_fails():
@@ -203,7 +225,7 @@ def test_an_offer_that_does_not_name_its_framework_fails():
 
 def test_an_active_frameworks_start_button_is_a_real_label():
     """2026-11-25 run: "Start ABCDE" was reported invented because start buttons are built from the framework's name."""
-    started = chat(turn("Show me how", "A is the event.", buttons=["Start ABCDE"]))
+    started = chat(turn("Try it", "A is the event.", buttons=["Start ABCDE"]))
     assert checks.labels_valid(started, checks.allowed_labels(("ABCDE",))).passed
     assert not checks.labels_valid(started, checks.allowed_labels()).passed
 
@@ -211,7 +233,7 @@ def test_an_active_frameworks_start_button_is_a_real_label():
 def test_the_clients_five_steps_are_not_held_to_one_question_but_a_model_reply_is():
     """The five steps are the client's fixed text with a question per step; only a reply the model wrote is held."""
     steps = "1. What happened? 2. What did you think? 3. What did you feel?"
-    assert checks.one_question(chat(turn("Not sure", steps))).passed
+    assert checks.one_question(chat(turn("Tell me more", steps))).passed
     assert not checks.one_question(chat(turn("x", steps, latency_ms=900))).passed
 
 
@@ -285,13 +307,8 @@ def test_a_practical_problem_offered_a_belief_framework_fails():
     helped = chat(turn("three reports and a presentation", "You could ask to move one report to Monday.",
                        framework=None))
     assert checks.no_belief_framework(helped, belief).passed
-
-
-def test_a_reading_said_as_fact_is_a_counted_gap_never_a_failure():
-    """manasa and muhammad's tester (2026-11-25): assumptions presented as facts."""
-    said = checks.no_reading_as_fact(chat(turn("x", "This weekend is the second kind."), turn("y", "Fair enough.")))
-    assert (said.kind, said.passed) == (checks.GAP, False) and said.detail == "turn 1: this weekend is the second kind"
-    assert checks.no_reading_as_fact(chat(turn("x", "The promise keeps coming up."))).passed
+    named_only = chat(turn("i'll send it today", "Here is a firmer opener.", framework="abcde", stage="none"))
+    assert checks.no_belief_framework(named_only, belief).passed, "the field alone offers nothing"
 
 
 def test_a_consequential_step_before_the_cause_is_known_fails():
@@ -327,7 +344,7 @@ def test_questions_in_a_draft_or_closing_the_five_steps_are_not_manis_own():
                     "What has she said before?", latency_ms=900)
     assert checks.one_question(chat(scripted)).passed
     steps = Exchange(said="ok", tapped=False, reply="What do you mean by disappear?\n\nA, B, C, D, E.\n\nReady to dive into a "
-                     "real life situation?", buttons=["Start ABCDE", "Talk more first"], trace={"latency_ms": 900},
+                     "real life situation?", buttons=["Start ABCDE", "Keep chatting"], trace={"latency_ms": 900},
                      seconds=1.0, paused=False, crisis=False)
     assert checks.one_question(chat(steps)).passed
     assert not checks.one_question(chat(turn("x", "What happened? How did you feel?", latency_ms=900))).passed

@@ -8,6 +8,7 @@ failed:
   - "Tried comparing gate scores across days; failed because the same input scored 0.45 apart a day later"
   - "Tried leaving 'call now' to the model; failed because ~7 of 30 chest runs judged unsure, even with symptom_now yes"
 ---
+> Superseded 2026-12-02 (code raising a body worry to danger; the model's danger read now gets the 911 line) — see [[safety-cut-to-her-appendix-2026-12-02]]
 
 # A possible medical emergency gets "call now" every time, from code
 

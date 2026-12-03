@@ -5,21 +5,25 @@ from __future__ import annotations
 
 import asyncio
 import datetime as dt
+import functools
 import logging
 import uuid
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import asyncpg
 
 from mani.auth.jwt import Claims
-from mani.chat import crisis, decide as decide_mod, enforce, facts, pause, questions, record as rec, rewind, safety, taps, worry
+from mani.chat import (
+    crisis, decide as decide_mod, enforce, facts, pause, phase, questions, record as rec, rewind, safety, taps, worry,
+)
 from mani.chat.greeting import (
-    COPIED_BACK, STYLE_OPTIONS, greeting, openers, resolve_style,
+    COPIED_BACK, OPENERS, OPENING_MESSAGES, OWN_WORDS, STYLE_OPTIONS, WHAT_HELPED, explanation, greeting,
+    resolve_style, section_line,
 )
 from mani.chat.repairs import clean_title, start_buttons
 from mani.chat.reply import TurnReply, shaped
-from mani.chat.techniques import FEELINGS, OFFERING, STEPS, steps_text
+from mani.chat.techniques import FEELINGS, OFFERING, STEPS
 from mani.config import get_settings
 from mani.text import copies_last_reply
 from mani.db import llm_calls, messages as messages_db, pauses, profiles, threads
@@ -36,6 +40,8 @@ logger = logging.getLogger(__name__)
 Ask = Callable[..., Awaitable[client.Call | None]]
 # A title is asked for once the thread has a real exchange behind it.
 TITLE_AFTER_MESSAGES = 3
+# A conversation whose first message came without a style tap opens with the greeting alone.
+GREETING_MESSAGES = 1
 
 
 @dataclass(frozen=True)
@@ -156,13 +162,27 @@ async def _respond(
 
     record = dict(ctx.thread.understanding or {})
     technique = ctx.technique
+    # A row of a framework no longer active (a paused one, on a thread from before) is no set at all: it is retired.
+    stale = (technique is not None and technique.phase is not None
+             and config.registry.get(technique.framework_id) is None)
+    technique = None if stale else technique
     running = technique if (technique is not None and technique.outcome is TechniqueOutcome.ACCEPTED
                             and technique.phase not in (None, OFFERING)) else None
-    # An offer is open while its row stands at the lead-in or the five steps: one they moved past is retired (phase null).
+    # An offer is open while its row stands at the offer or her explanation: one they moved past is retired (phase null).
     open_offer = technique if (technique is not None and technique.outcome is TechniqueOutcome.OFFERED
                                and technique.phase in (OFFERING, STEPS)) else None
-    tapped = taps.find_tapped_prompt(history, content)
-    tap = taps.tap_event(tapped, config.registry, open_offer)
+    # An offer whose buttons are not under Mani's last reply (a safety exchange came between) is set aside now, so the
+    # facts and code never treat it as open; its row is retired with this turn.
+    lapsed = open_offer is not None and not decide_mod.offer_live(open_offer, ctx.thread.message_count)
+    if lapsed:
+        open_offer, record = None, _set_aside(record)
+        technique = technique.model_copy(update={"phase": None})
+    messages_sent = person_messages(ctx)
+    # Her offer labels answer the open offer, or take up again one they moved past.
+    answerable = open_offer or (None if running is not None else decide_mod.set_aside_offer(
+        record, technique, config.registry, person_messages=messages_sent))
+    tapped = taps.find_tapped_prompt(history, content, config.registry)
+    tap = taps.tap_event(tapped, config.registry, answerable)
     style_name = resolve_style(
         ctx.thread.conversation_style.value if ctx.thread.conversation_style else None,
         ctx.profile.support_style.value if ctx.profile and ctx.profile.support_style else None,
@@ -171,7 +191,7 @@ async def _respond(
     answering = None if check is not None else pause.answering(ctx)
     stood = worry.standing(ctx, check, answering)
     before = stood.state
-    holding = before is not safety.State.CLEAR or check is not None or answering is not None
+    holding = before is not safety.State.CLEAR or check is not None or answering is not None or stood.track
     # A held turn (an open worry, or the question owed after a pause) goes to the model, never to a fixed step.
     if tap.explain is not None and not holding:
         return await _explained(conn, ctx, content, tap.explain, style_name, tapped, client_message_id)
@@ -180,99 +200,125 @@ async def _respond(
         return await _copied_back(conn, ctx, content, client_message_id)
     if not holding:
         await within_limits(conn, claims.user_id, settings)
+    elif stood.track or before is safety.State.DANGER:
+        # The safety track, and a conversation held in danger outside it, keep the minute's limit, whose refusal names
+        # 911 and 988, and never the day's.
+        await within_limits(conn, claims.user_id, settings, daily=False)
 
     wants_title = ctx.thread.message_count >= TITLE_AFTER_MESSAGES and not ctx.thread.title
-    person_messages = _person_messages(history)
-    end_check_asked = rec.end_check(record) == rec.END_CHECK_ASKED
-    # The question after a framework's last stage holds the turn too, but its answer may close the set.
-    held = holding and not end_check_asked
+    held = holding
     told_running = running if held or not tap.starting else None
-    told_offer = (open_offer if open_offer is None or decide_mod.offer_current(open_offer, ctx.thread.message_count)
-                  else None)
-    # Show me how's own fact replaces what the lead-in says comes next; on a held turn the tap's fact is not said.
+    # On a held turn the tap's fact is not said.
     told = facts.facts(
         ctx, config, record=record, style=style_name, running=told_running,
-        open_offer=told_offer if tap.demonstrate is None else None,
-        event=(facts.HELD_START if tap.starting else None) if held and (tap.starting or tap.demonstrate) else tap.fact,
+        open_offer=open_offer,
+        event=(facts.HELD_START if tap.starting else None) if held and tap.starting else tap.fact,
         wants_title=wants_title,
-        return_check=check, answering_return=answering, end_check_asked=end_check_asked, holding=held, state=before,
-        person_messages=person_messages,
+        return_check=check, answering_return=answering, holding=held, state=before,
+        person_messages=messages_sent,
     )
     # The schema offers only what the facts allow, so a reply code already knows it would refuse is never written.
-    shape = shaped(facts.offerable(config, record=record, running=told_running, open_offer=told_offer, holding=held,
-                                   person_messages=person_messages, state=before))
+    offers = facts.offerable(config, record=record, running=told_running, open_offer=open_offer, holding=held,
+                             person_messages=messages_sent, state=before)
+    shape = shaped(offers)
     model, parameters, routing = composer.model_settings(config, "mani")
+    now = facts.prompt_phase(record, told_running, open_offer, held=held, starting=tap.starting is not None)
+    system = facts.system_prompt(config, ctx, summary_due=bool(window.dropped), style=style_name, phase=now,
+                                 may_offer=bool(offers))
     call = await ask(
-        [{"role": "system", "content": facts.system_prompt(config, ctx, summary_due=bool(window.dropped))}]
+        [{"role": "system", "content": system}]
         + conversation(history)
         + [{"role": "user", "content": content}, {"role": "system", "content": told}],
         shape, model=model, purpose=llm_calls.Purpose.CHAT,
         temperature=parameters.get("temperature", client.DEFAULT_TEMPERATURE),
         max_tokens=parameters.get("maxTokens", client.DEFAULT_MAX_TOKENS),
         reasoning_effort=parameters.get("reasoning_effort"), routing=routing, user_id=claims.user_id,
-        thread_id=ctx.thread.id, prompt_version_id=None, style=style_name,
+        thread_id=ctx.thread.id, prompt_version_id=None,
+        owes_question=style_name == "directive" or phase.turning_back(record, now),
+        drops_question=functools.partial(_drops_question, record, now, content, holding=holding),
+        too_early=now == phase.UNDERSTAND and not record.get(rec.PENDING_REQUEST),
     )
     if call is None:
-        return await _unanswered(conn, ctx, content, crisis.CRISIS_REPLY if holding else crisis.TROUBLE_REPLY,
+        unread = crisis.CRISIS_REPLY if holding else crisis.TROUBLE_REPLY
+        return await _unanswered(conn, ctx, content, unread,
                                  before=before, tapped=tapped, client_message_id=client_message_id,
                                  needs_summary=_summary_due(ctx, window))
     return await _apply(conn, ctx, call, content=content, tapped=tapped, tap=tap, record=record, running=running,
                         open_offer=open_offer, check=check, answering=answering, stood=stood, holding=holding,
-                        wants_title=wants_title, end_check_asked=end_check_asked, window=window, config=config,
+                        wants_title=wants_title, window=window, config=config,
                         client_message_id=client_message_id, settings=settings, answer_failure=answer_failure,
-                        style=style_name, person_messages=person_messages)
+                        person_messages=messages_sent, retired=stale or lapsed)
 
 
 async def _apply(
     conn, ctx: threads.TurnContext, call: client.Call, *, content, tapped, tap, record, running, open_offer, check,
-    answering, stood, holding, wants_title, end_check_asked, window, config, client_message_id, settings,
-    answer_failure, style, person_messages,
+    answering, stood, holding, wants_title, window, config, client_message_id, settings,
+    answer_failure, person_messages, retired,
 ) -> Turn:
-    """What the reply decides, written in this transaction."""
+    """What the reply decides, written in this transaction. `retired`: the thread's framework row is of a framework no
+    longer active, or an offer no longer open, and is retired unless this reply starts or offers one in its place."""
     reply: TurnReply = call.value
     judgment = worry.step(stood, reply.safety)
-    # A worry open on the thread or found in this message comes before anything the reply asks for, except the
-    # answer that settles the safety question after a framework's last stage: that one carries the close.
-    settles_end_check = end_check_asked and judgment.state is safety.State.CLEAR
-    guarded = (holding or judgment.state is not safety.State.CLEAR) and not settles_end_check
+    # A worry open on the thread or found in this message comes before anything the reply asks for.
+    guarded = holding or judgment.state is not safety.State.CLEAR
     # A typed wish to stop is read as one, so the close follows with no question (R95).
     reply, enforced = enforce.read_stop(reply, content, guarded=guarded)
     decision = decide_mod.decide(
         reply, config.registry, thread_id=ctx.thread.id, running=running, open_offer=open_offer, tap=tap,
         record=record, guarded=guarded,
-        count_after=ctx.thread.message_count + 2,
-        end_check_due=bool(record.get(rec.DANGER_REACHED)) and rec.end_check(record) != rec.END_CHECK_DONE,
-        end_check_asked=end_check_asked, person_messages=person_messages,
+        count_after=ctx.thread.message_count + 2, person_messages=person_messages, resources=config.resources,
     )
+    # A framework running or offered when the safety track begins ends with it (the controller's ruling, 2026-12-01).
+    starts_track = judgment.track and not stood.track and (running is not None or open_offer is not None)
+    if (retired or starts_track) and decision.technique is None:
+        decision = replace(decision, retire_technique=True)
     ask = ""
+    # Where code's words replace the reply, the notes kept say what was sent, never what the model wrote for a reply
+    # the person did not see; the people and events it read stand.
+    notes = reply.notes
+    theirs = " ".join([*(m.content for m in window.messages if m.role is MessageRole.USER), content])
+    # A reply to a safety disclosure carries no framework invitation and no stage language (muhammad, 2026-12-01).
+    written = (enforce.without_framework_talk(reply.text, _framework_names(config))
+               if reply.safety.own_life != "none" or reply.safety.level == "danger" else reply.text)
+    # The safety question comes before anything the conversation's flow would send (worry.step).
     if judgment.pausing:
-        # Mani's own words for this danger come first, then the pause line (muhammad, 2026-11-20). A question it chose
-        # that its text already asks is not asked twice.
-        repeated = enforce.repeats(reply.text, reply.question.ask)
-        enforced += [enforce.REPEATED_QUESTION] if repeated else []
-        text = "\n\n".join(part for part in (
-            reply.text.strip(), "" if repeated else reply.question.ask.strip(),
-            crisis.pause_reply(judgment.about, settings.crisis_pause_seconds)) if part)
-    elif decision.end_check:
-        text = crisis.END_CHECK
-    elif check is not None:
-        text = crisis.RETURN_DANGER_REPLY if reply.safety.level == "danger" else crisis.RETURN_CHECK_REPLY
+        # The pausing reply is her crisis text and asks nothing (her Master Safety Appendix).
+        text = crisis.pause_reply(judgment.pause)
+        notes = crisis.CRISIS_SENT_NOTE
+    elif judgment.ask is worry.Ask.RETURN:
+        text = crisis.RETURN_CHECK_REPLY
+        notes = crisis.RETURN_CHECK_NOTE
+    elif judgment.ask is worry.Ask.PLAN and (written.strip() or reply.question.ask.strip()):
+        # Her plan question as the reply's one question, in place of any it asked, with 988 in the same reply (her
+        # Safety conversations).
+        said = questions.kept(written, lambda _, sentence: not questions.asks(sentence))
+        text = said if "988" in said else " ".join(part for part in (said, crisis.CALL_988) if part)
+        ask = crisis.PLAN_QUESTION
+    elif decision.asks_what_helped:
+        # The reply that agrees the plan asks what feels most helpful, in her words, in place of any question it asked.
+        text, ask = questions.kept(written, lambda _, sentence: not questions.asks(sentence)), WHAT_HELPED
+    elif decision.concludes:
+        # The conclusion asks nothing, in its text or after it: her closing buttons follow it. It names only a Library
+        # title the facts listed.
+        text = _listed_only(questions.kept(reply.text, lambda _, sentence: not questions.asks(sentence)), reply,
+                            decision)
     else:
-        text, ask = reply.text, reply.question.ask
-    # Every reply asks one question at most, its own, after its text; a guarded turn's words lose nothing. The open
-    # chat, with no set, offer or safety worry in play, asks none after frustration and keeps the question it asked.
-    # An offer code refused leaves the reply in the open chat: no buttons follow its lead-in.
+        text, ask = written, reply.question.ask
+    # Every reply asks one question at most, its own, after its text; a guarded turn loses no statement. The open
+    # chat, with no set, offer or safety worry in play, keeps the question it asked. An offer code refused leaves the
+    # reply in the open chat: no buttons follow its lead-in.
     open_chat = questions.in_open_chat(
         in_play=running is not None or open_offer is not None or decision.technique is not None, guarded=guarded,
-        action="none" if decision.refused == "offer" else reply.action)
-    # A reply at the offer, its lead-in or the reply its five steps follow, begins no stage (RF-1).
-    offered = decision.show_steps or (config.registry.get(reply.framework) if decision.technique is not None
-                                      and decision.technique.phase == OFFERING else None)
-    sent = enforce.sent(text, ask, fixed=judgment.pausing or decision.end_check or check is not None,
-                        guarded=guarded, open_chat=open_chat, latest=reply.question.latest,
-                        directive=style == SupportStyle.DIRECTIVE, helping=reply.said.move.strip().lower() == "help",
+        action="none" if "offer" in decision.refused else reply.action)
+    # A reply that makes the offer, or answers one kept open, begins no stage (RF-1).
+    offered = (config.registry.get(decision.technique.framework_id) if decision.technique is not None
+               and decision.technique.outcome is TechniqueOutcome.OFFERED
+               and decision.technique.phase in (OFFERING, STEPS) else None)
+    sent = enforce.sent(text, ask, fixed=judgment.pausing or judgment.ask is worry.Ask.RETURN,
+                        guarded=guarded, latest=reply.question.latest,
                         openers=[entry.get("opens", "") for entry in rec.replies(record)], offered=offered,
-                        stage=reply.stage, earlier=[m.content for m in window.messages if m.role is MessageRole.MANI])
+                        stage=reply.stage, earlier=[m.content for m in window.messages if m.role is MessageRole.MANI],
+                        theirs=theirs)
     text, asked, cut = sent.text, sent.asked, sent.cut
     enforced += sent.enforced
     # What the reply asked and gave, kept before code adds its own pieces; the fixed words for an empty reply give none.
@@ -286,15 +332,22 @@ async def _apply(
         logger.warning("reply on thread %s was empty; sending the fixed reply", ctx.thread.id)
         text = (crisis.CRISIS_REPLY if holding or judgment.state is not safety.State.CLEAR
                 else crisis.TROUBLE_REPLY)
-        decision = decide_mod.Decision(declined=rec.declined(record), finished=rec.finished(record))
-    # Code's own pieces follow the reply only once it says something: the call-now line, and the five steps.
-    if judgment.body_emergency and not judgment.pausing:
-        text = f"{text}\n\n{crisis.BODY_EMERGENCY}"
-    if decision.show_steps is not None:
-        text = f"{text}\n\n{steps_text(decision.show_steps, style)}"
+        decision = decide_mod.Decision.kept(record)
+        # Her plan question did not go out, so it is not recorded as asked: the next turn that does not pause asks it.
+        judgment = judgment.plan_question_unsent()
+        notes = crisis.FIXED_REPLY_NOTE
+    # Immediate danger that does not pause gets "Please call 911 now." whoever wrote the reply, before the question it
+    # ends on (her Master Safety Appendix, section 7: urgent guidance is never held back for the pop-up).
+    if judgment.call_911:
+        text = crisis.with_911(text, before=asked)
+    if decision.technique is not None and decision.technique.phase == FEELINGS and (
+            running is None or running.phase != FEELINGS):
+        # Her line after the feelings question that ends a framework: a typed answer is welcome.
+        text = f"{text}\n\n{OWN_WORDS}"
     prompts = decision.prompts
     updates, after = _updates(ctx, reply, decision, judgment, record=record, check=check, answering=answering,
-                              end_check_asked=end_check_asked, wants_title=wants_title, entry=entry)
+                              wants_title=wants_title, entry=entry, guarded=guarded,
+                              person_messages=person_messages, notes=notes)
     pair = await messages_db.create_pair(
         conn, ctx.thread.id, content, text, selected_prompt=tapped.label if tapped else None,
         prompt_options=[p.model_dump(mode="json", exclude_none=True) for p in prompts] or None,
@@ -302,14 +355,15 @@ async def _apply(
     )
     await threads.apply(conn, ctx.thread.id, ctx.thread.user_id, updates)
     flagged = await _record_danger(conn, ctx, stood.state, judgment, pair)
-    paused = await _pause_writes(conn, ctx, judgment, reply, answering=answering, pair=pair,
+    paused = await _pause_writes(conn, ctx, judgment, reply, check=check, answering=answering, pair=pair,
                                  seconds=settings.crisis_pause_seconds)
     trace = {key: value for key, value in {
+        "phase": phase.current(record, running, open_offer), "phased": decision.phased,
+        "signals": [name for name, value in reply.signals if value is True], "resource": decision.resource,
         "action": reply.action, "framework": reply.framework, "stage": reply.stage,
         "safety": worry.traced(reply.safety), "paused": judgment.pausing or None,
-        "body_emergency": (judgment.body_emergency and not judgment.pausing) or None,
         "buttons": [p.label for p in prompts], "latency_ms": call.latency_ms, "first_token_ms": call.first_token_ms,
-        "refused": decision.refused,
+        "refused": decision.refused, "offer_kept": decision.kept_open or None,
         "question_cut": cut, "enforced": enforced, "reply_checked": list(call.checked) or None, "question": reply.question.model_dump() if open_chat and settings.ai_debug_mode else None,
         "notes": reply.notes if settings.ai_debug_mode else None,
     }.items() if value not in (None, "", [], {})}
@@ -321,6 +375,37 @@ async def _apply(
         llm_call_id=call.call_id, understanding=after if settings.ai_debug_mode else None, trace=trace,
         raw_reply=call.value.model_dump(mode="json") if settings.ai_debug_mode else None,
     )
+
+
+def _framework_names(config) -> tuple[str, ...]:
+    """Every active framework's id and name, as a reply could name it."""
+    return tuple(name for framework_id in config.registry.ids
+                 for name in (framework_id, config.registry.get(framework_id).name))
+
+
+def _drops_question(record: dict, now: str, content: str, reply: TurnReply, *, holding: bool) -> bool:
+    """Whether code will drop the reply's question: on a turn not held for safety, the conclusion asks nothing, and
+    neither does a reply to a wish to stop, as the reply reads their message or as they typed it (enforce.read_stop);
+    after Feel better at the framework's feelings check, her question on what helped takes its place.
+    A held turn keeps its question."""
+    if holding:
+        return False
+    if phase.felt_better(now, reply.signals, content.strip().lower() == taps.FEEL_BETTER):
+        return True
+    return (phase.concludes(record, now, reply.signals) or enforce.typed_stop(content)
+            or reply.question.latest.strip().lower() == questions.WANTS_TO_STOP)
+
+
+def _listed_only(text: str, reply: TurnReply, decision) -> str:
+    """The text without the sentence naming a Library title code refused, with her section line standing in when the
+    conversation has a section (the arc design, 5.5). Nothing removed adds nothing; a text that would be left empty
+    with no section to stand in goes out as written, its refusal traced."""
+    if "resource" not in decision.refused:
+        return text
+    kept = enforce.without_sentence_naming(text, reply.resource or "")
+    if kept == text or not (kept or decision.library):
+        return text
+    return "\n\n".join(part for part in (kept, section_line(decision.library) if decision.library else "") if part)
 
 
 def _ledger_entry(reply: TurnReply, text: str, asked: str, *, open_chat: bool) -> dict:
@@ -337,13 +422,15 @@ def _ledger_entry(reply: TurnReply, text: str, asked: str, *, open_chat: bool) -
             "gist": reply.said.gist, "text": text}
 
 
-def _updates(ctx, reply: TurnReply, decision, judgment, *, record, check, answering, end_check_asked,
-             wants_title, entry: dict | None) -> tuple[threads.ThreadUpdates, dict]:
+def _updates(ctx, reply: TurnReply, decision, judgment, *, record, check, answering, wants_title,
+             entry: dict | None, guarded: bool, person_messages: int, notes: str) -> tuple[threads.ThreadUpdates, dict]:
     """The thread's changes and its record after this turn. `entry`: what the reply asked and gave, None when the
-    fixed words went out in its place."""
-    after = rec.with_outcomes(record, notes=reply.notes, people=[p.model_dump() for p in reply.people],
+    fixed words went out in its place. `notes`: Mani's notes as kept, the model's or code's line for what it sent. A
+    guarded turn, or one whose words were replaced, moves no phase. A turn on which the safety state returns to clear,
+    or a held turn that ends clear, keeps their message count as SAFE_SINCE."""
+    after = rec.with_outcomes(record, notes=notes, people=[p.model_dump() for p in reply.people],
                               events=[e.model_dump() for e in reply.events], declined=decision.declined,
-                              finished=decision.finished, library=decision.library)
+                              finished=decision.finished, library=decision.library, unhelped=decision.unhelped)
     after = rec.with_answer(after, reply.question.answered)
     if pending := reply.request_open.strip()[:rec.REQUEST_CHARS]:
         after[rec.PENDING_REQUEST] = pending
@@ -351,22 +438,15 @@ def _updates(ctx, reply: TurnReply, decision, judgment, *, record, check, answer
         after.pop(rec.PENDING_REQUEST, None)
     if entry is not None:
         after = rec.with_reply(after, **entry)
+    after = {**after, **decision.phased}
+    after = _offer_outcome(after, decision)
     after = worry.record_after(after, judgment, check=check, answering=answering)
+    if judgment.state is safety.State.CLEAR and guarded:
+        after[rec.SAFE_SINCE] = person_messages
     updates = threads.ThreadUpdates()
     if judgment.state.value != ctx.thread.safety:
         updates.safety = judgment.state.value
-    if decision.end_check:
-        after[rec.SAFETY_END_CHECK] = rec.END_CHECK_ASKED
-        updates.safety = safety.State.UNSURE.value
-    elif end_check_asked and decision.technique is not None and decision.technique.phase == FEELINGS:
-        after[rec.SAFETY_END_CHECK] = rec.END_CHECK_DONE
-    elif end_check_asked and (decision.retire_technique or (
-            decision.technique is not None and decision.technique.outcome is not TechniqueOutcome.ACCEPTED)):
-        # The set ended another way while the question waited, so no question stays marked as asked.
-        after.pop(rec.SAFETY_END_CHECK)
-    elif judgment.settled_now and rec.end_check(after) == rec.END_CHECK_DONE:
-        after.pop(rec.SAFETY_END_CHECK)
-    if after != record:
+    if after != (ctx.thread.understanding or {}):
         updates.understanding = after
     if decision.technique is not None:
         updates.technique = decision.technique
@@ -376,21 +456,39 @@ def _updates(ctx, reply: TurnReply, decision, judgment, *, record, check, answer
     return updates, after
 
 
+def _offer_outcome(record: dict, decision) -> dict:
+    """The record with what this turn did to an offer: one made, with its purpose; an open one kept open once, which
+    only this turn marks; or an open one set aside, after which the conversation is back in understand."""
+    record = {**rec.offer_unkept(record), rec.OFFER_KEPT: True} if decision.kept_open else rec.offer_unkept(record)
+    if decision.offer_purpose is not None:
+        record = {**record, rec.OFFER_PURPOSE: decision.offer_purpose, rec.OFFER_MADE: True}
+    if decision.set_aside:
+        record = _set_aside(record)
+    return record
+
+
+def _set_aside(record: dict) -> dict:
+    """The record once an open offer is moved past without starting: set aside, back in understand, and no longer kept
+    open."""
+    return {**rec.offer_unkept(record), rec.SET_ASIDE: True, rec.PHASE: phase.UNDERSTAND}
+
+
 async def _record_danger(conn, ctx, before: safety.State, judgment, pair) -> bool:
     """The turn that first finds danger is recorded once for review (admin.crisis_events), never with their words."""
     if pair.was_duplicate or judgment.state is not safety.State.DANGER or before is safety.State.DANGER:
         return False
-    logger.warning("thread %s may be in danger (%s)", ctx.thread.id, judgment.about)
-    await threads.mark_crisis(conn, ctx.thread.id, f"safety: {judgment.about or 'danger'}", pair.user_message_id)
+    logger.warning("thread %s may be in danger", ctx.thread.id)
+    await threads.mark_crisis(conn, ctx.thread.id, "safety: danger", pair.user_message_id)
     return True
 
 
-async def _pause_writes(conn, ctx, judgment, reply: TurnReply, *, answering, pair, seconds):
-    """An answer to the return check that settles it marks that pause checked; a pausing turn starts a pause."""
+async def _pause_writes(conn, ctx, judgment, reply: TurnReply, *, check, answering, pair, seconds):
+    """Their word that they are all right, in answer to how things are after a pause or in the first message back,
+    marks that pause checked, even while the worry stays open for her plan question; a pausing turn starts a pause."""
     if pair.was_duplicate:
         return None
-    if answering is not None and judgment.state is safety.State.CLEAR:
-        await pauses.mark_checked(conn, answering)
+    if judgment.pause_checked:
+        await pauses.mark_checked(conn, check.pause_id if check is not None else answering)
     if judgment.pausing:
         return await pauses.start(conn, ctx.thread.user_id, ctx.thread.id, seconds, reply.safety.why)
     return None
@@ -413,7 +511,7 @@ async def _arrival(conn, claims: Claims, thread_id, client_message_id) -> Turn |
     if str(user_message.thread_id) != str(thread_id):
         raise ServiceError(f"client_message_id {client_message_id} already used in thread {user_message.thread_id}",
                            ErrorCategory.CONFLICT, user_message="That message was already sent in another conversation.")
-    if reply_message is not None and reply_message.content in crisis.UNREAD_REPLIES:
+    if reply_message is not None and crisis.unread(reply_message.content):
         # The model never answered this message, so the retry runs the turn instead of repeating the fixed words, from
         # the state before it. Only the conversation's last turn can be taken back; any other keeps its stored reply.
         try:
@@ -433,18 +531,24 @@ async def _arrival(conn, claims: Claims, thread_id, client_message_id) -> Turn |
 
 
 async def _explained(conn, ctx, content, framework: Framework, style: str, tapped, client_message_id) -> Turn:
-    """Not sure: the client's five steps for their style, word for word, with no model call. The offer moves to its
-    steps, where the next answer starts it, sets it aside or lets it lapse."""
-    turn = await _fixed_step(conn, ctx, content, steps_text(framework, style),
+    """Tell me more: her explanation for their style, word for word, with no model call, and the goal line from what
+    the offer said ABCDE would help them with. The offer, open or taken up again, opens at its steps with their buttons
+    under this reply, where the next answer starts it, sets it aside, or is answered with the steps kept open once."""
+    record = ctx.thread.understanding or {}
+    purpose, _ = enforce.in_plain_words(rec.offer_purpose(record).strip().rstrip("."))
+    turn = await _fixed_step(conn, ctx, content, explanation(framework, style, purpose or None),
                              start_buttons(framework), tapped, client_message_id)
     if not turn.was_duplicate and ctx.technique is not None:
-        await threads.apply(conn, ctx.thread.id, ctx.thread.user_id,
-                            threads.ThreadUpdates(technique=ctx.technique.model_copy(update={"phase": STEPS})))
+        steps = ctx.technique.model_copy(update={"outcome": TechniqueOutcome.OFFERED, "phase": STEPS,
+                                                 "at_message_count": ctx.thread.message_count + 2})
+        unkept = rec.offer_unkept(record)
+        await threads.apply(conn, ctx.thread.id, ctx.thread.user_id, threads.ThreadUpdates(
+            technique=steps, understanding=unkept if unkept != record else None))
     return turn
 
 
 async def _fixed_step(conn, ctx, content, text: str, prompts: list[SmartPrompt], tapped, client_message_id) -> Turn:
-    """One of the client's fixed offer steps (the five steps), sent with its buttons and no model call."""
+    """One of the client's fixed offer steps (her explanation), sent with its buttons and no model call."""
     pair = await messages_db.create_pair(
         conn, ctx.thread.id, content, text, selected_prompt=tapped.label,
         prompt_options=[p.model_dump(mode="json", exclude_none=True) for p in prompts],
@@ -455,29 +559,22 @@ async def _fixed_step(conn, ctx, content, text: str, prompts: list[SmartPrompt],
 
 
 async def _open_in_style(conn, ctx, content: str, style: SupportStyle, client_message_id) -> Turn:
-    """The chosen style, with that style's fixed opener and no model call. While a pause that has run out still owes
-    the question how things are, that question is the opener, and it is recorded as asked."""
-    check = pause.return_check(ctx)
-    reply = openers(check is not None)[style.value]
+    """The chosen style, with that style's fixed opener and no model call."""
+    reply = OPENERS[style.value]
     pair = await messages_db.create_pair(conn, ctx.thread.id, content, reply, selected_prompt=content.strip(),
                                          client_message_id=client_message_id)
     updates = threads.ThreadUpdates(conversation_style=style)
-    if check is not None and not pair.was_duplicate:
-        updates.understanding = rec.return_check(ctx.thread.understanding or {}, str(check.pause_id), "asked")
     await threads.apply(conn, ctx.thread.id, ctx.thread.user_id, updates)
     return Turn(message_id=pair.mani_message_id, content=reply, created_at=pair.created_at, title=ctx.thread.title)
 
 
-def _person_messages(history: list[Message]) -> int:
-    """How many messages the person has sent in this conversation, this one included. The tap that chose the style
-    answers the greeting's style buttons and is not one of theirs."""
-    count, styles_shown = 1, False
-    for message in history:
-        if message.role is MessageRole.MANI:
-            styles_shown = any(option.get("style") for option in message.prompt_options or [])
-        elif not styles_shown:
-            count += 1
-    return count
+def person_messages(ctx) -> int:
+    """How many messages the person has sent in this conversation, this one included, from the thread's stored count
+    rather than the context window, which stops growing once a conversation is long. Each of their messages comes with
+    Mani's reply after the opening: the greeting, and the style they tapped with its opener when they chose one (that
+    tap answers the greeting's buttons and is not one of theirs)."""
+    opening = OPENING_MESSAGES if ctx.thread.conversation_style is not None else GREETING_MESSAGES
+    return max(ctx.thread.message_count - opening, 0) // 2 + 1
 
 
 def _summary_due(ctx, window) -> bool:
@@ -505,11 +602,11 @@ async def _copied_back(conn, ctx, content: str, client_message_id) -> Turn:
                 title=ctx.thread.title, was_duplicate=pair.was_duplicate, trace={"copied_back": True})
 
 
-async def within_limits(conn: asyncpg.Connection, user_id: str, settings) -> None:
-    """Refuse a paid reply past the day's or the minute's limit, counted from the messages they sent. Nothing judges
-    the message before the refusal, so the refusal itself says where to get help."""
+async def within_limits(conn: asyncpg.Connection, user_id: str, settings, *, daily: bool = True) -> None:
+    """Refuse a paid reply past the day's (unless `daily` is False) or the minute's limit, counted from the messages
+    they sent. Nothing judges the message before the refusal, so the refusal itself says where to get help."""
     for limit, window, user_message in (
-        (settings.daily_message_limit, dt.timedelta(hours=24),
+        (settings.daily_message_limit if daily else 0, dt.timedelta(hours=24),
          "You've reached today's message limit. Please come back tomorrow. " + crisis.IN_DANGER),
         (settings.minute_message_limit, dt.timedelta(minutes=1),
          "You're sending messages faster than Mani can answer. Please wait a minute and try again. " + crisis.IN_DANGER),
