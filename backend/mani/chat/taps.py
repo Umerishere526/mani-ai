@@ -18,6 +18,7 @@ TELL_ME_MORE = TELL_ME_MORE_LABEL.lower()
 CONTINUE_CHATTING = CONTINUE_CHATTING_LABEL.lower()
 # The buttons Mani shows today, other than an offer's, whose tap the reply is told as a tap; an older message may carry
 # a retired one. Her offer labels act only on an offer they can answer.
+FEEL_BETTER = FEELINGS_LABELS[0].lower()
 CURRENT_LABELS = frozenset(label.lower() for label in (*FEELINGS_LABELS, GO_TO_LIBRARY_LABEL))
 # What may follow one of her labels typed whole: "try it." is her Try it.
 END_PUNCTUATION = ".!?,;: "
@@ -31,6 +32,8 @@ class TapEvent:
     starting: Framework | None = None
     explain: Framework | None = None
     set_aside: bool = False
+    # They tapped Feel better, or typed it whole.
+    felt_better: bool = False
 
 
 def find_tapped_prompt(history: list[Message], content: str, registry: Registry) -> SmartPrompt | None:
@@ -104,5 +107,5 @@ def tap_event(tapped: SmartPrompt | None, registry: Registry, offer: TechniqueSt
     if label == CONTINUE_CHATTING:
         return TapEvent(fact="They chose to continue chatting.")
     if label in CURRENT_LABELS:
-        return TapEvent(fact=f'They tapped the button "{tapped.label}".')
+        return TapEvent(fact=f'They tapped the button "{tapped.label}".', felt_better=label == FEEL_BETTER)
     return TapEvent()

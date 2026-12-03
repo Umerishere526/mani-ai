@@ -64,6 +64,9 @@ UNRESOLVED_HEARD = "unresolved_heard"
 # The last reply asked to move on to practical steps while the conversation was still in understand, and code
 # refused it: the next reply is told, with what comes first.
 STEPS_REFUSED = "steps_refused"
+# At the framework's own feelings check they said they feel better: her question on what helped follows, and how
+# they feel is never asked a second time.
+FELT_BETTER = "felt_better"
 CONCLUDED = "concluded"
 # The closing buttons went out under a wish to stop before the conclusion: they never show again, and the conclusion
 # still comes if they carry on.
@@ -132,6 +135,11 @@ def stepped_back(record: dict) -> bool:
 def unresolved_heard(record: dict) -> bool:
     """Whether, since the step back, a reply already stayed with their answer about what is still unresolved."""
     return bool(record.get(UNRESOLVED_HEARD))
+
+
+def felt_better(record: dict) -> bool:
+    """Whether they already said, at the framework's feelings check, that they feel better."""
+    return bool(record.get(FELT_BETTER))
 
 
 def steps_refused(record: dict) -> bool:

@@ -147,10 +147,11 @@ def decide(
                                library=library_section(reply.library, record, recommended=recommended),
                                refused=["resource"] if reply.resource and title is None else [])
     now = phase.current(record, running, open_offer)
+    better = phase.felt_better(now, reply.signals, tap.felt_better)
     if guarded:
         decision = _refused(base, "offer") if reply.action == "offer" else base
         return _phased(decision, reply, record, now=now, guarded=True, stopping=False, gathers=gathers,
-                       none_active=not registry.ids)
+                       felt_better=better, none_active=not registry.ids)
     stopping = reply.question.latest.strip().lower() == WANTS_TO_STOP
     if stopping:
         reply = reply.model_copy(update={"action": "stop", "stage": None})
@@ -174,7 +175,7 @@ def decide(
     if reply.action == "library" and not decision.prompts:
         decision = dataclasses.replace(decision, prompts=[library_button(decision.library)])
     decision = _phased(decision, reply, record, now=now, guarded=False, stopping=stopping, gathers=gathers,
-                       none_active=not registry.ids)
+                       felt_better=better, none_active=not registry.ids)
     if stopping and rec.close_shown(record):
         decision = dataclasses.replace(decision, prompts=[])
     elif stopping:
@@ -196,7 +197,7 @@ def _refused(decision: Decision, what: str) -> Decision:
 
 
 def _phased(decision: Decision, reply: TurnReply, record: dict, *, now: str, guarded: bool, stopping: bool,
-            gathers: bool, none_active: bool) -> Decision:
+            gathers: bool, felt_better: bool, none_active: bool) -> Decision:
     """The decision with the phase keys this reply moves, and her buttons for the phase it enters: how they feel about
     the plan the reply gathered (`gathers`), or the close under the conclusion unless the closing buttons were already shown. A wish to stop
     (`stopping`) never enters effectiveness, since the close goes out in place of its buttons, and a set offered or
@@ -204,7 +205,7 @@ def _phased(decision: Decision, reply: TurnReply, record: dict, *, now: str, gua
     for in understand before the offer are refused, and the phase holds; with no framework active (`none_active`) the
     offer counts as barred."""
     after = phase.after_turn(record, now=now, signals=reply.signals, guarded=guarded, finished_set=decision.ended_set,
-                             gathers=gathers, none_active=none_active, stopping=stopping,
+                             gathers=gathers, felt_better=felt_better, none_active=none_active, stopping=stopping,
                              offers_or_starts=decision.technique is not None)
     phased = {key: value for key, value in after.items() if record.get(key) != value}
     refused = not guarded and phase.steps_refused(record, now, reply.signals, gathers=gathers, none_active=none_active)
@@ -214,6 +215,9 @@ def _phased(decision: Decision, reply: TurnReply, record: dict, *, now: str, gua
         phased[rec.STEPS_REFUSED] = refused
     entered = phased.get(rec.PHASE)
     if entered == phase.TAKEAWAY:
+        return dataclasses.replace(decision, phased=phased, asks_what_helped=True)
+    if entered == phase.EFFECTIVENESS and phased.get(rec.FELT_BETTER):
+        # They already said they feel better: her question on what helped, and no feelings buttons a second time.
         return dataclasses.replace(decision, phased=phased, asks_what_helped=True)
     if entered == phase.EFFECTIVENESS:
         return dataclasses.replace(decision, phased=phased, prompts=feelings_buttons())

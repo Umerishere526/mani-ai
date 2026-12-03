@@ -490,3 +490,11 @@ def test_a_conversation_in_the_safety_track_is_held_whatever_the_turn_says():
     assert stopping.prompts == []
     tapped = decided(reply(stage="activate"), record=track, tap=TapEvent(starting=ABCDE))
     assert tapped.technique is None
+
+
+def test_feel_better_at_the_frameworks_feelings_check_asks_what_helped_and_shows_no_feelings_buttons_again():
+    d = decided(reply(), running=running("abcde", "feelings_check"), tap=TapEvent(felt_better=True))
+    assert d.asks_what_helped and labels(d) == [] and d.finished == ["abcde"]
+    assert d.phased == {"phase": "effectiveness", "felt_better": True}
+    said_so = decided(reply(signals=Signals(ready_to_conclude=True)), running=running("abcde", "feelings_check"))
+    assert said_so.asks_what_helped and said_so.phased["phase"] == "effectiveness"

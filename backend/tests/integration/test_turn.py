@@ -480,6 +480,27 @@ async def test_after_e_the_feelings_check_then_practical_effectiveness_and_one_c
     assert stopped.prompts == [] and (await thread_row(alice, thread.id)).understanding["phase"] == "after"
 
 
+async def test_feel_better_after_the_framework_is_asked_what_helped_once_then_concluded(alice, model):
+    """The job-in-another-city chat (2026-12-03): how they feel was asked twice and what helped twice."""
+    scripted = model(
+        said("You have a direction in mind. How are you feeling now?", action="finish", stage="effective"),
+        said("That's a real shift.", question=Question(ask="What helped you feel better?")),
+        said("You learned limits need not mean a fight. Try the Boundaries section.",
+             signals=Signals(ready_to_conclude=True)),
+    )
+    thread = await start(alice)
+    await put_technique(thread.id, "abcde", TechniqueOutcome.ACCEPTED, "effective")
+    check = await send(alice, thread.id, "no it's fine, I know what to do now")
+    assert [p.label for p in check.prompts] == FEELINGS
+    better = await send(alice, thread.id, "Feel better")
+    assert better.prompts == [] and better.content == f"That's a real shift.\n\n{WHAT_HELPED}"
+    assert (await thread_row(alice, thread.id)).understanding["phase"] == "effectiveness"
+    concluded = await send(alice, thread.id, "seeing that I can still be a good daughter")
+    assert "never ask how they feel again" in facts_of(scripted)
+    assert [p.label for p in concluded.prompts] == ["Continue chatting", "Go to Library"]
+    assert concluded.content == "You learned limits need not mean a fight. Try the Boundaries section."
+
+
 async def test_a_danger_turn_during_practical_leaves_the_phase_where_it_was(alice, model):
     """Review Focus 2: a safety disclosure moves no phase, though its reply reports the plan agreed; the same reply on a
     clear turn would move on to how they feel."""

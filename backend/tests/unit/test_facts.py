@@ -552,3 +552,11 @@ def test_a_goodbye_to_someone_still_unsettled_names_what_they_take_with_them():
     """The same chat: "Feel the same", then "i think it's ok", got "Okay, we can leave it there. Take care." """
     core = seeded().require("mani").content
     assert "still unsettled after you asked how they feel" in core and "what they take with them" in core
+
+
+def test_inside_the_framework_no_practical_step_or_recommendation_is_given_and_e_offers_only_the_belief():
+    """The job-in-another-city chat (2026-12-03, Directive): the E reply held "I'd lean toward taking the job", a list
+    of things to check, and the belief last; C carried "I recommend…" as well."""
+    section = composer.section(seeded().require(cache.PHASES_PROMPT).content, "abcde")
+    assert "wait for the practical phase" in section and "never say which choice you would make" in section
+    assert "At E, the reply offers the new belief and asks whether it fits, and nothing else." in section

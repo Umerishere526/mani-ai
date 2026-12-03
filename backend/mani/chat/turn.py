@@ -385,10 +385,13 @@ def _framework_names(config) -> tuple[str, ...]:
 
 def _drops_question(record: dict, now: str, content: str, reply: TurnReply, *, holding: bool) -> bool:
     """Whether code will drop the reply's question: on a turn not held for safety, the conclusion asks nothing, and
-    neither does a reply to a wish to stop, as the reply reads their message or as they typed it (enforce.read_stop).
+    neither does a reply to a wish to stop, as the reply reads their message or as they typed it (enforce.read_stop);
+    after Feel better at the framework's feelings check, her question on what helped takes its place.
     A held turn keeps its question."""
     if holding:
         return False
+    if phase.felt_better(now, reply.signals, content.strip().lower() == taps.FEEL_BETTER):
+        return True
     return (phase.concludes(record, now, reply.signals) or enforce.typed_stop(content)
             or reply.question.latest.strip().lower() == questions.WANTS_TO_STOP)
 

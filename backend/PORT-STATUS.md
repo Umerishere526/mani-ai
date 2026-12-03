@@ -1262,7 +1262,8 @@ the same change as the work.**
   words; C connects it to what they felt and did; D keeps what is real and challenges only the conclusion; E first asks
   which belief still feels true, offers one in quotes and never presses a doubt; Mani stays on a stage while anything
   about it is unclear and asks an open or clarifying question, with no stage line; the framework is a conversation,
-  never a questionnaire (muhammad, 2026-12-03)** (muhammad, 2026-12-02). Because her
+  never a questionnaire (muhammad, 2026-12-03); no practical step or recommendation is given inside it, Mani never
+  says which choice it would make, and E offers the belief and nothing else (2026-12-03)** (muhammad, 2026-12-02). Because her
   three Personal and three Workplace conversations do so in every style, and a reply said "E is for Effective New
   Belief" and then asked what they had meant at D (2026-12-03);
   `test_a_running_stage_is_stayed_on_until_it_is_clear_and_the_next_line_waits_for_the_move`. The stage purposes in
@@ -1275,7 +1276,10 @@ the same change as the work.**
   respond, or the last step tried, or their own conclusion once an option or step has been worked through), code asks "Of everything we discussed today, what feels
   most helpful to you?";
   the reply to their answer says what they now have and asks how they feel, with her three buttons; after Feel the
-  same or I'm not sure yet it is not asked again** (muhammad, 2026-12-02). Because Lolly's email after the threshold
+  same or I'm not sure yet it is not asked again; when they already said Feel better at the framework's own feelings
+  check, her question follows at once, their answer brings the conclusion, and how they feel is never asked a second
+  time (2026-12-03, after a chat asked it twice; `rec.FELT_BETTER`,
+  `test_feel_better_after_the_framework_is_asked_what_helped_once_then_concluded`)** (muhammad, 2026-12-02). Because Lolly's email after the threshold
   standard: "Before concluding, MANI should also ask: 'Of everything we discussed today, what feels most helpful to
   you?' MANI must allow the user to respond before providing a relevant Library recommendation", and her Personal
   conversations ask it before the effectiveness check. Reworded 2026-12-03. Because the exit read a judgment about

@@ -56,8 +56,15 @@ def steps_refused(record: dict, now: str, signals: Signals, *, gathers: bool = F
             and not _offer_settled(record, signals, none_active))
 
 
+def felt_better(now: str, signals: Signals, said_better: bool) -> bool:
+    """Whether their answer to the framework's own feelings check says they feel better: Feel better tapped or typed
+    (`said_better`), or their words show they are settled, and never when it has not helped."""
+    return now == FEELINGS and not signals.not_helped and (said_better or signals.ready_to_conclude)
+
+
 def after_turn(record: dict, *, now: str, signals: Signals, finished_set: bool, guarded: bool, gathers: bool = False,
-               none_active: bool = False, stopping: bool = False, offers_or_starts: bool = False) -> dict:
+               none_active: bool = False, stopping: bool = False, offers_or_starts: bool = False,
+               felt_better: bool = False) -> dict:
     """The record with the phase this reply moves the conversation to from `now`. A turn held for safety moves nothing.
     A barred framework is kept. After a set (`finished_set`: this reply ended it, by its feelings answer or by saying it
     was not helping), practical options come; once the offer was made or the framework is barred (`none_active`: no
@@ -81,7 +88,13 @@ def after_turn(record: dict, *, now: str, signals: Signals, finished_set: bool, 
     # once (her Personal conversation), and after that moves nothing by itself.
     not_helped = signals.not_helped and not rec.stepped_back(record)
     if finished_set or (now in (UNDERSTAND, AFTER) and not_helped and rec.finished(record)):
-        return _stepped_back(record) if signals.not_helped else {**record, rec.PHASE: PRACTICAL}
+        if signals.not_helped:
+            return _stepped_back(record)
+        if felt_better and not stopping:
+            # They feel better and wanted no practical options (`felt_better`): code asks what feels most helpful under
+            # this reply, and their answer brings the conclusion. How they feel is not asked again (her appendix).
+            return {**record, rec.PHASE: EFFECTIVENESS, rec.FELT_BETTER: True}
+        return {**record, rec.PHASE: PRACTICAL}
     if turning_back(record, now) and not rec.unresolved_heard(record):
         return {**record, rec.UNRESOLVED_HEARD: True}
     agreed = gathers or (rec.plan_agreed(record) and not offers_or_starts)
@@ -101,9 +114,10 @@ def after_turn(record: dict, *, now: str, signals: Signals, finished_set: bool, 
     if now == EFFECTIVENESS and not_helped:
         return _stepped_back(record)
     if now == EFFECTIVENESS and signals.ready_to_conclude:
-        return {**record, rec.PHASE: AFTER if rec.concluded(record) else CONCLUSION, rec.CONCLUDED: True}
+        return {**_cleared(record, rec.FELT_BETTER), rec.PHASE: AFTER if rec.concluded(record) else CONCLUSION,
+                rec.CONCLUDED: True}
     if now == EFFECTIVENESS and not stopping:
-        return {**record, rec.PHASE: PRACTICAL, rec.UNSETTLED: True}
+        return {**_cleared(record, rec.FELT_BETTER), rec.PHASE: PRACTICAL, rec.UNSETTLED: True}
     if now == CONCLUSION:
         return {**record, rec.PHASE: AFTER, rec.CONCLUDED: True}
     return record

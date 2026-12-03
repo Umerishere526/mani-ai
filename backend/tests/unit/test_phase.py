@@ -255,3 +255,21 @@ def test_a_conversation_in_the_safety_track_moves_no_phase_however_calm():
     conversation, even on a turn code did not hold."""
     record = {"phase": "practical", "offer_made": True, "safety_track": True}
     assert after(record, "practical", gathers=True, ready_to_conclude=True) == record
+
+
+def test_feeling_better_after_the_framework_brings_her_question_and_how_they_feel_is_not_asked_again():
+    """The job-in-another-city chat (2026-12-03, Directive): they declined practical options, tapped Feel better at
+    the framework's feelings check, and were then asked what helped twice and how they feel a second time. Her
+    appendix: never repeat an assessment the answer already gave."""
+    better = phase.after_turn({}, now="feelings", signals=Signals(), finished_set=True, guarded=False, felt_better=True)
+    assert better == {"phase": "effectiveness", "felt_better": True}
+    assert after(better, "effectiveness", ready_to_conclude=True) == {
+        "phase": "conclusion", "concluded": True, "felt_better": False}
+    # Anything else at the feelings check still goes on to practical options, and a wish to stop is never held up.
+    assert after({}, "feelings", finished_set=True) == {"phase": "practical"}
+    stop = phase.after_turn({}, now="feelings", signals=Signals(), finished_set=True, guarded=False, felt_better=True,
+                            stopping=True)
+    assert stop == {"phase": "practical"}
+    unhelped = phase.after_turn({}, now="feelings", signals=Signals(not_helped=True), finished_set=True, guarded=False,
+                                felt_better=True)
+    assert unhelped == {"phase": "understand", "stepped_back": True}

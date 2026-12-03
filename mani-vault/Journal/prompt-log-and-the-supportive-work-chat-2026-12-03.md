@@ -128,6 +128,21 @@ do" as a reason to gather; that reason now needs an option or step worked throug
 "Okay, we can leave it there. Take care." after "Feel the same": a goodbye to someone still unsettled now names what
 they take with them (`mani.md`; the 2026-11-25 stop decision is edited). Neither seen live yet.
 
+**The job-in-another-city chat, Directive** (6.8 out of 10; understand and the offer at her level).
+
+- The E reply held a verdict ("I'd lean toward taking the job if…"), a list of things to check and, last, the
+  belief; C carried "I recommend…". Nothing in the abcde section kept practical help out of the framework, and
+  Directive's own line says to recommend a course of action. The section now says steps and recommendations wait
+  for the practical phase, Mani never says which choice it would make, and E offers only the belief. The advice
+  repair was not extended to the framework: the model labelled five of seven ABCDE replies `help`, most with no
+  advice in them, so the label is too noisy there to act on.
+- How they feel was asked twice and what helped twice. They declined practical options, so the framework closed
+  with its own feelings check; Feel better then sent the conversation through practical, her question and the
+  feelings question again, and the Directive repair added "What helped you feel better?" on the way. Now Feel better
+  at that check (tapped, typed whole, or their words showing they are settled) goes to effectiveness with her
+  question asked at once and no buttons, and their answer brings the conclusion (`phase.felt_better`,
+  `rec.FELT_BETTER`). Any other answer there still goes to practical options.
+
 Stack facts are in `.claude/BACKEND.md`; see also [[lolly-threshold-standard-2026-12-01]].
 
 **The prompt budget.** The limit was a test of ours (`test_facts.PROMPT_BUDGET`), not a decision or a client

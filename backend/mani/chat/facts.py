@@ -253,7 +253,9 @@ def after_set_lines(record: dict, now: str, resources: dict[str, str]) -> list[s
     if now == phase.EFFECTIVENESS:
         if rec.concluded(record):
             return [CONCLUDED]
-        conclusion = ["This reply is the conclusion only when you set ready_to_conclude."
+        said = (["They already said they feel better, and this message answers what feels most helpful to them: "
+                 "never ask how they feel again."] if rec.felt_better(record) else [])
+        conclusion = [*said, "This reply is the conclusion only when you set ready_to_conclude."
                       f"{'' if rec.close_shown(record) else CLOSE_FOLLOWS}"]
         return [*conclusion, resource_line(record, resources)] if resources else conclusion
     return [CONCLUDED] if rec.concluded(record) else []
