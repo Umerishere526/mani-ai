@@ -26,9 +26,9 @@ def test_current_phase_from_the_feelings_check_the_offer_and_the_record():
 
 
 def after(record: dict, now: str, *, guarded: bool = False, finished_set: bool = False, none_active: bool = False,
-          stopping: bool = False, **signals) -> dict:
+          stopping: bool = False, gathers: bool = False, **signals) -> dict:
     return phase.after_turn(record, now=now, signals=Signals(**signals), finished_set=finished_set, guarded=guarded,
-                            none_active=none_active, stopping=stopping)
+                            gathers=gathers, none_active=none_active, stopping=stopping)
 
 
 def test_a_stored_phase_that_is_not_one_of_the_record_phases_is_understand():
@@ -41,7 +41,7 @@ def test_a_stored_phase_that_is_not_one_of_the_record_phases_is_understand():
 def test_with_no_active_framework_the_offer_counts_as_barred_and_understand_moves_on():
     """Nothing can ever be offered, so understand is never a dead end."""
     assert after({"phase": "understand"}, "understand", none_active=True, ready_for_steps=True)["phase"] == "practical"
-    assert after({"phase": "understand"}, "understand", none_active=True, plan_agreed=True)["phase"] == "takeaway"
+    assert after({"phase": "understand"}, "understand", none_active=True, gathers=True)["phase"] == "takeaway"
     assert not phase.steps_refused({}, phase.UNDERSTAND, Signals(ready_for_steps=True), none_active=True)
     assert "offer_barred" not in after({}, "understand", none_active=True, ready_for_steps=True), "nothing is stored"
 
@@ -50,7 +50,7 @@ def test_ready_to_conclude_in_understand_after_the_offer_asks_what_helped_first(
     """Spec 8: honoured from understand once the offer was made, never skipping what helped and how they feel about
     the plan; settled with no plan agreed moves nothing."""
     made = {"phase": "understand", "offer_made": True, "set_aside": True}
-    moved = after(made, "understand", ready_to_conclude=True, plan_agreed=True)
+    moved = after(made, "understand", ready_to_conclude=True, gathers=True)
     assert moved["phase"] == "takeaway" and not moved.get("concluded")
     assert after(made, "understand", ready_to_conclude=True) == made
 
@@ -58,7 +58,7 @@ def test_ready_to_conclude_in_understand_after_the_offer_asks_what_helped_first(
 def test_a_turn_held_for_safety_leaves_the_record_as_it_was():
     """Review Focus 2: a safety disclosure during the practical phase or a set's feelings answer moves nothing."""
     practical = {"phase": "practical", "finished": ["abcde"]}
-    assert after(practical, "practical", guarded=True, plan_agreed=True, not_helped=True) == practical
+    assert after(practical, "practical", guarded=True, gathers=True, not_helped=True) == practical
     assert after({}, "feelings", guarded=True, finished_set=True) == {}
 
 
@@ -72,11 +72,11 @@ def test_an_agreed_plan_asks_what_helped_and_their_answer_brings_how_they_feel()
     """Lolly's email of 2026-12-02 and her Personal conversations: "Of everything we discussed today, what feels most
     helpful to you?" comes before how they feel; after Feel the same it is not asked again."""
     assert after({"phase": "practical"}, "practical") == {"phase": "practical"}
-    assert after({"phase": "practical"}, "practical", plan_agreed=True) == {"phase": "takeaway"}
+    assert after({"phase": "practical"}, "practical", gathers=True) == {"phase": "takeaway"}
     assert after({"phase": "takeaway"}, "takeaway") == {"phase": "effectiveness"}
     assert after({"phase": "takeaway"}, "takeaway", not_helped=True)["phase"] == "understand"
     assert after({"phase": "takeaway"}, "takeaway", stopping=True) == {"phase": "takeaway"}
-    again = after({"phase": "practical", "unsettled": True}, "practical", plan_agreed=True)
+    again = after({"phase": "practical", "unsettled": True}, "practical", gathers=True)
     assert again == {"phase": "effectiveness", "unsettled": False}
 
 
@@ -101,15 +101,25 @@ def test_options_that_keep_meeting_the_same_objection_step_back_from_practical_o
     first = after({"phase": "practical", "finished": ["abcde"]}, "practical", not_helped=True)
     assert first == {"phase": "understand", "stepped_back": True, "finished": ["abcde"]}
     assert after({**first, "phase": "practical"}, "practical", not_helped=True)["phase"] == "practical"
-    assert after({"phase": "practical"}, "practical", not_helped=True, plan_agreed=True)["phase"] == "understand"
+    assert after({"phase": "practical"}, "practical", not_helped=True, gathers=True)["phase"] == "understand"
 
 
-def test_a_person_settled_in_practical_is_asked_what_helped_as_after_an_agreed_plan():
+def test_a_person_settled_in_practical_is_asked_what_helped_once_the_reply_gathers_what_they_have():
     """The Personal conversations of the 2026-12-02 rerun: "I feel better" in the practical phase brought another step
-    in every style and no conclusion. What helped and how they feel are never skipped on the way to it."""
-    assert after({"phase": "practical"}, "practical", ready_to_conclude=True) == {"phase": "takeaway"}
-    unsettled = after({"phase": "practical", "unsettled": True}, "practical", ready_to_conclude=True)
+    in every style and no conclusion. Being settled is a reason for Mani to gather, and the gathering reply is what
+    moves on; what helped and how they feel are never skipped on the way to the conclusion."""
+    assert after({"phase": "practical"}, "practical", ready_to_conclude=True, gathers=True) == {"phase": "takeaway"}
+    unsettled = after({"phase": "practical", "unsettled": True}, "practical", ready_to_conclude=True, gathers=True)
     assert unsettled == {"phase": "effectiveness", "unsettled": False}
+
+
+def test_practical_is_left_by_the_reply_that_gathers_the_plan_never_by_what_their_words_show_alone():
+    """The Supportive work chat (2026-12-03): "i can do both", their choice between two approaches, ended the practical
+    phase in one exchange, where her benchmark works the chosen approach through first (R225). No signal about the
+    person leaves practical: only Mani's own reply that gathers what was worked through does."""
+    for signals in (dict(ready_for_steps=True), dict(ready_to_conclude=True)):
+        assert after({"phase": "practical"}, "practical", **signals) == {"phase": "practical"}, signals
+    assert after({"phase": "practical"}, "practical", gathers=True) == {"phase": "takeaway"}
     assert after({"phase": "practical"}, "practical", ready_to_conclude=True, stopping=True)["phase"] == "practical"
 
 
@@ -126,7 +136,7 @@ def test_not_helped_said_earlier_never_holds_back_the_plan_the_feelings_check_or
     the step back out of ABCDE to the end, and the agreed plan (three "yes") never reached her question, the feelings
     buttons or the conclusion. Once the conversation has stepped back, not_helped moves nothing by itself."""
     back = {"phase": "practical", "stepped_back": True, "finished": ["abcde"]}
-    assert after(back, "practical", not_helped=True, plan_agreed=True)["phase"] == "takeaway"
+    assert after(back, "practical", not_helped=True, gathers=True)["phase"] == "takeaway"
     assert after({**back, "phase": "takeaway"}, "takeaway", not_helped=True)["phase"] == "effectiveness"
     done = after({**back, "phase": "effectiveness"}, "effectiveness", not_helped=True, ready_to_conclude=True)
     assert done["phase"] == "conclusion" and done["concluded"]
@@ -161,7 +171,7 @@ def test_the_first_reply_after_a_step_back_stays_with_their_answer_whatever_the_
     believe", and the next reply handed out a step, because ready_for_steps had been true since the offer. The reply to
     their answer stays in understand; the one after may move on."""
     back = {"phase": "understand", "stepped_back": True, "finished": ["abcde"], "offer_made": True}
-    heard = after(back, "understand", ready_for_steps=True, plan_agreed=True)
+    heard = after(back, "understand", ready_for_steps=True, gathers=True)
     assert heard == {**back, "unresolved_heard": True}
     assert after(heard, "understand", ready_for_steps=True)["phase"] == "practical"
 
@@ -174,20 +184,21 @@ def test_understand_moves_to_practical_once_the_offer_was_made_and_they_want_to_
 
 
 def test_no_practical_steps_before_the_offer_and_the_hold_is_a_refusal():
-    for signals in (dict(ready_for_steps=True), dict(plan_agreed=True)):
+    for signals in (dict(ready_for_steps=True), dict(gathers=True)):
         assert after({"phase": "understand"}, "understand", **signals) == {"phase": "understand"}, signals
-        assert phase.steps_refused({}, phase.UNDERSTAND, Signals(**signals)), signals
+    assert phase.steps_refused({}, phase.UNDERSTAND, Signals(ready_for_steps=True))
+    assert phase.steps_refused({}, phase.UNDERSTAND, Signals(), gathers=True)
     made = {"offer_made": True}
     assert not phase.steps_refused(made, phase.UNDERSTAND, Signals(ready_for_steps=True))
     assert not phase.steps_refused({}, phase.UNDERSTAND, Signals())
-    assert not phase.steps_refused({}, phase.PRACTICAL, Signals(plan_agreed=True))
+    assert not phase.steps_refused({}, phase.PRACTICAL, Signals(), gathers=True)
 
 
 def test_a_plan_agreed_in_understand_after_the_offer_opens_the_effectiveness_check():
     """Review Focus 5: the model never sets ready_for_steps after Keep chatting, and the plan is agreed anyway."""
     made = {"phase": "understand", "offer_made": True, "set_aside": True}
-    assert after(made, "understand", plan_agreed=True)["phase"] == "takeaway"
-    assert after(made, "understand", plan_agreed=True, ready_for_steps=True)["phase"] == "takeaway"
+    assert after(made, "understand", gathers=True)["phase"] == "takeaway"
+    assert after(made, "understand", gathers=True, ready_for_steps=True)["phase"] == "takeaway"
 
 
 def test_a_barred_framework_lets_understand_move_on_without_an_offer():
@@ -222,7 +233,7 @@ def test_feel_the_same_or_not_sure_yet_returns_to_practical_and_a_wish_to_stop_m
     returned = after(record, "effectiveness")
     assert returned == {"phase": "practical", "unsettled": True}
     assert after(record, "effectiveness", stopping=True) == record
-    assert after(returned, "practical", plan_agreed=True) == {"phase": "effectiveness", "unsettled": False}
+    assert after(returned, "practical", gathers=True) == {"phase": "effectiveness", "unsettled": False}
 
 
 def test_a_plan_agreed_with_a_wish_to_stop_is_remembered_and_its_check_comes_with_their_next_message():
@@ -230,7 +241,7 @@ def test_a_plan_agreed_with_a_wish_to_stop_is_remembered_and_its_check_comes_wit
     and their next reply that is not held for safety asks how they feel, whatever it signals."""
     for now, record in (("practical", {"phase": "practical"}),
                         ("understand", {"phase": "understand", "offer_made": True})):
-        waiting = after(record, now, plan_agreed=True, stopping=True)
+        waiting = after(record, now, gathers=True, stopping=True)
         assert waiting == {**record, "plan_agreed": True}, now
         assert after(waiting, now) == {**record, "phase": "takeaway", "plan_agreed": False}, now
         assert after(waiting, now, ready_to_conclude=True)["phase"] == "takeaway", now
@@ -243,4 +254,4 @@ def test_a_conversation_in_the_safety_track_moves_no_phase_however_calm():
     """muhammad, 2026-12-01: once thoughts of ending their life were disclosed, no phase move for the rest of the
     conversation, even on a turn code did not hold."""
     record = {"phase": "practical", "offer_made": True, "safety_track": True}
-    assert after(record, "practical", plan_agreed=True, ready_to_conclude=True) == record
+    assert after(record, "practical", gathers=True, ready_to_conclude=True) == record

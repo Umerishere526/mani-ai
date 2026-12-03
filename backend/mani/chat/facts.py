@@ -29,23 +29,16 @@ HELD_START = ("They tapped to start the set, but this reply is about their safet
 NO_OFFER_YET = "No offer can be made yet."
 OFFER_WHEN_IT_FITS = ("Introduce the framework, before any practical steps, once they have said what they want or what "
                       "the standard they feel they fail means to them, and you can say why it fits them and it would "
-                      "help them. When it would not help, because what they need is practical help with nothing they "
-                      "believe about themselves, others or what will happen to examine, or their distress is rising, "
-                      "set framework_unfit and help them without it.")
-# Each phase's job after a set, from her standard conversational architecture. The reply that enters a phase does its
-# job, so effectiveness and conclusion are told on the turn before, with the signal that moves to them.
+                      "help them. When it would not help them now, set framework_unfit and help them without it.")
+# What a reply does when it enters a phase from outside that phase's own section (phases.md): a gathered plan that
+# waited through a goodbye, and steps changed after an answer that did not settle them.
 JOBS = {
-    phase.PRACTICAL: ("Give practical direction with words they could use. Options may be set out together for them "
-                      "to consider and choose; the chosen approach's steps then come one at a time: introduce one, "
-                      "let them answer, and build on their answer before the next."),
     phase.TAKEAWAY: ("say the plan once, in one sentence, and ask nothing yourself: code asks what feels most helpful "
                      "to them."),
     phase.EFFECTIVENESS: ("say in one sentence what they now have from this conversation, building on what they found "
                           "most helpful, then ask how they feel now about handling the situation they came with, named "
                           "in their words; the buttons Feel better, Feel the same and I'm not sure yet follow, so never "
                           "list them."),
-    phase.CONCLUSION: ("reinforce what they learned and the steps agreed, recommend one Library resource by name, "
-                       "set resource to its exact title, and ask nothing."),
 }
 # Said with the conclusion's job unless the closing buttons were already shown, under a wish to stop.
 CLOSE_FOLLOWS = " The closing buttons follow it."
@@ -70,10 +63,14 @@ STEPPED_BACK = ("They were not helped by what you worked on: ask the one questio
 STAY_WITH_ANSWER = ("They were not helped by what you worked on, and this message says what is still unresolved for them: "
                     "stay with their answer, say what it shows, and ask one question about it. No step, option or "
                     "wording to use in this reply.")
+# The reply after one whose move to practical steps code refused, in understand before the offer.
+STEPS_REFUSED = ("Your last reply said they were ready for practical steps, but you do not know enough about them yet, so "
+                 "no steps or advice yet. First ask about them, whichever of these they have not said: what this is "
+                 "doing to them, what they fear it says about them, or what they want.")
 CONCLUDED = "You gave the conclusion already: never conclude again or repeat its Library recommendation."
 # A plan agreed on a reply that showed the close instead of the next question: this reply moves it on, with the job
 # of the phase it enters.
-PLAN_WAITING = "They agreed the steps they will take before saying goodbye, and nothing was asked about them yet: in this reply"
+PLAN_WAITING = "You gathered their plan as they said goodbye, and nothing was asked about it yet: in this reply"
 # After an offer was set aside or declined, or a set ended as not helping, code refuses another unless they ask.
 ON_ASK = "Offer a set only if they ask for it, and then set asks_for_framework."
 
@@ -164,7 +161,9 @@ def facts(
         running = open_offer = None
     if running is not None and (framework := config.registry.get(running.framework_id)):
         lines.append(_running_line(framework, running.phase, held=holding))
-    lines += ledger_lines(rec.replies(record), open_chat=running is None and not holding)
+    # A run of questions counts only once the conclusion is behind them: in her phases every reply asks.
+    lines += ledger_lines(rec.replies(record), open_chat=(
+        running is None and not holding and phase.current(record, running, open_offer) in (phase.CONCLUSION, phase.AFTER)))
     if open_offer is not None and not holding and (framework := config.registry.get(open_offer.framework_id)):
         lines.append(_offer_line(framework, open_offer.phase, kept=rec.offer_kept(record)))
     if declined := rec.declined(record):
@@ -223,11 +222,12 @@ def phase_lines(record: dict, running: TechniqueState | None, open_offer: Techni
         return [line, *after_set_lines(record, now, resources)]
     if phase.turning_back(record, now):
         return [line, STEPPED_BACK if rec.unresolved_heard(record) else STAY_WITH_ANSWER]
+    refused = [STEPS_REFUSED] if rec.steps_refused(record) else []
     if person_messages < OFFER_FROM_MESSAGE:
-        return [line, NO_OFFER_YET]
+        return [line, *refused, NO_OFFER_YET]
     if not may_offer or rec.on_ask_only(record) or rec.offer_made(record) or rec.offer_barred(record):
-        return [line]
-    return [line, OFFER_WHEN_IT_FITS]
+        return [line, *refused]
+    return [line, *refused, OFFER_WHEN_IT_FITS]
 
 
 def resource_line(record: dict, resources: dict[str, str]) -> str:
@@ -239,30 +239,22 @@ def resource_line(record: dict, resources: dict[str, str]) -> str:
 
 
 def after_set_lines(record: dict, now: str, resources: dict[str, str]) -> list[str]:
-    """After a set: in practical its job and the plan that moves on to how they feel (after an answer that did not
-    settle them, only steps added or changed since); once code asked what feels most helpful, that this reply asks how
-    they feel; in effectiveness their answer and the conclusion it may bring, with the exercises it may recommend; once
-    the conclusion was given, that it never comes again."""
+    """Where a phase after understand stands, which the conversation does not show; what Mani does in each is in the
+    phase's own section (phases.md). In practical, what code does with the reply that gathers the plan (after an
+    answer that did not settle them, only steps added or changed since count); in effectiveness, what makes this reply
+    the conclusion, with the exercises it may recommend; once the conclusion was given, that it never comes again."""
     if now == phase.PRACTICAL:
         if rec.unsettled(record):
-            agree = ("They were not settled when you asked how they feel: set plan_agreed only for steps added or "
-                     f"changed since you asked how they feel, and in that reply {JOBS[phase.EFFECTIVENESS]}")
-        else:
-            agree = ("Once they agree the steps they will take, set plan_agreed; once they are settled and nothing they "
-                     f"raised is open, set ready_to_conclude and offer no further step. In that reply {JOBS[phase.TAKEAWAY]}")
-        return [f"{JOBS[phase.PRACTICAL]} {agree}"]
+            return ["They were not settled when you asked how they feel: set action gather only for steps added or "
+                    f"changed since you asked how they feel, and in that reply {JOBS[phase.EFFECTIVENESS]}"]
+        return ["Code asks what feels most helpful to them under the reply you mark with action gather."]
     if now == phase.TAKEAWAY:
-        return [f"Your last reply asked what feels most helpful to them, and this message answers it. In this reply "
-                f"{JOBS[phase.EFFECTIVENESS]} If it has not helped, or the real problem is elsewhere, set not_helped."]
+        return []
     if now == phase.EFFECTIVENESS:
-        line = ("You asked how they feel about it once the plan was agreed: never ask that again. If it has not "
-                "helped, or the real problem is elsewhere, set not_helped. With Feel the same or I'm not sure yet, ask "
-                "what is still unresolved for them.")
         if rec.concluded(record):
-            return [line, CONCLUDED]
-        conclusion = [f"{line} The conclusion follows only when they say this helped or they are settled and nothing "
-                      f"they raised is open: then set ready_to_conclude, and this reply is the conclusion: "
-                      f"{JOBS[phase.CONCLUSION]}{'' if rec.close_shown(record) else CLOSE_FOLLOWS}"]
+            return [CONCLUDED]
+        conclusion = ["This reply is the conclusion only when you set ready_to_conclude."
+                      f"{'' if rec.close_shown(record) else CLOSE_FOLLOWS}"]
         return [*conclusion, resource_line(record, resources)] if resources else conclusion
     return [CONCLUDED] if rec.concluded(record) else []
 
@@ -282,7 +274,7 @@ def understanding_lines(record: dict) -> list[str]:
 
 def ledger_lines(kept: list[dict], *, open_chat: bool) -> list[str]:
     """What Mani already asked, and what each was for; what its recent replies gave and how they opened; and in the open
-    chat, a run of replies that all asked."""
+    chat after the conclusion (`open_chat`), a run of replies that all asked."""
     lines = []
     if asked := [entry for entry in kept if entry.get("q")]:
         listed = "; ".join(f"[{entry.get('intent') or 'unsaid'}] \"{entry['q']}\""
@@ -341,8 +333,9 @@ def _running_line(framework, phase: str | None, *, held: bool) -> str:
     if held:
         after = " This reply is about their safety: Stay on this stage and never say another stage's line."
     elif at + 1 < len(stages):
-        after = (f" If its purpose is met, move to `{stages[at + 1]}` and say its line: "
-                 f"\"{line_of(framework, stages[at + 1])}\". Never move further than that. If they say they already "
+        after = (f" The next stage is `{stages[at + 1]}`, and its line is "
+                 f"\"{line_of(framework, stages[at + 1])}\": say it only in the reply that moves there, once this "
+                 "stage's purpose is met. Never move further than that. If they say they already "
                  "have what they came for, never push on through the steps left: ask how they feel now and set action "
                  "to finish.")
     else:
@@ -353,7 +346,7 @@ def _running_line(framework, phase: str | None, *, held: bool) -> str:
                  "feeling after working through this, and set action to finish; her three buttons follow, so never "
                  "list them.")
     return (f"{framework.name} is running. You are on stage `{stages[at]}` (its line, already said: "
-            f"\"{line_of(framework, stages[at])}\"). Stay on it while it helps.{after}")
+            f"\"{line_of(framework, stages[at])}\"). Stay on it while anything about it is still unclear.{after}")
 
 
 def _pause_lines(ctx: TurnContext, return_check: ReturnCheck | None, answering_return: str | None) -> list[str]:

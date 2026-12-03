@@ -96,15 +96,12 @@ class Signals(BaseModel):
         "The only thing left to examine would be whether abuse, threats, or a medical, legal or financial danger was "
         "real." + THEIR_WORDS))
     framework_unfit: bool = Field(default=False, description=(
-        "ABCDE would not help them now: what they need is practical help, with no belief about themselves, others or "
-        "what will happen to examine; or their distress is rising (panic, going numb, deepening depression) and they "
-        "need to be heard first." + THEIR_WORDS))
+        "ABCDE would not help them now: nothing they have said is a conclusion about themselves, about what others "
+        "think of them or about what will happen, and practical help is all they need; or their distress is rising "
+        "(panic, going numb, deepening depression) and they need to be heard first." + THEIR_WORDS))
     not_helped: bool = Field(default=False, description=(
         "They say the framework is not helping, or that the real problem is elsewhere, or a second practical option "
         "met the same objection as the first." + THEIR_WORDS))
-    plan_agreed: bool = Field(default=False, description=(
-        "They agreed the steps they will take, or, after at least one step, said what they will do or now see with no "
-        "new worry." + THEIR_WORDS))
     ready_to_conclude: bool = Field(default=False, description=(
         "They are settled and nothing they raised is left open." + THEIR_WORDS))
     asks_for_framework: bool = Field(default=False, description="They ask for the framework." + THEIR_WORDS)
@@ -114,7 +111,10 @@ class Signals(BaseModel):
         "With action offer: what ABCDE would help them with, as a phrase that follows 'to help you'."))
 
 
-Action = Literal["none", "offer", "finish", "stop", "library"]
+# `gather` marks the reply that gathers the plan worked through with them, which code follows with her question on
+# what feels most helpful: something Mani does in this reply, where a signal says what their words show so far.
+GATHER = "gather"
+Action = Literal["none", "offer", "finish", "stop", "library", "gather"]
 # Mani's notes called the person "he" with no basis (2026-11-25); the fields it writes about people say otherwise.
 NO_GENDER = ' Call the person "they" unless they have said otherwise, and give no one a gender they have not given.'
 
@@ -132,8 +132,9 @@ class TurnReply(BaseModel):
         "question goes only in question.ask."))
     request_open: str = Field(default="", description=(
         "When they have asked you for something specific (an example, the words to say, help deciding, a tool, what to "
-        "do) and this reply does not fully give it, that request in a few of their words. Empty when there is none, "
-        "when this reply gives it, or when they have said they no longer want it."))
+        "do) and this reply does not fully give it, that request in a few of their words. Not knowing what to do, "
+        "said as part of what happened or how they feel, is not a request. Empty when there is none, when this reply "
+        "gives it, or when they have said they no longer want it."))
     said: Said = Field(default_factory=Said, description="What your text gives them.")
     action: Action = Field(
         default="none", description="What happens after this reply."

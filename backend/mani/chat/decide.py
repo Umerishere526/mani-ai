@@ -11,7 +11,7 @@ from mani.chat import phase, record as rec
 from mani.chat.questions import WANTS_TO_STOP
 from mani.chat.greeting import CONTINUE_CHATTING_LABEL, GO_TO_LIBRARY_LABEL
 from mani.chat.repairs import feelings_buttons, offer_buttons, start_buttons
-from mani.chat.reply import TurnReply
+from mani.chat.reply import GATHER, TurnReply
 from mani.chat.taps import TapEvent
 from mani.chat.techniques import FEELINGS, OFFERING, STEPS, Registry, stages_of
 from mani.llm.schema import LIBRARY_HOME, LibrarySection, SmartPrompt
@@ -139,6 +139,8 @@ def decide(
     were already shown."""
     # A conversation in the safety track is held on every turn to its end (muhammad, 2026-12-01).
     guarded = guarded or rec.in_safety_track(record)
+    # Read before a wish to stop takes the reply's action: a plan gathered with a goodbye still waits for their return.
+    gathers = reply.action == GATHER
     title = _resource_title(reply.resource, resources)
     recommended = resources.get(title) if title else None
     base = dataclasses.replace(Decision.kept(record), resource=title,
@@ -147,7 +149,8 @@ def decide(
     now = phase.current(record, running, open_offer)
     if guarded:
         decision = _refused(base, "offer") if reply.action == "offer" else base
-        return _phased(decision, reply, record, now=now, guarded=True, stopping=False, none_active=not registry.ids)
+        return _phased(decision, reply, record, now=now, guarded=True, stopping=False, gathers=gathers,
+                       none_active=not registry.ids)
     stopping = reply.question.latest.strip().lower() == WANTS_TO_STOP
     if stopping:
         reply = reply.model_copy(update={"action": "stop", "stage": None})
@@ -170,7 +173,7 @@ def decide(
                       blocked=running is not None or open_offer is not None or tap.starting is not None)
     if reply.action == "library" and not decision.prompts:
         decision = dataclasses.replace(decision, prompts=[library_button(decision.library)])
-    decision = _phased(decision, reply, record, now=now, guarded=False, stopping=stopping,
+    decision = _phased(decision, reply, record, now=now, guarded=False, stopping=stopping, gathers=gathers,
                        none_active=not registry.ids)
     if stopping and rec.close_shown(record):
         decision = dataclasses.replace(decision, prompts=[])
@@ -193,19 +196,22 @@ def _refused(decision: Decision, what: str) -> Decision:
 
 
 def _phased(decision: Decision, reply: TurnReply, record: dict, *, now: str, guarded: bool, stopping: bool,
-            none_active: bool) -> Decision:
+            gathers: bool, none_active: bool) -> Decision:
     """The decision with the phase keys this reply moves, and her buttons for the phase it enters: how they feel about
-    the agreed plan, or the close under the conclusion unless the closing buttons were already shown. A wish to stop
+    the plan the reply gathered (`gathers`), or the close under the conclusion unless the closing buttons were already shown. A wish to stop
     (`stopping`) never enters effectiveness, since the close goes out in place of its buttons, and a set offered or
     started on this reply leaves a waiting plan waiting: their ask wins. Practical steps asked
     for in understand before the offer are refused, and the phase holds; with no framework active (`none_active`) the
     offer counts as barred."""
     after = phase.after_turn(record, now=now, signals=reply.signals, guarded=guarded, finished_set=decision.ended_set,
-                             none_active=none_active, stopping=stopping,
+                             gathers=gathers, none_active=none_active, stopping=stopping,
                              offers_or_starts=decision.technique is not None)
     phased = {key: value for key, value in after.items() if record.get(key) != value}
-    if not guarded and phase.steps_refused(record, now, reply.signals, none_active=none_active):
+    refused = not guarded and phase.steps_refused(record, now, reply.signals, gathers=gathers, none_active=none_active)
+    if refused:
         decision = _refused(decision, "steps")
+    if refused != rec.steps_refused(record) and not guarded:
+        phased[rec.STEPS_REFUSED] = refused
     entered = phased.get(rec.PHASE)
     if entered == phase.TAKEAWAY:
         return dataclasses.replace(decision, phased=phased, asks_what_helped=True)

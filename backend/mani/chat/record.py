@@ -61,6 +61,9 @@ OFFER_KEPT = "offer_kept"
 STEPPED_BACK = "stepped_back"
 # After the step back, the reply to their answer about what is still unresolved stayed with it: the next may move on.
 UNRESOLVED_HEARD = "unresolved_heard"
+# The last reply asked to move on to practical steps while the conversation was still in understand, and code
+# refused it: the next reply is told, with what comes first.
+STEPS_REFUSED = "steps_refused"
 CONCLUDED = "concluded"
 # The closing buttons went out under a wish to stop before the conclusion: they never show again, and the conclusion
 # still comes if they carry on.
@@ -129,6 +132,11 @@ def stepped_back(record: dict) -> bool:
 def unresolved_heard(record: dict) -> bool:
     """Whether, since the step back, a reply already stayed with their answer about what is still unresolved."""
     return bool(record.get(UNRESOLVED_HEARD))
+
+
+def steps_refused(record: dict) -> bool:
+    """Whether code refused the last reply's move to practical steps."""
+    return bool(record.get(STEPS_REFUSED))
 
 
 def concluded(record: dict) -> bool:

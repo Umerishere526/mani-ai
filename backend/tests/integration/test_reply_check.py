@@ -132,3 +132,18 @@ async def test_an_odd_question_under_a_typed_stop_is_not_repaired_unless_the_tur
     await put_record(held.id, {}, safety_state="unsure")
     await send(alice, held.id, "thanks, bye")
     assert model.checks == 1
+
+
+async def test_advice_given_in_the_understand_phase_is_taken_out_before_it_is_sent(alice, checking):
+    """The Supportive work chats of 2026-12-03: "For the next request, you could write a short summary…" on the second
+    message, before Mani knew what the situation was doing to them."""
+    model = checking(
+        said("Changing requests make it hard to know what was missed. For the next request, you could write a short "
+             "summary and ask them to confirm it.", said={"move": "help", "gist": "Suggest a written summary."},
+             question={"latest": "answer", "ask": "How are the requests reaching you now?"}),
+        ("Changing requests make it hard to know what was missed.", "How are the requests reaching you now?"))
+    thread = await start(alice)
+    turn = await send(alice, thread.id, "the client keeps changing things and i don't know what to do")
+    assert model.checks == 1 and "you could write" not in turn.content
+    assert turn.content.endswith("How are the requests reaching you now?")
+    assert "advice before MANI understands" in turn.trace["reply_checked"][0]

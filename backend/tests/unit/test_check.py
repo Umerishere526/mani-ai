@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from mani.chat import check
-from mani.chat.reply import Question, Safety, TurnReply
+from mani.chat.reply import Question, Safety, Said, TurnReply
 
 
 def reply(text: str, ask: str = "", level: str = "none") -> TurnReply:
@@ -151,3 +151,28 @@ def test_saying_again_that_mani_got_it_wrong_is_named_and_the_first_time_is_not(
     assert len(check.problems(sorry, earlier=["I focused on their response and missed that you want them to reach out."])) == 1
     drafted = reply('You could say, "I missed the deadline, and here is my plan."', "How does that sound?")
     assert check.problems(drafted, earlier=earlier) == []
+
+
+ADVICE = ("Repeated changes can make it hard to tell a missed requirement from a new one. For the next request, you "
+          "could write a short summary and ask them to confirm it.")
+
+
+def advising(text: str = ADVICE, ask: str = "How have you been confirming the requirements so far?", **fields) -> TurnReply:
+    return reply(text, ask).model_copy(update={"said": Said(move="help"), **fields})
+
+
+def test_advice_before_the_situation_is_understood_is_named_unless_they_asked_for_it():
+    """The Supportive work chats of 2026-12-03: three runs gave advice in the understand phase, each labelled by the
+    model itself as help, and a wording rule never held. A request they made outright is still answered at once."""
+    named = check.problems(advising(), too_early=True)
+    assert len(named) == 1 and "advice before MANI understands" in named[0]
+    assert check.problems(advising(), too_early=False) == []
+    assert check.problems(advising(request_open="the words to say to the client"), too_early=True) == []
+    assert check.problems(reply(ADVICE, "How did that go?"), too_early=True) == []
+
+
+def test_a_repair_that_takes_early_advice_out_may_drop_the_wording_it_drafted_and_no_other_repair_may():
+    drafted = advising('That sounds lonely. You could tell someone you trust, "I\'m feeling sad and could use company."')
+    repaired = check.Repaired(text="That sounds lonely.", ask="How have you been confirming the requirements so far?")
+    assert check.acceptable(drafted, repaired, drops_advice=True)
+    assert not check.acceptable(drafted, repaired)

@@ -349,7 +349,7 @@ async def test_an_offer_answered_in_prose_still_reaches_practical_what_helped_ef
     model(*WARM_UP, LEAD_IN, said("That makes sense."), said("Let's stay with it then."),
           said("Here are two options you could try.", signals=Signals(ready_for_steps=True)),
           said("Good. Start with telling him what you can deliver. How do you feel about that plan?",
-               signals=Signals(plan_agreed=True)),
+               action="gather"),
           said("You have a way to say what you can deliver.", question=Question(ask="How do you feel now about saying it?")),
           said("You found a way to say what you can deliver. Try the Boundaries section.",
                signals=Signals(ready_to_conclude=True)),
@@ -452,7 +452,7 @@ async def test_after_e_the_feelings_check_then_practical_effectiveness_and_one_c
     scripted = model(
         said("That's a strong shift. How are you feeling now?", action="finish", stage="effective"),
         said("Good. Are you open to some practical options?"),
-        said("Then start with those two.", signals=Signals(plan_agreed=True)),
+        said("Then start with those two.", action="gather"),
         said("You have two ways to respond.", question=Question(ask="How do you feel about handling the next request?")),
         said("You learned limits need not mean a fight. Try the Boundaries section.",
              question=Question(ask="Anything else on your mind?"), signals=Signals(ready_to_conclude=True)),
@@ -483,9 +483,8 @@ async def test_after_e_the_feelings_check_then_practical_effectiveness_and_one_c
 async def test_a_danger_turn_during_practical_leaves_the_phase_where_it_was(alice, model):
     """Review Focus 2: a safety disclosure moves no phase, though its reply reports the plan agreed; the same reply on a
     clear turn would move on to how they feel."""
-    agreed = Signals(plan_agreed=True)
-    model(said("Call 911 now. Are you alone?", safety=DANGER, signals=agreed),
-          said("That plan sounds doable. How do you feel about it now?", signals=agreed))
+    model(said("Call 911 now. Are you alone?", safety=DANGER, action="gather"),
+          said("That plan sounds doable. How do you feel about it now?", action="gather"))
     held = await start(alice)
     await put_record(held.id, {"phase": "practical", "finished": ["abcde"]})
     turn = await send(alice, held.id, "i took pills")
@@ -648,7 +647,7 @@ async def test_thoughts_then_four_calm_messages_stay_in_the_safety_track(alice, 
     track. Four calm messages later there is still no offer, no buttons and no phase move, her plan question is not
     asked again, and 988 is not added to every reply."""
     calm = said("Lead-in.", action="offer", framework="abcde", question=Question(latest="answer"),
-                signals=Signals(ready_for_steps=True, plan_agreed=True, offer_purpose="sort out what to do"))
+                signals=Signals(ready_for_steps=True, offer_purpose="sort out what to do"))
     model(*WARM_UP, said("Thank you for telling me.", safety=THOUGHTS), calm)
     thread = await start(alice)
     await warm_up(alice, thread.id)
@@ -1357,7 +1356,7 @@ async def test_a_plan_agreed_with_a_goodbye_gets_the_close_and_how_they_feel_whe
     """Review Focus 3 (PR 65 review 1): "yes that works, bye" entered effectiveness while the close replaced its
     buttons, and later turns were told the question was asked."""
     scripted = model(said("Good luck with it.", question=Question(latest="wants_to_stop"),
-                          signals=Signals(plan_agreed=True)),
+                          action="gather"),
                      said("Welcome back. How do you feel about handling it now?"))
     thread = await start(alice)
     await put_record(thread.id, {"phase": "practical", "finished": ["abcde"]})
@@ -1366,14 +1365,14 @@ async def test_a_plan_agreed_with_a_goodbye_gets_the_close_and_how_they_feel_whe
     assert [p.label for p in bye.prompts] == CLOSE
     assert record["phase"] == "practical" and record["plan_agreed"] is True
     back = await send(alice, thread.id, "hi again, I tried the first step")
-    assert "nothing was asked about them yet" in facts_of(scripted)
+    assert "nothing was asked about it yet" in facts_of(scripted)
     assert back.prompts == [] and back.content.endswith(WHAT_HELPED)
     assert (await thread_row(alice, thread.id)).understanding["phase"] == "takeaway"
 
 
 async def test_feel_the_same_goes_back_to_practical_and_never_concludes(alice, model):
     model(said("What still feels unresolved about it?"),
-          said("Then start with that one. How do you feel about it now?", signals=Signals(plan_agreed=True)))
+          said("Then start with that one. How do you feel about it now?", action="gather"))
     thread = await start(alice)
     await put_record(thread.id, {"phase": "effectiveness", "finished": ["abcde"]})
     same = await send(alice, thread.id, "Feel the same")

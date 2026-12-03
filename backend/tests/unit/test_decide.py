@@ -187,9 +187,12 @@ def test_no_offer_where_her_document_bars_the_framework():
 
 def test_practical_steps_before_the_offer_are_refused_and_the_phase_holds():
     """Spec 5.2: a reply that sets ready_for_steps before the offer is refused that move."""
-    for signals in (Signals(ready_for_steps=True), Signals(plan_agreed=True)):
-        d = decided(reply(signals=signals), record={"phase": "understand"})
-        assert d.refused == ["steps"] and d.phased == {} and d.prompts == [], signals
+    for early in (reply(signals=Signals(ready_for_steps=True)), reply(action="gather")):
+        d = decided(early, record={"phase": "understand"})
+        assert d.refused == ["steps"] and d.phased == {"steps_refused": True} and d.prompts == [], early
+    # The refusal is kept for the next reply's facts only while it stands.
+    again = decided(reply(), record={"phase": "understand", "steps_refused": True})
+    assert again.refused == [] and again.phased == {"steps_refused": False}
     moved = decided(reply(signals=Signals(ready_for_steps=True)), record={"phase": "understand", "offer_made": True})
     assert moved.refused == [] and moved.phased == {"phase": "practical"}
 
@@ -205,7 +208,7 @@ def test_with_no_active_framework_understand_moves_on_without_an_offer():
 def test_a_plan_agreed_in_understand_after_keep_chatting_asks_what_helped():
     """Review Focus 5: the model never set ready_for_steps after Keep chatting."""
     aside = {"phase": "understand", "offer_made": True, "set_aside": True}
-    d = decided(reply(signals=Signals(plan_agreed=True)), record=aside)
+    d = decided(reply(action="gather"), record=aside)
     assert labels(d) == [] and d.asks_what_helped and d.phased == {"phase": "takeaway"}
 
 
@@ -312,7 +315,7 @@ def test_an_offer_moved_past_can_be_taken_up_again_unless_a_set_was_worked_throu
 
 
 def test_the_reply_that_agrees_the_plan_asks_what_helped_and_the_next_asks_how_they_feel_with_her_buttons():
-    d = decided(reply(signals=Signals(plan_agreed=True)), record={"phase": "practical", "finished": ["abcde"]})
+    d = decided(reply(action="gather"), record={"phase": "practical", "finished": ["abcde"]})
     assert labels(d) == [] and d.asks_what_helped and d.phased == {"phase": "takeaway"}
     assert labels(decided(reply(), record={"phase": "practical"})) == []
     answered = decided(reply(), record={"phase": "takeaway", "finished": ["abcde"]})
@@ -335,7 +338,7 @@ def test_after_the_conclusion_a_typed_stop_shows_no_buttons():
 
 
 def test_a_guarded_turn_moves_no_phase():
-    d = decided(reply(signals=Signals(plan_agreed=True)), record={"phase": "practical"}, guarded=True)
+    d = decided(reply(action="gather"), record={"phase": "practical"}, guarded=True)
     assert d.phased == {} and d.prompts == []
 
 
@@ -428,7 +431,7 @@ CLOSE = ["Continue chatting", "Go to Library"]
 def test_a_plan_agreed_with_a_goodbye_shows_the_close_and_asks_how_they_feel_when_they_return():
     """PR 65 review 1: effectiveness is entered only when her three buttons go out with the reply; when the close goes
     out in their place, the phase holds and the plan is remembered."""
-    bye = reply(question=Question(latest="wants_to_stop"), signals=Signals(plan_agreed=True))
+    bye = reply(question=Question(latest="wants_to_stop"), action="gather")
     d = decided(bye, record={"phase": "practical"})
     assert labels(d) == CLOSE and d.phased == {"plan_agreed": True, "close_shown": True}
     back = decided(reply(), record={"phase": "practical", **d.phased})
@@ -444,7 +447,7 @@ def test_feel_the_same_or_not_sure_yet_goes_back_to_practical_and_never_conclude
     """The controller's ruling: the check comes again only after a further plan agreed."""
     d = decided(reply(), record={"phase": "effectiveness", "finished": ["abcde"]})
     assert d.phased == {"phase": "practical", "unsettled": True} and not d.concludes and labels(d) == []
-    again = decided(reply(signals=Signals(plan_agreed=True)),
+    again = decided(reply(action="gather"),
                     record={"phase": "practical", "finished": ["abcde"], "unsettled": True})
     assert labels(again) == FEELINGS and not again.asks_what_helped, "what helped was already asked"
 
@@ -479,9 +482,10 @@ def test_a_conversation_in_the_safety_track_is_held_whatever_the_turn_says():
     """muhammad, 2026-12-01: no offer, no start, no phase move, no feelings or closing buttons for the rest of a
     conversation in which thoughts of ending their life were disclosed."""
     track = {"safety_track": True, "phase": "practical", "offer_made": True}
-    d = decided(reply(action="offer", framework="abcde", signals=Signals(plan_agreed=True)), record=track,
-                person_messages=12)
+    d = decided(reply(action="offer", framework="abcde"), record=track, person_messages=12)
     assert d.prompts == [] and d.phased == {} and "offer" in d.refused
+    gathered = decided(reply(action="gather"), record=track)
+    assert gathered.phased == {} and not gathered.asks_what_helped
     stopping = decided(reply(question=Question(latest="wants_to_stop")), record=track)
     assert stopping.prompts == []
     tapped = decided(reply(stage="activate"), record=track, tap=TapEvent(starting=ABCDE))

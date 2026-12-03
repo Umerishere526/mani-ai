@@ -67,7 +67,18 @@ def test_a_banned_line_is_taken_out_unless_it_is_all_the_reply_says_or_the_turn_
     reply = sent("I'm here for you. That week sounds long.", "What happened on Friday?")
     assert reply.text == "That week sounds long.\n\nWhat happened on Friday?"
     assert reply.enforced == [enforce.BANNED_LINE_REMOVED]
+    # The repair wrote it into a first reply (2026-12-03).
+    assert sent("I'm sorry you're feeling sad. I'm here with you.", "What has it been like?").text == (
+        "I'm sorry you're feeling sad.\n\nWhat has it been like?")
     alone = sent("You’re not alone.")
+    # The brother chat (2026-12-03): wording written for them to say to someone else is theirs, and cutting the
+    # sentence that held the line left half a quotation ("I'm willing to listen…”").
+    drafted = ("One way to respond could be: “I care about you, but I'm not going to send money. I'm willing to listen "
+               "if you want to talk.” You can change that to match what you're willing to offer.")
+    kept = sent(drafted, "How would those words feel to you?")
+    assert kept.text.startswith(drafted) and kept.enforced == []
+    mixed = sent("I care about you. You could say: “I care about you, but my answer is no.”", "How does that sound?")
+    assert mixed.text.startswith("You could say: “I care about you, but my answer is no.”")
     assert alone.text == "You’re not alone." and alone.enforced == [enforce.BANNED_LINE_KEPT]
     guarded = sent("You're not alone. Please call 988 now.", guarded=True)
     assert guarded.text == "You're not alone. Please call 988 now."

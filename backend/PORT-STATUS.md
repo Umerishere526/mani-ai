@@ -312,8 +312,10 @@ the same change as the work.**
   explain it, where it goes wrong, asked in one plain question; no step with big consequences (replacing someone, ending
   a job or relationship, money) before the cause is known; when what they conclude about it (their options, their worth)
   shapes how they react, ABCDE is offered for it; options come in the practical phase as two or three approaches with
-  wording they could use, introduced one at a time; an explicit request (what to do, what to say, a tool, help choosing)
-  is answered in that reply** (muhammad, 2026-11-25; the set before options the same day, because a tester found Mani
+  wording they could use, introduced one at a time; an outright request (what to say, a tool, help choosing, what to do
+  once the situation is understood) is answered in that reply; "I don't know what to do", said with what happened or
+  how they feel, is read in its sentence and its place in the conversation, and is not a request (2026-12-03)**
+  (muhammad, 2026-11-25; the set before options the same day, because a tester found Mani
   "too solution oriented" with "no framework coming", and the paid run's TC-10 offered none). Because the tester's
   business-owner chat got "it's him… hand the job to someone else" after one sentence of context; the cause was the rule
   "start with two or three concrete options" (CQ-7, 2026-11-25), which this replaces. Directive help replies take the
@@ -399,10 +401,12 @@ the same change as the work.**
   Appendix), so a reading said plainly is not a fault. To build: plan Task 2 (`TurnReply.readings` and
   `check._TENTATIVE` go); list D11 in `../docs/superpowers/specs/2026-12-01-retired-decisions.md`.
 - **A reply repair: code finds the rules a reply breaks that it can see (a Directive reply that asks nothing, a known
-  figure of speech, a question written as a statement, a sentence that repeats their message, he or she never given) and
-  only then one short call on the chat's model rewrites exactly those words; a clean reply makes no call. Never on a
+  figure of speech, a question written as a statement, a sentence that repeats their message, he or she never given,
+  advice given in the understand phase when they did not ask for it) and only then one short call on the chat's model rewrites exactly those words; a clean reply makes no call. Never on a
   safety turn; a repair that asks in the text, grows, or drops a number or a drafted passage is not used** (muhammad,
-  2026-11-25: "fix those too", after the always-on check of the same day cost about 5.5 s a turn and let literary lines
+  2026-11-25; the advice rule 2026-12-03. Because a wording rule failed to hold it in three chats, and the model
+  labels such a reply `help` itself; that repair alone may drop the wording the advice drafted, `check.ADVICE_TOO_EARLY`.
+  Earlier: "fix those too", after the always-on check of the same day cost about 5.5 s a turn and let literary lines
   through). Any failure or a slow answer (`REPLY_CHECK_SECONDS`, 8) sends the reply as written; `REPLY_CHECK_ENABLED`
   turns it off. Purpose `reply_check` (migration 050); trace `reply_checked` lists what was found. `mani/chat/check.py`
   (`problems`, `acceptable`), `enforce.FIGURATIVE_PHRASES`, `INTERPRETIVE_PATTERNS`; `tests/unit/test_check.py`,
@@ -1253,19 +1257,29 @@ the same change as the work.**
   `facts.OFFER_WHEN_IT_FITS`.
 - **Inside ABCDE each stage makes her move: A stays until the moment is specific; B says the belief back in their
   words; C connects it to what they felt and did; D keeps what is real and challenges only the conclusion; E first asks
-  which belief still feels true, offers one in quotes and never presses a doubt** (muhammad, 2026-12-02). Because her
-  three Personal and three Workplace conversations do so in every style. The stage purposes in
+  which belief still feels true, offers one in quotes and never presses a doubt; Mani stays on a stage while anything
+  about it is unclear and asks an open or clarifying question, with no stage line; the framework is a conversation,
+  never a questionnaire (muhammad, 2026-12-03)** (muhammad, 2026-12-02). Because her
+  three Personal and three Workplace conversations do so in every style, and a reply said "E is for Effective New
+  Belief" and then asked what they had meant at D (2026-12-03);
+  `test_a_running_stage_is_stayed_on_until_it_is_clear_and_the_next_line_waits_for_the_move`. The stage purposes in
   `content/frameworks/abcde.md`, sent in the framework guide; `phases.md` abcde.
 - **Practical options take one of her two shapes: with another person or a decision, two or three approaches with the
   words to say, their choice, how the other person may respond and what to do then; for a habit, steps one at a time,
   each tried there and then** (muhammad, 2026-12-02). Because her Workplace and Personal conversations. `phases.md`
   practical.
-- **Once the practical steps are agreed, code asks "Of everything we discussed today, what feels most helpful to you?";
+- **Once Mani's reply gathers what was worked through with them (the chosen approach and how the other person may
+  respond, or the last step tried, or their own conclusion), code asks "Of everything we discussed today, what feels
+  most helpful to you?";
   the reply to their answer says what they now have and asks how they feel, with her three buttons; after Feel the
   same or I'm not sure yet it is not asked again** (muhammad, 2026-12-02). Because Lolly's email after the threshold
   standard: "Before concluding, MANI should also ask: 'Of everything we discussed today, what feels most helpful to
   you?' MANI must allow the user to respond before providing a relevant Library recommendation", and her Personal
-  conversations ask it before the effectiveness check. `greeting.WHAT_HELPED`, `phase.TAKEAWAY`,
+  conversations ask it before the effectiveness check. Reworded 2026-12-03. Because the exit read a judgment about
+  the person (`signals.plan_agreed`) that could not tell a choice from a plan worked through, and failed four times in
+  two days; it now reads Mani's own act (`action: gather`), and a choice alone never leaves practical (R225).
+  `test_practical_is_left_by_the_reply_that_gathers_the_plan_never_by_what_their_words_show_alone`.
+  `greeting.WHAT_HELPED`, `phase.TAKEAWAY`,
   `decide.Decision.asks_what_helped`; `test_an_agreed_plan_asks_what_helped_and_their_answer_brings_how_they_feel` in
   `test_phase.py`, `test_an_offer_answered_in_prose_still_reaches_practical_what_helped_effectiveness_and_one_conclusion`
   in `test_turn.py`.
@@ -1366,6 +1380,10 @@ the same change as the work.**
   2026-11-05, see "Mani's text is not streamed to the person").
   In process routing no longer describes the code (`router.py` is gone and the model chooses the framework):
   muhammad to reword or drop it.
+- **Every model call's prompt and reply are kept for review in our own database, only with AI_DEBUG_MODE on, for 14
+  days, and go with the conversation; nothing is sent to a hosted tracing tool.** Because prompts carry the person's
+  words, which are health data (2026-12-03). `admin.llm_call_contents`, `llm.client._record`,
+  `scripts/trace.py --prompts`; `tests/integration/test_llm_call_contents.py`.
 
 ## Before it takes real traffic
 

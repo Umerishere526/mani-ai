@@ -46,9 +46,12 @@ the person.
 in the text: a question goes only in `ask`.
 - A sentence named as saying again that MANI got it wrong: say only what MANI now understands about them, as a \
 statement about them, with no mention of MANI's own miss.
+- A reply named as giving advice too early: remove every sentence that suggests what they could do, try, say or \
+write. Keep the sentences that say what MANI understood about them. If none is left, write one short sentence that \
+says what they are dealing with, in their own words. Leave the question exactly as it is.
 - A reply named as asking nothing: leave the text as it is, except removing a sentence that only invites them to say \
 more, and write the one open question in `ask`.
-Never add a question to the text, advice, or anything new. The text never contains the question: the question goes \
+Never add a question to the text, advice, a promise to stay with them ("I'm here"), or anything new. The text never contains the question: the question goes \
 only in `ask`."""
 
 
@@ -100,14 +103,28 @@ def _names_own_miss(text: str) -> bool:
     return bool(_OWN_MISS.search(_QUOTED.sub("", text).replace("\u2019", "'")))
 
 
+# The start of the instruction that names advice given before the situation is understood.
+ADVICE_TOO_EARLY = "The reply gives advice before MANI understands their situation"
+
+
+def _advises_too_early(reply: TurnReply) -> bool:
+    """Whether the reply's own account of itself is advice nobody asked for: its move is help, and it records no
+    request of theirs still open."""
+    return reply.said.move.strip().lower() == "help" and reply.action == "none" and not reply.request_open.strip()
+
+
 def problems(reply: TurnReply, said: str = "", everything: str | None = None, *, owes_question: bool = False,
-             question_dropped: bool = False, earlier: list[str] | None = None) -> list[str]:
+             question_dropped: bool = False, earlier: list[str] | None = None, too_early: bool = False) -> list[str]:
     """The client's rules this reply breaks that code can find, each as an instruction naming the exact words. Drafted
     wording written for them to send is theirs and never counted. A question code drops (`question_dropped`: the
     conclusion, a reply to a wish to stop) is read as none, and the reply is never named for asking nothing.
     `owes_question`: a Directive conversation, or one that stepped back to find what is unresolved. `earlier`: MANI's
-    replies so far in this conversation."""
+    replies so far in this conversation. `too_early`: the conversation is in its understand phase with no request of
+    theirs waiting, where advice comes only when they ask outright."""
     found, ask = [], "" if question_dropped else reply.question.ask.strip()
+    if too_early and _advises_too_early(reply):
+        found.append(f"{ADVICE_TOO_EARLY}: remove every sentence that suggests what they could do, try, say or write, "
+                     "and keep what it understood about them.")
     missed_before = any(_names_own_miss(before) for before in earlier or [])
     if owes_question and not ask and not question_dropped and _leaves_them_hanging(reply):
         found.append("The reply asks nothing, so the conversation stops with no way forward for them: write one "
@@ -155,15 +172,16 @@ def due(reply: TurnReply, settings: Settings) -> bool:
     return settings.reply_check_enabled and reply.safety.level == "none" and bool(reply.text.strip() or reply.question.ask)
 
 
-def acceptable(before: TurnReply, after: Repaired) -> bool:
+def acceptable(before: TurnReply, after: Repaired, *, drops_advice: bool = False) -> bool:
     """Whether a repair only changed what it was asked to: the text asks nothing and is not longer, every drafted
-    passage and number is kept, and a question the reply had is still asked."""
+    passage and number is kept, and a question the reply had is still asked. A repair asked to take early advice out
+    (`drops_advice`) may drop the wording that advice drafted for them."""
     text = after.text.strip()
     if not text and before.text.strip():
         return False
     if len(text) > len(before.text) * 1.15 + 20 or questions.own_questions(text):
         return False
-    if not all(before.text[a:b] in text for a, b in questions.drafted(before.text)):
+    if not drops_advice and not all(before.text[a:b] in text for a, b in questions.drafted(before.text)):
         return False
     if not all(n in text for n in ("911", "988", "findahelpline") if n in before.text):
         return False
@@ -175,14 +193,15 @@ def acceptable(before: TurnReply, after: Repaired) -> bool:
 async def checked(call: client.Call[TurnReply], *, said: str, kwargs: dict, settings: Settings,
                   everything: str | None = None, owes_question: bool = False,
                   drops_question: Callable[[TurnReply], bool] | None = None, earlier: list[str] | None = None,
-                  ) -> tuple[client.Call[TurnReply], list[str]]:
+                  too_early: bool = False) -> tuple[client.Call[TurnReply], list[str]]:
     """The chat call with its reply repaired where code found a broken rule, and what was found. `drops_question` says
     whether code will drop the reply's question, so no repair is paid for it. A reply with nothing found goes out at
     once, with no call; any failure, a slow answer or a repair that does more than it may leaves the reply exactly as
     the chat call wrote it."""
     reply = call.value
     dropped = drops_question is not None and drops_question(reply)
-    found = (problems(reply, said, everything, owes_question=owes_question, question_dropped=dropped, earlier=earlier)
+    found = (problems(reply, said, everything, owes_question=owes_question, question_dropped=dropped, earlier=earlier,
+                      too_early=too_early)
              if due(reply, settings) else [])
     if not found:
         return call, []
@@ -200,9 +219,13 @@ async def checked(call: client.Call[TurnReply], *, said: str, kwargs: dict, sett
         return call, []
     repaired_text = _without_question(result.value.text, result.value.ask)
     result = dataclasses.replace(result, value=result.value.model_copy(update={"text": repaired_text}))
-    if not acceptable(reply, result.value):
+    advised = any(problem.startswith(ADVICE_TOO_EARLY) for problem in found)
+    if not acceptable(reply, result.value, drops_advice=advised):
         return call, []
     asked = result.value.ask.strip() or reply.question.ask
     question = reply.question.model_copy(update={"ask": asked, "intent": reply.question.intent if reply.question.intent not in ("", "none") or not asked else "situation"})
     repaired = reply.model_copy(update={"text": result.value.text.strip(), "question": question})
+    if advised:
+        # The reply no longer gives what its own account said it gave, so the next turn is not told it did.
+        repaired = repaired.model_copy(update={"said": reply.said.model_copy(update={"move": "acknowledge", "gist": ""})})
     return dataclasses.replace(call, value=repaired), found

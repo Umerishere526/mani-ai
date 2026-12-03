@@ -236,6 +236,7 @@ async def _respond(
         thread_id=ctx.thread.id, prompt_version_id=None,
         owes_question=style_name == "directive" or phase.turning_back(record, now),
         drops_question=functools.partial(_drops_question, record, now, content, holding=holding),
+        too_early=now == phase.UNDERSTAND and not record.get(rec.PENDING_REQUEST),
     )
     if call is None:
         unread = crisis.CRISIS_REPLY if holding else crisis.TROUBLE_REPLY

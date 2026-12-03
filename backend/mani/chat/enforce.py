@@ -18,7 +18,7 @@ FORBIDDEN_WORDS = ("heaviest", "weakness", "fixing", "fixed", "space", "broken",
                    "damaged", "problematic", "baggage", "trauma", "unhealthy", "land", "weak", "toxic", "negative",
                    "struggling", "journey", "landscape", "technique", "techniques")
 # Safety Guardrails, section 6: lines Mani never says.
-BANNED_PHRASES = ("i am here for you", "i'm here for you", "you are not alone", "you're not alone", "i care about you",
+BANNED_PHRASES = ("i am here for you", "i'm here for you", "i am here with you", "i'm here with you", "you are not alone", "you're not alone", "i care about you",
                   # An AI cannot promise a presence (manasa, 2026-11-25, R191); a guarded turn keeps its words.
                   "i'm not going anywhere", "i am not going anywhere")
 # A plain word for each forbidden one, used when the model still writes it. Each keeps the sentence's grammar in the
@@ -310,18 +310,28 @@ def in_plain_words(text: str, theirs: str = "") -> tuple[str, list[str]]:
     return "".join(out), [f"{FORBIDDEN_WORD}:{word}" for word in sorted(found)]
 
 
+def _own_words(text: str) -> str:
+    """The text with every letter of wording written for them to send blanked out, sentence for sentence: what is
+    left is what Mani says to them in its own voice."""
+    own = list(text)
+    for start, end in questions.drafted(text):
+        own[start:end] = [ch if not ch.isalpha() else "x" for ch in text[start:end]]
+    return "".join(own)
+
+
 def without_banned_lines(text: str, ask: str, *, guarded: bool) -> tuple[str, list[str]]:
     """The text without the sentences that say a banned line, and the events. A question that says one stays, as does
     every sentence of a guarded turn and the text's only words when no question (`ask`) follows; each is recorded as
-    kept."""
-    if not banned_phrases(f"{text} {ask}"):
+    kept. Wording written for them to send is theirs to say to someone else, and is never read as Mani's line."""
+    if not banned_phrases(f"{_own_words(text)} {ask}"):
         return text, []
+    own = questions.sentences(_own_words(text))
     cut = text if guarded else questions.kept(
-        text, lambda _, sentence: questions.asks(sentence) or not banned_phrases(sentence))
+        text, lambda at, sentence: questions.asks(sentence) or not banned_phrases(own[at] if at < len(own) else sentence))
     if not cut and not ask.strip():
         cut = text
     events = [BANNED_LINE_REMOVED] if cut != text else []
-    return cut, [*events, *([BANNED_LINE_KEPT] if banned_phrases(f"{cut} {ask}") else [])]
+    return cut, [*events, *([BANNED_LINE_KEPT] if banned_phrases(f"{_own_words(cut)} {ask}") else [])]
 
 
 def _stop_clause(clause: str) -> bool:

@@ -16,7 +16,7 @@ from mani.chat.questions import sentences
 from mani.chat.safety import State
 from mani.db.threads import TurnContext
 from mani.models.rows import Profile, Prompt, TechniqueTried, Thread, ThreadSummary
-from mani.prompts import composer
+from mani.prompts import cache, composer
 from mani.prompts.cache import REQUIRED_PROMPTS, Config
 from scripts.seed import PROMPTS_DIR, parse_prompt
 from tests.unit.frameworks import REGISTRY, offered, running
@@ -111,16 +111,35 @@ def test_an_answered_question_is_told_as_already_answered():
     assert '[situation] "What did he say?" (already answered: "said I\'m lazy")' in facts_for(ctx(), record=record)
 
 
-def test_three_replies_in_a_row_that_asked_tell_the_next_to_give_something_instead():
+def test_after_the_conclusion_three_replies_in_a_row_that_asked_tell_the_next_to_give_something_instead():
     asked = reply("Why?", "feeling")
-    assert "Your last 3 replies each ended on a question" in facts_for(ctx(), record={"replies": [asked] * 3})
-    assert "ended on a question" not in facts_for(ctx(), record={"replies": [asked, reply(), asked]})
+    after = {"phase": "after", "concluded": True}
+    assert "Your last 3 replies each ended on a question" in facts_for(ctx(), record={**after, "replies": [asked] * 3})
+    assert "ended on a question" not in facts_for(ctx(), record={**after, "replies": [asked, reply(), asked]})
+
+
+def test_while_the_conversation_works_through_her_phases_a_run_of_questions_is_never_held_against_the_next():
+    """The second Supportive work chat (2026-12-03): from its fourth reply Mani was told to "give them something and
+    ask nothing", gave advice in understand, and its seventh reply asked nothing and left them nowhere. Her benchmark
+    asks one purposeful question in every reply of phases 1 and 4."""
+    asked = [reply("Why?", "feeling")] * 6
+    for phase_now in ("understand", "practical"):
+        assert "ended on a question" not in facts_for(ctx(), record={"phase": phase_now, "replies": asked}), phase_now
+
+
+def test_a_move_to_steps_that_code_refused_is_told_to_the_next_reply_with_what_comes_first():
+    """The same chat: the model signalled ready_for_steps on five turns, code refused each in silence, and the model
+    gave the steps in its text anyway."""
+    told = facts_for(ctx(), record={"phase": "understand", "steps_refused": True})
+    assert "no steps or advice yet" in told and "what they want" in told
+    assert "no steps or advice yet" not in facts_for(ctx(), record={"phase": "understand"})
+    assert "no steps or advice yet" not in facts_for(ctx(), record={"phase": "practical", "steps_refused": True})
 
 
 def test_a_set_s_questions_neither_count_toward_nor_are_told_the_open_chat_run():
     in_set = reply("What happened?", "activate", open_chat=False)
     assert "ended on a question" not in facts_for(ctx(), record={"replies": [in_set] * 3})
-    asked = {"replies": [reply("Why?", "feeling")] * 3}
+    asked = {"phase": "after", "concluded": True, "replies": [reply("Why?", "feeling")] * 3}
     assert "ended on a question" not in facts_for(ctx(), record=asked, running=running("abcde", "activate"))
 
 
@@ -197,10 +216,13 @@ LONGEST_SUMMARY = ("The user is dealing with a manager who hands out work at the
                    "concerns. " * 20)[:2000]
 
 
-def test_no_system_prompt_reaches_twenty_thousand_characters():
-    """A small model follows only part of a long prompt (journal, 2026-11-25): the old one ran to 56,000. Measured
-    with the most a long conversation adds: the person, and a summary at the summarizer's ceiling with what was
-    tried."""
+PROMPT_BUDGET = 24_000
+
+
+def test_no_system_prompt_outgrows_its_budget():
+    """A model follows only part of a long prompt (journal, 2026-11-25: one of 56,000 characters). The budget leaves
+    room to say a rule plainly, never to shorten one until it is hard to read (muhammad, 2026-12-03). Measured with
+    the most a long conversation adds: the person, and a summary at the summarizer's ceiling with what was tried."""
     thread = ctx().thread
     known = dataclasses.replace(
         ctx(), profile=Profile(user_id=uuid.uuid4(), nickname="Sam", topics=["work", "sleep"]),
@@ -211,7 +233,7 @@ def test_no_system_prompt_reaches_twenty_thousand_characters():
             # Measured with the guide's fit lines too: an ask brings the framework back in a phase after a set.
             for may_offer in (False, True):
                 prompt = system_prompt(seeded(), known, summary_due=True, style=style, phase=now, may_offer=may_offer)
-                assert len(prompt) < 20_000, (style, now, may_offer)
+                assert len(prompt) < PROMPT_BUDGET, (style, now, may_offer)
 
 
 def test_the_core_keeps_none_of_the_retired_rules():
@@ -395,17 +417,18 @@ def test_after_a_no_or_a_set_that_was_not_helping_the_facts_say_it_comes_back_on
     assert "Never offer a set again" in completed and "You cannot offer" in completed and ON_ASK not in completed
 
 
-def test_after_a_set_each_phase_line_names_its_job_and_a_held_turn_gets_the_phase_only():
+def test_after_understand_the_facts_say_where_the_phase_stands_and_leave_what_to_do_to_its_section():
+    """Each rule has one home (muhammad, 2026-12-03): the phase's section says what Mani does, and the facts only what
+    the conversation does not show, so the same instruction never reaches the model twice in different words."""
     practical = facts_for(ctx(), record={"phase": "practical", "finished": ["abcde"]})
-    assert "one at a time" in practical and "set plan_agreed" in practical and "most helpful" in practical
+    assert "action gather" in practical and "most helpful" in practical and "one at a time" not in practical
     takeaway = facts_for(ctx(), record={"phase": "takeaway", "finished": ["abcde"]})
-    assert "answers it" in takeaway and "how they feel now" in takeaway and "never list them" in takeaway
-    assert "set out together" in practical and "choose" in practical, "her cadence: options together, then steps"
+    assert "The conversation is in its takeaway phase." in takeaway and "how they feel now" not in takeaway
     effectiveness = facts_for(ctx(), record={"phase": "effectiveness", "finished": ["abcde"]})
-    assert "set ready_to_conclude" in effectiveness and "Library resource by name" in effectiveness
-    assert "set not_helped" in effectiveness
+    assert "the conclusion only when you set ready_to_conclude" in effectiveness
+    assert "Library resource by name" not in effectiveness
     held = facts_for(ctx(safety="unsure"), record={"phase": "practical", "finished": ["abcde"]}, holding=True)
-    assert "The conversation is in its practical phase." in held and "plan_agreed" not in held
+    assert "The conversation is in its practical phase." in held and "gather" not in held
 
 
 def test_after_the_conclusion_the_facts_never_ask_for_another():
@@ -425,7 +448,7 @@ def test_after_a_wish_to_stop_showed_the_close_the_conclusion_is_still_asked_for
 def test_the_effectiveness_line_never_claims_every_message_there_answers_how_they_feel():
     """The final review's M4: "this message answers it" was false on every turn after the first."""
     told = facts_for(ctx(), record={"phase": "effectiveness", "finished": ["abcde"]})
-    assert "You asked how they feel about it" in told and "this message answers it" not in told
+    assert "this message answers it" not in told
 
 
 def test_after_the_step_back_the_facts_go_back_to_what_is_unresolved():
@@ -454,10 +477,9 @@ def test_the_reply_that_concludes_is_told_the_titles_in_the_conversations_sectio
 
 def test_the_conclusion_follows_only_when_it_helped_or_they_are_settled_and_otherwise_asks_what_is_unresolved():
     told = facts_for(ctx(), record={"phase": "effectiveness", "finished": ["abcde"]})
-    assert "only when they say this helped or they are settled" in told and "set ready_to_conclude" in told
-    assert "Feel the same or I'm not sure yet" in told and "still unresolved" in told
+    assert "This reply is the conclusion only when you set ready_to_conclude." in told
     concluded = facts_for(ctx(), record={"phase": "effectiveness", "concluded": True})
-    assert "still unresolved" in concluded and "ready_to_conclude" not in concluded
+    assert "You gave the conclusion already" in concluded and "ready_to_conclude" not in concluded
 
 
 def test_a_plan_agreed_before_a_goodbye_is_asked_about_when_they_return():
@@ -481,7 +503,7 @@ def test_after_didnt_help_at_the_feelings_check_the_facts_say_only_the_step_back
 
 def test_after_feel_the_same_a_plan_is_agreed_only_for_steps_added_or_changed_since_the_check():
     """The review of Task 3: back in practical, the plan already agreed must not reopen the check by itself."""
-    line = "set plan_agreed only for steps added or changed since you asked how they feel"
+    line = "set action gather only for steps added or changed since you asked how they feel"
     assert line in facts_for(ctx(), record={"phase": "practical", "finished": ["abcde"], "unsettled": True})
     assert line not in facts_for(ctx(), record={"phase": "practical", "finished": ["abcde"]})
     assert line not in facts_for(ctx(), record={"phase": "practical", "unsettled": False})
@@ -507,3 +529,13 @@ def test_the_safety_track_gets_one_coherent_set_of_safety_lines_and_no_framework
     assert "ABCDE" not in told
     for said in ("plan question", "988", "one", "style"):
         assert said in SAFETY_TRACK_LINE, said
+
+
+def test_a_running_stage_is_stayed_on_until_it_is_clear_and_the_next_line_waits_for_the_move():
+    """muhammad, 2026-12-03: the framework is not a questionnaire. In the Supportive work chat a reply said "E is for
+    Effective New Belief" and then asked what they had meant at D."""
+    told = facts_for(ctx(), running=running("abcde", "dispute"))
+    assert "Stay on it while anything about it is still unclear." in told
+    assert "say it only in the reply that moves there, once this stage's purpose is met" in told
+    section = composer.section(seeded().require(cache.PHASES_PROMPT).content, "abcde")
+    assert "never a questionnaire" in section and "A reply that stays says no stage line." in section

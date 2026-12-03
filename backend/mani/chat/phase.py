@@ -48,21 +48,23 @@ def _offer_settled(record: dict, signals: Signals, none_active: bool) -> bool:
             or none_active)
 
 
-def steps_refused(record: dict, now: str, signals: Signals, *, none_active: bool = False) -> bool:
-    """Whether this reply, in understand, asks to move on to practical steps or agrees a plan before the offer was made
-    and with the framework not barred: the phase holds, and the trace records the refusal."""
-    return (now == UNDERSTAND and (signals.ready_for_steps or signals.plan_agreed)
+def steps_refused(record: dict, now: str, signals: Signals, *, gathers: bool = False,
+                  none_active: bool = False) -> bool:
+    """Whether this reply, in understand, asks to move on to practical steps or gathers a plan (`gathers`) before the
+    offer was made and with the framework not barred: the phase holds, and the trace records the refusal."""
+    return (now == UNDERSTAND and (signals.ready_for_steps or gathers)
             and not _offer_settled(record, signals, none_active))
 
 
-def after_turn(record: dict, *, now: str, signals: Signals, finished_set: bool, guarded: bool,
+def after_turn(record: dict, *, now: str, signals: Signals, finished_set: bool, guarded: bool, gathers: bool = False,
                none_active: bool = False, stopping: bool = False, offers_or_starts: bool = False) -> dict:
     """The record with the phase this reply moves the conversation to from `now`. A turn held for safety moves nothing.
     A barred framework is kept. After a set (`finished_set`: this reply ended it, by its feelings answer or by saying it
     was not helping), practical options come; once the offer was made or the framework is barred (`none_active`: no
     framework is active, so none can be offered), understand moves on to practical when they want to move on, or
-    straight to what helped when a plan is agreed, settled or not, so the check is never skipped; in practical, being
-    settled with nothing open moves on as an agreed plan does; their answer to what
+    straight to what helped when this reply gathers the plan (`gathers`), so the check is never skipped; practical is
+    left the same way, by the reply that gathers what was worked through, never by their choice of an option alone
+    (R225); their answer to what
     helped brings how they feel about it, then the conclusion, given once. A reply that says it has not helped steps
     back, from practical too, where it means the options keep meeting the same objection, and only once: the signal
     stays true once said, so after the step back it moves nothing by itself, and the first reply after it stays in
@@ -82,7 +84,7 @@ def after_turn(record: dict, *, now: str, signals: Signals, finished_set: bool, 
         return _stepped_back(record) if signals.not_helped else {**record, rec.PHASE: PRACTICAL}
     if turning_back(record, now) and not rec.unresolved_heard(record):
         return {**record, rec.UNRESOLVED_HEARD: True}
-    agreed = signals.plan_agreed or (rec.plan_agreed(record) and not offers_or_starts)
+    agreed = gathers or (rec.plan_agreed(record) and not offers_or_starts)
     if now == UNDERSTAND and _offer_settled(record, signals, none_active):
         if agreed:
             return _asked_what_helped(record, stopping)
@@ -90,7 +92,7 @@ def after_turn(record: dict, *, now: str, signals: Signals, finished_set: bool, 
             return {**record, rec.PHASE: PRACTICAL}
     if now == PRACTICAL and not_helped:
         return _stepped_back(record)
-    if now == PRACTICAL and (agreed or signals.ready_to_conclude):
+    if now == PRACTICAL and agreed:
         return _asked_what_helped(record, stopping)
     if now == TAKEAWAY and not_helped:
         return _stepped_back(record)
