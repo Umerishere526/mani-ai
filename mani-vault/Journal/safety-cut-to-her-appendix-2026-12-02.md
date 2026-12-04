@@ -5,6 +5,8 @@ failed:
   - "Tried holding several dangers at once (four kinds, each with its own pause line, sticky keys, act records); failed because every review round (5, 6, 7) found a new interaction between kinds, and none of it was in her documents"
 ---
 
+> Superseded 2026-12-04 — see [[v2-safety-protocol-one-table-2026-12-04]]
+
 # Safety cut to her appendix (2026-12-02)
 
 muhammad: "hum safety ko bht over complex and over complicate kr rahay haine ... safety ko simple rakho, to the point."

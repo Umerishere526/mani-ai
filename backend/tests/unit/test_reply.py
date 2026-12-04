@@ -3,14 +3,16 @@
 
 from openai.lib._pydantic import to_strict_json_schema
 
-from mani.chat.reply import TurnReply, shaped
+from mani.chat.reply import Safety, TurnReply, shaped
 
 
 def test_the_reply_schema_is_accepted_as_a_strict_json_schema():
     schema = to_strict_json_schema(TurnReply)
-    assert set(schema["properties"]) == {"question", "people", "events", "text", "request_open", "said", "action", "framework", "stage",
-                                         "safety", "notes", "library", "resource", "title", "corrected", "signals"}
+    assert set(schema["properties"]) == {"question", "people", "events", "opening", "text", "request_open", "said", "action", "framework", "stage",
+                                         "safety", "notes", "library", "resource", "title", "signals"}
 
+    # The kind of opening is chosen before the words it opens.
+    assert list(schema["properties"]).index("opening") < list(schema["properties"]).index("text")
 
 
 def test_a_turn_that_may_not_offer_is_never_shown_offer_or_a_set_to_name():
@@ -64,3 +66,16 @@ def test_being_torn_between_two_things_with_a_fear_of_regret_is_never_read_as_un
     workplace benchmark offers the framework to a person torn between two things they care about."""
     told = str(to_strict_json_schema(TurnReply))
     assert "torn between two things they care about" in told and "is something ABCDE can examine" in told
+
+
+def test_the_safety_judgment_is_described_by_meaning_and_names_no_phrase_to_look_for():
+    """muhammad, 2026-12-04, after the client's "Our chat is out of control" ("i am done" about a business partner
+    was asked about ending her life): Mani judges what the whole message means and why it was said, in the whole
+    conversation, and never concludes from a phrase. So the fields that carry the judgment quote no words of theirs
+    to look for. `unclear` keeps the client's own list of unclear answers to her plan question (V2, Decision 3)."""
+    fields = Safety.model_fields
+    for name in ("level", "says_safe", "kinds", "own_life", "self_harm", "clarified", "resolved"):
+        assert '"' not in fields[name].description, name
+    for name in ("own_life", "self_harm"):
+        assert "whole message" in fields[name].description and "whole conversation" in fields[name].description, name
+    assert "never from a word or a phrase" in fields["own_life"].description

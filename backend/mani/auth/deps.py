@@ -54,7 +54,9 @@ Participant = Annotated[Claims, Depends(require_participant)]
 
 
 async def require_chat_open(user: Participant) -> Claims:
-    """A participant whose chat is not paused. The connection is short and closed before the turn begins."""
+    """A participant whose chat is not paused, for what is not a new message (an edit, a follow-up). A message sent
+    during a pause is not refused here: the turn reads it (chat/turn.py). The connection is short and closed before
+    the work begins."""
     async with pool.as_user(user) as conn:
         pause = await pauses.active(conn, user.user_id)
     if pause is not None:

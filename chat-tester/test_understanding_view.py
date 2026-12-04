@@ -13,7 +13,7 @@ RECORD = {
     "events": [{"what": "review on Friday", "when": "upcoming"}],
     "replies": [
         {"q": "What did Sam say?", "intent": "event", "open_chat": True, "move": "reflect", "gist": "named the load",
-         "opens": "That sounds like a", "answer": "stay late again"},
+         "opens": "That sounds like a", "opening": "impact", "answer": "stay late again"},
         {"q": "", "intent": "", "open_chat": False, "move": "help", "gist": "offered ABCDE", "opens": "Would you like"},
     ],
     "declined": ["thought_reframe"],
@@ -28,7 +28,7 @@ def test_every_part_of_the_record_gets_its_own_lines():
         "**People:**", "- Sam (manager): keeps adding tasks", "- Mum",
         "**Events:**", "- upcoming: review on Friday",
         "**Replies, oldest first:**",
-        "- reflect - named the load · asked (event, open chat): What did Sam say? → stay late again",
+        "- reflect - named the load · opened with impact · asked (event, open chat): What did Sam say? → stay late again",
         "- help - offered ABCDE",
         "**Declined:** thought_reframe",
         "**Finished:** abcde",

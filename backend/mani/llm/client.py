@@ -21,7 +21,7 @@ from pydantic import BaseModel, ValidationError
 
 from mani.config import Settings, get_settings
 from mani.db import llm_call_contents, llm_calls
-from mani.errors import ErrorCategory, ServiceError
+from mani.errors import TROUBLE_RESPONDING, ErrorCategory, ServiceError
 from mani.llm import chain
 
 logger = logging.getLogger(__name__)
@@ -205,7 +205,7 @@ def _as_service_error(exc: Exception) -> tuple[ServiceError, llm_calls.Outcome]:
                 f"provider timed out: {exc or 'past the chat deadline'}",
                 ErrorCategory.LLM_TIMEOUT,
                 retryable=True,
-                user_message="Mani took too long to answer. Please try again.",
+                user_message=TROUBLE_RESPONDING,
             ),
             llm_calls.Outcome.TIMEOUT,
         )
@@ -215,7 +215,7 @@ def _as_service_error(exc: Exception) -> tuple[ServiceError, llm_calls.Outcome]:
                 f"model returned a reply that does not fit the schema: {_described(exc)}",
                 ErrorCategory.LLM_UNAVAILABLE,
                 retryable=True,
-                user_message="Mani had trouble responding. Please try again.",
+                user_message=TROUBLE_RESPONDING,
             ),
             llm_calls.Outcome.SCHEMA_INVALID,
         )
@@ -224,7 +224,7 @@ def _as_service_error(exc: Exception) -> tuple[ServiceError, llm_calls.Outcome]:
             f"provider call failed: {_described(exc)}",
             ErrorCategory.LLM_UNAVAILABLE,
             retryable=True,
-            user_message="Mani had trouble responding. Please try again.",
+            user_message=TROUBLE_RESPONDING,
         ),
         llm_calls.Outcome.PROVIDER_ERROR,
     )
@@ -547,6 +547,6 @@ def _final_error(last: _Attempt, attempts: int) -> ServiceError:
             f"model returned no parseable reply after {attempts} attempts: {_described(last.failure)}",
             ErrorCategory.LLM_UNAVAILABLE,
             retryable=True,
-            user_message="Mani had trouble responding. Please try again.",
+            user_message=TROUBLE_RESPONDING,
         )
     return _as_service_error(last.failure)[0]

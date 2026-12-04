@@ -10,7 +10,7 @@ from collections.abc import Callable
 
 from pydantic import BaseModel, Field
 
-from mani.chat import enforce, questions
+from mani.chat import danger, enforce, questions
 from mani.chat.reply import TurnReply
 from mani.config import Settings
 from mani.db import llm_calls
@@ -24,16 +24,30 @@ _WORD = re.compile(r"[a-z']+")
 _SMALL = frozenset("the a an and or but so to of in on at for with you your i me my is are was were be been it its "
                    "that this they them she he her him we our just not do does did have has had".split())
 ECHO_SHARE, ECHO_WORDS = 0.6, 4
+# The line a reply opens on is held to a lower share: the opening is where a reply reads as their message handed back
+# (manasa's Reflective chats, 2026-12-04). Measured on her two chats and on Lolly's exchanges in the style files: at
+# half, 9 of her 36 openings are named and none of Lolly's 46.
+OPENING_ECHO_SHARE = 0.5
+_ENDINGS = ("ing", "ed", "es", "s")
+
+
+def _root(word: str) -> str:
+    """A word without its ending, so "hoping" and "hope", "deadline's" and "deadline" count as the same word."""
+    word = word.removesuffix("'s")
+    root = next((word[:-len(end)] for end in _ENDINGS if word.endswith(end) and len(word) - len(end) >= 3), word)
+    return root.removesuffix("e") if len(root) > 3 else root
 
 
 def _meaningful(text: str) -> list[str]:
-    return [w.strip("'") for w in _WORD.findall(text.lower().replace("’", "'")) if w.strip("'") not in _SMALL and len(w) > 2]
+    words = (w.strip("'") for w in _WORD.findall(text.lower().replace("’", "'")))
+    return [_root(w) for w in words if w not in _SMALL and len(w) > 2]
 
 
-def echoes(sentence: str, said: str) -> bool:
-    """Whether a sentence is mostly their own message given back to them."""
+def echoes(sentence: str, said: str, *, share: float = ECHO_SHARE) -> bool:
+    """Whether a sentence is mostly their own message given back to them: `share` of its meaningful words, endings
+    aside, are theirs."""
     words, theirs = _meaningful(sentence), set(_meaningful(said))
-    return len(words) >= ECHO_WORDS and sum(w in theirs for w in words) / len(words) >= ECHO_SHARE
+    return len(words) >= ECHO_WORDS and sum(w in theirs for w in words) / len(words) >= share
 
 INSTRUCTIONS = """You repair one reply from MANI, a mental-health companion, before it is sent. You are told exactly \
 which parts break the rules. Change only those parts, keep their meaning, and leave every other word exactly as it is.
@@ -126,7 +140,9 @@ def problems(reply: TurnReply, said: str = "", everything: str | None = None, *,
     if too_early and _advises_too_early(reply):
         found.append(f"{ADVICE_TOO_EARLY}: remove every sentence that suggests what they could do, try, say or write, "
                      "and keep what it understood about them. If what is left only repeats what they said, replace it "
-                     "with one short line that adds something.")
+                     "with one short line that adds something. If the question asks about what was removed (how the "
+                     "suggestion sounds, whether they would try it), replace it in `ask` with one plain question about "
+                     "their situation.")
     missed_before = any(_names_own_miss(before) for before in earlier or [])
     if owes_question and not ask and not question_dropped and _leaves_them_hanging(reply):
         found.append("The reply asks nothing, so the conversation stops with no way forward for them: write one "
@@ -141,9 +157,11 @@ def problems(reply: TurnReply, said: str = "", everything: str | None = None, *,
             found.append(f'The reply says "{gender}" for someone whose gender they have not given: say "they", or their '
                          'own words for the person ("your boss").')
     spans = questions.drafted(reply.text)
+    opening = True
     for sentence in questions.sentences(reply.text):
         if any(sentence in reply.text[a:b] for a, b in spans):
             continue
+        share, opening = (OPENING_ECHO_SHARE if opening else ECHO_SHARE), False
         if _WONDERING.search(sentence) and not questions.asks(sentence):
             found.append(f'The sentence "{sentence}" is a question written as a statement: remove it, because the reply\'s '
                          "one question goes only in `ask`.")
@@ -151,7 +169,7 @@ def problems(reply: TurnReply, said: str = "", everything: str | None = None, *,
             found.append(f'The sentence "{sentence}" says again that MANI got it wrong, which an earlier reply already '
                          "said: keep what it now understands about them and say that without mentioning MANI's own miss, "
                          "suggestions or questions.")
-        elif said and not reply.stage and echoes(sentence, said):
+        elif said and not reply.stage and echoes(sentence, said, share=share):
             found.append(f'The sentence "{sentence}" mostly repeats what they just said: replace it with a short line '
                          'that adds something (a link between things they said, or plain warmth), or remove it.')
         elif enforce.figurative(sentence):
@@ -171,7 +189,8 @@ def _without_question(text: str, ask: str) -> str:
 def due(reply: TurnReply, settings: Settings) -> bool:
     """Whether the reply may be repaired: never a safety turn, whose wording is not to be touched (its fixed safety
     question is either/or on purpose)."""
-    return settings.reply_check_enabled and reply.safety.level == "none" and bool(reply.text.strip() or reply.question.ask)
+    untouched = reply.safety.level == "none" and danger.pick(reply.safety) is danger.Row.NONE
+    return settings.reply_check_enabled and untouched and bool(reply.text.strip() or reply.question.ask)
 
 
 def acceptable(before: TurnReply, after: Repaired, *, drops_advice: bool = False) -> bool:

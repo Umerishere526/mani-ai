@@ -6,7 +6,7 @@ import uuid
 
 from fastapi import APIRouter, Query
 
-from mani.auth.deps import ChatOpen, CurrentUser
+from mani.auth.deps import ChatOpen, CurrentUser, Participant
 from mani.chat import runner, turn as chat_turn
 from mani.db import messages as messages_db
 from mani.db.deps import UserConn
@@ -34,7 +34,7 @@ async def list_messages(
 
 @router.post("", response_model=TurnOut, status_code=201)
 async def send(
-    user: ChatOpen,
+    user: Participant,
     thread_id: uuid.UUID,
     body: SendMessageIn,
 ) -> TurnOut:

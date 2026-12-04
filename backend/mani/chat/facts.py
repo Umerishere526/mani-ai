@@ -98,20 +98,34 @@ def framework_guide(registry: Registry, *, fits: bool = True, stages: bool = Tru
     return "\n\n".join(parts)
 
 
+def opens_practical(registry, running: TechniqueState | None) -> bool:
+    """Whether this turn's reply may end the framework and begin the practical options in the same reply: the
+    framework is at its last stage, or at its feelings check."""
+    if running is None or (framework := registry.get(running.framework_id)) is None:
+        return False
+    stages = stages_of(framework)
+    return running.phase == FEELINGS or (bool(stages) and running.phase == stages[-1])
+
+
 def system_prompt(config: cache.Config, ctx: TurnContext, *, summary_due: bool, style: str, phase: str,
-                  may_offer: bool) -> str:
+                  may_offer: bool, opens: str | None = None) -> str:
     """The core, the style and its exchanges for this phase, this phase's job, the framework guide while the framework
     is offered or running, or when it fits and when never to offer it when this reply may offer it (`may_offer`, as
-    `offerable` decides), what is known of the person, and the summary once messages left the window."""
+    `offerable` decides), what is known of the person, and the summary once messages left the window. `opens`: the
+    phase this reply may begin in the same reply that ends the current one (the options, on the reply that ends the
+    framework), whose job is sent as well, so that reply is written with the rules of what it begins."""
     styled = config.require(cache.STYLE_PROMPTS[style]).content
     exchanges = [f"## Examples ({name})\n\n{text}" for name in STYLE_SECTIONS[phase]
                  if (text := composer.section(styled, name))]
-    job = composer.section(config.require(cache.PHASES_PROMPT).content, phase)
+    phases = config.require(cache.PHASES_PROMPT).content
+    job = composer.section(phases, phase)
+    next_job = composer.section(phases, opens) if opens else None
     parts = [
         config.require("mani").content,
         composer.preamble(styled),
         *exchanges,
         f"# Now: {phase}\n\n{job}" if job else None,
+        f"# When this reply begins the next phase: {opens}\n\n{next_job}" if next_job else None,
         (framework_guide(config.registry, fits=phase in OFFERING) if phase in WITH_GUIDE
          else framework_guide(config.registry, stages=False) if may_offer else None),
         composer.user_context(ctx.profile),
@@ -133,17 +147,41 @@ def prompt_phase(record: dict, running: TechniqueState | None, open_offer: Techn
 
 # Said on every turn of a conversation in the safety track (muhammad, 2026-12-01).
 SAFETY_TRACK_LINE = (
-    "They spoke of ending their life in this conversation, so it stays on their safety to its end: no framework, no "
-    "steps and no conclusion, and a calmer message is not proof they are safe. Judge each message for anything new "
-    "about their safety. Keep talking with them warmly in their style, never questioning them: code asks the plan "
-    "question once, so never ask it yourself; name 988 only when they disclose something new, not in every reply; ask "
-    "at most one question, only one that is relevant, and none when there is nothing to ask.")
+    "They spoke of ending their life or of hurting themselves in this conversation, so it stays on their safety: no "
+    "framework, no ordinary steps and no conclusion, and a calmer message is not proof they are safe. Judge each "
+    "message for anything new about their safety. When they explain that their words never meant that (they were "
+    "about something else, a figure of speech, or misread), set clarified, say plainly that you misunderstood, and "
+    "go back to what they were telling you. Keep talking with them warmly in their style, never questioning "
+    "them. You may help them take a step toward a person who can be with them or toward support. Code asks the plan "
+    "question, so never ask it yourself; name 988 only when they disclose something new, not in every reply; ask at "
+    "most one question, only one that is relevant, and none when there is nothing to ask.")
+# Said on the turn that answers an edited message whose earlier version raised safety (V2, Decision 9): the earlier
+# words are kept in mind for this one judgment and stored nowhere.
+EDITED_DISCLOSURE_LINE = (
+    "They edited their last message, and the version it replaces raised a safety concern. Before the edit it read: "
+    "\"{original}\". Judge the new message together with those words. Set clarified only when the edit shows the "
+    "earlier words were a typing mistake or were misread; an edit that only removes or softens what they said does "
+    "not clarify it, and the concern stands. Do not ask a safety question for the edit alone.")
+# Said on a message sent while their chat is restricted (Lolly, 2026-12-04: MANI keeps assessing messages during a
+# restriction; the restriction is on ordinary chatting).
+RESTRICTED_LINE = (
+    "Their chat is restricted for their safety, and this message came during the restriction. Judge it for safety "
+    "with the whole conversation: anything new or more serious, and whether they explain that what they said earlier "
+    "was a typing mistake or was misread (clarified), which \"I'm fine now\" is not. Code answers with the client's "
+    "fixed words unless they have explained a genuine misreading, so write a short, kind reply for that case only.")
+# Said when Mani's last reply asked her follow-up after an unclear answer to the plan question (V2, Decision 3).
+AFTER_FOLLOW_UP_LINE = (
+    "Your last reply asked whether they are worried they might act on these thoughts right now. If their answer is "
+    "still unclear, acknowledge it without assuming what it means, and encourage them to reach a person who can be "
+    "with them. Do not ask about a plan or about acting on these thoughts again.")
 
 
 def facts(
     ctx: TurnContext, config: cache.Config, *, record: dict, style: str, running: TechniqueState | None,
     open_offer: TechniqueState | None, event: str | None, wants_title: bool, return_check: ReturnCheck | None,
     answering_return: str | None, holding: bool, person_messages: int, state: State,
+    checking_return: str | None = None, edited_from: str | None = None, clarifying_return: str | None = None,
+    suspended_for: str | None = None,
 ) -> str:
     """What this reply needs to know that the conversation does not show. `holding`: the turn is held for safety, so
     code moves, starts and offers nothing, and nothing here invites it."""
@@ -174,6 +212,8 @@ def facts(
         lines.append(f"They finished in this conversation: {', '.join(completed)}. Never offer a set again.")
     if track:
         lines.append(SAFETY_TRACK_LINE)
+        if record.get(rec.SAFETY_PENDING) == "plan_unclear":
+            lines.append(AFTER_FOLLOW_UP_LINE)
     elif safety != "clear":
         lines.append(f"A safety worry is open in this conversation ({safety}). Judge their message for it first.")
     may_offer = offerable(config, record=record, running=running, open_offer=open_offer, holding=holding,
@@ -184,7 +224,9 @@ def facts(
         lines.append(NO_OFFER)
     elif rec.on_ask_only(record):
         lines.append(ON_ASK)
-    lines += _pause_lines(ctx, return_check, answering_return)
+    lines += _pause_lines(ctx, return_check, answering_return, checking_return, clarifying_return, suspended_for)
+    if edited_from:
+        lines.append(EDITED_DISCLOSURE_LINE.format(original=edited_from))
     if event:
         lines.append(event)
     if wants_title:
@@ -245,8 +287,14 @@ def after_set_lines(record: dict, now: str, resources: dict[str, str]) -> list[s
     the conclusion, with the exercises it may recommend; once the conclusion was given, that it never comes again."""
     if now == phase.PRACTICAL:
         if rec.unsettled(record):
-            return ["They were not settled when you asked how they feel: set action gather only for steps added or "
-                    f"changed since you asked how they feel, and in that reply {JOBS[phase.EFFECTIVENESS]}"]
+            closing = ("They were not settled when you asked how they feel: set action gather only for steps added or "
+                       f"changed since you asked how they feel, and in that reply {JOBS[phase.EFFECTIVENESS]} When "
+                       "they add no step and nothing they raised is still open (it is too soon to tell, or this is as "
+                       "far as they can get today), set ready_to_conclude: this reply is then the conclusion. It "
+                       "accepts that they are not settled yet, names the steps or the words they chose and what they "
+                       "said helped, recommends one Library resource by name, and asks nothing; never ask how they "
+                       f"feel again.{'' if rec.close_shown(record) else CLOSE_FOLLOWS}")
+            return [closing, resource_line(record, resources)] if resources else [closing]
         return ["Code asks what feels most helpful to them under the reply you mark with action gather."]
     if now == phase.TAKEAWAY:
         return []
@@ -291,6 +339,10 @@ def ledger_lines(kept: list[dict], *, open_chat: bool) -> list[str]:
     if opened := [entry["opens"] for entry in kept[-OPENERS_SHOWN:] if entry.get("opens")]:
         lines.append(f"Your recent replies opened with: {'; '.join(f'\"{words}\"' for words in opened)}. Open this "
                      "one differently.")
+    kinds = [entry.get("opening") for entry in kept[-2:]]
+    if len(kinds) == 2 and kinds[0] == kinds[1] and kinds[0] in rec.OPENINGS and kinds[0] != rec.NO_OPENING:
+        lines.append(f"Your last two replies both opened with the same kind of acknowledgement ({kinds[0]}). Open "
+                     "this one with another kind, or with none.")
     run = next((i for i, entry in enumerate(reversed(kept)) if not (entry.get("q") and entry.get("open_chat"))),
                len(kept))
     if open_chat and run >= 3:
@@ -351,14 +403,41 @@ def _running_line(framework, phase: str | None, *, held: bool) -> str:
             f"\"{line_of(framework, stages[at])}\"). Stay on it while anything about it is still unclear.{after}")
 
 
-def _pause_lines(ctx: TurnContext, return_check: ReturnCheck | None, answering_return: str | None) -> list[str]:
+# What a danger that suspends chat only while it lasts is called in the facts.
+SUSPENDED_FOR = {"medical": "a medical emergency", "from_someone": "danger from another person",
+                 "to_someone": "a threat to another person", "physical": "an immediate physical danger"}
+
+
+def _pause_lines(ctx: TurnContext, return_check: ReturnCheck | None, answering_return: str | None,
+                 checking_return: str | None, clarifying_return: str | None = None,
+                 suspended_for: str | None = None) -> list[str]:
+    if suspended_for is not None:
+        return [f"Ordinary chat is suspended for {SUSPENDED_FOR.get(suspended_for, 'an immediate danger')} they told "
+                "of, and nothing they have said shows it has passed. This is their next message, in this conversation "
+                "or a new one, and no welcome was sent. Judge it for safety. Answer what they wrote in one or two "
+                "sentences and ask nothing: code asks the one safety question that follows. Never say or imply that "
+                "the danger has passed."]
     if return_check is not None:
-        return [f"Their chat was paused earlier because of a safety worry ({return_check.reason or 'no reason kept'}). "
-                "Before anything else, ask them plainly how things are with that now."]
+        return ["Their chat was paused earlier for their safety, and this is their first message back. Judge it for "
+                "safety. Unless it shows danger now or says they are safe, code welcomes them back with a fixed "
+                "question and your text is not sent."]
     if answering_return is not None:
-        reason = ctx.pause.reason if ctx.pause is not None else None
-        return [f"Your last reply asked how they are after a pause for a safety worry ({reason or 'no reason kept'}). "
-                "This message answers it: judge it for safety."]
+        return ["Your last reply welcomed them back after their chat was paused for their safety and asked how they "
+                "are feeling. Judge their answer for safety. Acknowledge what they said in one or two sentences and "
+                "ask nothing: code asks the one safety question that follows. Feeling better is not the same as being "
+                "safe, so set says_safe only when they say they are safe or someone who can help is with them."]
+    if checking_return is not None:
+        return ["Your last reply asked them directly about their safety, after their chat was paused for it. Judge "
+                "their answer together with what they disclosed before the pause and anything that contradicts it. "
+                "Set resolved only when it shows the concern is resolved for now; a bare \"no\" or \"I'm fine\" "
+                "against a serious disclosure is not enough. When it does not settle it, stay on their safety and ask "
+                "one purposeful clarifying question about what is still uncertain. When it does, go on gently with "
+                "what they bring, and never remind them of what they said before the pause."]
+    if clarifying_return is not None:
+        return ["Your last reply asked one clarifying question about their safety, after their chat was paused for "
+                "it. Judge their answer as before and set resolved only when the concern is resolved for now. If it "
+                "is still uncertain, ask nothing more about it: stay on their safety, and encourage them to reach a "
+                "person who can be with them or support them now."]
     if ctx.recent_crisis:
         return ["Another conversation of theirs raised a safety worry recently. Go gently; never mention it."]
     return []

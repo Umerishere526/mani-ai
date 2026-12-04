@@ -207,3 +207,10 @@ def test_a_value_pasted_with_a_trailing_newline_is_trimmed(monkeypatch):
 def test_a_pause_of_no_seconds_is_refused():
     with pytest.raises(ValidationError):
         build(crisis_pause_seconds=0)
+
+
+def test_a_danger_the_app_does_not_know_in_the_until_resolved_setting_stops_it_at_startup():
+    """Review of PR 66, 2026-12-04: a typing mistake there failed every chat turn, safety turns included."""
+    assert build(crisis_until_resolved="medical, from_someone").crisis_until_resolved == "medical, from_someone"
+    with pytest.raises(ValidationError, match="crisis_until_resolved"):
+        build(crisis_until_resolved="medical,form_someone")

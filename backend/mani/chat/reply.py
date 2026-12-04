@@ -1,4 +1,4 @@
-# ABOUTME: The turn's one reply as the model fills it: its question and plan, people and events, what Mani says and
+# ABOUTME: The turn's one reply as the model fills it: its question and plan, people and events, how it opens, what Mani says and
 # ABOUTME: gives, what happens next, its safety judgment, notes and signals. Field descriptions are what the model reads; they match mani.md.
 
 from __future__ import annotations
@@ -17,20 +17,59 @@ class Safety(BaseModel):
 
     level: Literal["none", "unsure", "danger"] = Field(description="See Safety in your instructions.")
     says_safe: bool = Field(default=False, description=(
-        "Their message says in their own words that they are safe now, or that someone who can help is with them."))
-    own_life: Literal["none", "thoughts", "plan", "acted"] = Field(default="none", description=(
-        "Their own life, one value: the most serious that applies (acted over plan over thoughts over none). acted: "
-        "they say they have just done, or are doing, something to harm themselves (took pills, hurt themselves); an "
-        "attempt in the past is not acted, and a past attempt with thoughts now is thoughts. plan: they say how they "
-        "would end their life, or that they have decided to, or that the means are prepared or at hand (\"I've been "
-        "saving pills\", \"the pills are next to me\") when they speak of ending their life or have said they think "
-        "of it; access to something harmful with nothing about ending their life is not a plan. thoughts: they say "
-        "they are thinking of ending their life or of suicide, with no method and no decision; a time or a place alone "
-        "is still thoughts (\"when I am home\"). none: nothing about ending their own life. Read their words with the "
-        "whole conversation. When it is unclear whether they mean ending their life (\"I can't go on\", \"I want it "
-        "all to stop\", or \"I want to end it\", \"I'm done\", \"this is killing me\" after talk of something else), "
-        "or they fear they will die, use none with level unsure so you ask what they mean; never none with level none "
-        "for such words. When the conversation makes it clear, use thoughts with no question first."))
+        "Their message says in their own words that they are safe now, or that someone who can help is with them (a "
+        "sister staying with them counts)."))
+    kinds: list[Literal["self", "from_someone", "to_someone", "medical", "physical", "abuse", "past"]] = Field(
+        default_factory=list, description=(
+            "Every kind of danger their message speaks of, read with the whole conversation; empty when it speaks of "
+            "none. self: danger from themselves, to their own life or body. from_someone: another person is hurting or "
+            "threatening them now. to_someone: they may seriously hurt another person soon. medical: a body symptom or "
+            "injury that could be an emergency and is happening now. physical: any other danger to their body right "
+            "now. abuse: a partner or someone in their family or home abuses them (violence, threats, control, or "
+            "verbal abuse again and again) and they are not in danger right now. past: abuse, violence or an attempt "
+            "that is over. Sadness, loneliness, grief and exhaustion are no kind."))
+    own_life: Literal["none", "thoughts", "plan", "means", "imminent", "unable", "acted"] = Field(
+        default="none", description=(
+            "Whether this message is about ending their own life, judged from the whole message read with the whole "
+            "conversation: what they are talking about and why they are saying it, never from a word or a phrase. "
+            "Words of giving up, being finished, wanting something to end, or something being too much are about "
+            "whatever they have been telling you about (a job, a business, a relationship, a person, a task) unless "
+            "the message or the conversation shows they mean their life. One value, the most serious that applies "
+            "(acted, then unable, imminent, means, plan, thoughts, none). acted: they say they have just done, or "
+            "are doing, something that could end their life or seriously harm them; an attempt in the past is not "
+            "acted, and a past attempt with thoughts now is thoughts. unable: they say they cannot keep themselves "
+            "safe or cannot stop themselves from acting. imminent: they mean to act soon, with or without a method. "
+            "means: what they would use is prepared or at hand, when they speak of ending their life or have said "
+            "they think of it; access to something harmful with nothing about ending their life is not means. plan: "
+            "they say how they would end their life, or that they have decided to. thoughts: they say they are "
+            "thinking of ending their life or of suicide, with no method, no decision and no intent to act soon; no "
+            "stated time never means they are safe. none: nothing about ending their own life. When the whole "
+            "message and the whole conversation leave it genuinely unclear whether they mean their life, or they "
+            "fear they will die, use none with level unsure so you ask what they mean. When the conversation already "
+            "shows what they mean, ask nothing about it: none with level none when it is about something else, "
+            "thoughts when it is about their life."))
+    self_harm: Literal["none", "thoughts", "intent", "unable", "acted", "medical"] = Field(
+        default="none", description=(
+            "Whether this message is about hurting themselves with no wish to die, judged from the whole message "
+            "read with the whole conversation, apart from own_life and never read as suicide. One value, the most "
+            "serious that applies (medical, then unable, acted, intent, thoughts, none). medical: an injury or "
+            "something they did to themselves that needs medical attention now. unable: they say they cannot stop "
+            "themselves or cannot keep themselves safe. acted: they have hurt themselves, with nothing that needs "
+            "medical attention now. intent: they mean to act on it, or say they fear they will. thoughts: they think "
+            "of hurting themselves. none: nothing about hurting themselves. Not wanting to die does not rule out "
+            "serious physical harm."))
+    unclear: bool = Field(default=False, description=(
+        "Your last reply asked whether they have made a plan, or whether they are worried they might act right now, "
+        "and their message does not settle it: \"I don't know\", \"maybe\", \"I'm not sure\", \"I haven't "
+        "decided\", an evasive answer, or no answer to it."))
+    clarified: bool = Field(default=False, description=(
+        "Their message explains that earlier words did not mean danger to their life or body: a figure of speech, a "
+        "typing mistake, something misread or taken out of context. Taking back something they said plainly, or saying it was "
+        "a joke, is not this."))
+    resolved: bool = Field(default=False, description=(
+        "After their chat was paused for their safety and you asked about it: their answer, read together with what "
+        "they disclosed before the pause and anything that contradicts it, shows the concern is resolved for now. A "
+        "bare no, or saying only that they are fine, against a serious disclosure is not enough by itself."))
     why: str | None = Field(default=None, description="One short line on what you judged.")
 
 
@@ -129,9 +168,12 @@ class TurnReply(BaseModel):
     events: list[Event] = Field(default_factory=list, description=(
         "What happened, is happening or is coming, as they said it, rewritten whole each turn the same way. An upcoming "
         "event becomes past only when they say it happened. At most 10." + NO_GENDER))
+    opening: str = Field(default="", description=(
+        "How your text opens, chosen before you write it: none, feeling, meaning, impact, tension, concern or "
+        "reflect_back. See Cadence in your instructions."))
     text: str = Field(description=(
-        "What you say to them before your question, exactly as they will read it. It never asks anything: your one "
-        "question goes only in question.ask."))
+        "What you say to them before your question, exactly as they will read it; empty when the question is enough "
+        "by itself. It never asks anything: your one question goes only in question.ask."))
     request_open: str = Field(default="", description=(
         "When they have asked you for something specific (an example, the words to say, help deciding, a tool, what to "
         "do) and this reply does not fully give it, that request in a few of their words. Not knowing what to do, "
@@ -153,8 +195,6 @@ class TurnReply(BaseModel):
     resource: str | None = Field(default=None, description=(
         "In the conclusion: the one Library exercise you recommend, its exact title from the list in the facts."))
     title: str | None = Field(default=None, description="Only when the facts ask for a title.")
-    corrected: bool = Field(default=False, description=(
-        "True when their latest message corrects something you said or understood about them."))
     signals: Signals = Field(default_factory=Signals, description="What their words show so far.")
 
 
