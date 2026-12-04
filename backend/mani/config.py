@@ -196,6 +196,10 @@ class Settings(BaseSettings):
     # Seconds ordinary chatting stays restricted after an identified danger: 30 for testing, 86400 (24 hours) in
     # production (the client's V2 safety protocol, Part Two 1).
     crisis_pause_seconds: int = Field(default=30, ge=1)
+    # Whether words that plainly tell of an act, typed during a restriction, start the restriction over for its full
+    # length. The emergency words go out either way; distress alone never restarts it (V2, Part Two 1, which asks for
+    # this to be a setting until clinical review settles it).
+    crisis_pause_restarts_on_emergency: bool = False
 
     # Paid replies one person may get in 24 hours (muhammad's number). 0 turns it off. Only turns that call the
     # model count, and it never applies while a safety worry is open or a return check is owed.

@@ -10,8 +10,12 @@ from pydantic import BaseModel
 from mani.chat.safety import Urgency
 from mani.errors import TROUBLE_RESPONDING
 
-# Where to get help, said on the refusal while paused. Wording is ours.
-IN_DANGER = "If you're in danger or thinking about hurting yourself, call 911 now, or call or text 988."
+# What a message sent during a restriction is answered with, in her words (V2, Part Three 12), followed by the one
+# resource that fits the concern.
+RESTRICTED = (
+    "Ordinary chatting with MANI is temporarily unavailable. You can still access immediate support and emergency "
+    "resources."
+)
 # Her emergency line (V2, Part Two 6), said before her crisis text when they mean to act soon or cannot keep
 # themselves safe: the crisis text names no number.
 CALL_911_FOR_ASSISTANCE = "Please call 911 now for immediate assistance."

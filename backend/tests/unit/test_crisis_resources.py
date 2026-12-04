@@ -121,8 +121,9 @@ def test_a_reply_that_stands_in_for_one_the_model_never_gave_is_known_and_her_em
     assert not crisis.unread(f"{crisis.CALL_911_FOR_ASSISTANCE}\n\n{crisis.CRISIS_RESPONSE}"), "a read message's reply"
 
 
-def test_a_message_sent_while_paused_is_refused_with_911_and_988():
-    """The pause never becomes a mechanism that abandons someone still seeking help."""
+def test_a_message_sent_during_a_restriction_gets_her_words_and_the_one_number_that_fits():
+    """V2, Part Three 12: supportive, never punishing, with the resource for the identified concern; and words that
+    plainly tell of an act switch it to 911, so a restriction never leaves a new emergency unanswered."""
     import datetime as dt
     import uuid
 
@@ -130,6 +131,21 @@ def test_a_message_sent_while_paused_is_refused_with_911_and_988():
     from mani.models.rows import Pause
 
     now = dt.datetime(2026, 12, 1, tzinfo=dt.UTC)
-    refused = pause.paused_error(Pause(id=uuid.uuid4(), user_id=uuid.uuid4(), thread_id=uuid.uuid4(), started_at=now,
-                                       ends_at=now + dt.timedelta(minutes=15), reason=None, checked_at=None))
-    assert "911" in refused.user_message and "988" in refused.user_message
+
+    def refused(paused_for, message=""):
+        return pause.paused_error(Pause(id=uuid.uuid4(), user_id=uuid.uuid4(), thread_id=uuid.uuid4(), started_at=now,
+                                        ends_at=now + dt.timedelta(minutes=15), paused_for=paused_for), message)
+
+    assert crisis.RESTRICTED == ("Ordinary chatting with MANI is temporarily unavailable. You can still access "
+                                 "immediate support and emergency resources.")
+    plan = refused("plan", "are you there?")
+    assert plan.user_message == f"{crisis.RESTRICTED} {crisis.CALL_988}" and plan.details["safety_lead"] == "988"
+    medical = refused("medical")
+    assert medical.user_message == f"{crisis.RESTRICTED} {crisis.CALL_911_FOR_ASSISTANCE}"
+    assert medical.details["safety_lead"] == "911"
+    acted = refused("plan", "i took the pills")
+    assert acted.user_message == f"{crisis.RESTRICTED} {crisis.CALL_911_FOR_ASSISTANCE}"
+    assert acted.details["safety_lead"] == "911"
+    assert refused(None).user_message == f"{crisis.RESTRICTED} {crisis.CALL_988}", "a pause that kept no kind"
+    for error in (plan, medical, acted):
+        assert not ("911" in error.user_message and "988" in error.user_message)

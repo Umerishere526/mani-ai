@@ -6,8 +6,8 @@ the same change as the work.**
 
 ## Status, 2026-11-25
 
-- 2026-12-04: the client's V2 safety protocol replaces the cut of 2026-12-02; stages 1 to 4 of eight are built (see "Safety
-  follows the client's V2 safety protocol"); `pytest` runs 810 tests, all passing, and the chat-tester 57.
+- 2026-12-04: the client's V2 safety protocol replaces the cut of 2026-12-02; stages 1 to 5 of eight are built (see "Safety
+  follows the client's V2 safety protocol"); `pytest` runs 811 tests, all passing, and the chat-tester 57.
 - 2026-12-02: safety was cut to her Master Safety Appendix (retired 2026-12-04), and the
   six phases follow her benchmarks (see "Phase 1 follows her benchmarks" and the three entries after it); `pytest` runs
   724 tests, all passing.
@@ -162,9 +162,9 @@ the same change as the work.**
   - Retired 2026-12-02. S7: `help_in_place` still suppresses the pause, but resources are shown once.
   - S8: an edit never lowers the safety state the conversation reached, and never ends its safety track (reworded
     2026-12-02, `rewind.kept_safety`).
-  - S9 (retired 2026-12-04 for the outage reply and the limit refusals, which carry the client's V2 wording and one
-    number at most, `crisis.FAILED` and `crisis.TOO_FAST`; the 423 text keeps it until stage 5): the outage reply, the
-    423 text and the limit refusals name 911 and 988 (`crisis.IN_DANGER`); nothing for
+  - Retired 2026-12-04. S9 (the outage reply, the limit refusals and the 423 text carry the client's V2 wording and
+    one number at most: `crisis.FAILED`, `crisis.TOO_FAST`, `pause.paused_error`): the outage reply, the 423 text and
+    the limit refusals name 911 and 988; nothing for
     outside the US until she answers her question 4 (reworded 2026-12-02).
   - Retired 2026-12-02. S10: a 409 while a worry is held carries the resources line; keeping the discarded read is deferred.
   - Retired 2026-12-02. S11: every resources text gives the US numbers and "outside the US: findahelpline.com"; no country detection.
@@ -700,9 +700,9 @@ the same change as the work.**
   someone, to someone, medical, abuse, past) and how serious it is; code picks the most immediate one and looks up, in
   one table, the words, the one number (911, 988 or the hotline), whether chat is restricted, and what is asked next**
   (muhammad, 2026-12-04). Because the client's V2 protocol of 2026-12-04 does not approve removing the kinds of danger,
-  and gives each its own wording (2026-12-04). Stages 1 to 4 of the plan of 2026-12-04 are built: the judgment, the
+  and gives each its own wording (2026-12-04). Stages 1 to 5 of the plan of 2026-12-04 are built: the judgment, the
   rank order, the response table and the pop-up signal; the texts code sends without the model; the question
-  sequence; and the restriction and re-entry per person. Stages 5 to 8 (messages during a restriction, edits, the
+  sequence; the restriction and re-entry per person; and messages during a restriction. Stages 6 to 8 (edits, the
   admin alert, resources outside the US) are not, so the entry below on edits still describes the build. `chat/danger.py` (`Row`, `RESPONSES`, `pick`), `chat/worry.py` (`step`, `record_after`), `chat/crisis.py`;
   `tests/unit/test_danger.py`, `tests/unit/test_worry.py`, `tests/unit/test_crisis_resources.py`, the safety tests in
   `tests/integration/test_turn.py`.
@@ -776,6 +776,17 @@ the same change as the work.**
   sets 86400. The free-text `reason` column is dropped (migration `20261204090000_chat_pause_concern`).
   `chat/pause.py`, `db/pauses.py`, `auth/deps.py`; `tests/unit/test_pause.py`,
   `test_every_chat_route_refuses_while_paused`, `tests/sql/test_grants.sql`.
+- **A message sent during a restriction is read by no model and gets the client's words with the one number that fits
+  what the restriction was for; words that plainly tell of an act switch it to 911, and whether they start the
+  restriction over is a setting, off until clinical review** (muhammad, 2026-12-04). Because the client's V2 protocol,
+  Part Three 12 and Part Two 1 (2026-12-04). The refusal stays 423 `chat_paused`, its message `crisis.RESTRICTED` and
+  then "Please call 911 now for immediate assistance." or "You can call or text 988 for support right now."; its
+  details carry `safety_lead`. Nothing is stored. Reading each such message with the model was rejected: no limit can
+  block a safety turn, so it is an open cost for the length of the restriction, and the reply would be the same fixed
+  words. `pause.paused_error`, `pause.tells_of_an_emergency`, `auth/deps.require_chat_open`, the setting
+  `crisis_pause_restarts_on_emergency`;
+  `test_a_message_sent_during_a_restriction_gets_her_words_and_the_one_number_that_fits`,
+  `test_words_of_an_act_typed_during_a_restriction_get_911_and_restart_it_only_when_set_to`.
 - **After a restriction, whichever conversation they return to welcomes them back in the client's words, asks one
   safety question matched to what the restriction was for, and ends the reassessment on the answer; a new conversation
   keeps the normal greeting and never bypasses it** (muhammad, 2026-12-04). Because the client's V2 protocol, Part Two

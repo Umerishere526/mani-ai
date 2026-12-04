@@ -72,6 +72,17 @@ the first table as "which question follows" would bring November back.
   that is in no migration file on this branch. The new migration's SQL was applied to the local database directly
   with psql; the local history table does not list it.
 
+## Stage 5: messages during a restriction
+
+- A message sent during a restriction is still refused with 423 and read by no model. The refusal is her wording
+  with the one number that fits the pause's kind; the phrase check from stage 2 switches it to 911 for words that
+  plainly tell of an act. Reading every such message with the model was rejected: limits cannot block it, so someone
+  messaging through 24 hours is an open cost, and the fixed reply would be the same whatever it read.
+- The gate is a FastAPI dependency, which runs before the route parses the body, so it reads the body itself
+  (Starlette keeps it for the route) to see what was typed.
+- Whether such a message starts the restriction over is a setting (`crisis_pause_restarts_on_emergency`, off), as
+  V2 asks, until clinical review.
+
 ## Lessons
 
 - The cut of 2026-12-02 read "follow her documents" as "build nothing she has not written". Two days later she wrote

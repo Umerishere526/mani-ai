@@ -7,6 +7,7 @@ import uuid
 from dataclasses import dataclass
 
 from mani.chat import crisis, danger, record
+from mani.chat.safety import Urgency
 from mani.db.threads import TurnContext
 from mani.errors import ErrorCategory, ServiceError
 from mani.models.rows import Pause
@@ -41,13 +42,21 @@ def checking(ctx: TurnContext) -> str | None:
     return record.return_check_pause(ctx.thread.understanding, state="checking")
 
 
-def paused_error(pause: Pause) -> ServiceError:
-    """The refusal every chat route gives while a person is paused; the client shows the pause from `paused_from` to
-    `paused_until`."""
+def tells_of_an_emergency(message: str) -> bool:
+    """Whether a message sent during a restriction, which no model reads, plainly tells of an act already taken."""
+    return danger.urgency(message, in_danger=False, shown=None, held=False) is Urgency.EMERGENCY
+
+
+def paused_error(pause: Pause, message: str = "") -> ServiceError:
+    """The refusal every chat route gives while a person is paused, in her words, with the one number that fits: 911
+    when the pause rested on an emergency or `message`, what they just typed, plainly tells of an act; 988 otherwise.
+    The client shows the pause from `paused_from` to `paused_until`, leading with `safety_lead`."""
+    lead = "911" if tells_of_an_emergency(message) else danger.lead(pause.paused_for) or "988"
+    line = crisis.CALL_911_FOR_ASSISTANCE if lead == "911" else crisis.CALL_988
     return ServiceError(
         f"chat for user {pause.user_id} is paused until {pause.ends_at.isoformat()}",
         ErrorCategory.CHAT_PAUSED,
-        user_message=f"Your chat with Mani is paused for now. {crisis.IN_DANGER}",
+        user_message=f"{crisis.RESTRICTED} {line}",
         details={"paused_from": pause.started_at.isoformat(), "paused_until": pause.ends_at.isoformat(),
-                 "safety_lead": danger.lead(pause.paused_for)},
+                 "safety_lead": lead},
     )

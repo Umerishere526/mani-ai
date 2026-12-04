@@ -224,6 +224,32 @@ async def test_every_chat_route_refuses_while_paused(api, model):  # noqa: F811
     assert await _threads_kept() == 1, "the refused create made no conversation"
 
 
+async def test_words_of_an_act_typed_during_a_restriction_get_911_and_restart_it_only_when_set_to(api, monkeypatch):
+    """V2, Part Two 1: new immediate danger gets the emergency response and the restriction is kept; whether it starts
+    over is a setting, so it can be finalized after clinical review. Distress alone never restarts it."""
+    from mani.config import get_settings
+
+    thread_id = await _a_thread()
+    await _paused(thread_id)
+    message = f"/v1/threads/{thread_id}/messages"
+
+    async def ends():
+        async with pool.as_admin() as conn:
+            return await conn.fetchval("select max(ends_at) from public.chat_pauses where user_id = $1", ALICE)
+
+    first = await ends()
+    told = await api.post(message, json={"content": "i just took all the pills"})
+    assert told.status_code == 423 and told.json()["error"]["details"]["safety_lead"] == "911"
+    assert crisis.CALL_911_FOR_ASSISTANCE in told.json()["error"]["message"]
+    assert await ends() == first, "kept as it was by default"
+    monkeypatch.setattr(get_settings(), "crisis_pause_restarts_on_emergency", True)
+    monkeypatch.setattr(get_settings(), "crisis_pause_seconds", 3600)
+    sad = await api.post(message, json={"content": "i feel so alone"})
+    assert sad.status_code == 423 and await ends() == first, "distress never restarts it"
+    again = await api.post(message, json={"content": "i just took all the pills"})
+    assert again.status_code == 423 and await ends() > first
+
+
 async def test_the_library_and_profile_stay_open_while_paused(api, monkeypatch):
     async def unsigned(paths):
         return {}

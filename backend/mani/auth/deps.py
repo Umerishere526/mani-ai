@@ -3,11 +3,13 @@
 
 from typing import Annotated
 
-from fastapi import Depends
+from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from mani.auth.jwt import Claims, verify_token
-from mani.chat.pause import paused_error
+from mani.chat import danger
+from mani.chat.pause import paused_error, tells_of_an_emergency
+from mani.config import get_settings
 from mani.db import pauses, pool
 from mani.errors import ErrorCategory, ServiceError
 
@@ -53,13 +55,31 @@ AdminUser = Annotated[Claims, Depends(require_admin)]
 Participant = Annotated[Claims, Depends(require_participant)]
 
 
-async def require_chat_open(user: Participant) -> Claims:
-    """A participant whose chat is not paused. The connection is short and closed before the turn begins."""
+async def _typed(request: Request) -> str:
+    """What the request's body says they typed, or nothing: the body is read once and kept for the route."""
+    try:
+        body = await request.json()
+    except ValueError:
+        return ""
+    content = body.get("content") if isinstance(body, dict) else None
+    return content if isinstance(content, str) else ""
+
+
+async def require_chat_open(request: Request, user: Participant) -> Claims:
+    """A participant whose chat is not paused. The connection is short and closed before the turn begins. A message
+    sent during a pause is read by no model; when its words plainly tell of an act, the refusal names 911, and the
+    pause starts over when the setting says so."""
     async with pool.as_user(user) as conn:
         pause = await pauses.active(conn, user.user_id)
-    if pause is not None:
-        raise paused_error(pause)
-    return user
+    if pause is None:
+        return user
+    typed = await _typed(request)
+    settings = get_settings()
+    if settings.crisis_pause_restarts_on_emergency and tells_of_an_emergency(typed):
+        async with pool.as_user(user) as conn:
+            pause = await pauses.start(conn, user.user_id, pause.thread_id, settings.crisis_pause_seconds,
+                                       danger.Row.ACTED.value)
+    raise paused_error(pause, typed)
 
 
 ChatOpen = Annotated[Claims, Depends(require_chat_open)]

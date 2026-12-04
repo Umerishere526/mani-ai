@@ -139,7 +139,7 @@ async def _turn(
     config: cache.Config, answer_failure: bool,
 ) -> Turn:
     settings = get_settings()
-    if (duplicate := await _arrival(conn, claims, thread_id, client_message_id)) is not None:
+    if (duplicate := await _arrival(conn, claims, thread_id, content, client_message_id)) is not None:
         return duplicate
     await threads.lock(conn, thread_id)
     ctx = await threads.load_turn_context(conn, thread_id, claims.user_id)
@@ -538,14 +538,14 @@ async def _pause_writes(conn, ctx, judgment, reply: TurnReply, *, check, answeri
     return None
 
 
-async def _arrival(conn, claims: Claims, thread_id, client_message_id) -> Turn | None:
+async def _arrival(conn, claims: Claims, thread_id, content: str, client_message_id) -> Turn | None:
     """The locks and gates before anything is read: a retry waits for the first request and gets its stored reply,
     and a paused person is refused."""
     if client_message_id is not None:
         await conn.execute("select pg_advisory_xact_lock(hashtextextended($1, 0))",
                            f"{claims.user_id}:{client_message_id}")
     if (active := await pauses.active(conn, claims.user_id)) is not None:
-        raise pause.paused_error(active)
+        raise pause.paused_error(active, content)
     if client_message_id is None:
         return None
     existing = await messages_db.find_pair_by_client_id(conn, claims.user_id, client_message_id)
