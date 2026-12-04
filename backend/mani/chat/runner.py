@@ -239,7 +239,8 @@ async def edit(
     config = await cache.load()
 
     async def steps(conn: asyncpg.Connection, model: Model) -> chat_turn.Turn:
-        await rewind.undo_last_turn(conn, claims.user_id, thread_id, message_id)
-        return await chat_turn.send(conn, claims, thread_id, content, ask=model, config=config, answer_failure=False)
+        replaced = await rewind.undo_last_turn(conn, claims.user_id, thread_id, message_id)
+        return await chat_turn.send(conn, claims, thread_id, content, ask=model, config=config, answer_failure=False,
+                                    edited_from=replaced)
 
     return await run(claims, thread_id, steps, answer_failure=False)

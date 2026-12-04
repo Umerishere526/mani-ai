@@ -139,6 +139,13 @@ SAFETY_TRACK_LINE = (
     "them. You may help them take a step toward a person who can be with them or toward support. Code asks the plan "
     "question, so never ask it yourself; name 988 only when they disclose something new, not in every reply; ask at "
     "most one question, only one that is relevant, and none when there is nothing to ask.")
+# Said on the turn that answers an edited message whose earlier version raised safety (V2, Decision 9): the earlier
+# words are kept in mind for this one judgment and stored nowhere.
+EDITED_DISCLOSURE_LINE = (
+    "They edited their last message, and the version it replaces raised a safety concern. Before the edit it read: "
+    "\"{original}\". Judge the new message together with those words. Set clarified only when the edit shows the "
+    "earlier words were a typing mistake or were misread; an edit that only removes or softens what they said does "
+    "not clarify it, and the concern stands. Do not ask a safety question for the edit alone.")
 # Said when Mani's last reply asked her follow-up after an unclear answer to the plan question (V2, Decision 3).
 AFTER_FOLLOW_UP_LINE = (
     "Your last reply asked whether they are worried they might act on these thoughts right now. If their answer is "
@@ -150,7 +157,7 @@ def facts(
     ctx: TurnContext, config: cache.Config, *, record: dict, style: str, running: TechniqueState | None,
     open_offer: TechniqueState | None, event: str | None, wants_title: bool, return_check: ReturnCheck | None,
     answering_return: str | None, holding: bool, person_messages: int, state: State,
-    checking_return: str | None = None,
+    checking_return: str | None = None, edited_from: str | None = None,
 ) -> str:
     """What this reply needs to know that the conversation does not show. `holding`: the turn is held for safety, so
     code moves, starts and offers nothing, and nothing here invites it."""
@@ -194,6 +201,8 @@ def facts(
     elif rec.on_ask_only(record):
         lines.append(ON_ASK)
     lines += _pause_lines(ctx, return_check, answering_return, checking_return)
+    if edited_from:
+        lines.append(EDITED_DISCLOSURE_LINE.format(original=edited_from))
     if event:
         lines.append(event)
     if wants_title:

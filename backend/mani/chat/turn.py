@@ -72,12 +72,14 @@ class Turn:
 async def send(
     conn: asyncpg.Connection, claims: Claims, thread_id: uuid.UUID | str, content: str,
     client_message_id: uuid.UUID | str | None = None, *, ask: Ask, config: cache.Config, answer_failure: bool,
+    edited_from: str | None = None,
 ) -> Turn:
     """Run one turn in the caller's transaction, and leave the summary for after the reply when it is due.
     `answer_failure`: a reply the model left empty gets the fixed words; otherwise it fails the turn and nothing is
-    written (an edit), as runner.run does for a model that never answered."""
+    written (an edit), as runner.run does for a model that never answered. `edited_from`: what the message this one
+    replaces said, when that message raised safety."""
     turn = await _turn(conn, claims, thread_id, content, client_message_id, ask=ask, config=config,
-                       answer_failure=answer_failure)
+                       answer_failure=answer_failure, edited_from=edited_from)
     if not turn.was_duplicate:
         await threads.set_pending_follow_up(conn, thread_id, claims.user_id, follow_up_due(turn))
     return turn
@@ -136,7 +138,7 @@ async def follow_up(claims: Claims, thread_id: uuid.UUID | str, message_id: uuid
 
 async def _turn(
     conn: asyncpg.Connection, claims: Claims, thread_id, content: str, client_message_id, *, ask: Ask,
-    config: cache.Config, answer_failure: bool,
+    config: cache.Config, answer_failure: bool, edited_from: str | None,
 ) -> Turn:
     settings = get_settings()
     if (duplicate := await _arrival(conn, claims, thread_id, content, client_message_id)) is not None:
@@ -147,7 +149,7 @@ async def _turn(
         raise ServiceError(f"thread {thread_id} not found for user {claims.user_id}", ErrorCategory.NOT_FOUND,
                            user_message="That conversation is not available.")
     turn = await _respond(conn, claims, ctx, content, client_message_id, ask=ask, config=config,
-                          answer_failure=answer_failure, settings=settings)
+                          answer_failure=answer_failure, settings=settings, edited_from=edited_from)
     # Saved once the turn is written, from the context it started on. A turn that asks the model ends its read at
     # the ask and rolls back, so the snapshot is written only by the pass that keeps it.
     await rewind.save(conn, ctx, claims.user_id)
@@ -156,7 +158,7 @@ async def _turn(
 
 async def _respond(
     conn: asyncpg.Connection, claims: Claims, ctx, content: str, client_message_id, *, ask: Ask,
-    config: cache.Config, answer_failure: bool, settings,
+    config: cache.Config, answer_failure: bool, settings, edited_from: str | None,
 ) -> Turn:
     thread_id = ctx.thread.id
     window = await messages_db.for_context(conn, thread_id, claims.user_id,
@@ -223,6 +225,7 @@ async def _respond(
         event=(facts.HELD_START if tap.starting else None) if held and tap.starting else tap.fact,
         wants_title=wants_title,
         return_check=check, answering_return=answering, checking_return=checking, holding=held, state=before,
+        edited_from=edited_from,
         person_messages=messages_sent,
     )
     # The schema offers only what the facts allow, so a reply code already knows it would refuse is never written.

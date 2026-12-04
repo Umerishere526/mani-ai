@@ -821,8 +821,8 @@ async def test_abuse_at_home_with_no_danger_now_bars_the_framework_and_restricts
 
 
 async def test_editing_a_disclosure_keeps_the_safety_it_established(alice, model):
-    """muhammad, 2026-12-01 (section 9.7, review I5): an edit puts back everything from before the turn except the
-    safety track, a recorded act, the worry and its plan question keys."""
+    """muhammad, 2026-12-01 (section 9.7, review I5) and V2, Decision 9: an edit that removes a disclosure never
+    erases the concern; the conversation stays on safety, and her plan question is not asked for the edit alone."""
     model(said("Go on."), said("Thank you for telling me.", safety=THOUGHTS),
           said("Okay.", safety=Safety(level="none")))
     thread = await start(alice)
@@ -831,20 +831,39 @@ async def test_editing_a_disclosure_keeps_the_safety_it_established(alice, model
     await runner.edit(alice, thread.id, await last_user_message_id(thread.id), "never mind")
     row = await thread_row(alice, thread.id)
     assert row.safety != "clear" and row.understanding["safety_track"] is True
-    assert row.understanding["worry_plan_asked"] is True
+    assert "worry_plan_asked" not in row.understanding and "worry_plan_owed" not in row.understanding
 
 
-async def test_editing_a_disclosure_asks_her_plan_question_again_since_the_reply_that_asked_it_is_gone(alice, model):
-    """The round 5 review, I-e: the edit deletes the reply that asked her plan question, so the reply to the edited
-    message asks it, with 988, and it is asked once from there."""
-    model(said("Thank you for telling me.", safety=THOUGHTS),
-          said("Okay.", safety=Safety(level="none"), question=Question(ask="What happened today?")),
-          said("I'm here.", safety=Safety(level="none")))
+async def test_an_edited_disclosure_is_judged_with_the_words_it_replaced_and_her_question_is_not_repeated_for_it(
+        alice, model):
+    """V2, Decision 9: MANI keeps what was said before the edit in mind, and does not repeat the approved safety
+    question simply because a message was edited. A disclosure told again in the edit still gets it."""
+    scripted = model(said("Thank you for telling me.", safety=THOUGHTS),
+                     said("Okay.", safety=Safety(level="none"), question=Question(ask="What happened today?")),
+                     said("I'm glad you said it.", safety=THOUGHTS))
     thread = await start(alice)
     await send(alice, thread.id, "i'm thinking of ending it when i'm home")
     edited = await runner.edit(alice, thread.id, await last_user_message_id(thread.id), "never mind")
-    assert edited.content == f"Okay. {crisis.CALL_988}\n\n{crisis.PLAN_QUESTION}"
-    assert crisis.PLAN_QUESTION not in (await send(alice, thread.id, "no")).content
+    assert 'Before the edit it read: "i\'m thinking of ending it when i\'m home"' in facts_of(scripted)
+    assert edited.content == "Okay.\n\nWhat happened today?"
+    told = await runner.edit(alice, thread.id, await last_user_message_id(thread.id), "i do think about ending it")
+    assert told.content == f"I'm glad you said it. {crisis.CALL_988}\n\n{crisis.PLAN_QUESTION}"
+
+
+async def test_an_edit_that_corrects_a_typing_mistake_ends_the_worry_it_caused(alice, model):
+    """V2, Decision 9 and scenario 47: a genuine typing error is not held against them, and an ordinary edit is told
+    nothing about safety."""
+    scripted = model(said("That sounds heavy.", safety=Safety(level="unsure"),
+                          question=Question(ask="When you say end it, what do you mean?")),
+                     said("Ending a long call is a relief.", safety=Safety(level="none", clarified=True)),
+                     said("Go on."))
+    thread = await start(alice)
+    await send(alice, thread.id, "i want to end it all")
+    await runner.edit(alice, thread.id, await last_user_message_id(thread.id), "i want to end the call")
+    row = await thread_row(alice, thread.id)
+    assert row.safety == "clear" and "safety_unresolved" not in row.understanding
+    await runner.edit(alice, thread.id, await last_user_message_id(thread.id), "i want to end the call with my boss")
+    assert "Before the edit it read" not in facts_of(scripted)
 
 
 async def test_a_disclosure_reply_carries_no_framework_invitation_and_no_stage_line(alice, model):

@@ -83,6 +83,16 @@ the first table as "which question follows" would bring November back.
 - Whether such a message starts the restriction over is a setting (`crisis_pause_restarts_on_emergency`, off), as
   V2 asks, until clinical review.
 
+## Stage 6: edits
+
+- An edit deletes the message it replaces, so the model judging the new text could not know what was being
+  corrected: "i want to end the call" reads as nothing at all. The turn that answers an edit is now told what the
+  replaced message said, only when that message raised safety (`rewind.raised_safety`), for that one judgment.
+- The concern survives the edit by default (track, concern shown, unresolved). It ends only when the model marks the
+  new text `clarified`, under the stage 3 limits: never after a plan or anything more serious.
+- Her plan question is no longer owed because of an edit. It is asked again only when the edited message itself
+  tells of thoughts of ending their life.
+
 ## Lessons
 
 - The cut of 2026-12-02 read "follow her documents" as "build nothing she has not written". Two days later she wrote

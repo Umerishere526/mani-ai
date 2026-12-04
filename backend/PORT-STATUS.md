@@ -6,8 +6,8 @@ the same change as the work.**
 
 ## Status, 2026-11-25
 
-- 2026-12-04: the client's V2 safety protocol replaces the cut of 2026-12-02; stages 1 to 5 of eight are built (see "Safety
-  follows the client's V2 safety protocol"); `pytest` runs 811 tests, all passing, and the chat-tester 57.
+- 2026-12-04: the client's V2 safety protocol replaces the cut of 2026-12-02; stages 1 to 6 of eight are built (see "Safety
+  follows the client's V2 safety protocol"); `pytest` runs 813 tests, all passing, and the chat-tester 57.
 - 2026-12-02: safety was cut to her Master Safety Appendix (retired 2026-12-04), and the
   six phases follow her benchmarks (see "Phase 1 follows her benchmarks" and the three entries after it); `pytest` runs
   724 tests, all passing.
@@ -160,8 +160,8 @@ the same change as the work.**
   - Retired 2026-12-02. S6: the pause is a 15 minute safety screen that leads with resources; the time left is secondary; 911 leads after
     an overdose.
   - Retired 2026-12-02. S7: `help_in_place` still suppresses the pause, but resources are shown once.
-  - S8: an edit never lowers the safety state the conversation reached, and never ends its safety track (reworded
-    2026-12-02, `rewind.kept_safety`).
+  - S8: an edit never erases a safety concern by itself (reworded 2026-12-04, see "An edit never erases a safety
+    concern by itself"; `rewind.kept_safety`).
   - Retired 2026-12-04. S9 (the outage reply, the limit refusals and the 423 text carry the client's V2 wording and
     one number at most: `crisis.FAILED`, `crisis.TOO_FAST`, `pause.paused_error`): the outage reply, the 423 text and
     the limit refusals name 911 and 988; nothing for
@@ -700,10 +700,10 @@ the same change as the work.**
   someone, to someone, medical, abuse, past) and how serious it is; code picks the most immediate one and looks up, in
   one table, the words, the one number (911, 988 or the hotline), whether chat is restricted, and what is asked next**
   (muhammad, 2026-12-04). Because the client's V2 protocol of 2026-12-04 does not approve removing the kinds of danger,
-  and gives each its own wording (2026-12-04). Stages 1 to 5 of the plan of 2026-12-04 are built: the judgment, the
+  and gives each its own wording (2026-12-04). Stages 1 to 6 of the plan of 2026-12-04 are built: the judgment, the
   rank order, the response table and the pop-up signal; the texts code sends without the model; the question
-  sequence; the restriction and re-entry per person; and messages during a restriction. Stages 6 to 8 (edits, the
-  admin alert, resources outside the US) are not, so the entry below on edits still describes the build. `chat/danger.py` (`Row`, `RESPONSES`, `pick`), `chat/worry.py` (`step`, `record_after`), `chat/crisis.py`;
+  sequence; the restriction and re-entry per person; messages during a restriction; and edits. Stages 7 and 8 (the
+  admin alert, resources outside the US) are not. `chat/danger.py` (`Row`, `RESPONSES`, `pick`), `chat/worry.py` (`step`, `record_after`), `chat/crisis.py`;
   `tests/unit/test_danger.py`, `tests/unit/test_worry.py`, `tests/unit/test_crisis_resources.py`, the safety tests in
   `tests/integration/test_turn.py`.
   - The reply's `safety` (`TurnReply.safety`) judges their message with the whole conversation: `level` none, unsure
@@ -806,9 +806,19 @@ the same change as the work.**
   `test_the_safety_question_on_return_fits_a_medical_emergency_and_an_unclear_answer_is_never_taken_as_safe`,
   `test_the_first_message_back_after_a_pause_never_agrees_to_carry_on_whatever_the_model_wrote` in `test_turn.py`,
   `test_the_four_outcomes_of_the_safety_question_on_return` in `tests/unit/test_worry.py`.
-- **An edit never lowers the safety state the conversation reached and never ends its safety track** (muhammad,
-  2026-12-01). Because an edit could undo a crisis. Her plan question stands as asked only when a reply before the
-  edited turn asked it. `rewind.kept_safety`; `tests/unit/test_rewind.py`.
+- **An edit never erases a safety concern by itself: the conversation stays on safety unless the edited message,
+  judged together with the words it replaced, shows those words were a typing mistake or were misread; a plan or
+  anything more serious is never undone by an edit, and her plan question is not asked again for an edit alone**
+  (muhammad, 2026-12-01; the correction and the plan question, 2026-12-04). Because an edit could undo a crisis, and
+  the client's V2 protocol, Decision 9: a genuine misunderstanding is never held against them, and the question is not
+  repeated simply because a message was edited (2026-12-04). The edit keeps the track, the concern help was shown for
+  and an unresolved worry (`rewind.kept_safety`) and the more serious of the two safety states. When the turn it takes
+  back raised safety (`rewind.raised_safety`), the turn that answers the edit is told what the replaced message said
+  (`facts.EDITED_DISCLOSURE_LINE`), for that one judgment; the words are kept nowhere in the record. Only `clarified`
+  on that reply ends the concern, under the limits of the safety track. Her plan question is asked again only when
+  the edited message itself tells of thoughts of ending their life. `tests/unit/test_rewind.py`;
+  `test_an_edited_disclosure_is_judged_with_the_words_it_replaced_and_her_question_is_not_repeated_for_it`,
+  `test_an_edit_that_corrects_a_typing_mistake_ends_the_worry_it_caused` in `test_turn.py`.
 - **While a worry is open Mani never validates a reason to stay alone or avoid help, and never guesses how others
   would react** (muhammad, 2026-11-25, CR-2). Because manasa's crisis test (2026-11-25, R187). `mani.md` Safety.
   PROVISIONAL. Not yet eval-gated.

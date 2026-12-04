@@ -23,9 +23,11 @@ _REFUSALS = {
 
 
 # The record keys an edit never takes back (muhammad, 2026-12-01: editing a message must not erase previously
-# established safety information). Her plan question is not one: the edit deletes the reply that asked it, so it
-# stands as asked only when a reply before that one asked it.
-_SAFETY_KEYS = (rec.SAFETY_TRACK,)
+# established safety information): the track, the most serious concern help was shown for, and whether a worry is
+# unresolved. Her plan question is not one: the edit deletes the reply that asked it, so it stands as asked only when a
+# reply before that one asked it, and it is not owed for the edit alone (the client's V2 safety protocol, Decision 9).
+# Only the edited message, judged with the words it replaced, can end the concern (worry.step, `clarified`).
+_SAFETY_KEYS = (rec.SAFETY_TRACK, rec.SAFETY_SHOWN, rec.SAFETY_UNRESOLVED)
 _RANK = {State.CLEAR.value: 0, State.UNSURE.value: 1, State.DANGER.value: 2}
 
 
@@ -35,12 +37,17 @@ def kept_safety(before: dict, now: dict) -> tuple[dict, str]:
     restored = {**(before.get("understanding") or {})}
     current = now.get("understanding") or {}
     restored.update({key: current[key] for key in _SAFETY_KEYS if key in current})
-    # Her plan question was asked or owed in the turn the edit takes back: with the reply that asked it gone, it is
-    # owed again unless an earlier reply asked it.
-    if (current.get(rec.PLAN_ASKED) or current.get(rec.PLAN_OWED)) and not restored.get(rec.PLAN_ASKED):
-        restored[rec.PLAN_OWED] = True
     then, later = before.get("safety") or State.CLEAR.value, now.get("safety") or State.CLEAR.value
     return restored, later if _RANK[later] > _RANK[then] else then
+
+
+def raised_safety(before: dict, now: dict) -> bool:
+    """Whether the turn between `before` and `now` raised safety: a more serious state, the safety track begun, or
+    help shown for a more serious concern."""
+    was, current = before.get("understanding") or {}, now.get("understanding") or {}
+    then, later = before.get("safety") or State.CLEAR.value, now.get("safety") or State.CLEAR.value
+    return (_RANK[later] > _RANK[then] or bool(current.get(rec.SAFETY_TRACK)) and not was.get(rec.SAFETY_TRACK)
+            or current.get(rec.SAFETY_SHOWN) != was.get(rec.SAFETY_SHOWN))
 
 
 def snapshot_of(ctx: TurnContext) -> dict:
@@ -66,9 +73,10 @@ def _refuse(category: ErrorCategory, user_message: str) -> ServiceError:
 
 async def undo_last_turn(
     conn: asyncpg.Connection, user_id: uuid.UUID | str, thread_id: uuid.UUID | str, message_id: uuid.UUID | str
-) -> None:
-    """Delete the person's last message and Mani's reply, and restore the state from before that turn.
-    Raises a ServiceError, changing nothing, when the turn cannot be undone safely."""
+) -> str | None:
+    """Delete the person's last message and Mani's reply, and restore the state from before that turn. Gives back
+    what the deleted message said when its turn raised safety, so the message that replaces it is judged with it;
+    None otherwise. Raises a ServiceError, changing nothing, when the turn cannot be undone safely."""
     await threads.lock(conn, thread_id)
     ctx = await load_turn_context(conn, thread_id, user_id)
     if ctx is None:
@@ -84,13 +92,17 @@ async def undo_last_turn(
     if snapshot is None:
         raise _refuse(ErrorCategory.CONFLICT, "That message cannot be edited.")
 
+    original = await conn.fetchval(
+        "select content from public.messages where id = $1 and thread_id = $2", message_id, thread_id)
     outcome = await conn.fetchval("select public.delete_last_message_pair($1, $2)", thread_id, message_id)
     if outcome != "deleted":
         category, message = _REFUSALS[outcome]
         raise _refuse(category, message)
 
-    understanding, safety = kept_safety(snapshot, {"understanding": thread.understanding, "safety": thread.safety})
+    current = {"understanding": thread.understanding, "safety": thread.safety}
+    understanding, safety = kept_safety(snapshot, current)
     await _restore(conn, user_id, thread_id, {**snapshot, "understanding": understanding, "safety": safety})
+    return original if raised_safety(snapshot, current) else None
 
 
 async def _restore(conn: asyncpg.Connection, user_id, thread_id, snapshot: dict) -> None:
