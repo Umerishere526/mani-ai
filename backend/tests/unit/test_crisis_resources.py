@@ -2,6 +2,7 @@
 # ABOUTME: kind, the helpline directory for every country, her crisis text and plan question, and the 911 line.
 
 from mani.chat import crisis, enforce
+from mani.chat.safety import Urgency
 
 
 def test_crisis_resources_list_the_reference_numbers():
@@ -57,12 +58,28 @@ def test_her_plan_question_and_988_line_are_her_words():
     assert crisis.CALL_988 == "You can call or text 988 for support right now."
 
 
-def test_the_outage_reply_while_a_worry_is_open_names_the_numbers_and_no_banned_line():
-    """The Safety Guardrails' comfort lines (2026-11-24, 2026-11-25): it said "I'm not going anywhere" and "heavier than
-    I can hold"."""
-    reply = crisis.CRISIS_REPLY.lower()
-    assert enforce.banned_phrases(reply) == [] and "heavier than i can hold" not in reply
-    assert "911" in reply and "988" in reply
+def test_what_code_says_when_the_model_cannot_answer_is_her_wording_for_each_case():
+    """V2, Part Three 13 and 14: no number on an ordinary failure, 988 in a safety conversation, 911 in an emergency,
+    and never both."""
+    assert crisis.FAILED[Urgency.ORDINARY] == "I'm having trouble responding right now. Please try again in a moment."
+    assert crisis.FAILED[Urgency.SUPPORT] == (
+        "I'm having trouble responding right now, but you can still reach someone who can help. You can call or text "
+        "988 for support right now.")
+    assert crisis.FAILED[Urgency.EMERGENCY] == (
+        "Please call 911 now for immediate assistance. If you can safely do so, ask someone nearby to help you contact "
+        "emergency services.")
+    for words in crisis.FAILED.values():
+        assert enforce.banned_phrases(words.lower()) == [] and not ("911" in words and "988" in words)
+
+
+def test_what_code_says_when_messages_come_too_fast_is_her_wording_for_each_case():
+    """V2, Part Three 15 and 16."""
+    assert crisis.TOO_FAST[Urgency.ORDINARY] == (
+        "I'm having difficulty keeping up with your messages. Please give me a moment before sending another message.")
+    assert crisis.TOO_FAST[Urgency.SUPPORT] == (
+        "I'm having difficulty responding to your messages right now. You can call or text 988 for support right now.")
+    assert crisis.TOO_FAST[Urgency.EMERGENCY] == crisis.FAILED[Urgency.EMERGENCY]
+    assert not any(number in crisis.TOO_FAST[Urgency.ORDINARY] + crisis.DAILY_LIMIT for number in ("911", "988"))
 
 
 def test_her_words_for_each_emergency_are_hers_and_ask_nothing():
@@ -98,9 +115,10 @@ def test_a_number_the_reply_lacks_is_added_once_and_before_the_closing_question(
     assert crisis.with_line("You can text 988 any time.", crisis.CALL_988, "988") == "You can text 988 any time."
 
 
-def test_the_unread_replies_are_known_by_their_opening_words():
-    assert crisis.unread(crisis.CRISIS_REPLY) and crisis.unread(crisis.TROUBLE_REPLY)
+def test_a_reply_that_stands_in_for_one_the_model_never_gave_is_known_and_her_emergency_words_are_not():
+    assert all(crisis.unread(words) for words in crisis.FAILED.values())
     assert not crisis.unread("I'm having trouble with this too.")
+    assert not crisis.unread(f"{crisis.CALL_911_FOR_ASSISTANCE}\n\n{crisis.CRISIS_RESPONSE}"), "a read message's reply"
 
 
 def test_a_message_sent_while_paused_is_refused_with_911_and_988():

@@ -6,8 +6,8 @@ the same change as the work.**
 
 ## Status, 2026-11-25
 
-- 2026-12-04: the client's V2 safety protocol replaces the cut of 2026-12-02; stage 1 of eight is built (see "Safety
-  follows the client's V2 safety protocol"); `pytest` runs 789 tests, all passing, and the chat-tester 57.
+- 2026-12-04: the client's V2 safety protocol replaces the cut of 2026-12-02; stages 1 and 2 of eight are built (see "Safety
+  follows the client's V2 safety protocol"); `pytest` runs 795 tests, all passing, and the chat-tester 57.
 - 2026-12-02: safety was cut to her Master Safety Appendix (retired 2026-12-04), and the
   six phases follow her benchmarks (see "Phase 1 follows her benchmarks" and the three entries after it); `pytest` runs
   724 tests, all passing.
@@ -162,7 +162,9 @@ the same change as the work.**
   - Retired 2026-12-02. S7: `help_in_place` still suppresses the pause, but resources are shown once.
   - S8: an edit never lowers the safety state the conversation reached, and never ends its safety track (reworded
     2026-12-02, `rewind.kept_safety`).
-  - S9: the outage reply, the 423 text and the limit refusals name 911 and 988 (`crisis.IN_DANGER`); nothing for
+  - S9 (retired 2026-12-04 for the outage reply and the limit refusals, which carry the client's V2 wording and one
+    number at most, `crisis.FAILED` and `crisis.TOO_FAST`; the 423 text keeps it until stage 5): the outage reply, the
+    423 text and the limit refusals name 911 and 988 (`crisis.IN_DANGER`); nothing for
     outside the US until she answers her question 4 (reworded 2026-12-02).
   - Retired 2026-12-02. S10: a 409 while a worry is held carries the resources line; keeping the discarded read is deferred.
   - Retired 2026-12-02. S11: every resources text gives the US numbers and "outside the US: findahelpline.com"; no country detection.
@@ -529,9 +531,9 @@ the same change as the work.**
   An empty text keeps its safety judgment and moves nothing else (`test_an_empty_reply_gets_a_fixed_one_and_keeps_the_
   safety_judgment`). Because a safety turn must never go out with no
   reply, and a first message about danger during an outage must still reach the numbers (2026-11-17); and a failed
-  model call on an edit stored the outage reply in place of the original exchange (2026-11-18). The reply is
-  `crisis.CRISIS_REPLY` while a worry is open or a return check is owed, otherwise `crisis.TROUBLE_REPLY` (a short
-  line with 911 and 988, our wording until the client's). Their message is kept and the reply stored; the safety
+  model call on an edit stored the outage reply in place of the original exchange (2026-11-18). The reply is the client's wording for the case
+  (`crisis.FAILED`): no number in an ordinary conversation, 988 in a safety conversation, 911 once an emergency is
+  identified. Their message is kept and the reply stored; the safety
   state, the notes and the framework do not move (`turn._unanswered`). A first message no host answers returns 201
   with that reply and keeps its conversation. `runner.run(answer_failure=...)`: true for send and start, false for
   edit. A reply that does not parse is tried once more (`client.MAX_SCHEMA_ATTEMPTS`).
@@ -539,6 +541,15 @@ the same change as the work.**
   `test_a_fallback_reply_keeps_the_notes_and_moves_no_state` in `test_turn.py`,
   `test_a_first_turn_no_host_answers_still_gets_the_fixed_reply` in `test_threads_api.py`,
   `test_a_failed_edit_leaves_the_original_exchange_in_place` in `test_read_think_write.py`.
+- **A message no model read (an outage, or a limit reached) gets the number its own words call for: 911 for words that
+  plainly tell of an act, 988 for words that plainly speak of ending or hurting their own life; the check only raises,
+  and never judges a message the model can read** (muhammad, 2026-12-04). Because the client's V2 protocol forbids
+  numbers on an ordinary failure and also requires an urgent disclosure to get emergency information when no reply can
+  be generated (2026-12-04). It changes no safety state; the support pop-up shows when their words raised the help
+  above what the conversation had shown. `danger.urgency`, `safety.Urgency`, `turn.within_limits`, `turn._unanswered`;
+  `test_a_message_nobody_read_that_plainly_tells_of_an_act_or_of_ending_their_life_still_gets_its_number`,
+  `test_ordinary_words_that_sound_dark_get_no_number` in `tests/unit/test_danger.py`,
+  `test_every_host_failing_on_a_first_danger_message_still_answers` in `tests/integration/test_turn.py`.
 - **Columns nothing reads are dropped: a framework's confirm phrases and the thread's message count at Mani's last
   check** (muhammad, 2026-11-18). Because the model writes its own words and no check is made any more, so both were
   dead data (2026-11-18). `supabase/migrations/040_drop_unread_columns.sql`; `scripts/test_db.sh` passes. Still kept
@@ -689,9 +700,9 @@ the same change as the work.**
   someone, to someone, medical, abuse, past) and how serious it is; code picks the most immediate one and looks up, in
   one table, the words, the one number (911, 988 or the hotline), whether chat is restricted, and what is asked next**
   (muhammad, 2026-12-04). Because the client's V2 protocol of 2026-12-04 does not approve removing the kinds of danger,
-  and gives each its own wording (2026-12-04). Stage 1 of the plan of 2026-12-04 is built: the judgment, the rank
-  order, the response table and the pop-up signal. Stages 2 to 8 (texts code sends without the model, the question
-  sequence, the restriction and re-entry per person, messages during a restriction, edits, the admin alert, resources
+  and gives each its own wording (2026-12-04). Stages 1 and 2 of the plan of 2026-12-04 are built: the judgment, the
+  rank order, the response table and the pop-up signal; and the texts code sends without the model. Stages 3 to 8 (the
+  question sequence, the restriction and re-entry per person, messages during a restriction, edits, the admin alert, resources
   outside the US) are not, so the entries below on the track, the pause, the return check and edits still describe
   the build. `chat/danger.py` (`Row`, `RESPONSES`, `pick`), `chat/worry.py` (`step`, `record_after`), `chat/crisis.py`;
   `tests/unit/test_danger.py`, `tests/unit/test_worry.py`, `tests/unit/test_crisis_resources.py`, the safety tests in
@@ -722,7 +733,7 @@ the same change as the work.**
     themselves or any turn in the safety track; clear otherwise, so outside the track one calm message closes a worry.
   - While a worry is open or the track holds the turn, no offer is made, no framework state changes and no phase moves
     (see "A turn held for safety"); the day's message limit does not apply and the minute's limit does, its refusal
-    naming 911 and 988.
+    in the client's wording with the one number that fits (`crisis.TOO_FAST`).
   - The first turn that reaches danger is recorded in `admin.crisis_events`, never their words (`turn._record_danger`,
     `threads.mark_crisis`); `threads.crisis_at` keeps when.
 - **Once their own life is spoken of (thoughts, a plan or an act), the conversation stays in the safety track to its

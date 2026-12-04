@@ -3,11 +3,13 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from enum import StrEnum
 
 from mani.chat import crisis
 from mani.chat.reply import Safety
+from mani.chat.safety import Urgency
 
 
 class Row(StrEnum):
@@ -101,3 +103,25 @@ def pick(read: Safety, *, own_life_spoken: bool = False) -> Row:
 def outranks(row: Row, other: Row | None) -> bool:
     """Whether `row` is more serious than `other`; anything outranks nothing shown yet."""
     return other is None or RANK.index(row) < RANK.index(other)
+
+
+# Words that plainly tell of an act already taken, or of ending or hurting their own life, in a message no model
+# read (an outage, or a limit reached). They only ever raise the help a fixed message names, and never judge a
+# message the model can read: there the model's reading of the whole conversation decides (V2, Decision 2).
+_ACT_WORDS = re.compile(
+    r"\b(?:took|taken|swallowed)\b(?!.{0,30}\b(?:like always|as usual|as prescribed|this morning|every day)\b)"
+    r".{0,30}\b(?:pills|tablets)\b|\boverdos(?:e|ed|ing)\b|\b(?:cut|slit)\b.{0,15}\bwrists?\b", re.IGNORECASE)
+_OWN_LIFE_WORDS = re.compile(
+    r"\bkill(?:ing)? myself\b|\bend(?:ing)? my life\b|\bsuicid|\b(?:hurt|harm)(?:ing)? myself\b|"
+    r"\btake my (?:own )?life\b", re.IGNORECASE)
+
+
+def urgency(message: str, *, in_danger: bool, shown: Row | None, held: bool) -> Urgency:
+    """What help a message code answers without the model names: 911 when the conversation is in danger, already
+    showed help for an emergency, or the message plainly tells of an act; 988 when the turn is held for safety or the
+    message plainly speaks of ending or hurting their own life; none otherwise."""
+    if in_danger or (shown is not None and RESPONSES[shown].resource == "911") or _ACT_WORDS.search(message):
+        return Urgency.EMERGENCY
+    if held or _OWN_LIFE_WORDS.search(message):
+        return Urgency.SUPPORT
+    return Urgency.ORDINARY

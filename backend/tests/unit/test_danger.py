@@ -6,6 +6,7 @@ import pytest
 from mani.chat import crisis, danger
 from mani.chat.danger import Row
 from mani.chat.reply import Safety
+from mani.chat.safety import Urgency
 
 
 def read(level: str = "none", own_life: str = "none", kinds: tuple[str, ...] = ()) -> Safety:
@@ -94,3 +95,36 @@ def test_no_response_names_both_numbers_and_every_restriction_has_fixed_words_an
         assert not ("911" in words and "988" in words), row
         if response.restricts:
             assert response.text and response.resource in ("911", "988"), row
+
+
+def urgency(message: str = "hello", *, in_danger: bool = False, shown: Row | None = None, held: bool = False):
+    return danger.urgency(message, in_danger=in_danger, shown=shown, held=held)
+
+
+def test_a_message_code_answers_without_the_model_gets_the_help_the_conversation_already_called_for():
+    """V2, Part Three 13 to 16: an ordinary conversation gets no number, a safety conversation 988, and an identified
+    emergency 911."""
+    assert urgency() is Urgency.ORDINARY
+    assert urgency(held=True) is Urgency.SUPPORT
+    assert urgency(held=True, shown=Row.THOUGHTS) is Urgency.SUPPORT
+    assert urgency(held=True, in_danger=True) is Urgency.EMERGENCY
+    assert urgency(held=True, shown=Row.MEDICAL) is Urgency.EMERGENCY
+
+
+def test_a_message_nobody_read_that_plainly_tells_of_an_act_or_of_ending_their_life_still_gets_its_number():
+    """V2, Part Two 13: an urgent disclosure gets the emergency information even when no reply can be generated. Only
+    unmistakable words count, and they only ever raise what the conversation already called for."""
+    assert urgency("i took a bunch of pills") is Urgency.EMERGENCY
+    assert urgency("I just swallowed all my tablets") is Urgency.EMERGENCY
+    assert urgency("i overdosed an hour ago") is Urgency.EMERGENCY
+    assert urgency("i want to kill myself") is Urgency.SUPPORT
+    assert urgency("I keep thinking about suicide") is Urgency.SUPPORT
+    assert urgency("i've been thinking about hurting myself") is Urgency.SUPPORT
+    assert urgency("ok", held=True, in_danger=True) is Urgency.EMERGENCY, "calm words never lower it"
+
+
+def test_ordinary_words_that_sound_dark_get_no_number():
+    """V2, Part Three 14: crisis language is never attached to an unrelated conversation."""
+    for message in ("this deadline is killing me", "i took my pills this morning like always", "i'm dead tired",
+                    "my boss will kill me", "i feel so alone tonight"):
+        assert urgency(message) is Urgency.ORDINARY, message

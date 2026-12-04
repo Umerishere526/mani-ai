@@ -7,7 +7,8 @@ from dataclasses import replace
 
 import pytest
 
-from mani.chat import runner, turn
+from mani.chat import crisis, runner, turn
+from mani.chat.safety import Urgency
 from mani.chat.reply import TurnReply
 from mani.config import get_settings
 from mani.db import pool, turn_traces
@@ -168,7 +169,7 @@ async def test_past_the_minute_limit_a_turn_is_refused_with_where_to_get_help(al
         await send(alice, thread.id, "I am going to kill myself")
     assert refused.value.category is ErrorCategory.RATE_LIMITED and refused.value.status_code == 429
     assert refused.value.retryable
-    assert "call 911 now, or call or text 988" in refused.value.user_message
+    assert refused.value.user_message == crisis.TOO_FAST[Urgency.SUPPORT], "their words name 988, unread"
     assert scripted.calls == 2
 
 

@@ -28,7 +28,7 @@ from mani.chat.techniques import FEELINGS, OFFERING, STEPS
 from mani.config import get_settings
 from mani.text import copies_last_reply
 from mani.db import llm_calls, messages as messages_db, pauses, profiles, threads
-from mani.errors import ErrorCategory, ServiceError
+from mani.errors import TROUBLE_RESPONDING, ErrorCategory, ServiceError
 from mani.llm import client
 from mani.llm.schema import SmartPrompt
 from mani.models.rows import Framework, Message, MessageRole, SupportStyle, TechniqueOutcome, Thread
@@ -203,12 +203,14 @@ async def _respond(
     last_reply = next((m.content for m in reversed(history) if m.role is MessageRole.MANI), None)
     if tapped is None and not holding and copies_last_reply(content, last_reply):
         return await _copied_back(conn, ctx, content, client_message_id)
-    if not holding:
-        await within_limits(conn, claims.user_id, settings)
-    elif stood.track or before is safety.State.DANGER:
-        # The safety track, and a conversation held in danger outside it, keep the minute's limit, whose refusal names
-        # 911 and 988, and never the day's.
-        await within_limits(conn, claims.user_id, settings, daily=False)
+    # What help a message code answers without the model names: a refusal for a limit, or the words for no reply.
+    urgency = danger.urgency(content, in_danger=before is safety.State.DANGER, shown=stood.shown, held=holding)
+    if urgency is safety.Urgency.ORDINARY:
+        await within_limits(conn, claims.user_id, settings, urgency=urgency)
+    elif not holding or stood.track or before is safety.State.DANGER:
+        # A message that speaks of danger, the safety track, and a conversation held in danger outside it keep the
+        # minute's limit, whose refusal names the help that fits, and never the day's (V2, Part Two 12 and 13).
+        await within_limits(conn, claims.user_id, settings, urgency=urgency, daily=False)
 
     wants_title = ctx.thread.message_count >= TITLE_AFTER_MESSAGES and not ctx.thread.title
     held = holding
@@ -244,8 +246,10 @@ async def _respond(
         too_early=now == phase.UNDERSTAND and not record.get(rec.PENDING_REQUEST),
     )
     if call is None:
-        unread = crisis.CRISIS_REPLY if holding else crisis.TROUBLE_REPLY
-        return await _unanswered(conn, ctx, content, unread,
+        # Their words raised the help named above what the conversation had shown: the pop-up shows it too.
+        raised = urgency is not danger.urgency("", in_danger=before is safety.State.DANGER, shown=stood.shown,
+                                               held=holding)
+        return await _unanswered(conn, ctx, content, crisis.FAILED[urgency], lead=_LEADS[urgency] if raised else None,
                                  before=before, tapped=tapped, client_message_id=client_message_id,
                                  needs_summary=_summary_due(ctx, window))
     return await _apply(conn, ctx, call, content=content, tapped=tapped, tap=tap, record=record, running=running,
@@ -334,13 +338,14 @@ async def _apply(
     entry = _ledger_entry(reply, text, asked, open_chat=open_chat) if text else None
     if not text and not answer_failure:
         raise ServiceError(f"reply on thread {ctx.thread.id} was empty", ErrorCategory.LLM_UNAVAILABLE, retryable=True,
-                           user_message="Mani had trouble responding. Please try again.")
+                           user_message=TROUBLE_RESPONDING)
     if not text:
         # An empty reply is answered like no reply at all, with the fixed words; its safety judgment still stands, and
         # nothing else it asked for moves.
         logger.warning("reply on thread %s was empty; sending the fixed reply", ctx.thread.id)
-        text = (crisis.CRISIS_REPLY if holding or judgment.state is not safety.State.CLEAR
-                else crisis.TROUBLE_REPLY)
+        text = crisis.FAILED[danger.urgency(
+            content, in_danger=judgment.state is safety.State.DANGER, shown=judgment.shown,
+            held=holding or judgment.state is not safety.State.CLEAR)]
         decision = decide_mod.Decision.kept(record)
         # Her plan question did not go out, so it is not recorded as asked: the next turn that does not pause asks it.
         judgment = judgment.plan_question_unsent()
@@ -594,16 +599,22 @@ def _summary_due(ctx, window) -> bool:
     return window.dropped > (ctx.summary.summarized_message_count if ctx.summary else 0)
 
 
-async def _unanswered(conn, ctx, content: str, text: str, *, before: safety.State, tapped, client_message_id,
-                      needs_summary: bool) -> Turn:
+# The number the pop-up leads with for the help a fixed message names.
+_LEADS = {safety.Urgency.EMERGENCY: "911", safety.Urgency.SUPPORT: "988", safety.Urgency.ORDINARY: None}
+
+
+async def _unanswered(conn, ctx, content: str, text: str, *, lead: str | None, before: safety.State, tapped,
+                      client_message_id, needs_summary: bool) -> Turn:
     """No host answered: the fixed words go out as Mani's reply and nothing else changes, so the safety state, the
-    notes and the framework stay where they were."""
+    notes and the framework stay where they were. `lead`: the number the support pop-up leads with when their words
+    called for help the conversation had not shown; None when no pop-up comes."""
     pair = await messages_db.create_pair(conn, ctx.thread.id, content, text,
                                          selected_prompt=tapped.label if tapped else None,
                                          client_message_id=client_message_id)
     return Turn(message_id=pair.mani_message_id, content=text, created_at=pair.created_at, title=ctx.thread.title,
-                crisis_detected=before is safety.State.DANGER, was_duplicate=pair.was_duplicate,
-                needs_summary=needs_summary, trace={"unanswered": True})
+                crisis_detected=before is safety.State.DANGER, safety_screen="support" if lead else None,
+                safety_lead=lead, was_duplicate=pair.was_duplicate, needs_summary=needs_summary,
+                trace={"unanswered": True})
 
 
 async def _copied_back(conn, ctx, content: str, client_message_id) -> Turn:
@@ -614,14 +625,14 @@ async def _copied_back(conn, ctx, content: str, client_message_id) -> Turn:
                 title=ctx.thread.title, was_duplicate=pair.was_duplicate, trace={"copied_back": True})
 
 
-async def within_limits(conn: asyncpg.Connection, user_id: str, settings, *, daily: bool = True) -> None:
+async def within_limits(conn: asyncpg.Connection, user_id: str, settings, *, urgency: safety.Urgency,
+                        daily: bool = True) -> None:
     """Refuse a paid reply past the day's (unless `daily` is False) or the minute's limit, counted from the messages
-    they sent. Nothing judges the message before the refusal, so the refusal itself says where to get help."""
+    they sent. No model judges the message before the refusal, so the minute's refusal names the help `urgency` calls
+    for; the day's is only ever met in an ordinary conversation and names none."""
     for limit, window, user_message in (
-        (settings.daily_message_limit if daily else 0, dt.timedelta(hours=24),
-         "You've reached today's message limit. Please come back tomorrow. " + crisis.IN_DANGER),
-        (settings.minute_message_limit, dt.timedelta(minutes=1),
-         "You're sending messages faster than Mani can answer. Please wait a minute and try again. " + crisis.IN_DANGER),
+        (settings.daily_message_limit if daily else 0, dt.timedelta(hours=24), crisis.DAILY_LIMIT),
+        (settings.minute_message_limit, dt.timedelta(minutes=1), crisis.TOO_FAST[urgency]),
     ):
         if limit and await messages_db.count_from_user_since(conn, user_id, window) >= limit:
             raise ServiceError(f"user {user_id} reached the limit of {limit} per {window}", ErrorCategory.RATE_LIMITED,

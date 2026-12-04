@@ -11,6 +11,7 @@ import pytest
 from main import create_app
 from mani.auth.deps import current_user
 from mani.chat import crisis, turn
+from mani.chat.safety import Urgency
 from mani.chat.greeting import greeting
 from mani.config import get_settings
 from mani.db import pool, profiles
@@ -127,7 +128,7 @@ async def test_a_first_turn_no_host_answers_still_gets_the_fixed_reply(api, monk
     response = await api.post("/v1/threads", json={"content": "I've been feeling low", "style": "supportive"})
 
     assert response.status_code == 201
-    assert response.json()["turn"]["content"] == crisis.TROUBLE_REPLY
+    assert response.json()["turn"]["content"] == crisis.FAILED[Urgency.ORDINARY]
 
 
 async def test_a_retried_first_message_returns_the_same_thread(api, model):  # noqa: F811

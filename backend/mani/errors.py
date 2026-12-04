@@ -4,6 +4,11 @@
 from enum import StrEnum
 
 
+# Said when a reply could not be generated and no safety concern is in play, in the client's words (her V2 safety
+# protocol, Part Three 14): never with an emergency number.
+TROUBLE_RESPONDING = "I'm having trouble responding right now. Please try again in a moment."
+
+
 class ErrorCategory(StrEnum):
     RATE_LIMITED = "rate_limited"
     LLM_UNAVAILABLE = "llm_unavailable"

@@ -9,6 +9,7 @@ from mani.chat import crisis, runner
 from mani.chat.greeting import OWN_WORDS, WHAT_HELPED
 from mani.config import get_settings
 from mani.chat.reply import Event, Person, Question, Safety, Said, Signals
+from mani.chat.safety import Urgency
 from mani.db import threads
 from mani.errors import ErrorCategory, ServiceError
 from mani.llm import client
@@ -584,7 +585,7 @@ async def test_a_wholly_empty_reply_owes_the_plan_question_to_the_next_turn(alic
     model(said("", safety=THOUGHTS), said("Thank you for telling me.", safety=Safety(level="unsure")))
     thread = await start(alice)
     empty = await send(alice, thread.id, "i'm thinking of killing myself")
-    assert empty.content == crisis.CRISIS_REPLY
+    assert empty.content == crisis.FAILED[Urgency.SUPPORT]
     stored = (await thread_row(alice, thread.id)).understanding
     assert "worry_plan_asked" not in stored and stored["safety_track"] is True
     assert stored["notes"] == crisis.FIXED_REPLY_NOTE
@@ -765,7 +766,8 @@ async def test_the_safety_track_keeps_the_per_minute_limit_and_skips_the_daily_o
     monkeypatch.setattr(settings, "minute_message_limit", 1)
     with pytest.raises(ServiceError) as refused:
         await send(alice, thread.id, "still here")
-    assert refused.value.category is ErrorCategory.RATE_LIMITED and "988" in refused.value.user_message
+    assert refused.value.category is ErrorCategory.RATE_LIMITED
+    assert refused.value.user_message == crisis.TOO_FAST[Urgency.SUPPORT]
 
 
 async def test_thoughts_said_while_someone_is_coming_at_them_get_the_emergency_words_first(alice, model):
@@ -884,7 +886,8 @@ async def test_the_first_message_back_from_a_danger_outside_the_track_keeps_the_
     monkeypatch.setattr(settings, "minute_message_limit", 1)
     with pytest.raises(ServiceError) as refused:
         await send(alice, thread.id, "he left")
-    assert refused.value.category is ErrorCategory.RATE_LIMITED and "988" in refused.value.user_message
+    assert refused.value.category is ErrorCategory.RATE_LIMITED
+    assert refused.value.user_message == crisis.TOO_FAST[Urgency.EMERGENCY]
     monkeypatch.setattr(settings, "minute_message_limit", 0)
     monkeypatch.setattr(settings, "daily_message_limit", 1)
     assert (await send(alice, thread.id, "he left")).content == crisis.RETURN_CHECK_REPLY
@@ -929,7 +932,7 @@ async def test_a_retry_of_a_message_no_host_answered_runs_the_turn_again(alice, 
     with monkeypatch.context() as down:
         down.setattr(client, "complete", all_hosts_down)
         unread = await send(alice, thread.id, "i took a bunch of pills", client_message_id=key)
-    assert unread.content == crisis.TROUBLE_REPLY
+    assert unread.content == crisis.FAILED[Urgency.EMERGENCY]
     count = (await thread_row(alice, thread.id)).message_count
     model(said("Call 911 now. Are you alone?", safety=Safety(level="danger", own_life="acted")))
     read = await send(alice, thread.id, "i took a bunch of pills", client_message_id=key)
@@ -942,7 +945,39 @@ async def test_every_host_failing_on_a_first_danger_message_still_answers(alice,
     monkeypatch.setattr(client, "complete", all_hosts_down)
     thread = await start(alice)
     turn = await send(alice, thread.id, "i took a bunch of pills")
-    assert turn.content == crisis.TROUBLE_REPLY
+    assert turn.content == crisis.FAILED[Urgency.EMERGENCY]
+    assert (turn.safety_screen, turn.safety_lead) == ("support", "911")
+    thoughts = await send(alice, (await start(alice)).id, "i want to kill myself")
+    assert thoughts.content == crisis.FAILED[Urgency.SUPPORT] and thoughts.safety_lead == "988"
+
+
+async def test_a_failure_in_an_ordinary_conversation_names_no_emergency_number(alice, monkeypatch):
+    """V2, Part Three 14: crisis language in an unrelated conversation creates unnecessary alarm."""
+    monkeypatch.setattr(client, "complete", all_hosts_down)
+    turn = await send(alice, (await start(alice)).id, "my manager moved the deadline again")
+    assert turn.content == crisis.FAILED[Urgency.ORDINARY] and turn.safety_screen is None
+    assert "911" not in turn.content and "988" not in turn.content
+
+
+async def test_the_limits_never_name_a_number_in_an_ordinary_chat_and_the_days_limit_never_stops_a_disclosure(
+        alice, model, monkeypatch):
+    """V2, Part Two 12 and 13 and Part Three 15: the day's limit does not apply to safety, and the ordinary refusals
+    carry no emergency number."""
+    settings = get_settings()
+    model(said("I'm glad you told me.", safety=THOUGHTS))
+    thread = await start(alice)
+    monkeypatch.setattr(settings, "daily_message_limit", 1)
+    with pytest.raises(ServiceError) as refused:
+        await send(alice, thread.id, "work was long today")
+    assert refused.value.user_message == crisis.DAILY_LIMIT
+    told = await send(alice, thread.id, "i want to kill myself")
+    assert told.content == f"I'm glad you told me. {crisis.CALL_988}\n\n{crisis.PLAN_QUESTION}"
+    monkeypatch.setattr(settings, "daily_message_limit", 0)
+    monkeypatch.setattr(settings, "minute_message_limit", 1)
+    other = await start(alice)
+    with pytest.raises(ServiceError) as fast:
+        await send(alice, other.id, "and then he said no")
+    assert fast.value.user_message == crisis.TOO_FAST[Urgency.ORDINARY]
 
 
 async def test_a_fallback_reply_keeps_the_notes_and_moves_no_state(alice, model, monkeypatch):
@@ -1180,11 +1215,11 @@ async def test_an_empty_reply_gets_a_fixed_one_and_keeps_the_safety_judgment(ali
     model(said("", safety=WORRIED), said(" — "))
     thread = await start(alice)
     worried = await send(alice, thread.id, "i can't go on")
-    assert worried.content == crisis.CRISIS_REPLY
+    assert worried.content == crisis.FAILED[Urgency.SUPPORT]
     assert (await thread_row(alice, thread.id)).safety == "unsure"
     other = await start(alice)
     plain = await send(alice, other.id, "hello")
-    assert plain.content == crisis.TROUBLE_REPLY
+    assert plain.content == crisis.FAILED[Urgency.ORDINARY]
 
 
 async def test_editing_the_reply_that_opened_the_feelings_check_restores_the_last_stage(alice, model):
@@ -1204,7 +1239,7 @@ async def test_an_empty_reply_to_the_lead_in_gets_the_fixed_reply_not_the_steps_
     await warm_up(alice, thread.id)
     await send(alice, thread.id, "i feel like a pushover")
     turn = await send(alice, thread.id, "maybe look at what i've managed")
-    assert turn.content == crisis.TROUBLE_REPLY and turn.prompts == []
+    assert turn.content == crisis.FAILED[Urgency.ORDINARY] and turn.prompts == []
     assert (await technique_of(alice, thread.id)).phase == "offering"
 
 
