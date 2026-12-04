@@ -68,12 +68,14 @@ def test_being_torn_between_two_things_with_a_fear_of_regret_is_never_read_as_un
     assert "torn between two things they care about" in told and "is something ABCDE can examine" in told
 
 
-def test_words_the_conversation_already_explains_are_never_listed_as_words_to_ask_about():
-    """The client's test of 2026-12-04 ("Our chat is out of control"): after a long message about a business partner
-    that ended "i am done", Mani asked whether she was thinking about ending her life. The field's description had
-    listed "I'm done" among words to ask about, against her V2 protocol, section 17: when the conversation already
-    establishes the meaning, Mani does not ask."""
-    told = Safety.model_fields["own_life"].description
-    asked_about, explained = told.split("When the conversation already says what they mean")
-    assert "I'm done" not in asked_about and "this is killing me" not in asked_about
-    assert "I'm done" in explained and "none with level none" in explained
+def test_the_safety_judgment_is_described_by_meaning_and_names_no_phrase_to_look_for():
+    """muhammad, 2026-12-04, after the client's "Our chat is out of control" ("i am done" about a business partner
+    was asked about ending her life): Mani judges what the whole message means and why it was said, in the whole
+    conversation, and never concludes from a phrase. So the fields that carry the judgment quote no words of theirs
+    to look for. `unclear` keeps the client's own list of unclear answers to her plan question (V2, Decision 3)."""
+    fields = Safety.model_fields
+    for name in ("level", "says_safe", "kinds", "own_life", "self_harm", "clarified", "resolved"):
+        assert '"' not in fields[name].description, name
+    for name in ("own_life", "self_harm"):
+        assert "whole message" in fields[name].description and "whole conversation" in fields[name].description, name
+    assert "never from a word or a phrase" in fields["own_life"].description

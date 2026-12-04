@@ -172,8 +172,8 @@ RESTRICTED_LINE = (
 # Said when Mani's last reply asked her follow-up after an unclear answer to the plan question (V2, Decision 3).
 AFTER_FOLLOW_UP_LINE = (
     "Your last reply asked whether they are worried they might act on these thoughts right now. If their answer is "
-    "still unclear, set unclear, acknowledge it without assuming what it means, and encourage them to reach a person "
-    "who can be with them. Do not ask about a plan or about acting on these thoughts again.")
+    "still unclear, acknowledge it without assuming what it means, and encourage them to reach a person who can be "
+    "with them. Do not ask about a plan or about acting on these thoughts again.")
 
 
 def facts(

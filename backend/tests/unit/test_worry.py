@@ -162,6 +162,26 @@ def test_re_entry_can_finish_in_the_conversation_the_restriction_began_in():
     assert not still.pause_checked, "never while the message still speaks of it"
 
 
+def test_a_danger_the_client_gives_no_return_question_for_is_never_recorded_as_asked_about():
+    """Review of PR 66, 2026-12-04: a threat to someone else has no re-entry question, so nothing was asked, yet the
+    record said one was; the next replies were taken as answers to it and the conversation ended in the safety track
+    of someone who never spoke of their own life. Mani's own words go out, and the reassessment stays open until the
+    model reads the danger as resolved."""
+    stood = back(Phase.ANSWERING, Row.TO_SOMEONE)
+    unsettled = worry.step(stood, read("none"), answered=True)
+    assert (unsettled.ask, unsettled.return_check, unsettled.track) == (Ask.OWN, "asked", False)
+    settled = worry.step(stood, read("none", resolved=True), answered=True)
+    assert (settled.return_check, settled.pause_checked) == ("answered", True)
+
+
+def test_words_explained_as_misread_on_return_finish_the_reassessment():
+    """Review of PR 66, 2026-12-04: the answer was recorded but the restriction never marked as reassessed, so every
+    new conversation for thirty days opened with the welcome back."""
+    meant = worry.step(back(Phase.ANSWERING, unresolved=True), read("none", clarified=True), answered=True)
+    assert (meant.return_check, meant.pause_checked, meant.state) == ("answered", True, State.CLEAR)
+    assert not worry.step(CLEAR, read("none", clarified=True)).pause_checked, "nothing to reassess outside a return"
+
+
 def test_uncertainty_after_the_clarifying_question_keeps_the_conversation_on_safety_and_reassesses_nothing():
     """Lolly, 2026-12-04: ordinary chatting must not resume simply because MANI has exhausted its approved questions,
     and an ambiguous answer never triggers another restriction. The conversation stays on safety to its end and asks

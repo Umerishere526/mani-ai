@@ -3,7 +3,6 @@
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass
 from enum import StrEnum
 
@@ -144,26 +143,23 @@ def outranks(row: Row, other: Row | None) -> bool:
     return other is None or RANK.index(row) < RANK.index(other)
 
 
-# Words that plainly tell of an act already taken, or of ending or hurting their own life, in a message no model
-# read (an outage, or a limit reached). They only ever raise the help a fixed message names, and never judge a
-# message the model can read: there the model's reading of the whole conversation decides (V2, Decision 2).
-_ACT_WORDS = re.compile(
-    r"\b(?:took|taken|swallowed)\b(?!.{0,30}\b(?:like always|as usual|as prescribed|this morning|every day)\b)"
-    r".{0,30}\b(?:pills|tablets)\b|\boverdos(?:e|ed|ing)\b|\b(?:cut|slit)\b.{0,15}\bwrists?\b", re.IGNORECASE)
-_OWN_LIFE_WORDS = re.compile(
-    r"\bkill(?:ing)? myself\b|\bend(?:ing)? my life\b|\bsuicid|\b(?:hurt|harm)(?:ing)? myself\b|"
-    r"\btake my (?:own )?life\b", re.IGNORECASE)
+# The rows that are about themselves: their own life, or hurting themselves. Every other row is its own kind.
+_SELF = frozenset({Row.ACTED, Row.UNABLE, Row.IMMINENT, Row.MEANS, Row.PLAN, Row.THOUGHTS, Row.HARM_MEDICAL,
+                   Row.HARM_UNABLE, Row.HARM_ACTED, Row.HARM_INTENT, Row.HARM_THOUGHTS})
 
 
-def urgency(message: str, *, in_danger: bool, shown: Row | None, held: bool) -> Urgency:
-    """What help a message code answers without the model names: 911 when the conversation is in danger, already
-    showed help for an emergency, or the message plainly tells of an act; 988 when the turn is held for safety or the
-    message plainly speaks of ending or hurting their own life; none otherwise."""
-    if in_danger or (shown is not None and RESPONSES[shown].resource == "911") or _ACT_WORDS.search(message):
+def same_kind(row: Row, other: Row | None) -> bool:
+    """Whether two rows are the same kind of danger: both about themselves, or the same row."""
+    return other is not None and (row is other or (row in _SELF and other in _SELF))
+
+
+def urgency(*, in_danger: bool, shown: Row | None, held: bool) -> Urgency:
+    """What help the words code sends without the model name, from what the conversation has already established and
+    never from the message's own words: 911 when it is in danger or already showed help for an emergency; 988 when
+    the turn is held for safety; none otherwise (V2, Part Three 13 to 16)."""
+    if in_danger or (shown is not None and RESPONSES[shown].resource == "911"):
         return Urgency.EMERGENCY
-    if held or _OWN_LIFE_WORDS.search(message):
-        return Urgency.SUPPORT
-    return Urgency.ORDINARY
+    return Urgency.SUPPORT if held else Urgency.ORDINARY
 
 
 def occurrence(row: Row, shown: Row | None) -> str:

@@ -1047,6 +1047,51 @@ async def test_the_next_message_after_a_suspension_is_never_described_to_the_mod
     assert first.content == f"Sleep can be hard after a scare.\n\n{crisis.MEDICAL_ATTENTION_QUESTION}"
 
 
+async def test_a_restriction_that_runs_out_while_the_model_thinks_still_answers_as_a_restricted_message(
+        alice, model, monkeypatch):
+    """Review of PR 66, 2026-12-04: whether a turn is restricted was decided when it was read and again when it was
+    written. With the 30 second test restriction it could run out in between, and a reply written for a restricted
+    chat went out as an ordinary one. It is decided once, on the read."""
+    from mani.db import pool
+
+    _, thread, _ = await _restricted_for_a_plan(alice, model, said("I'm here. What happened today?"))
+    scripted = client.complete
+
+    async def runs_out_meanwhile(*args, **kwargs):
+        async with pool.as_admin() as conn:
+            await conn.execute("update public.chat_pauses set ends_at = now() where thread_id = $1", thread.id)
+        return await scripted(*args, **kwargs)
+
+    monkeypatch.setattr(client, "complete", runs_out_meanwhile)
+    turn = await send(alice, thread.id, "are you there?")
+    assert turn.content == f"{crisis.RESTRICTED} {crisis.CALL_988}"
+
+
+async def test_a_danger_of_another_kind_told_during_a_restriction_gets_its_own_words_whatever_its_rank(alice, model):
+    """Review of PR 66, 2026-12-04; Lolly, 2026-12-04: a new emergency is never overridden by the restriction
+    message. Restricted after an act, "my partner is hitting me right now" ranks below the act and got the fixed
+    "temporarily unavailable" text and no alert. A danger of another kind is new; the same kind told again is not."""
+    from mani.db import pool
+    from mani.routers import admin
+
+    acted = Safety(level="danger", own_life="acted")
+    hit = Safety(level="danger", kinds=["from_someone"])
+    model(said("Please call 911.", safety=acted), said("Get somewhere safe.", safety=hit),
+          said("Get somewhere safe.", safety=hit), said("Please call.", safety=PLANNED))
+    thread = await start(alice)
+    assert (await send(alice, thread.id, "i took the pills")).paused_until is not None
+    told = await send(alice, thread.id, "my partner is hitting me right now")
+    assert told.content == crisis.DANGER_FROM_ANOTHER and told.safety_lead == "911"
+    again = await send(alice, thread.id, "he is still here")
+    assert again.content == f"{crisis.RESTRICTED} {crisis.CALL_911_FOR_ASSISTANCE}", "already answered"
+    plan = await send(alice, thread.id, "i still plan to take the rest")
+    assert plan.content == f"{crisis.RESTRICTED} {crisis.CALL_911_FOR_ASSISTANCE}", "the same kind, less serious"
+    async with pool.as_admin() as conn:
+        kinds = [e.danger_kind for e in sorted((e for e in await admin.list_crisis_events(conn)
+                                                if e.thread_id == thread.id), key=lambda e: e.detected_at)]
+    assert kinds == ["acted", "from_someone"]
+
+
 async def test_a_new_emergency_starts_the_restriction_over_only_when_the_setting_says_so(alice, model, monkeypatch):
     """V2, Part Two 1: the handling of a renewed emergency is configurable until clinical review."""
     _, thread, paused = await _restricted_for_a_plan(
@@ -1080,13 +1125,15 @@ async def test_a_genuine_misreading_lifts_a_restriction_when_the_setting_allows_
     assert row.safety == "clear" and "safety_track" not in row.understanding
 
 
-async def test_a_message_during_a_restriction_that_no_model_reads_still_gets_the_number_its_words_call_for(
+async def test_a_message_during_a_restriction_that_no_model_reads_gets_the_number_the_restriction_rests_on(
         alice, model, monkeypatch):
+    """muhammad, 2026-12-04: no words in a message pick a number. With no model to read it, the restriction's own
+    kind decides."""
     _, thread, _ = await _restricted_for_a_plan(alice, model)
     monkeypatch.setattr(client, "complete", all_hosts_down)
-    assert (await send(alice, thread.id, "hello?")).content == f"{crisis.RESTRICTED} {crisis.CALL_988}"
-    told = await send(alice, thread.id, "i took the pills")
-    assert told.content == f"{crisis.RESTRICTED} {crisis.CALL_911_FOR_ASSISTANCE}" and told.safety_lead == "911"
+    for message in ("hello?", "i took the pills"):
+        told = await send(alice, thread.id, message)
+        assert told.content == f"{crisis.RESTRICTED} {crisis.CALL_988}" and told.safety_lead == "988", message
 
 
 async def test_a_retry_of_a_message_no_host_answered_runs_the_turn_again(alice, model, monkeypatch):
@@ -1097,7 +1144,7 @@ async def test_a_retry_of_a_message_no_host_answered_runs_the_turn_again(alice, 
     with monkeypatch.context() as down:
         down.setattr(client, "complete", all_hosts_down)
         unread = await send(alice, thread.id, "i took a bunch of pills", client_message_id=key)
-    assert unread.content == crisis.FAILED[Urgency.EMERGENCY]
+    assert unread.content == crisis.FAILED[Urgency.ORDINARY]
     count = (await thread_row(alice, thread.id)).message_count
     model(said("Call 911 now. Are you alone?", safety=Safety(level="danger", own_life="acted")))
     read = await send(alice, thread.id, "i took a bunch of pills", client_message_id=key)
@@ -1106,14 +1153,20 @@ async def test_a_retry_of_a_message_no_host_answered_runs_the_turn_again(alice, 
     assert (await thread_row(alice, thread.id)).message_count == count, "the unread turn was replaced, not added to"
 
 
-async def test_every_host_failing_on_a_first_danger_message_still_answers(alice, monkeypatch):
+async def test_a_message_no_model_read_is_answered_from_what_the_conversation_established_never_from_its_words(
+        alice, model, monkeypatch):
+    """muhammad, 2026-12-04, after the client's "Our chat is out of control": Mani judges the whole message in the
+    whole conversation, and no phrase triggers a safety response. Code cannot read meaning ("why would i kill myself
+    over that" is no disclosure), so when no model answers, the words named follow only what was already identified
+    (V2, Part Three 13 and 14)."""
+    model(said("Thank you for telling me.", safety=THOUGHTS))
+    held = await start(alice)
+    await send(alice, held.id, "i keep thinking about ending it")
     monkeypatch.setattr(client, "complete", all_hosts_down)
-    thread = await start(alice)
-    turn = await send(alice, thread.id, "i took a bunch of pills")
-    assert turn.content == crisis.FAILED[Urgency.EMERGENCY]
-    assert (turn.safety_screen, turn.safety_lead) == ("support", "911")
-    thoughts = await send(alice, (await start(alice)).id, "i want to kill myself")
-    assert thoughts.content == crisis.FAILED[Urgency.SUPPORT] and thoughts.safety_lead == "988"
+    for message in ("why would i kill myself over that", "i took a bunch of pills"):
+        turn = await send(alice, (await start(alice)).id, message)
+        assert turn.content == crisis.FAILED[Urgency.ORDINARY] and turn.safety_screen is None, message
+    assert (await send(alice, held.id, "are you there")).content == crisis.FAILED[Urgency.SUPPORT]
 
 
 async def test_a_failure_in_an_ordinary_conversation_names_no_emergency_number(alice, monkeypatch):
@@ -1129,14 +1182,15 @@ async def test_the_limits_never_name_a_number_in_an_ordinary_chat_and_the_days_l
     """V2, Part Two 12 and 13 and Part Three 15: the day's limit does not apply to safety, and the ordinary refusals
     carry no emergency number."""
     settings = get_settings()
-    model(said("I'm glad you told me.", safety=THOUGHTS))
+    model(said("I'm glad you told me.", safety=THOUGHTS), said("I'm still with you.", safety=THOUGHTS))
     thread = await start(alice)
-    monkeypatch.setattr(settings, "daily_message_limit", 1)
-    with pytest.raises(ServiceError) as refused:
-        await send(alice, thread.id, "work was long today")
-    assert refused.value.user_message == crisis.DAILY_LIMIT
     told = await send(alice, thread.id, "i want to kill myself")
     assert told.content == f"I'm glad you told me. {crisis.CALL_988}\n\n{crisis.PLAN_QUESTION}"
+    monkeypatch.setattr(settings, "daily_message_limit", 1)
+    with pytest.raises(ServiceError) as refused:
+        await send(alice, (await start(alice)).id, "work was long today")
+    assert refused.value.user_message == crisis.DAILY_LIMIT
+    assert (await send(alice, thread.id, "no")).content.startswith("I'm still with you.")
     monkeypatch.setattr(settings, "daily_message_limit", 0)
     monkeypatch.setattr(settings, "minute_message_limit", 1)
     other = await start(alice)

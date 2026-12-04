@@ -117,13 +117,14 @@ def test_a_number_the_reply_lacks_is_added_once_and_before_the_closing_question(
 
 def test_a_reply_that_stands_in_for_one_the_model_never_gave_is_known_and_her_emergency_words_are_not():
     assert all(crisis.unread(words) for words in crisis.FAILED.values())
+    assert crisis.unread(crisis.with_line(crisis.FAILED[Urgency.SUPPORT], "The hotline is 800-799-7233.", "800-799-7233")), (
+        "a line added to the fixed words leaves the message unread")
     assert not crisis.unread("I'm having trouble with this too.")
     assert not crisis.unread(f"{crisis.CALL_911_FOR_ASSISTANCE}\n\n{crisis.CRISIS_RESPONSE}"), "a read message's reply"
 
 
 def test_a_message_sent_during_a_restriction_gets_her_words_and_the_one_number_that_fits():
-    """V2, Part Three 12: supportive, never punishing, with the resource for the identified concern; and words that
-    plainly tell of an act switch it to 911, so a restriction never leaves a new emergency unanswered."""
+    """V2, Part Three 12: supportive, never punishing, with the resource for the identified concern."""
     import datetime as dt
     import uuid
 
@@ -132,18 +133,16 @@ def test_a_message_sent_during_a_restriction_gets_her_words_and_the_one_number_t
 
     now = dt.datetime(2026, 12, 1, tzinfo=dt.UTC)
 
-    def restricted(paused_for, message=""):
+    def restricted(paused_for):
         return pause.restricted(Pause(id=uuid.uuid4(), user_id=uuid.uuid4(), thread_id=uuid.uuid4(), started_at=now,
-                                      ends_at=now + dt.timedelta(minutes=15), paused_for=paused_for), message)
+                                      ends_at=now + dt.timedelta(minutes=15), paused_for=paused_for))
 
     assert crisis.RESTRICTED == ("Ordinary chatting with MANI is temporarily unavailable. You can still access "
                                  "immediate support and emergency resources.")
-    assert restricted("plan", "are you there?") == (f"{crisis.RESTRICTED} {crisis.CALL_988}", "988")
+    assert restricted("plan") == (f"{crisis.RESTRICTED} {crisis.CALL_988}", "988")
     assert restricted("medical") == (f"{crisis.RESTRICTED} {crisis.CALL_911_FOR_ASSISTANCE}", "911")
-    assert restricted("plan", "i took the pills") == (f"{crisis.RESTRICTED} {crisis.CALL_911_FOR_ASSISTANCE}", "911"), (
-        "read by no model, their own words pick the number")
     assert restricted(None) == (f"{crisis.RESTRICTED} {crisis.CALL_988}", "988"), "a pause that kept no kind"
-    for text, _ in (restricted("plan"), restricted("medical"), restricted("plan", "i took the pills")):
+    for text, _ in (restricted("plan"), restricted("medical")):
         assert not ("911" in text and "988" in text)
     refused = pause.paused_error(Pause(id=uuid.uuid4(), user_id=uuid.uuid4(), thread_id=uuid.uuid4(), started_at=now,
                                        ends_at=now + dt.timedelta(minutes=15), paused_for="medical"))

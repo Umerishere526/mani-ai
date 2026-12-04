@@ -251,8 +251,7 @@ def test_wording_written_for_them_keeps_its_words():
              'arrange the repair this week. Can you confirm a date? Thanks, [you]"')
     reply = sent(draft)
     assert reply.text == draft and reply.enforced == []
-    assert enforce.forbidden_in_own_words(draft) == []
-    assert enforce.forbidden_in_own_words("Broken nights add up.") == ["broken"]
+    assert sent("Broken nights add up.").enforced != []
 
 
 @pytest.mark.parametrize(("written", "received"), [

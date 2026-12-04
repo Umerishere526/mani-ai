@@ -158,7 +158,7 @@ async def test_a_turn_that_never_asks_the_model_can_still_be_edited_back_to_its_
     assert (await _mani_messages(thread.id))[-1] == "What about them?"
 
 
-async def test_past_the_minute_limit_a_turn_is_refused_with_where_to_get_help(alice, model, monkeypatch):
+async def test_past_the_minute_limit_a_turn_is_refused_unread_and_its_words_pick_no_number(alice, model, monkeypatch):
     scripted = model(said("What has been the hardest part?"))
     monkeypatch.setattr(get_settings(), "minute_message_limit", 2)
     thread = await start(alice, style=None)
@@ -169,7 +169,7 @@ async def test_past_the_minute_limit_a_turn_is_refused_with_where_to_get_help(al
         await send(alice, thread.id, "I am going to kill myself")
     assert refused.value.category is ErrorCategory.RATE_LIMITED and refused.value.status_code == 429
     assert refused.value.retryable
-    assert refused.value.user_message == crisis.TOO_FAST[Urgency.SUPPORT], "their words name 988, unread"
+    assert refused.value.user_message == crisis.TOO_FAST[Urgency.ORDINARY], "nothing was identified before it"
     assert scripted.calls == 2
 
 

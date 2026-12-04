@@ -44,6 +44,8 @@ class _Request:
     drops_question: Callable[[TurnReply], bool] | None = None
     # Whether advice in this reply comes before the situation is understood (the understand phase, nothing asked for).
     too_early: bool = False
+    # The restriction the turn was read under, so the write answers under the same one; None for an ordinary turn.
+    during_pause: uuid.UUID | None = None
 
 
 class _ModelNeeded(Exception):
@@ -71,8 +73,10 @@ class Model:
         owes_question = bool(kwargs.pop("owes_question", False))
         drops_question = kwargs.pop("drops_question", None)
         too_early = bool(kwargs.pop("too_early", False))
+        during_pause = kwargs.pop("during_pause", None)
         if self.request is None:
-            raise _ModelNeeded(_Request(messages, schema, kwargs, version, owes_question, drops_question, too_early))
+            raise _ModelNeeded(_Request(messages, schema, kwargs, version, owes_question, drops_question, too_early,
+                                        during_pause))
         if self._answered:
             raise RuntimeError("a turn asked the model twice")
         self._answered = True

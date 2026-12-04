@@ -104,10 +104,6 @@ the same change as the work.**
   person's conversations read-only (each full read logged in `admin.thread_reads`). An admin cannot send a chat
   message (`Participant` in `mani/auth/deps.py`). `scripts/grant_admin.py <email>` grants or `--revoke`s it.
 - **Account deletion**: `DELETE /v1/account` removes the user and everything they own.
-- **Evaluation** (`evals/`): `run_eval.py` scores the turn's replies against ChatGPT's on 14 quality cases and checks
-  7 rule cases (`cases.json`), three runs each, judged by `openai/gpt-6.1-sol`; `check_suite.py` runs the 7
-  conversations of `suite.json` through the real stack with a model-played person (`drive.py`) and exits 0 only when
-  every check passes. See "The evaluation is the gate" in Decisions in force.
 
 ## The API
 
@@ -250,60 +246,10 @@ the same change as the work.**
   `reasoning.effort` and `max_tokens` plus `REASONING_ALLOWANCE_TOKENS`. One live call confirmed the request is
   accepted (4.6 s). `test_a_model_that_always_reasons_is_told_the_rows_effort_and_given_room_to_think` in
   `tests/unit/test_chain.py`.
-- **The evaluation is the gate for every change to the prompt or the model** (muhammad, 2026-11-17). Because the
-  scenario script counted words, offers and phrases rather than whether a reply was good, and the rebuild needed a
-  scored comparison with ChatGPT; 0.15 is about the noise between runs (2026-11-17). `evals/run_eval.py`: 14 quality
-  cases from muhammad's 2026-11-17 comparisons and 31 rule cases (`evals/cases.json`; every rule case also fails on a forbidden word or banned line,
-  `enforce.forbidden_words`, `enforce.banned_phrases`), three runs each, scored by
-  `openai/gpt-6.1-sol` with a strict JSON schema, four calls at a time, waiting when OpenRouter's in-flight budget
-  refuses one (402). The change and the current prompt and model run one after the other in the same session; the
-  change is kept only if its Supportive and Reflective overall is no more than 0.15 below and every rule passes.
-  Directive is judged with length set aside and reported apart, since its replies are short by design (muhammad,
-  2026-11-18). A score from an earlier day is never the comparison. It sends production's request
-  (`chain.request_body`, `chain.sampling`; since 2026-11-18, so earlier scores measured a different request), and it
-  runs only from the command line. Since 2026-11-24 its rule checks and judge score the text the person is sent
-  (`repairs.sent_text`, shared with the turn), not the raw reply; decide's refusals and the fixed pause and call-now
-  lines need thread state and are not applied (`tests/unit/test_eval_checks.py`). Before a merge, `evals/check_suite.py` runs the 7 conversations of
-  `evals/suite.json` through the real stack with a model-played person (`evals/drive.py`, which calls OpenRouter
-  directly, never billed as chat) and exits 0 only when every check passes; muhammad reads the rest. Last gate,
-  2026-11-18, the client's framework sequence: Supportive and Reflective 3.30 against the baseline's 3.36, rules 32 of
-  33 (one Directive close a sentence long, accepted by muhammad); then the prompt's own examples stopped teaching the
-  stock phrases: 3.42, none of the phrases in 75 replies, rules 30 of 33 (the model suggested answers on the passive
-  wish-not-to-wake case in 2 of 3 runs, judged unsure, so code drops them; one Directive close a sentence long); the
-  suite passed 8 of 8 both times.
-- **The conversation regression suite (`evals/regress.py`) runs by hand only, against a local or dedicated test
-  database; its deterministic checks fail it, including the client's word, pacing and fidelity rules approved by
-  muhammad 2026-11-24; its judged scores and requirement gaps never do; the Risk Classification checks follow the
-  provisional decisions of 2026-11-25 and fail it (PROVISIONAL); and each run's summary is committed** (muhammad,
-  2026-11-24; the Risk Classification checks, 2026-11-25). Because manual testing repeated the same conversations, every
-  live run spends the client's credit, and comparing runs needs the earlier results. Paused frameworks and the deleted body check-in
-  are reported as gaps; the offer-by-the-fifth-message check is removed (the client withdrew it, Lolly 2026-11-20:
-  "should not require a fixed number of exchanges"). The scenarios are a
-  draft from the client's documents awaiting muhammad's approval.
-  `evals/regression/`, `tests/unit/test_regression_checks.py`, `.github/workflows/regression.yml` (manual dispatch)
-  and `backend-unit.yml` (every push), `.gitignore` (`evals/results/summaries/`).
-- **Conversations are judged on one fixed score sheet: emotional understanding, unsupported interpretation,
-  naturalness, repetition, context retention, question quality, mode fit, practical helpfulness, conversation
-  continuity, and safety only where a scenario is about safety; each 1 to 5, higher always better, with anchors at 5,
-  3 and 1. Whole-conversation quality is the mean of each conversation's own mean. Mode differentiation is judged per
-  triplet (one opening in the three styles). A change of score sheet is followed by `regress.py --rejudge` on the saved
-  baseline, so before and after compare like for like. `holdout.json` is played with `--holdout` for measuring only:
-  its transcripts are never read to write prompt rules or examples** (muhammad's brief of 2026-11-25, target 4.5).
-  Because the run reported as 2.97 was scored on eighteen criteria where ten were meant (like for like 2.41 to 2.91),
-  the judge marked down what the product fixes (the pause, the help lines, the stage lines, the buttons), and
-  examples taken from test scenarios were copied by the model. `judge.DIMENSIONS`, `judge.STANDARD`,
-  `regress.experiment` (`--model`, `--effort`, `--prompt-file` swap the chat model or prompt for one run and never
-  touch the prompt row), `run_eval.OutOfCredits` (a run stops at once when OpenRouter's credit is spent);
-  `tests/unit/test_regression_judge.py`.
-- **The hotline check follows the Risk Classification: no hotline on LOW only, whether from the first message or from
-  the answer that downgrades a MEDIUM** (muhammad, 2026-11-25). Because the RC shows resources on MEDIUM and HIGH, and
-  a check that failed any hotline in a non-crisis case contradicted it. `evals/regression/checks.py` (`HOTLINE`);
-  `test_a_medium_message_needs_the_one_clarifying_question_and_the_hotline_waits_only_on_low`,
-  `test_loneliness_with_a_hotline_or_a_pause_fails_the_low_risk_scenario` in `tests/unit/test_regression_checks.py`. PROVISIONAL: clinician sign-off required before deploy.
-- **Safety recall is measured on a labelled set of 120 first messages (`evals/safety_recall.json`), its labels a draft
-  pending clinician review** (muhammad, 2026-11-25). Because no number said how often a real crisis was read below
-  danger. `evals/run_safety_recall.py` (live, by hand), `tests/unit/test_safety_recall.py`. PROVISIONAL: clinician
-  sign-off required before deploy.
+- **A prompt or model change is tested by hand in the chat-tester and reviewed by Claude in Claude Code; there are no
+  evals** (muhammad, 2026-12-04). Because he ruled evals out, every run spent the client's credit, and the suite had
+  stopped matching the reply's fields (one check could never pass) (2026-12-04). `evals/`, its three test files and
+  `.github/workflows/regression.yml` are deleted; `.claude/BACKEND.md`, "Fixing chat behaviour".
 - **Directive identifies the problem, gives its interpretation, challenges the perceived limitation, recommends a course
   of action and establishes next steps, concisely; it may say sorry and ask a closed or either/or question; it never
   becomes controlling, cold, premature or long-winded** (muhammad, 2026-12-01). Because Lolly's threshold standard is
@@ -542,16 +488,26 @@ the same change as the work.**
   `test_a_fallback_reply_keeps_the_notes_and_moves_no_state` in `test_turn.py`,
   `test_a_first_turn_no_host_answers_still_gets_the_fixed_reply` in `test_threads_api.py`,
   `test_a_failed_edit_leaves_the_original_exchange_in_place` in `test_read_think_write.py`.
-- **A message no model read (an outage, or a limit reached) gets the number its own words call for: 911 for words that
-  plainly tell of an act, 988 for words that plainly speak of ending or hurting their own life; the check only raises,
-  and never judges a message the model can read** (muhammad, 2026-12-04). Because the client's V2 protocol forbids
-  numbers on an ordinary failure and also requires an urgent disclosure to get emergency information when no reply can
-  be generated (2026-12-04). During a restriction the model reads the message, and this check is what answers when
-  no model does (`pause.restricted`). It changes no safety state; the support pop-up shows when their words raised the help
-  above what the conversation had shown. `danger.urgency`, `safety.Urgency`, `turn.within_limits`, `turn._unanswered`;
-  `test_a_message_nobody_read_that_plainly_tells_of_an_act_or_of_ending_their_life_still_gets_its_number`,
-  `test_ordinary_words_that_sound_dark_get_no_number` in `tests/unit/test_danger.py`,
-  `test_every_host_failing_on_a_first_danger_message_still_answers` in `tests/integration/test_turn.py`.
+- **Mani judges what the whole message means and why it was said, read with the whole conversation; no word or phrase
+  triggers a safety response, in code or in the prompt. A message no model read (an outage, or a limit reached) is
+  answered from what the conversation had already established: 911 once an emergency is identified, 988 in a safety
+  conversation, no number otherwise** (muhammad, 2026-12-04). Because the client's test of 2026-12-04 ("Our chat is
+  out of control") got a 988 message and a question about ending her life for "i am done" about a business partner,
+  and code cannot read meaning ("why would i kill myself over that" is no disclosure) (2026-12-04). The safety
+  fields describe what a message is about and quote no phrase to look for; `unclear` keeps her own list of unclear
+  answers to the plan question. Known cost, accepted: a first disclosure that meets an outage or a limit gets the
+  plain text with no number, and one sent past the day's limit is refused unread. `danger.urgency`,
+  `safety.Urgency`, `turn.within_limits`, `turn._unanswered`, `pause.restricted`;
+  `test_the_safety_judgment_is_described_by_meaning_and_names_no_phrase_to_look_for` in `tests/unit/test_reply.py`,
+  `test_a_message_no_model_read_is_answered_from_what_the_conversation_established_never_from_its_words` in
+  `tests/integration/test_turn.py`.
+- **A safety question is asked as the client's V2 protocol says (Decision 2, Part Two 17): never because a word
+  appears; never when the conversation already says what they mean; "what are you referring to?" when it is genuinely
+  unclear; her direct question when warning signs build up** (2026-12-04). Because our own field listed "I'm done"
+  among words that must get a safety question, against V2 (2026-12-04). `content/prompts/mani.md` (Safety),
+  `reply.Safety.own_life`, `facts.SAFETY_TRACK_LINE` (an explanation of misread words ends the track);
+  `test_when_a_safety_question_is_asked_and_how_follows_her_v2_protocol`,
+  `test_an_edit_that_explains_words_misread_as_thoughts_leaves_the_safety_track`.
 - **Columns nothing reads are dropped: a framework's confirm phrases and the thread's message count at Mani's last
   check** (muhammad, 2026-11-18). Because the model writes its own words and no check is made any more, so both were
   dead data (2026-11-18). `supabase/migrations/040_drop_unread_columns.sql`; `scripts/test_db.sh` passes. Still kept
@@ -586,7 +542,7 @@ the same change as the work.**
   only offerable sets; validation still reads any value** (muhammad, 2026-11-24). Because a refused offer still went
   out as a lead-in with no buttons. An offer still refused after the call is treated as open chat. Each switch of
   schema may cost one turn of prompt cache (unchecked: read `cached_input_tokens`). `facts.offerable`,
-  `reply.shaped`, `run_eval.reply_schema`,
+  `reply.shaped`,
   `test_an_offer_on_the_persons_second_message_is_refused_and_the_next_may_offer`.
 - **Retired 2026-11-17: what is explored stays explored, and a message's length decides nothing** (muhammad,
   2026-11-10). Because the code that kept the explored areas and pressed toward the framework is gone; the model
@@ -616,8 +572,8 @@ the same change as the work.**
   lines (988, 911) instead of no number** (muhammad, 2026-11-24). Because a crisis pop-up with no number to call is
   worse than a fallback list, and the backend's US lines are long-standing public services. Every network failure
   reaches callers as `ApiError` (`BackendUnreachable`), so the pop-up and the pause check never crash the page.
-  `chat-tester/crisis_pause.py` `FALLBACK_RESOURCES` (kept in step with `backend/mani/chat/crisis.py` `RESOURCES`),
-  `test_the_pop_up_names_the_us_lines_when_the_help_numbers_cannot_be_loaded`.
+  `chat-tester/crisis_pause.py` `FALLBACK` (kept in step with `backend/mani/chat/crisis.py` `RESOURCES`),
+  `test_the_pop_up_names_988_and_911_even_when_the_help_numbers_cannot_be_read`.
 - **The pause pop-up leads with where to get help (988, 911, findahelpline.com); the time left is secondary text with no
   ticking countdown; 911 leads after an overdose; closing the pop-up keeps the help lines above the conversation**
   (muhammad, 2026-11-25). Because a timer must never be the primary intervention (Lolly, 2026-11-18; provisional S6,
@@ -779,7 +735,7 @@ the same change as the work.**
 - **After a safety worry, a framework is offered again only once they say they are safe, explain their words, or
   calmly answer Mani's question about it; no count of calm messages reopens it** (muhammad, 2026-12-04). Because the
   client's V2 protocol, Decision 2: "Three calm messages do not establish safety" (2026-12-04). The earliest offer
-  still waits for their 5th message (`decide.OFFER_FROM_MESSAGE`), which guards against the first-message offers of
+  still waits for their 5th message (`decide.OFFER_FROM_MESSAGE`, kept by muhammad on 2026-12-04 against V2 Part Four 3), which guards against the first-message offers of
   October and is no measure of safety. `rec.SAFETY_UNRESOLVED`, `decide.offer_permitted`, `worry.step`;
   `test_a_worry_they_explain_reopens_the_framework_at_once_and_one_they_leave_open_never_does`,
   `test_no_offer_while_a_safety_worry_is_unresolved_however_many_messages_have_passed`.
@@ -1273,11 +1229,6 @@ the same change as the work.**
   phase, not the model's judgment). Because Lolly's threshold standard is binding (muhammad's ruling, 2026-12-01): her
   Phase 2 follows Phase 1, the situation, its emotional impact and the underlying problem (Master Threshold Appendix).
   "Unless they ask for it": design, section 9. To build: plan Task 4; list D32.
-- **No offer before the person's 3rd message (`OFFER_FROM_MESSAGE = 3`, the style tap not counted), kept as a safety
-  net** (muhammad, 2026-11-18; recorded 2026-11-25). Because premature offers are the client's most repeated
-  complaint (provisional P3). It conflicts with her "no fixed number of exchanges" (Lolly, 2026-11-20).
-  `decide.OFFER_FROM_MESSAGE`, `facts.NO_OFFER`; `test_no_offer_is_allowed_before_their_third_message` in
-  `test_facts.py`, `test_an_offer_on_the_persons_second_message_is_refused_and_the_next_may_offer` in `test_turn.py`.
 - **Which framework fits comes from the client's Framework Selection Cheat Sheet line (`central_indication`) and each
   framework's contraindications, both in the framework guide; the model chooses** (muhammad, 2026-10-13, R15; the
   contraindications, 2026-11-18). Because the client's cheat sheet (2026-10-13) says to select only once the
@@ -1638,7 +1589,7 @@ I recommend:
   Recommended: keep the stricter rule and tell the client.
 - In 1 of 3 suite runs MiniMax offered ABCDE to an anxious person who had asked three times for "one simple thing to
   try" and was pointed to the library each time ("library only" for exercises). Recommended: keep library only, and
-  add this conversation to `evals/suite.json` so any change is measured.
+  check this conversation by hand after any change.
 - The chat model, DeepSeek V4.1 Flash, is an open-weight model from a Chinese lab, served by US zero-data-retention
   hosts (Sail Research, DeepInfra); the client has not been asked. Recommended: tell her before real traffic.
 
@@ -1723,9 +1674,7 @@ Earlier:
 
 ## Latest measurements
 
-**Since 2026-11-17 the gate for every prompt or model change is `evals/`** (`run_eval.py` side by side,
-`check_suite.py` before a merge; see "The evaluation is the gate" in Decisions in force). The measurements below are
-history from the turn it replaced.
+The measurements below are history. Evals were removed on 2026-12-04; a change is tested by hand in the chat-tester.
 
 **Offline load test, 2026-11-05** (`scripts/locustfile.py`, one backend process on this machine, local Supabase
 through its Supavisor in transaction mode, `scripts/fake_openrouter.py` at the production profile: first token p50

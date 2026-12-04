@@ -183,11 +183,6 @@ def _swapped(match: re.Match, theirs: frozenset[str] = frozenset()) -> str:
     return f"{fitting.capitalize() if article[0].isupper() else fitting}{space}{plain}"
 
 
-def forbidden_in_own_words(text: str) -> list[str]:
-    """The forbidden words in Mani's own words: wording written for them to send is left out (see `in_plain_words`)."""
-    return [event.split(":", 1)[1] for event in in_plain_words(text)[1]]
-
-
 def without_verdicts(text: str, *, guarded: bool) -> tuple[str, list[str]]:
     """The text without its verdict lines (see _VERDICT), and the event; a guarded turn and a text that would be left
     empty keep every word, and wording written for them to send is never touched."""

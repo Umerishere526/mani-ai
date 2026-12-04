@@ -38,6 +38,15 @@ async def active(conn: asyncpg.Connection, user_id: uuid.UUID | str) -> Pause | 
     ))
 
 
+async def get(conn: asyncpg.Connection, pause_id: uuid.UUID | str) -> Pause | None:
+    """One pause by its id, running or not."""
+    return Pause.from_record(await conn.fetchrow(
+        "select id, user_id, thread_id, started_at, ends_at, paused_for, checked_at from public.chat_pauses "
+        "where id = $1",
+        pause_id,
+    ))
+
+
 async def awaiting_reassessment(conn: asyncpg.Connection, user_id: uuid.UUID | str) -> Pause | None:
     """The person's latest pause when it has run out, within REASSESS_WITHIN_DAYS, and its reassessment is not done;
     None otherwise. A turn reads the same pause with its context (threads.load_turn_context)."""

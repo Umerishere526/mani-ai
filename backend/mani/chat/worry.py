@@ -164,19 +164,22 @@ def step(stood: Standing, read: Safety, *, answered: bool = False) -> Outcome:
     if (read.clarified and row is Row.NONE and read.level == "none" and stood.shown in _EXPLAINABLE
             and (stood.track or stood.state is not State.CLEAR or stood.unresolved)):
         return Outcome(state=State.CLEAR, ask=Ask.OWN, row=row, pause=None,
-                       return_check="answered" if returning else None)
+                       return_check="answered" if returning else None, pause_checked=returning)
     # Their own life spoken of starts the track even when another danger is answered first.
     track = stood.track or response.tracks or danger.RESPONSES[Row(read.own_life)].tracks
     pause = row if response.restricts else None
     thoughts_told = read.own_life == Row.THOUGHTS
     still_thoughts = row is Row.THOUGHTS or row in danger.UNCLEAR_HARM
+    # Whether the client gives a direct question for the danger the restriction rested on; a threat to someone else
+    # has none, so nothing is asked and nothing is recorded as asked.
+    asks_back = danger.RESPONSES[stood.paused_for or Row.PLAN].reentry is not None
     if pause:
         ask = Ask.NONE
     elif stood.phase is Phase.ASKING and not _safe(read):
         ask = Ask.RETURN
     elif stood.phase in (Phase.ANSWERING, Phase.CHECKING, Phase.CLARIFYING) and still_thoughts:
         ask = Ask.RETURN_THOUGHTS
-    elif stood.phase is Phase.ANSWERING and not _safe(read):
+    elif stood.phase is Phase.ANSWERING and not _safe(read) and asks_back:
         ask = Ask.CHECK
     elif stood.pending == "plan" and read.unclear:
         ask = Ask.FOLLOW_UP
@@ -209,6 +212,10 @@ def step(stood: Standing, read: Safety, *, answered: bool = False) -> Outcome:
         return_check = "asked"
     elif ask is Ask.CHECK:
         return_check = "checking"
+    elif stood.phase is Phase.ANSWERING and not asks_back and ask is Ask.OWN:
+        # No question of hers to ask: Mani's own words go out, and the reassessment waits for an answer that
+        # resolves the concern.
+        return_check = "asked"
     elif stood.phase is Phase.CHECKING and ask is not Ask.RETURN_THOUGHTS:
         return_check = "clarifying"
     else:

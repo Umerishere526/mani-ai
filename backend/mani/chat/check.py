@@ -34,7 +34,8 @@ _ENDINGS = ("ing", "ed", "es", "s")
 def _root(word: str) -> str:
     """A word without its ending, so "hoping" and "hope", "deadline's" and "deadline" count as the same word."""
     word = word.removesuffix("'s")
-    return next((word[:-len(end)] for end in _ENDINGS if word.endswith(end) and len(word) - len(end) >= 3), word)
+    root = next((word[:-len(end)] for end in _ENDINGS if word.endswith(end) and len(word) - len(end) >= 3), word)
+    return root.removesuffix("e") if len(root) > 3 else root
 
 
 def _meaningful(text: str) -> list[str]:

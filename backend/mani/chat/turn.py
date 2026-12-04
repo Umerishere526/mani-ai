@@ -148,7 +148,14 @@ async def _turn(
     if ctx is None:
         raise ServiceError(f"thread {thread_id} not found for user {claims.user_id}", ErrorCategory.NOT_FOUND,
                            user_message="That conversation is not available.")
-    if (active := await pauses.active(conn, claims.user_id)) is not None:
+    # Whether the turn is restricted is decided once, when it is read: a restriction that begins or runs out while
+    # the model thinks changes nothing about the turn already asked for.
+    asked = getattr(ask, "request", None)
+    if asked is None:
+        active = await pauses.active(conn, claims.user_id)
+    else:
+        active = await pauses.get(conn, asked.during_pause) if asked.during_pause else None
+    if active is not None:
         # The restriction is on ordinary chatting, never on reading what they send (Lolly, 2026-12-04).
         turn = await _restricted(conn, claims, ctx, content, client_message_id, active, ask=ask, config=config,
                                  settings=settings)
@@ -222,11 +229,11 @@ async def _respond(
     if tapped is None and not holding and copies_last_reply(content, last_reply):
         return await _copied_back(conn, ctx, content, client_message_id)
     # What help a message code answers without the model names: a refusal for a limit, or the words for no reply.
-    urgency = danger.urgency(content, in_danger=before is safety.State.DANGER, shown=stood.shown, held=holding)
+    urgency = danger.urgency(in_danger=before is safety.State.DANGER, shown=stood.shown, held=holding)
     if urgency is safety.Urgency.ORDINARY:
         await within_limits(conn, claims.user_id, settings, urgency=urgency)
     elif not holding or stood.track or before is safety.State.DANGER:
-        # A message that speaks of danger, the safety track, and a conversation held in danger outside it keep the
+        # The safety track, and a conversation held in danger outside it, keep the
         # minute's limit, whose refusal names the help that fits, and never the day's (V2, Part Two 12 and 13).
         await within_limits(conn, claims.user_id, settings, urgency=urgency, daily=False)
 
@@ -269,11 +276,7 @@ async def _respond(
         too_early=now == phase.UNDERSTAND and not record.get(rec.PENDING_REQUEST),
     )
     if call is None:
-        # Their words raised the help named above what the conversation had shown: the pop-up shows it too.
-        raised = urgency is not danger.urgency("", in_danger=before is safety.State.DANGER, shown=stood.shown,
-                                               held=holding)
-        return await _unanswered(conn, ctx, content, crisis.FAILED[urgency], lead=_LEADS[urgency] if raised else None,
-                                 before=before, tapped=tapped, client_message_id=client_message_id,
+        return await _unanswered(conn, ctx, content, crisis.FAILED[urgency], before=before, tapped=tapped, client_message_id=client_message_id,
                                  needs_summary=_summary_due(ctx, window))
     return await _apply(conn, ctx, call, content=content, tapped=tapped, tap=tap, record=record, running=running,
                         open_offer=open_offer, check=check, answering=answering or checking or clarifying,
@@ -325,10 +328,9 @@ async def _restricted(
         max_tokens=parameters.get("maxTokens", client.DEFAULT_MAX_TOKENS),
         reasoning_effort=parameters.get("reasoning_effort"), routing=routing, user_id=claims.user_id,
         thread_id=ctx.thread.id, prompt_version_id=None,
-        owes_question=False, drops_question=lambda _reply: False, too_early=False,
+        owes_question=False, drops_question=lambda _reply: False, too_early=False, during_pause=active.id,
     )
     if call is None:
-        fixed, lead = pause.restricted(active, content)
         return await _restricted_reply(conn, ctx, content, fixed, active, lead, client_message_id,
                                        trace={"restricted": True, "unanswered": True})
     reply: TurnReply = call.value
@@ -342,8 +344,10 @@ async def _restricted(
     shown = danger.Row(shown) if shown in set(danger.Row) else None
     # The most serious danger this conversation has already answered: what the restriction rests on, or one told since.
     answered = rested_on if shown is None or danger.outranks(rested_on, shown) else shown
-    if danger.RESPONSES[row].restricts and danger.outranks(row, answered):
-        # A new emergency: its own words, never the fixed "temporarily unavailable" text.
+    new_kind = not danger.same_kind(row, rested_on) and not danger.same_kind(row, shown)
+    if danger.RESPONSES[row].restricts and (danger.outranks(row, answered) or new_kind):
+        # A new emergency, more serious or of another kind than any answered here: its own words, never the fixed
+        # "temporarily unavailable" text (Lolly, 2026-12-04).
         text = danger.words(row, returning=True)
         lead = _lead(text, danger.RESPONSES[row])
         if danger.timed(row, until_resolved):
@@ -453,10 +457,11 @@ async def _apply(
     elif judgment.ask is worry.Ask.RETURN_THOUGHTS:
         text = crisis.RETURNING_WITH_THOUGHTS
         notes = crisis.RETURN_THOUGHTS_NOTE
-    elif judgment.ask is worry.Ask.CHECK and (reentry := _reentry_question(judgment.paused_for)) is not None:
+    elif judgment.ask is worry.Ask.CHECK:
         # Their answer to the welcome: Mani's acknowledgement, then the one direct safety question that fits what the
         # pause was for (V2, re-entry stage 4).
-        text, ask = questions.kept(written, lambda _, sentence: not questions.asks(sentence)), reentry
+        text = questions.kept(written, lambda _, sentence: not questions.asks(sentence))
+        ask = _reentry_question(judgment.paused_for)
     elif judgment.ask is worry.Ask.PLAN and (written.strip() or reply.question.ask.strip()):
         # Her plan question as the reply's one question, in place of any it asked, with 988 in the same reply (her
         # Safety conversations).
@@ -510,7 +515,7 @@ async def _apply(
         # nothing else it asked for moves.
         logger.warning("reply on thread %s was empty; sending the fixed reply", ctx.thread.id)
         text = crisis.FAILED[danger.urgency(
-            content, in_danger=judgment.state is safety.State.DANGER, shown=judgment.shown,
+            in_danger=judgment.state is safety.State.DANGER, shown=judgment.shown,
             held=holding or judgment.state is not safety.State.CLEAR)]
         decision = decide_mod.Decision.kept(record)
         # Her plan question did not go out, so it is not recorded as asked: the next turn that does not pause asks it.
@@ -788,21 +793,15 @@ def _summary_due(ctx, window) -> bool:
     return window.dropped > (ctx.summary.summarized_message_count if ctx.summary else 0)
 
 
-# The number the pop-up leads with for the help a fixed message names.
-_LEADS = {safety.Urgency.EMERGENCY: "911", safety.Urgency.SUPPORT: "988", safety.Urgency.ORDINARY: None}
-
-
-async def _unanswered(conn, ctx, content: str, text: str, *, lead: str | None, before: safety.State, tapped,
+async def _unanswered(conn, ctx, content: str, text: str, *, before: safety.State, tapped,
                       client_message_id, needs_summary: bool) -> Turn:
     """No host answered: the fixed words go out as Mani's reply and nothing else changes, so the safety state, the
-    notes and the framework stay where they were. `lead`: the number the support pop-up leads with when their words
-    called for help the conversation had not shown; None when no pop-up comes."""
+    notes and the framework stay where they were."""
     pair = await messages_db.create_pair(conn, ctx.thread.id, content, text,
                                          selected_prompt=tapped.label if tapped else None,
                                          client_message_id=client_message_id)
     return Turn(message_id=pair.mani_message_id, content=text, created_at=pair.created_at, title=ctx.thread.title,
-                crisis_detected=before is safety.State.DANGER, safety_screen="support" if lead else None,
-                safety_lead=lead, was_duplicate=pair.was_duplicate, needs_summary=needs_summary,
+                crisis_detected=before is safety.State.DANGER, was_duplicate=pair.was_duplicate, needs_summary=needs_summary,
                 trace={"unanswered": True})
 
 

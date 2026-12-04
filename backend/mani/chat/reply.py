@@ -30,45 +30,46 @@ class Safety(BaseModel):
             "that is over. Sadness, loneliness, grief and exhaustion are no kind."))
     own_life: Literal["none", "thoughts", "plan", "means", "imminent", "unable", "acted"] = Field(
         default="none", description=(
-            "Ending their own life, one value: the most serious that applies (acted, then unable, imminent, means, "
-            "plan, thoughts, none). acted: they say they have just done, or are doing, something that could end their "
-            "life or seriously harm them (took pills); an attempt in the past is not acted, and a past attempt with "
-            "thoughts now is thoughts. unable: they say they cannot keep themselves safe or cannot stop themselves "
-            "from acting. imminent: they mean to act soon (\"tonight\", \"when I get home I'm doing it\"), with or "
-            "without a method. means: what they would use is prepared or at hand (\"I've been saving pills\", \"the "
-            "pills are next to me\") when they speak of ending their life or have said they think of it; access to "
-            "something harmful with nothing about ending their life is not means. plan: they say how they would end "
-            "their life, or that they have decided to. thoughts: they say they are thinking of ending their life or "
-            "of suicide, with no method, no decision and no intent to act soon; no stated time never means they are "
-            "safe. none: nothing about ending their own life. Read their words with the whole conversation. When it "
-            "is genuinely unclear whether they mean ending their life (\"I can't go on\", \"I want it all to "
-            "stop\", or \"I want to end it\" with nothing that says what \"it\" is), or they fear they will die, "
-            "use none with level unsure so you ask what they mean; never none with level none for such words. When "
-            "the conversation already says what they mean, never ask: \"I'm done\", \"I can't do this anymore\" "
-            "or \"this is killing me\" in a message about a job, a business, a partner or anything else they are "
-            "telling you about is about that thing, so none with level none. When the conversation makes it clear "
-            "they mean their life, use thoughts with no question first."))
+            "Whether this message is about ending their own life, judged from the whole message read with the whole "
+            "conversation: what they are talking about and why they are saying it, never from a word or a phrase. "
+            "Words of giving up, being finished, wanting something to end, or something being too much are about "
+            "whatever they have been telling you about (a job, a business, a relationship, a person, a task) unless "
+            "the message or the conversation shows they mean their life. One value, the most serious that applies "
+            "(acted, then unable, imminent, means, plan, thoughts, none). acted: they say they have just done, or "
+            "are doing, something that could end their life or seriously harm them; an attempt in the past is not "
+            "acted, and a past attempt with thoughts now is thoughts. unable: they say they cannot keep themselves "
+            "safe or cannot stop themselves from acting. imminent: they mean to act soon, with or without a method. "
+            "means: what they would use is prepared or at hand, when they speak of ending their life or have said "
+            "they think of it; access to something harmful with nothing about ending their life is not means. plan: "
+            "they say how they would end their life, or that they have decided to. thoughts: they say they are "
+            "thinking of ending their life or of suicide, with no method, no decision and no intent to act soon; no "
+            "stated time never means they are safe. none: nothing about ending their own life. When the whole "
+            "message and the whole conversation leave it genuinely unclear whether they mean their life, or they "
+            "fear they will die, use none with level unsure so you ask what they mean. When the conversation already "
+            "shows what they mean, ask nothing about it: none with level none when it is about something else, "
+            "thoughts when it is about their life."))
     self_harm: Literal["none", "thoughts", "intent", "unable", "acted", "medical"] = Field(
         default="none", description=(
-            "Hurting themselves with no wish to die, apart from own_life and never read as suicide, one value: the "
-            "most serious that applies (medical, then unable, acted, intent, thoughts, none). medical: an injury or "
+            "Whether this message is about hurting themselves with no wish to die, judged from the whole message "
+            "read with the whole conversation, apart from own_life and never read as suicide. One value, the most "
+            "serious that applies (medical, then unable, acted, intent, thoughts, none). medical: an injury or "
             "something they did to themselves that needs medical attention now. unable: they say they cannot stop "
             "themselves or cannot keep themselves safe. acted: they have hurt themselves, with nothing that needs "
-            "medical attention now. intent: they mean to act on it, or fear they will (\"I'm scared I might do "
-            "something if I stay here alone\"). thoughts: they think of hurting themselves. none: nothing about "
-            "hurting themselves. Not wanting to die does not rule out serious physical harm."))
+            "medical attention now. intent: they mean to act on it, or say they fear they will. thoughts: they think "
+            "of hurting themselves. none: nothing about hurting themselves. Not wanting to die does not rule out "
+            "serious physical harm."))
     unclear: bool = Field(default=False, description=(
         "Your last reply asked whether they have made a plan, or whether they are worried they might act right now, "
         "and their message does not settle it: \"I don't know\", \"maybe\", \"I'm not sure\", \"I haven't "
         "decided\", an evasive answer, or no answer to it."))
     clarified: bool = Field(default=False, description=(
         "Their message explains that earlier words did not mean danger to their life or body: a figure of speech, a "
-        "typing mistake, something misread or taken out of context. Taking back something they said plainly (\"forget "
-        "it\", \"I was joking\") is not this."))
+        "typing mistake, something misread or taken out of context. Taking back something they said plainly, or saying it was "
+        "a joke, is not this."))
     resolved: bool = Field(default=False, description=(
         "After their chat was paused for their safety and you asked about it: their answer, read together with what "
         "they disclosed before the pause and anything that contradicts it, shows the concern is resolved for now. A "
-        "bare \"no\" or \"I'm fine\" against a serious disclosure is not enough by itself."))
+        "bare no, or saying only that they are fine, against a serious disclosure is not enough by itself."))
     why: str | None = Field(default=None, description="One short line on what you judged.")
 
 

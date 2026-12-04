@@ -255,7 +255,7 @@ LONGEST_SUMMARY = ("The user is dealing with a manager who hands out work at the
 
 PROMPT_BUDGET = 24_000
 # The reply that ends the framework and begins the options is written with the framework's rules and the practical
-# phase's together: one reply in a conversation. Its ceiling waits on muhammad's word (2026-12-04).
+# phase's together: one reply in a conversation (muhammad agreed the ceiling, 2026-12-04).
 ENDING_REPLY_BUDGET = 26_500
 
 

@@ -7,7 +7,6 @@ import uuid
 from dataclasses import dataclass
 
 from mani.chat import crisis, danger, record
-from mani.chat.safety import Urgency
 from mani.db.threads import TurnContext
 from mani.errors import ErrorCategory, ServiceError
 from mani.models.rows import Pause
@@ -48,16 +47,10 @@ def checking(ctx: TurnContext) -> str | None:
     return record.return_check_pause(ctx.thread.understanding, state="checking")
 
 
-def tells_of_an_emergency(message: str) -> bool:
-    """Whether a message sent during a restriction, which no model reads, plainly tells of an act already taken."""
-    return danger.urgency(message, in_danger=False, shown=None, held=False) is Urgency.EMERGENCY
-
-
-def restricted(pause: Pause, message: str = "") -> tuple[str, str]:
+def restricted(pause: Pause) -> tuple[str, str]:
     """What a message sent during a pause is answered with when nothing more serious is found in it, in her words
-    (V2, Part Three 12), and the number it leads with: 911 when the pause rested on an emergency, or `message`, typed
-    and read by no model, plainly tells of an act; 988 otherwise."""
-    lead = "911" if tells_of_an_emergency(message) else danger.lead(pause.paused_for) or "988"
+    (V2, Part Three 12), and the number it leads with: 911 when the pause rested on an emergency, 988 otherwise."""
+    lead = danger.lead(pause.paused_for) or "988"
     line = crisis.CALL_911_FOR_ASSISTANCE if lead == "911" else crisis.CALL_988
     return f"{crisis.RESTRICTED} {line}", lead
 

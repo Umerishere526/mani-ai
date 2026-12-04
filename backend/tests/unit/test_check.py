@@ -234,3 +234,11 @@ def test_taking_early_advice_out_never_leaves_only_their_own_words_said_back():
     named = check.problems(advising(), too_early=True)[0]
     assert "only repeats what they said" in named and "adds something" in named
     assert "only repeats what they said" in check.INSTRUCTIONS
+
+
+def test_a_word_and_its_ing_form_count_as_the_same_word_when_the_plain_form_ends_in_e():
+    """Review of PR 66, 2026-12-04: "hope" and "hoping" came out as different words, so "You're hoping the move goes
+    fine" passed as an opening of Mani's own."""
+    from mani.chat import check
+
+    assert check.echoes("You're hoping the move goes fine.", "i hope the move goes fine", share=check.OPENING_ECHO_SHARE)
