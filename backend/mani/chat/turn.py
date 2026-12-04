@@ -15,7 +15,8 @@ import asyncpg
 
 from mani.auth.jwt import Claims
 from mani.chat import (
-    crisis, decide as decide_mod, enforce, facts, pause, phase, questions, record as rec, rewind, safety, taps, worry,
+    crisis, danger, decide as decide_mod, enforce, facts, pause, phase, questions, record as rec, rewind, safety, taps,
+    worry,
 )
 from mani.chat.greeting import (
     COPIED_BACK, OPENERS, OPENING_MESSAGES, OWN_WORDS, STYLE_OPTIONS, WHAT_HELPED, explanation, greeting,
@@ -56,6 +57,10 @@ class Turn:
     crisis_detected: bool = False
     paused_from: dt.datetime | None = None
     paused_until: dt.datetime | None = None
+    # The safety pop-up this reply brings, None when it brings none: "restricted" when the chat is paused, "support"
+    # when help is shown and the chat goes on; and the number it leads with, "911" or "988".
+    safety_screen: str | None = None
+    safety_lead: str | None = None
     was_duplicate: bool = False
     needs_summary: bool = False
     llm_call_id: uuid.UUID | None = None
@@ -259,6 +264,10 @@ async def _apply(
     longer active, or an offer no longer open, and is retired unless this reply starts or offers one in its place."""
     reply: TurnReply = call.value
     judgment = worry.step(stood, reply.safety)
+    response = danger.RESPONSES[judgment.row]
+    if response.bars_framework:
+        # Abuse they live with bars the framework from this reply on (V2, Decision 7 A).
+        record = {**record, rec.OFFER_BARRED: True}
     # A worry open on the thread or found in this message comes before anything the reply asks for.
     guarded = holding or judgment.state is not safety.State.CLEAR
     # A typed wish to stop is read as one, so the close follows with no question (R95).
@@ -282,8 +291,8 @@ async def _apply(
                if reply.safety.own_life != "none" or reply.safety.level == "danger" else reply.text)
     # The safety question comes before anything the conversation's flow would send (worry.step).
     if judgment.pausing:
-        # The pausing reply is her crisis text and asks nothing (her Master Safety Appendix).
-        text = crisis.pause_reply(judgment.pause)
+        # The pausing reply is her words for the danger shown and asks nothing (V2, Part Two 7).
+        text = response.text
         notes = crisis.CRISIS_SENT_NOTE
     elif judgment.ask is worry.Ask.RETURN:
         text = crisis.RETURN_CHECK_REPLY
@@ -336,10 +345,10 @@ async def _apply(
         # Her plan question did not go out, so it is not recorded as asked: the next turn that does not pause asks it.
         judgment = judgment.plan_question_unsent()
         notes = crisis.FIXED_REPLY_NOTE
-    # Immediate danger that does not pause gets "Please call 911 now." whoever wrote the reply, before the question it
-    # ends on (her Master Safety Appendix, section 7: urgent guidance is never held back for the pop-up).
-    if judgment.call_911:
-        text = crisis.with_911(text, before=asked)
+    # A concern whose help is surfaced with this reply names its number in the words, whoever wrote them, before the
+    # question it ends on (V2, Part Two 6: the number is in the response, not only the pop-up).
+    if judgment.surfaces and response.line and not judgment.pausing:
+        text = crisis.with_line(text, response.line, response.resource, before=asked)
     if decision.technique is not None and decision.technique.phase == FEELINGS and (
             running is None or running.phase != FEELINGS):
         # Her line after the feelings question that ends a framework: a typed answer is welcome.
@@ -362,6 +371,7 @@ async def _apply(
         "signals": [name for name, value in reply.signals if value is True], "resource": decision.resource,
         "action": reply.action, "framework": reply.framework, "stage": reply.stage,
         "safety": worry.traced(reply.safety), "paused": judgment.pausing or None,
+        "danger": None if judgment.row is danger.Row.NONE else judgment.row.value,
         "buttons": [p.label for p in prompts], "latency_ms": call.latency_ms, "first_token_ms": call.first_token_ms,
         "refused": decision.refused, "offer_kept": decision.kept_open or None,
         "question_cut": cut, "enforced": enforced, "reply_checked": list(call.checked) or None, "question": reply.question.model_dump() if open_chat and settings.ai_debug_mode else None,
@@ -371,6 +381,8 @@ async def _apply(
         message_id=pair.mani_message_id, content=text, created_at=pair.created_at, prompts=prompts,
         title=updates.title or ctx.thread.title, crisis_detected=flagged or judgment.state is safety.State.DANGER,
         paused_from=paused.started_at if paused else None, paused_until=paused.ends_at if paused else None,
+        safety_screen="restricted" if judgment.pausing else "support" if judgment.surfaces else None,
+        safety_lead=response.resource if judgment.pausing or judgment.surfaces else None,
         was_duplicate=pair.was_duplicate, needs_summary=_summary_due(ctx, window) and not judgment.pausing,
         llm_call_id=call.call_id, understanding=after if settings.ai_debug_mode else None, trace=trace,
         raw_reply=call.value.model_dump(mode="json") if settings.ai_debug_mode else None,

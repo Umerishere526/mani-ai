@@ -39,6 +39,9 @@ PLAN_ASKED = "worry_plan_asked"
 # Thoughts of ending their life, a plan or an act was disclosed in this conversation: it stays in the safety track to
 # its end, never cleared (muhammad, 2026-12-01). A new conversation starts without it.
 SAFETY_TRACK = "safety_track"
+# The most serious concern this conversation has shown help for (a danger.Row value): help is surfaced again only for
+# one more serious.
+SAFETY_SHOWN = "safety_shown"
 
 
 # The conversation's phase as code moved it (chat/phase.py).

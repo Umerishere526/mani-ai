@@ -1,11 +1,10 @@
-# ABOUTME: Checks the crisis pause pop-up: where the pause is read from, the client's words with the pause's own length,
-# ABOUTME: which help it names, and that the chat page shows only the pop-up while paused. Fake backend; no services.
+# ABOUTME: Checks the safety pop-up: where a pause is read from, the client's headings and buttons, which number leads,
+# ABOUTME: help shown without a pause, and that the chat page cannot be written in while paused. Fake backend; no services.
 
 from __future__ import annotations
 
 import base64
 import pathlib
-import re
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -38,22 +37,8 @@ def test_a_pause_is_read_from_a_turn_a_profile_and_an_error():
     assert crisis_pause.pause_in({"chat_paused_from": None, "chat_paused_until": None}) is None
     assert crisis_pause.pause_in({"error": {"code": "validation"}}) is None
     assert crisis_pause.pause_in({}) is None
-
-
-def test_the_countdown_rounds_up_to_the_second_and_never_goes_below_zero():
-    assert crisis_pause.countdown(NOW + timedelta(minutes=15), NOW) == "15:00"
-    assert crisis_pause.countdown(NOW + timedelta(minutes=14, seconds=59), NOW) == "14:59"
-    assert crisis_pause.countdown(NOW + timedelta(seconds=26, milliseconds=200), NOW) == "0:27"
-    assert crisis_pause.countdown(NOW, NOW) == "0:00"
-    assert crisis_pause.countdown(NOW - timedelta(minutes=5), NOW) == "0:00"
-
-
-def test_how_far_the_pause_has_run_stays_between_none_and_all_of_it():
-    pause = crisis_pause.Pause(NOW, NOW + timedelta(minutes=15))
-    assert crisis_pause.elapsed(pause, NOW + timedelta(minutes=5)) == pytest.approx(1 / 3)
-    assert crisis_pause.elapsed(pause, NOW - timedelta(minutes=1)) == 0.0
-    assert crisis_pause.elapsed(pause, NOW + timedelta(minutes=20)) == 1.0
-    assert crisis_pause.elapsed(crisis_pause.Pause(NOW, NOW), NOW) == 1.0
+    led = crisis_pause.pause_in({"paused_from": began, "paused_until": ends, "safety_lead": "911"})
+    assert led == crisis_pause.Pause(NOW, NOW + timedelta(minutes=15), lead="911")
 
 
 def test_the_pop_up_says_how_long_the_pause_itself_runs():
@@ -73,6 +58,25 @@ def test_the_help_is_picked_by_kind_and_a_missing_kind_is_none():
     # A support line with no phone number is not a line to call.
     assert crisis_pause.pick([TEXT_LINE]) == crisis_pause.Help(call=None, emergency=None)
     assert crisis_pause.pick([]) == crisis_pause.Help(call=None, emergency=None)
+
+
+def test_the_pop_up_leads_with_911_for_an_emergency_and_with_988_otherwise():
+    """The client's V2 safety protocol, Part Two 10 and 11: emergency assistance leads for physical or medical
+    danger, crisis support for suicide-related distress, and the time left comes after the help."""
+    found = crisis_pause.pick(RESOURCES)
+    emergency = crisis_pause.words(crisis_pause.Pause(NOW, NOW + timedelta(seconds=30), lead="911"), found)
+    assert emergency.index("911") < emergency.index("988") < emergency.index("chat is paused for 30 seconds")
+    support = crisis_pause.words(crisis_pause.Pause(NOW, NOW + timedelta(seconds=30), lead="988"), found)
+    assert support.index("988") < support.index("911")
+    assert crisis_pause.help_line(found, "911") == EMERGENCY and crisis_pause.help_line(found, "988") == LIFELINE
+    assert crisis_pause.help_line(found, None) == LIFELINE
+
+
+def test_the_headings_and_buttons_are_the_clients_words():
+    """V2, Part Two 11."""
+    assert crisis_pause.RESTRICTED == "Chat is temporarily unavailable."
+    assert crisis_pause.SUPPORT_AVAILABLE == "Support is available right now."
+    assert (crisis_pause.GET_HELP, crisis_pause.GO_TO_LIBRARY) == ("Get help now", "Go to Library")
 
 
 class PausedBackend(mani.ManiClient):
@@ -145,34 +149,26 @@ def _shown(app: AppTest) -> str:
     return " ".join(m.value for m in app.markdown)
 
 
-def _resumes_in_seconds(app: AppTest) -> int:
-    """The seconds of the m:ss the live timer says the chat resumes in."""
-    minutes, seconds = re.search(r"Chat resumes in\D*(\d+):(\d{2})", _shown(app)).groups()
-    return int(minutes) * 60 + int(seconds)
-
-
 def test_a_paused_chat_shows_only_the_clients_pop_up_and_the_library_still_opens():
-    """The client's drawing of 2026-11-16, word for word, with the pause's own length, the emergency line and the live
-    timer at the bottom kept (muhammad, 2026-11-16); no list of situations and no "while you reach out" (her safety
-    test, points 35 to 47)."""
+    """Where to get help comes first and the pause's own length after it, with no ticking countdown; no list of
+    situations and no "while you reach out" (her safety test, points 35 to 47)."""
     backend = PausedBackend()
     app = _open(backend)
 
     shown = _shown(app)
-    assert "<h2>Chat is temporary unavailable</h2>" in shown
+    assert "Blocker" not in shown and "Chat resumes in" not in shown
     assert "For your safety, chat is paused for 30 seconds." in shown
     assert "You can still access our Library resources." in shown
     assert ('If you are thinking about suicide or you need immediate support call or text <a href="tel:988">988</a> '
             "to connect with a trained crisis counselor") in shown
     assert 'If you are in immediate danger, call <a href="tel:911">911</a>.' in shown
     assert "741741" not in shown and "while you reach out" not in shown and "everyone is safe" not in shown
-    assert 28 <= _resumes_in_seconds(app) <= 30
-    assert [b.label for b in app.button if b.label == "Go to library"] == ["Go to library"]
+    assert [b.label for b in app.button if b.label == "Go to Library"] == ["Go to Library"]
     assert app.chat_input[0].disabled
     assert [b for b in app.sidebar.button if "New conversation" in b.label][0].disabled
     assert ("GET", "/v1/threads/opening") not in backend.calls
 
-    next(b for b in app.button if b.label == "Go to library").click().run()
+    next(b for b in app.button if b.label == "Go to Library").click().run()
     assert not app.exception
     assert app.title[0].value == "📚 Library"
 
@@ -187,18 +183,24 @@ def test_closing_the_pop_up_leaves_the_conversation_to_read_with_no_way_to_write
     shown = _shown(app)
     assert "I hear you" in shown and "Chat is paused. You can read your conversation until it resumes." in "".join(
         i.value for i in app.info)
-    assert "Chat is temporary unavailable" not in shown and _resumes_in_seconds(app) <= 30
+    assert "chat is paused for" not in shown, "the pop-up is closed"
+    assert 'tel:988' in shown and 'tel:911' in shown, "the help lines stay above the conversation"
     assert app.chat_input[0].disabled
     assert not [b for b in app.button if b.label == "Tap me"], "a suggested reply would send a message"
     assert not [b for b in app.button if b.key == "edit_last"]
 
 
-def test_the_pop_up_leaves_out_the_help_it_was_not_given():
-    app = _open(PausedBackend(resources=[DIRECTORY]))
+def test_the_pop_up_names_988_and_911_even_when_the_help_numbers_cannot_be_read():
+    """muhammad, 2026-11-24: a crisis pop-up with no number to call is worse than a stale one."""
 
-    shown = _shown(app)
-    assert "call or text" not in shown and "immediate danger" not in shown
-    assert "For your safety, chat is paused for 30 seconds." in shown and "Library resources" in shown
+    class NoResources(PausedBackend):
+        def _call(self, method, path, **kwargs):
+            if path == "/v1/crisis/resources":
+                raise mani.ApiError(503, {"error": {"code": "unavailable", "message": "down"}})
+            return super()._call(method, path, **kwargs)
+
+    shown = _shown(_open(NoResources()))
+    assert 'tel:988' in shown and 'tel:911' in shown
 
 
 def test_the_chat_opens_once_the_pause_has_run_out():
@@ -214,7 +216,7 @@ def test_the_chat_opens_once_the_pause_has_run_out():
 
     assert not app.exception
     assert not app.chat_input[0].disabled
-    assert "chat is paused" not in _shown(app) and "Chat resumes in" not in _shown(app)
+    assert "chat is paused" not in _shown(app)
 
 
 def test_a_turn_that_pauses_the_chat_shows_the_pop_up_on_the_next_run():
@@ -228,7 +230,21 @@ def test_a_turn_that_pauses_the_chat_shows_the_pop_up_on_the_next_run():
     assert not app.exception
     assert app.chat_input[0].disabled
     assert "For your safety, chat is paused for 10 minutes." in _shown(app)
-    assert 9 * 60 <= _resumes_in_seconds(app) <= 10 * 60
+
+
+def test_a_reply_that_shows_help_without_a_pause_opens_the_support_pop_up_and_leaves_the_chat_open():
+    """V2, Part Two 10: danger that does not restrict still shows the resources, and the pop-up says so truthfully."""
+    turn = {"id": "m", "content": "I'm glad you told me. You can call or text 988 for support right now.",
+            "prompts": [], "trace": None, "title": None, "crisis_detected": False, "paused_from": None,
+            "paused_until": None, "safety_screen": "support", "safety_lead": "988", "follow_up_pending": False}
+    app = _open(OpenThreadBackend(turn))
+    app.chat_input[0].set_value("i keep thinking about ending it").run()
+
+    assert not app.exception
+    shown = _shown(app)
+    assert 'tel:988' in shown and "chat is paused" not in shown
+    assert not app.chat_input[0].disabled
+    assert [b.label for b in app.button if b.label == "Go to Library"] == ["Go to Library"]
 
 
 def test_a_send_refused_because_the_chat_is_paused_shows_the_pop_up_and_queues_no_error():

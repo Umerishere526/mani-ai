@@ -6,7 +6,9 @@ the same change as the work.**
 
 ## Status, 2026-11-25
 
-- 2026-12-02: safety was cut to her Master Safety Appendix (see "Safety follows her Master Safety Appendix"), and the
+- 2026-12-04: the client's V2 safety protocol replaces the cut of 2026-12-02; stage 1 of eight is built (see "Safety
+  follows the client's V2 safety protocol"); `pytest` runs 789 tests, all passing, and the chat-tester 57.
+- 2026-12-02: safety was cut to her Master Safety Appendix (retired 2026-12-04), and the
   six phases follow her benchmarks (see "Phase 1 follows her benchmarks" and the three entries after it); `pytest` runs
   724 tests, all passing.
 
@@ -683,25 +685,41 @@ the same change as the work.**
   carried its button and the picture that kept what they asked for are deleted; `mani.md` says to help with what
   they chose after a finished set (2026-11-17).
 
-- **Safety follows her Master Safety Appendix and nothing more: thoughts of ending their life get 988 and her plan
-  question once; a plan pauses the chat with her crisis text; an act already taken pauses it with "Please call 911
-  now." before her crisis text; immediate danger that does not pause gets "Please call 911 now." when the reply does
-  not name 911** (muhammad, 2026-12-02: "safety ko simple rakho, to the point"). Because the rules built beyond her
-  documents (four kinds of danger with their own pause lines, pauses on continuing danger or refused help, an act
-  recorded for every later reply, the safety question after a framework) drew new findings in three review rounds in a
-  row, and none of them was in her documents. `chat/worry.py` (`step`, `record_after`), `chat/crisis.py`;
-  `tests/unit/test_worry.py`, `tests/unit/test_crisis_resources.py`, the safety tests in
-  `tests/integration/test_turn.py`; journal `safety-cut-to-her-appendix-2026-12-02`.
+- **Safety follows the client's V2 safety protocol: Mani reads every kind of danger in a message (to themselves, from
+  someone, to someone, medical, abuse, past) and how serious it is; code picks the most immediate one and looks up, in
+  one table, the words, the one number (911, 988 or the hotline), whether chat is restricted, and what is asked next**
+  (muhammad, 2026-12-04). Because the client's V2 protocol of 2026-12-04 does not approve removing the kinds of danger,
+  and gives each its own wording (2026-12-04). Stage 1 of the plan of 2026-12-04 is built: the judgment, the rank
+  order, the response table and the pop-up signal. Stages 2 to 8 (texts code sends without the model, the question
+  sequence, the restriction and re-entry per person, messages during a restriction, edits, the admin alert, resources
+  outside the US) are not, so the entries below on the track, the pause, the return check and edits still describe
+  the build. `chat/danger.py` (`Row`, `RESPONSES`, `pick`), `chat/worry.py` (`step`, `record_after`), `chat/crisis.py`;
+  `tests/unit/test_danger.py`, `tests/unit/test_worry.py`, `tests/unit/test_crisis_resources.py`, the safety tests in
+  `tests/integration/test_turn.py`.
   - The reply's `safety` (`TurnReply.safety`) judges their message with the whole conversation: `level` none, unsure
-    or danger; `own_life` none, thoughts, plan or acted; `says_safe`; and a line of `why`, never traced and stored only
-    as the reason of a pause it starts (`chat_pauses.reason`). `mani.md`'s Safety section says what each means.
-  - `threads.safety`: danger for a plan, an act or a danger read; unsure for an unsure read or any turn in the safety
-    track; clear otherwise, so outside the track one calm message closes a worry.
-  - Her plan question and 988 replace the reply's own question on the turn that discloses thoughts (her Safety
-    conversations); never after a plan or an act (`worry_plan_asked`).
-  - The pausing reply is her crisis text alone, identical in every style and asking nothing, or "Please call 911
-    now." and her crisis text after an act (muhammad's ruling a, 2026-12-01). No buttons from the backend; the app shows
-    the pop-up with Get help now | Go to Library.
+    or danger; `kinds`, every kind of danger it speaks of (self, from_someone, to_someone, medical, physical, abuse,
+    past); `own_life` none, self_harm, thoughts, plan, means, imminent, unable or acted; `says_safe`; and a line of
+    `why`, never traced and stored only as the reason of a pause it starts (`chat_pauses.reason`). `mani.md`'s Safety
+    section and the field descriptions say what each means.
+  - `danger.pick` answers the most immediate danger a judgment shows, in the order of `danger.Row`: an act, a medical
+    emergency, danger from someone, danger to someone, other physical danger, unable to stay safe, intent to act soon,
+    means at hand, a plan, thoughts, self-harm, abuse. A reading of danger now with their own life below a plan is
+    taken as unable to stay safe, so a contradictory judgment is answered as the more serious one.
+  - A row that restricts sends her words for it alone, the same in every style and asking nothing, and pauses the
+    chat: her V2 wording for an act, a medical emergency, physical danger, danger from someone and danger to someone;
+    her crisis text for a plan or means at hand; "Please call 911 now for immediate assistance." and her crisis text
+    for intent to act soon or being unable to stay safe. V2 gives the last three no wording of their own, so her
+    crisis text stands until she supplies it (open with her).
+  - Thoughts of ending their life get 988 and her plan question (`worry_plan_asked`), never after a plan or an act.
+    Thoughts of hurting themselves get 988 once, added when the reply lacks it; whether they enter the safety track or
+    restrict the chat waits on her answer and stage 3. Abuse at home with no danger now restricts nothing and bars the
+    framework (`rec.OFFER_BARRED`).
+  - Help is surfaced for a concern more serious than any shown before in the conversation (`rec.SAFETY_SHOWN`): the
+    turn carries `safety_screen` ("restricted" when the chat is paused, "support" when help is shown and the chat goes
+    on) and `safety_lead` ("911" or "988"). No buttons from the backend; the app draws the pop-up with Get help now |
+    Go to Library.
+  - `threads.safety`: danger for a row that restricts or a danger read; unsure for an unsure read, thoughts of hurting
+    themselves or any turn in the safety track; clear otherwise, so outside the track one calm message closes a worry.
   - While a worry is open or the track holds the turn, no offer is made, no framework state changes and no phase moves
     (see "A turn held for safety"); the day's message limit does not apply and the minute's limit does, its refusal
     naming 911 and 988.

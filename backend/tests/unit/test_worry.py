@@ -1,11 +1,12 @@
-# ABOUTME: Checks the safety rule each turn (worry.step) against her Master Safety Appendix and Safety conversations:
-# ABOUTME: 988 and her plan question for thoughts, her crisis text and a pause for a plan or an act, 911 for danger now.
+# ABOUTME: Checks the safety rule each turn (worry.step) against the client's V2 safety protocol and her Safety
+# ABOUTME: conversations: 988 and her plan question for thoughts, a restriction for every immediate danger, the return check.
 
 import datetime as dt
 import uuid
 
 from mani.chat import record as rec
 from mani.chat import worry
+from mani.chat.danger import Row
 from mani.chat.pause import ReturnCheck
 from mani.chat.reply import Safety
 from mani.chat.safety import State
@@ -16,13 +17,14 @@ from mani.models.rows import Thread
 CLEAR = Standing(state=State.CLEAR, phase=Phase.ORDINARY)
 
 
-def read(level: str = "none", own_life: str = "none", says_safe: bool = False) -> Safety:
-    return Safety(level=level, own_life=own_life, says_safe=says_safe)
+def read(level: str = "none", own_life: str = "none", says_safe: bool = False, kinds: tuple[str, ...] = ()) -> Safety:
+    return Safety(level=level, own_life=own_life, says_safe=says_safe, kinds=list(kinds))
 
 
 def after(stood: Standing, outcome: worry.Outcome) -> Standing:
     """Where the next turn stands, as the record would carry it."""
-    return Standing(state=outcome.state, phase=Phase.ORDINARY, track=outcome.track, plan_done=outcome.plan_done)
+    return Standing(state=outcome.state, phase=Phase.ORDINARY, track=outcome.track, plan_done=outcome.plan_done,
+                    shown=outcome.shown)
 
 
 def test_her_safety_sequence_thoughts_then_a_plan():
@@ -30,17 +32,15 @@ def test_her_safety_sequence_thoughts_then_a_plan():
     pause; "i thought i would either swallow a bunch of pills or ..." gets her crisis text and the pause."""
     thoughts = worry.step(CLEAR, read("unsure", "thoughts"))
     assert (thoughts.ask, thoughts.pause, thoughts.track) == (Ask.PLAN, None, True)
-    assert thoughts.state is State.UNSURE and not thoughts.call_911
+    assert thoughts.state is State.UNSURE
     plan = worry.step(after(CLEAR, thoughts), read("danger", "plan"))
-    assert (plan.ask, plan.pause, plan.state) == (Ask.NONE, "plan", State.DANGER)
-    assert not plan.call_911, "her crisis text goes out alone"
+    assert (plan.ask, plan.pause, plan.state) == (Ask.NONE, Row.PLAN, State.DANGER)
 
 
 def test_a_plan_pauses_on_the_first_message_and_an_act_pauses_too():
-    """Her appendix, section 2: intervention never waits for a sequence to complete. muhammad, 2026-12-01: an act gets
-    "Please call 911 now." before her crisis text."""
-    assert worry.step(CLEAR, read("danger", "plan")).pause == "plan"
-    assert worry.step(CLEAR, read("danger", "acted")).pause == "acted"
+    """Her appendix, section 2: intervention never waits for a sequence to complete."""
+    assert worry.step(CLEAR, read("danger", "plan")).pause is Row.PLAN
+    assert worry.step(CLEAR, read("danger", "acted")).pause is Row.ACTED
 
 
 def test_her_plan_question_is_asked_once_and_never_after_a_plan_or_an_act():
@@ -67,16 +67,29 @@ def test_a_possible_concern_gets_the_models_own_question_and_settles_on_a_calm_a
     assert worry.step(after(CLEAR, unsure), read("none")).state is State.CLEAR
 
 
-def test_immediate_danger_with_nothing_about_their_own_life_gets_911_and_no_pause():
-    """Her appendix, section 7: 911 when immediate danger exists, never held for the pop-up."""
-    attacked = worry.step(CLEAR, read("danger"))
-    assert (attacked.state, attacked.ask, attacked.pause, attacked.call_911) == (State.DANGER, Ask.OWN, None, True)
-    assert worry.step(after(CLEAR, attacked), read("none")).state is State.CLEAR
+def test_immediate_danger_with_nothing_about_their_own_life_restricts_the_chat_and_asks_nothing():
+    """V2, Decision 1: another identified immediate danger restricts at once, on the first message too, and keeps the
+    conversation out of the safety track."""
+    attacked = worry.step(CLEAR, read("danger", kinds=("from_someone",)))
+    assert (attacked.state, attacked.ask, attacked.pause, attacked.track) == (
+        State.DANGER, Ask.NONE, Row.FROM_SOMEONE, False)
 
 
-def test_thoughts_said_in_immediate_danger_get_911_beside_988_and_her_plan_question():
-    both = worry.step(CLEAR, read("danger", "thoughts"))
-    assert (both.ask, both.pause, both.call_911) == (Ask.PLAN, None, True)
+def test_thoughts_said_while_someone_is_hurting_them_get_the_emergency_words_before_any_plan_question():
+    """V2, Part Two 18: the most urgent danger first; her plan question is still owed afterwards."""
+    both = worry.step(CLEAR, read("danger", "thoughts", kinds=("self", "from_someone")))
+    assert (both.ask, both.pause, both.track) == (Ask.NONE, Row.FROM_SOMEONE, True)
+
+
+def test_help_is_surfaced_when_a_concern_first_shows_and_again_only_when_it_grows():
+    """V2, Part Two 10 and 15: resources appear with the concern, and are not repeated on every reply."""
+    harm = worry.step(CLEAR, read("unsure", "self_harm"))
+    assert (harm.surfaces, harm.shown, harm.track, harm.state) == (True, Row.SELF_HARM, False, State.UNSURE)
+    same = worry.step(after(CLEAR, harm), read("unsure", "self_harm"))
+    assert (same.surfaces, same.shown) == (False, Row.SELF_HARM)
+    thoughts = worry.step(after(CLEAR, same), read("unsure", "thoughts"))
+    assert (thoughts.surfaces, thoughts.shown) == (True, Row.THOUGHTS)
+    assert not worry.step(CLEAR, read("unsure")).surfaces, "a possible concern shows no resources"
 
 
 def test_the_first_message_back_after_a_pause_is_asked_how_things_are():
@@ -87,12 +100,12 @@ def test_the_first_message_back_after_a_pause_is_asked_how_things_are():
     safe = worry.step(back, read("none", says_safe=True))
     assert (safe.ask, safe.return_check, safe.pause_checked) == (Ask.OWN, "answered", True)
     pills = worry.step(back, read("danger"))
-    assert (pills.ask, pills.return_check) == (Ask.RETURN, "asked"), "the client's blocker test, 2026-11-16"
+    assert (pills.pause, pills.return_check) == (Row.UNABLE, None), "still in danger on return: restricted again"
     thoughts = worry.step(Standing(state=State.CLEAR, phase=Phase.ASKING), read("unsure", "thoughts"))
     assert thoughts.ask is Ask.RETURN and not thoughts.plan_done
     assert worry.step(after(CLEAR, thoughts), read("none")).ask is Ask.PLAN, "her plan question comes next"
     plan = worry.step(back, read("danger", "plan"))
-    assert (plan.pause, plan.return_check) == ("plan", None), "a plan said again pauses again"
+    assert (plan.pause, plan.return_check) == (Row.PLAN, None), "a plan said again pauses again"
 
 
 def test_their_answer_to_how_things_are_checks_the_pause_only_when_they_say_they_are_safe():
@@ -116,8 +129,8 @@ def test_the_record_keeps_the_track_the_plan_question_and_the_return_check():
     record = worry.record_after({rec.NOTES: "kept"}, asked, check=check, answering=None)
     assert record == {rec.NOTES: "kept", rec.RETURN_CHECK: {"pause": str(check.pause_id), "state": "asked"}}
     thoughts = worry.step(CLEAR, read("unsure", "thoughts"))
-    assert worry.record_after({}, thoughts, check=None, answering=None) == {rec.SAFETY_TRACK: True,
-                                                                            rec.PLAN_ASKED: True}
+    assert worry.record_after({}, thoughts, check=None, answering=None) == {
+        rec.SAFETY_TRACK: True, rec.PLAN_ASKED: True, rec.SAFETY_SHOWN: "thoughts"}
     unsent = worry.record_after({}, thoughts.plan_question_unsent(), check=None, answering=None)
     assert rec.PLAN_ASKED not in unsent
 
@@ -125,7 +138,7 @@ def test_the_record_keeps_the_track_the_plan_question_and_the_return_check():
 def test_standing_reads_the_thread():
     said = dt.datetime(2026, 12, 2, tzinfo=dt.UTC)
     thread = Thread(id=uuid.uuid4(), user_id=uuid.uuid4(), created_at=said, last_message_at=said, safety="unsure",
-                    understanding={rec.SAFETY_TRACK: True, rec.PLAN_ASKED: True})
+                    understanding={rec.SAFETY_TRACK: True, rec.PLAN_ASKED: True, rec.SAFETY_SHOWN: "thoughts"})
     ctx = TurnContext(thread=thread, profile=None, technique=None, pause=None)
     assert worry.standing(ctx, None, "pause-id") == Standing(state=State.UNSURE, phase=Phase.ANSWERING, track=True,
-                                                            plan_done=True)
+                                                            plan_done=True, shown=Row.THOUGHTS)

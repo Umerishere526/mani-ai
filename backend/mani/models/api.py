@@ -100,6 +100,10 @@ class TurnOut(BaseModel):
     # When the chat's pause began and until when it runs, set only on the turn that pauses it.
     paused_from: dt.datetime | None = None
     paused_until: dt.datetime | None = None
+    # The safety pop-up this reply brings: "restricted" when the chat is paused, "support" when help is shown and the
+    # chat goes on; null when it brings none. `safety_lead` is the number the pop-up leads with, "911" or "988".
+    safety_screen: Literal["restricted", "support"] | None = None
+    safety_lead: Literal["911", "988"] | None = None
     was_duplicate: bool = False
     # Null unless AI_DEBUG_MODE is on: the conversation's record after this turn (Mani's notes, the frameworks declined
     # or finished, the safety keys the pause rules read).

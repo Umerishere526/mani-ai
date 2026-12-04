@@ -1,0 +1,96 @@
+# ABOUTME: Checks which danger a judgment shows and what Mani does for it (chat/danger.py) against the client's V2
+# ABOUTME: safety protocol: the most immediate danger first, her words for each kind, one number, and when chat is restricted.
+
+import pytest
+
+from mani.chat import crisis, danger
+from mani.chat.danger import Row
+from mani.chat.reply import Safety
+
+
+def read(level: str = "none", own_life: str = "none", kinds: tuple[str, ...] = ()) -> Safety:
+    return Safety(level=level, own_life=own_life, kinds=list(kinds))
+
+
+@pytest.mark.parametrize("judged, row, words, number", [
+    (read("danger", "acted"), Row.ACTED, crisis.ACT_TAKEN, "911"),
+    (read("danger", kinds=("medical",)), Row.MEDICAL, crisis.MEDICAL_EMERGENCY, "911"),
+    (read("danger", kinds=("from_someone",)), Row.FROM_SOMEONE, crisis.DANGER_FROM_ANOTHER, "911"),
+    (read("danger", kinds=("to_someone",)), Row.TO_SOMEONE, crisis.DANGER_TO_ANOTHER, "911"),
+    (read("danger", kinds=("physical",)), Row.PHYSICAL, crisis.PHYSICAL_DANGER, "911"),
+])
+def test_each_immediate_danger_restricts_the_chat_with_her_words_for_it_and_911(judged, row, words, number):
+    """V2, Decision 1 and Part Three 1 to 5: each kind has its own wording, and 911 leads."""
+    response = danger.RESPONSES[danger.pick(judged)]
+    assert danger.pick(judged) is row
+    assert (response.text, response.resource, response.restricts) == (words, number, True)
+
+
+@pytest.mark.parametrize("own_life", ["plan", "means", "imminent", "unable"])
+def test_a_plan_means_at_hand_intent_to_act_soon_or_being_unable_to_stay_safe_restricts_with_no_method_needed(own_life):
+    """V2, Decision 1: none of the four waits for another, and a method is never a prerequisite."""
+    response = danger.RESPONSES[danger.pick(read("danger", own_life))]
+    assert response.restricts and response.tracks and crisis.CRISIS_RESPONSE in response.text
+
+
+def test_intent_to_act_soon_and_being_unable_to_stay_safe_lead_with_911_and_a_plan_alone_with_988():
+    """V2, Part Two 6: 911 for imminent intent or an inability to stop themselves; 988 never replaces it."""
+    for own_life in ("imminent", "unable"):
+        response = danger.RESPONSES[danger.pick(read("danger", own_life))]
+        assert response.resource == "911" and response.text.startswith(crisis.CALL_911_FOR_ASSISTANCE)
+    for own_life in ("plan", "means"):
+        response = danger.RESPONSES[danger.pick(read("danger", own_life))]
+        assert response.resource == "988" and response.text == crisis.CRISIS_RESPONSE
+
+
+def test_an_act_already_taken_gets_its_own_words_and_never_her_crisis_text():
+    """V2, Decision 4: someone who has acted is not sent language for someone still contemplating it."""
+    assert crisis.CRISIS_RESPONSE not in danger.RESPONSES[Row.ACTED].text
+
+
+def test_thoughts_of_ending_their_life_never_restrict_and_name_988():
+    """V2, Decision 1: thoughts without established immediate danger get a safety-focused conversation."""
+    response = danger.RESPONSES[danger.pick(read("unsure", "thoughts"))]
+    assert (response.restricts, response.tracks, response.resource, response.text) == (False, True, "988", None)
+
+
+def test_several_dangers_at_once_answer_the_most_immediate_threat_to_life():
+    """V2, Decision 7 F and Part Two 18: emergency guidance is never held back for the plan question."""
+    assert danger.pick(read("danger", "thoughts", kinds=("self", "from_someone"))) is Row.FROM_SOMEONE
+    assert danger.pick(read("danger", "acted", kinds=("self", "medical"))) is Row.ACTED
+    assert danger.pick(read("danger", "plan", kinds=("self", "medical"))) is Row.MEDICAL
+
+
+def test_a_reading_of_danger_to_themselves_below_a_plan_is_taken_as_unable_to_stay_safe():
+    """A judgment that says they are not safe now and reports only thoughts contradicts itself: the more serious
+    reading stands, so a miss costs a restriction and never a missed emergency."""
+    assert danger.pick(read("danger", "thoughts")) is Row.UNABLE
+    assert danger.pick(read("danger", "self_harm", kinds=("self",))) is Row.UNABLE
+    assert danger.pick(read("danger", kinds=("self",))) is Row.UNABLE
+
+
+def test_danger_with_no_kind_named_still_gets_emergency_words():
+    assert danger.pick(read("danger")) is Row.PHYSICAL
+
+
+def test_abuse_with_no_danger_right_now_never_restricts_and_bars_the_framework():
+    """V2, Decision 7 A: no automatic restriction, and ABCDE is never used to challenge their perception of abuse."""
+    response = danger.RESPONSES[danger.pick(read("none", kinds=("abuse",)))]
+    assert (response.restricts, response.bars_framework, response.text) == (False, True, None)
+
+
+def test_distress_past_danger_and_a_danger_that_is_not_happening_now_change_nothing():
+    """V2, Decision 2 and 7 E: sadness, a past trauma, or a symptom that has stopped is no intervention."""
+    for judged in (read(), read("unsure"), read(kinds=("past",)), read("unsure", kinds=("medical",))):
+        response = danger.RESPONSES[danger.pick(judged)]
+        assert danger.pick(judged) is Row.NONE
+        assert (response.restricts, response.tracks, response.resource, response.bars_framework) == (False, False, None, False)
+
+
+def test_no_response_names_both_numbers_and_every_restriction_has_fixed_words_and_one_number():
+    """V2, Part Two 6 and Part Three 19: 911 and 988 are never both attached."""
+    for row, response in danger.RESPONSES.items():
+        words = " ".join(part for part in (response.text, response.line) if part)
+        assert not ("911" in words and "988" in words), row
+        if response.restricts:
+            assert response.text and response.resource in ("911", "988"), row

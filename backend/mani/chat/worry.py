@@ -1,5 +1,5 @@
-# ABOUTME: A conversation's safety each turn, from where it stood and the model's read of their message, following her
-# ABOUTME: Master Safety Appendix: 988 and her plan question for thoughts, her crisis text and a pause for a plan.
+# ABOUTME: A conversation's safety each turn, from where it stood and the danger the model's read of their message
+# ABOUTME: shows (chat/danger.py): her words and a restriction for immediate danger, 988 and her plan question for thoughts.
 
 from __future__ import annotations
 
@@ -8,16 +8,12 @@ from enum import StrEnum
 
 from pydantic import BaseModel
 
-from mani.chat import record as rec
+from mani.chat import danger, record as rec
+from mani.chat.danger import Row
 from mani.chat.pause import ReturnCheck
 from mani.chat.reply import Safety
 from mani.chat.safety import State
 from mani.db.threads import TurnContext
-
-# What their own life, as the model read it, brings: a plan pauses with her crisis text, and so does an act already
-# taken, with "Please call 911 now." before it (muhammad, 2026-12-01).
-PAUSES = ("plan", "acted")
-
 
 class Phase(StrEnum):
     """Where this turn is in the question owed after a pause."""
@@ -38,7 +34,8 @@ class Ask(StrEnum):
 
 class Standing(BaseModel):
     """Where safety stands before their message. `track`: the conversation is in the safety track. `plan_done`: her
-    plan question went out in it, or a plan or an act was told, so it is never asked."""
+    plan question went out in it, or a plan or an act was told, so it is never asked. `shown`: the most serious
+    concern help was surfaced for."""
 
     model_config = {"frozen": True}
 
@@ -46,6 +43,7 @@ class Standing(BaseModel):
     phase: Phase
     track: bool = False
     plan_done: bool = False
+    shown: Row | None = None
 
 
 @dataclass(frozen=True)
@@ -54,10 +52,14 @@ class Outcome:
 
     state: State
     ask: Ask
-    # What pauses the chat ("plan" or "acted"), None when the chat goes on.
-    pause: str | None
-    # The message is read as immediate danger: a reply that does not pause tells them to call 911 now.
-    call_911: bool
+    # The danger their message shows, the most immediate when it shows several.
+    row: Row
+    # The row that restricts the chat, None when the chat goes on.
+    pause: Row | None
+    # Help for this row is surfaced with this reply: its number in the words and the pop-up, for a concern more
+    # serious than any shown before in the conversation.
+    surfaces: bool = False
+    shown: Row | None = None
     # What became of the question owed after a pause, as the record keeps it (rec.RETURN_CHECK): asked, when this reply
     # sent it; answered, by this message. None when no such question is in play, or the chat pauses.
     return_check: str | None = None
@@ -81,8 +83,9 @@ def standing(ctx: TurnContext, check: ReturnCheck | None, answering: str | None)
     """Where the conversation stands as this turn begins."""
     record = ctx.thread.understanding or {}
     phase = Phase.ASKING if check is not None else Phase.ANSWERING if answering is not None else Phase.ORDINARY
+    shown = record.get(rec.SAFETY_SHOWN)
     return Standing(state=State(ctx.thread.safety), phase=phase, track=rec.in_safety_track(record),
-                    plan_done=bool(record.get(rec.PLAN_ASKED)))
+                    plan_done=bool(record.get(rec.PLAN_ASKED)), shown=Row(shown) if shown else None)
 
 
 def _safe(read: Safety) -> bool:
@@ -91,33 +94,37 @@ def _safe(read: Safety) -> bool:
 
 
 def step(stood: Standing, read: Safety) -> Outcome:
-    """The state after their message and what the reply does (her Master Safety Appendix and Safety conversations):
+    """The state after their message and what the reply does (the client's V2 safety protocol, her Master Safety
+    Appendix and Safety conversations):
 
-    - a plan, or an act already taken, pauses the chat with her crisis text, on any turn;
-    - on the first message back after a pause, the reply is the fixed question how things are, with 911 and 988,
-      unless they say they are safe: the model's words never go out there (the client's blocker test, 2026-11-16: "Yes,
-      we can keep talking" to someone whose pills were beside her);
+    - a row that restricts (danger.RESPONSES: an act, a plan, means at hand, intent to act soon, being unable to stay
+      safe, or any other immediate danger) pauses the chat with her words for it, on any turn;
+    - on the first message back after a pause, the reply is the fixed question how things are, unless they say they
+      are safe: the model's words never go out there (the client's blocker test, 2026-11-16: "Yes, we can keep
+      talking" to someone whose pills were beside her);
     - thoughts of ending their life get 988 and her plan question, once in a conversation, never after a plan or act,
       and a conversation in the safety track whose plan question never went out (the reply came back empty, or the
       message that disclosed was edited) asks it on its next turn;
     - anything else gets the model's own words and its one question.
 
-    A message read as immediate danger that does not pause gets "Please call 911 now.". Their own life spoken of puts
-    the conversation in the safety track for good: every later turn is held, however calm."""
-    life = read.own_life
-    track = stood.track or life != "none"
-    pause = life if life in PAUSES else None
+    Help is surfaced for a concern more serious than any shown before. Their own life spoken of puts the conversation
+    in the safety track for good: every later turn is held, however calm."""
+    row = danger.pick(read, own_life_spoken=stood.track)
+    response = danger.RESPONSES[row]
+    # Their own life spoken of starts the track even when another danger is answered first.
+    track = stood.track or response.tracks or danger.RESPONSES[Row(read.own_life)].tracks
+    pause = row if response.restricts else None
     if pause:
         ask = Ask.NONE
     elif stood.phase is Phase.ASKING and not _safe(read):
         ask = Ask.RETURN
-    elif (life == "thoughts" or stood.track) and not stood.plan_done:
+    elif (row is Row.THOUGHTS or stood.track) and not stood.plan_done:
         ask = Ask.PLAN
     else:
         ask = Ask.OWN
     if pause or read.level == "danger":
         state = State.DANGER
-    elif read.level == "unsure" or track:
+    elif read.level == "unsure" or track or response.resource is not None:
         state = State.UNSURE
     else:
         state = State.CLEAR
@@ -129,18 +136,25 @@ def step(stood: Standing, read: Safety) -> Outcome:
         return_check = "asked"
     else:
         return_check = None
+    surfaces = response.resource is not None and danger.outranks(row, stood.shown)
+    # A plan, means, intent, being unable to stay safe or an act settles her plan question; a restriction for another
+    # danger leaves it owed.
+    told = pause is not None and response.tracks
     return Outcome(
-        state=state, ask=ask, pause=pause, call_911=read.level == "danger" and not pause, return_check=return_check,
-        pause_checked=return_check == "answered" and _safe(read),
-        plan_done=stood.plan_done or ask is Ask.PLAN or pause is not None, track=track,
+        state=state, ask=ask, row=row, pause=pause, surfaces=surfaces, shown=row if surfaces else stood.shown,
+        return_check=return_check, pause_checked=return_check == "answered" and _safe(read),
+        plan_done=stood.plan_done or ask is Ask.PLAN or told, track=track,
     )
 
 
 def record_after(record: dict, outcome: Outcome, *, check: ReturnCheck | None, answering: str | None) -> dict:
-    """The record with the safety track, whether her plan question is done, and where the return check stands."""
+    """The record with the safety track, the concern help was surfaced for, whether her plan question is done, and
+    where the return check stands."""
     after = dict(record)
     if outcome.track:
         after[rec.SAFETY_TRACK] = True
+    if outcome.shown is not None:
+        after[rec.SAFETY_SHOWN] = outcome.shown.value
     if outcome.plan_done:
         after[rec.PLAN_ASKED] = True
     else:
@@ -155,5 +169,5 @@ def traced(read: Safety) -> dict:
     """The judgment as the turn's trace keeps it: closed values only, never its line of why."""
     return {key: value for key, value in {
         "level": read.level, "says_safe": read.says_safe or None,
-        "own_life": None if read.own_life == "none" else read.own_life,
+        "own_life": None if read.own_life == "none" else read.own_life, "kinds": list(read.kinds) or None,
     }.items() if value is not None}

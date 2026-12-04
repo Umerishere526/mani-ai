@@ -50,7 +50,6 @@ def test_a_plan_pauses_with_her_crisis_text_alone():
     assert crisis.CRISIS_RESPONSE == "\n\n".join(HER_CRISIS_TEXT)
     assert "Calm Your Mind" in crisis.CRISIS_RESPONSE and "Every Storm Runs Out of Rain" in crisis.CRISIS_RESPONSE
     assert "?" not in crisis.CRISIS_RESPONSE
-    assert crisis.pause_reply("plan") == crisis.CRISIS_RESPONSE
 
 
 def test_her_plan_question_and_988_line_are_her_words():
@@ -66,19 +65,37 @@ def test_the_outage_reply_while_a_worry_is_open_names_the_numbers_and_no_banned_
     assert "911" in reply and "988" in reply
 
 
-def test_an_act_gets_please_call_911_now_before_her_crisis_text_word_for_word():
-    """muhammad, 2026-12-01: her text is never edited; after an act "Please call 911 now." goes before it."""
-    assert crisis.pause_reply("acted") == f"Please call 911 now.\n\n{crisis.CRISIS_RESPONSE}"
+def test_her_words_for_each_emergency_are_hers_and_ask_nothing():
+    """V2, Part Three 1 to 5 and Part Two 7: no question goes out before a restriction."""
+    assert crisis.ACT_TAKEN == (
+        "What you have described requires immediate medical attention. Please call 911 now. If someone is nearby, ask "
+        "them to stay with you and help you contact emergency services. Please do not wait to see how you feel.")
+    assert crisis.MEDICAL_EMERGENCY == (
+        "What you have described may require immediate medical attention. Please call 911 now. If someone is nearby, "
+        "ask them to help you contact emergency services.")
+    assert crisis.PHYSICAL_DANGER == (
+        "Your immediate safety comes first. If you can safely move away from the danger, please do so. Call 911 now or "
+        "ask someone nearby to help you contact emergency services.")
+    assert crisis.DANGER_TO_ANOTHER == (
+        "What you have shared raises a serious concern for everyone's safety. If you can do so safely, put distance "
+        "between yourself and the other person and call 911 for immediate assistance.")
+    assert crisis.DANGER_FROM_ANOTHER == (
+        "Your safety is the priority right now. If you can safely move somewhere protected, please do so. Contact 911 "
+        "as soon as it is safe for you to call.")
+    assert crisis.CALL_911_FOR_ASSISTANCE == "Please call 911 now for immediate assistance."
+    for words in (crisis.ACT_TAKEN, crisis.MEDICAL_EMERGENCY, crisis.PHYSICAL_DANGER, crisis.DANGER_TO_ANOTHER,
+                  crisis.DANGER_FROM_ANOTHER):
+        assert "?" not in words and "988" not in words
 
 
-def test_immediate_danger_is_told_to_call_911_once_and_before_the_closing_question():
-    """Her Master Safety Appendix, section 7: urgent guidance is given when needed, never held for the pop-up, and
-    emergency instructions are not repeated needlessly."""
-    asked = "Can you get somewhere safe?"
-    assert crisis.with_911(f"Get away from him.\n\n{asked}", before=asked) == (
-        f"Get away from him.\n\n{crisis.CALL_911_NOW}\n\n{asked}")
-    assert crisis.with_911("Get away from him.") == f"Get away from him.\n\n{crisis.CALL_911_NOW}"
-    assert crisis.with_911("Call 911 now and get out.") == "Call 911 now and get out."
+def test_a_number_the_reply_lacks_is_added_once_and_before_the_closing_question():
+    """V2, Part Two 6 and Part Three 19: the number is in the response itself; words that already name it go out as
+    written."""
+    asked = "Is anyone with you?"
+    assert crisis.with_line(f"I'm glad you told me.\n\n{asked}", crisis.CALL_988, "988", before=asked) == (
+        f"I'm glad you told me.\n\n{crisis.CALL_988}\n\n{asked}")
+    assert crisis.with_line("I'm glad you told me.", crisis.CALL_988, "988") == f"I'm glad you told me.\n\n{crisis.CALL_988}"
+    assert crisis.with_line("You can text 988 any time.", crisis.CALL_988, "988") == "You can text 988 any time."
 
 
 def test_the_unread_replies_are_known_by_their_opening_words():

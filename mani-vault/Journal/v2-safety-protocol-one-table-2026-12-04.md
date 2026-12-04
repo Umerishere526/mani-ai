@@ -1,0 +1,62 @@
+---
+date: 2026-12-04
+summary: The client's V2 safety protocol reversed the cut of 2026-12-02; safety is being rebuilt as a table from the danger a message shows to what Mani does, in eight stages, stage 1 built.
+failed:
+  - "Tried cutting safety to her Master Safety Appendix alone (2026-12-02); failed because the client's V2 protocol two days later did not approve removing the kinds of danger and gave each its own wording"
+  - "Tried treating only thoughts of ending their life as the safety track; failed because 'thinking about hurting myself, I don't want to die' stayed outside it and got the ordinary wrap-up and a Library recommendation (manasa's test of the 2026-12-03 build)"
+---
+
+# The V2 safety protocol and the one table (2026-12-04)
+
+The client's V2 protocol (35 pages, `docs/client/messages/2026-12-04-v2-safety-protocol.md`, R226 to R257) answers a
+comparison muhammad sent her. It keeps the kinds of danger we removed on 2026-12-02
+([[safety-cut-to-her-appendix-2026-12-02]]), adds restriction triggers, fixed wording per kind, a 24 hour
+restriction, a re-entry protocol, alerts and 62 test scenarios.
+
+## Why a table, when four kinds failed in November
+
+The November design failed on its own rules: sticky per-kind keys, a pause line per kind, and clearing rules per kind
+that interacted ([[crisis-pause-one-rule-and-the-worry-forgets-its-kind-2026-11-19]]). None of those came from her.
+V2 now gives the wording per kind and one priority rule (the most immediate threat to physical safety first), so the
+kind is data, not state:
+
+- the model reports every kind present and one `own_life` value;
+- `danger.pick` chooses the most immediate by a fixed rank order (`danger.Row`), in code, so the order is testable
+  and she can change it without a prompt change;
+- `danger.RESPONSES` maps the row to her words or the line to add, the one number, whether chat is restricted, the
+  track, and whether the framework is barred.
+
+The `architecture-reviewer` added what the table cannot hold: what a turn is waiting for (plan question, unclear
+follow-up, re-entry). That is a second table over one pending-question value, planned for stage 3. Folding it into
+the first table as "which question follows" would bring November back.
+
+## Stage 1 choices worth knowing
+
+- A reading of danger now with their own life below a plan is taken as unable to stay safe. A wrong reading then costs
+  a restriction, never a missed emergency.
+- Every row read as danger now restricts and sends her fixed words alone, so `call_911` and `crisis.with_911` are gone.
+- Help is surfaced once per level of concern (`rec.SAFETY_SHOWN`), which is also what stops the number being repeated
+  on every reply.
+- Self-harm with no wish to die gets 988 once and nothing else yet. Whether it enters the track or restricts is the
+  client's to answer; muhammad chose to wait for it.
+- `unable`, `imminent` and `means` have no V2 wording of their own, so her crisis text stands in, with her 911 line
+  before it for the first two.
+
+## Lessons
+
+- The cut of 2026-12-02 read "follow her documents" as "build nothing she has not written". Two days later she wrote
+  it. A simplification that removes a capability the client has seen described to her is a product decision: ask her
+  first.
+- A track keyed on one phrase ("ending their life") misses the next phrase. The gap was a design choice, so no
+  wording fix in the prompt would have closed it.
+
+## Found on the way, not fixed
+
+- The web admin's Resolve button posts to `/v1/admin/crisis-events/{id}/resolve`, which the backend no longer has;
+  `PORT-STATUS.md` still says it exists (stage 7 restores it).
+- `PORT-STATUS.md` names tests and files that do not exist: `test_crisis_events.py`, `evals/safety_recall.json`,
+  `chat-tester` `FALLBACK_RESOURCES` and three pop-up test names; one line still says `OFFER_FROM_MESSAGE = 3`.
+- The chat-tester's "Why" panel has a "Call-now line added" label that reads a key the backend never sends.
+- Mobile's safety pop-up still says "Visit library" and "Chat is temporary unavailable", and reads a `paused_for` the
+  backend never sends.
+- `.claude/BACKEND.md` still says a prompt or model change must pass `run_eval.py`; muhammad's rule is hand testing.

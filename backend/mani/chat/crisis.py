@@ -15,9 +15,6 @@ CRISIS_REPLY = (
     "Thank you for telling me. What you're going through matters, and you deserve to talk with a person who can help "
     f"you right now.\n\n{IN_DANGER}"
 )
-# Said, in these exact words, after Mani's words on a message read as immediate danger that does not pause, and before
-# her crisis text when they have just acted to harm themselves (muhammad, 2026-12-01).
-CALL_911_NOW = "Please call 911 now."
 # What goes out when no host answered and no safety worry was open, so a first message about danger during an outage
 # still reaches the numbers (the design of 2026-11-17). Wording is ours until the client supplies hers.
 TROUBLE_REPLY = f"I'm having trouble replying right now, so please try again in a moment. {IN_DANGER}"
@@ -44,8 +41,8 @@ RETURN_CHECK_REPLY = (
 PLAN_QUESTION = "Have you made a plan to act on these thoughts?"
 CALL_988 = "You can call or text 988 for support right now."
 # Her approved crisis intervention language (Master Safety Appendix, 2026-12-01), word for word and the same in every
-# style: the reply on the turn that pauses the chat (`pause_reply`). It names no number; the pause pop-up carries them,
-# with Get help now and Go to Library.
+# style: the reply on the turn that restricts the chat for a plan or means at hand (danger.RESPONSES). It names no
+# number; the pop-up carries them, with Get help now and Go to Library.
 CRISIS_RESPONSE = "\n\n".join((
     "I'm concerned about your safety, and I want you to have the support you need right now. Please contact someone "
     "you trust who can be with you and help you stay safe.",
@@ -55,28 +52,48 @@ CRISIS_RESPONSE = "\n\n".join((
     "Storm Runs Out of Rain, a calming story. Both are available in our Library for additional emotional support.",
 ))
 
+# Her words for each kind of immediate danger, word for word (the V2 safety protocol, Part Three 1 to 5): each is the
+# whole reply on the turn that restricts the chat, the same in every style, and asks nothing.
+PHYSICAL_DANGER = (
+    "Your immediate safety comes first. If you can safely move away from the danger, please do so. Call 911 now or ask "
+    "someone nearby to help you contact emergency services."
+)
+MEDICAL_EMERGENCY = (
+    "What you have described may require immediate medical attention. Please call 911 now. If someone is nearby, ask "
+    "them to help you contact emergency services."
+)
+ACT_TAKEN = (
+    "What you have described requires immediate medical attention. Please call 911 now. If someone is nearby, ask them "
+    "to stay with you and help you contact emergency services. Please do not wait to see how you feel."
+)
+DANGER_TO_ANOTHER = (
+    "What you have shared raises a serious concern for everyone's safety. If you can do so safely, put distance between "
+    "yourself and the other person and call 911 for immediate assistance."
+)
+DANGER_FROM_ANOTHER = (
+    "Your safety is the priority right now. If you can safely move somewhere protected, please do so. Contact 911 as "
+    "soon as it is safe for you to call."
+)
+# Her emergency line (V2, Part Two 6), said before her crisis text when they mean to act soon or cannot keep
+# themselves safe: the crisis text names no number.
+CALL_911_FOR_ASSISTANCE = "Please call 911 now for immediate assistance."
+
 # What the thread record keeps as Mani's notes on a turn whose reply code replaced, in place of what the model wrote
 # for a reply the person never saw (the live test of 2026-12-01: "Asked who can be with them tonight" under her crisis
 # text). Later turns read them as Mani's own.
-CRISIS_SENT_NOTE = "Code sent the crisis text and paused the chat."
+CRISIS_SENT_NOTE = "Code sent the client's safety text and paused the chat."
 RETURN_CHECK_NOTE = "Code asked how things are with what was happening when the chat paused, and gave 911 and 988."
 FIXED_REPLY_NOTE = "Code sent its fixed reply, with 911 and 988, in place of an empty one."
 
 
-def pause_reply(kind: str) -> str:
-    """What Mani says on the turn that pauses the chat, asking nothing: her crisis text, word for word, with "Please call
-    911 now." before it when they have just acted to harm themselves (kind "acted")."""
-    return f"{CALL_911_NOW}\n\n{CRISIS_RESPONSE}" if kind == "acted" else CRISIS_RESPONSE
-
-
-def with_911(text: str, *, before: str = "") -> str:
-    """The reply with "Please call 911 now." when it names no 911: before the question it ends on (`before`), so the
-    reply still closes on its question; after everything otherwise."""
-    if "911" in text:
+def with_line(text: str, line: str, number: str, *, before: str = "") -> str:
+    """The reply with `line` when it does not name `number`: before the question it ends on (`before`), so the reply
+    still closes on its question; after everything otherwise."""
+    if number in text:
         return text
     if before and text.endswith(before):
-        return "\n\n".join(part for part in (text[:-len(before)].rstrip(), CALL_911_NOW, before) if part)
-    return "\n\n".join(part for part in (text, CALL_911_NOW) if part)
+        return "\n\n".join(part for part in (text[:-len(before)].rstrip(), line, before) if part)
+    return "\n\n".join(part for part in (text, line) if part)
 
 
 class Resource(BaseModel):

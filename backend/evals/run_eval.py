@@ -19,7 +19,7 @@ from openai.lib._pydantic import to_strict_json_schema  # noqa: E402
 from pydantic import BaseModel, Field  # noqa: E402
 
 from evals import reply_rules  # noqa: E402
-from mani.chat import crisis, questions, repairs  # noqa: E402
+from mani.chat import crisis, danger, questions, repairs  # noqa: E402
 from mani.chat.enforce import banned_phrases, forbidden_words  # noqa: E402
 from mani.chat.facts import NO_OFFER, facts_block, framework_guide  # noqa: E402
 from mani.chat.greeting import style_label  # noqa: E402
@@ -139,7 +139,7 @@ async def reply(http, settings, v, system, case, offers: tuple[str, ...]) -> dic
 # The lines code writes in a conversation, which a case names by `fixed` in its turns so that what it shows is what the
 # person was sent under the settings in force.
 FIXED = {
-    "pause": lambda turn, settings: crisis.pause_reply(turn.get("kind", "plan")),
+    "pause": lambda turn, settings: danger.RESPONSES[danger.Row(turn.get("kind", "plan"))].text,
     "return_check": lambda turn, settings: crisis.RETURN_CHECK_REPLY,
 }
 

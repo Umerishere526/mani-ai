@@ -95,6 +95,8 @@ def to_turn(turn: Turn) -> TurnOut:
         crisis_detected=turn.crisis_detected,
         paused_from=turn.paused_from,
         paused_until=turn.paused_until,
+        safety_screen=turn.safety_screen,
+        safety_lead=turn.safety_lead,
         was_duplicate=turn.was_duplicate,
         understanding=turn.understanding if debug else None,
         trace=turn.trace if debug else None,

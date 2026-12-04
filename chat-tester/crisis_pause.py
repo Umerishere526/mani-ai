@@ -1,10 +1,9 @@
-# ABOUTME: The pause on a person's chat while their danger continues: reads when it began and ends from a turn, a
-# ABOUTME: profile or a refusal, and shows the client's blocker pop-up with where to get help and a live countdown.
+# ABOUTME: The safety pop-up: reads a pause from a turn, a profile or a refusal, and shows where to get help, the
+# ABOUTME: number that fits leading, with the client's headings for a paused chat and for help shown while it stays open.
 
 from __future__ import annotations
 
 import html
-import math
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any
@@ -13,11 +12,13 @@ import streamlit as st
 
 import client as mani
 
-# The pop-up is the client's drawing of 2026-11-16, word for word ("Blocker." above the title and "temporary" as she
-# wrote them: muhammad, 2026-11-16), with the emergency line he asked to keep. How long it says the chat is paused is
-# the pause's own length, and the numbers come from GET /v1/crisis/resources.
-LABEL = "Blocker."
-TITLE = "Chat is temporary unavailable"
+# The client's headings and buttons (her V2 safety protocol, Part Two 11): the heading says truthfully whether
+# chatting is restricted. The numbers come from GET /v1/crisis/resources.
+RESTRICTED = "Chat is temporarily unavailable."
+SUPPORT_AVAILABLE = "Support is available right now."
+GET_HELP = "Get help now"
+GO_TO_LIBRARY = "Go to Library"
+# Said after the help, as secondary text; how long is the pause's own length.
 PAUSED_FOR = "For your safety, chat is paused for {length}."
 LIBRARY = "You can still access our Library resources."
 SUPPORT = (
@@ -25,34 +26,27 @@ SUPPORT = (
     "crisis counselor"
 )
 EMERGENCY = "If you are in immediate danger, call {number}."
-GET_HELP = "Get help now"
-GO_TO_LIBRARY = "Go to library"
-# Beside the live timer at the bottom, which the drawing does not show and muhammad kept (2026-11-16). It says only
-# when the chat opens again: "while you reach out" assumed they had (the client's safety test, point 43).
-RESUMES_IN = "Chat resumes in"
 # Above the conversation they can still read after closing the pop-up.
 WHILE_READING = "Chat is paused. You can read your conversation until it resumes."
 
-# The pop-up in the middle of the window (auto margins keep a tall one scrollable from its top), its words centred as
-# drawn.
+# The pop-up in the middle of the window (auto margins keep a tall one scrollable from its top), its words centred.
 STYLE = """<style>
 [data-testid="stDialog"] > div { margin-block: auto; }
 .pause-body { text-align: center; }
-.pause-body h2 { font-size: 1.6rem; font-weight: 700; margin: 0 0 1.25rem; padding: 0; }
 .pause-body p { margin: 0 0 1.1rem; }
+.pause-body p.pause-secondary { font-size: .9rem; opacity: .75; }
 .pause-body a { color: inherit !important; text-decoration: underline !important; }
-.pause-icon { font-family: "Material Symbols Rounded"; font-size: 1.35rem; line-height: 1; font-feature-settings: "liga"; }
-.pause-timer { display: flex; align-items: center; gap: .5rem; margin-top: .75rem; }
-.pause-timer b { margin-left: auto; font-size: 1.35rem; }
 </style>"""
 
 
 @dataclass(frozen=True)
 class Pause:
-    """When the pause on their chat began and when it ends."""
+    """When the pause on their chat began and when it ends, and the number its pop-up leads with ("911" or "988")
+    when the response that carried it said."""
 
     began: datetime
     ends: datetime
+    lead: str | None = None
 
 
 @dataclass(frozen=True)
@@ -62,6 +56,11 @@ class Help:
 
     call: dict[str, Any] | None
     emergency: dict[str, Any] | None
+
+
+# The backend's US reference lines, named when its resources cannot be read: a pop-up with no number to call is worse
+# than one that may be stale (muhammad, 2026-11-24).
+FALLBACK = Help(call={"phone": "988"}, emergency={"phone": "911"})
 
 
 def _stamp(source: dict[str, Any], end: str) -> datetime | None:
@@ -75,21 +74,7 @@ def _stamp(source: dict[str, Any], end: str) -> datetime | None:
 def pause_in(source: dict[str, Any]) -> Pause | None:
     """The pause a turn, a profile or opening, or a refusal's error body carries; None when it carries none."""
     began, ends = _stamp(source, "from"), _stamp(source, "until")
-    return None if began is None or ends is None else Pause(began, ends)
-
-
-def countdown(until: datetime, now: datetime) -> str:
-    """The time left as m:ss, rounded up to the second, so 0:00 shows only once the pause is over."""
-    seconds = max(0, math.ceil((until - now).total_seconds()))
-    return f"{seconds // 60}:{seconds % 60:02d}"
-
-
-def elapsed(pause: Pause, now: datetime) -> float:
-    """How much of the pause has run, from 0 to 1."""
-    total = (pause.ends - pause.began).total_seconds()
-    if total <= 0:
-        return 1.0
-    return min(1.0, max(0.0, (now - pause.began).total_seconds() / total))
+    return None if began is None or ends is None else Pause(began, ends, lead=source.get("safety_lead"))
 
 
 def length(pause: Pause) -> str:
@@ -109,11 +94,21 @@ def pick(resources: list[dict[str, Any]]) -> Help:
     return Help(call=first("support", "phone"), emergency=first("emergency", "phone"))
 
 
+def help_line(found: Help, lead: str | None) -> dict[str, Any] | None:
+    """The resource Get help now calls: emergency services when the pop-up leads with 911, the support line otherwise;
+    whichever exists when the other is missing."""
+    first, second = (found.emergency, found.call) if lead == "911" else (found.call, found.emergency)
+    return first or second
+
+
 def note(source: dict[str, Any]) -> bool:
-    """Keeps the pause a response carries, so the next run shows the pop-up; says whether it carried one."""
+    """Keeps the pause a response carries, so the next run shows the pop-up, and the help a reply shows while the chat
+    stays open; says whether it carried a pause."""
     pause = pause_in(source)
     if pause is not None:
         st.session_state.pause = pause
+    elif source.get("safety_screen") == "support":
+        st.session_state.support = source.get("safety_lead") or "988"
     return pause is not None
 
 
@@ -128,35 +123,43 @@ def active(client: mani.ManiClient) -> Pause | None:
     return pause if pause is not None and pause.ends > now else None
 
 
+def support_due() -> str | None:
+    """The number the support pop-up leads with while one is waiting to be shown; None otherwise."""
+    return st.session_state.get("support")
+
+
 def _number(resource: dict[str, Any]) -> str:
     """A resource's phone number as a link that calls it."""
     phone = html.escape(resource["phone"])
     return f'<a href="tel:{phone}">{phone}</a>'
 
 
-def words(pause: Pause, found: Help) -> str:
-    """The pop-up's words as HTML, in the drawing's order; a line whose number is missing is left out."""
+def _help_lines(found: Help, lead: str | None) -> list[str]:
+    """Where to get help, the line for `lead` first; a line whose number is missing is left out."""
     e = html.escape
-    lines = [e(PAUSED_FOR.format(length=length(pause))), e(LIBRARY)]
-    if found.call is not None:
-        lines.append(e(SUPPORT).format(number=_number(found.call)))
-    if found.emergency is not None:
-        lines.append(e(EMERGENCY).format(number=_number(found.emergency)))
-    return f'<div class="pause-body"><h2>{e(TITLE)}</h2>{"".join(f"<p>{line}</p>" for line in lines)}</div>'
+    support = e(SUPPORT).format(number=_number(found.call)) if found.call is not None else None
+    emergency = e(EMERGENCY).format(number=_number(found.emergency)) if found.emergency is not None else None
+    ordered = (emergency, support) if lead == "911" else (support, emergency)
+    return [line for line in ordered if line is not None]
+
+
+def words(pause: Pause | None, found: Help, lead: str | None = None) -> str:
+    """The pop-up's words as HTML: where to get help first, the number that fits leading; for a pause, the Library
+    line and how long the pause runs after it, as secondary text."""
+    e = html.escape
+    lead = lead or (pause.lead if pause is not None else None)
+    lines = [f"<p>{line}</p>" for line in _help_lines(found, lead)]
+    if pause is not None:
+        lines.append(f"<p>{e(LIBRARY)}</p>")
+        lines.append(f'<p class="pause-secondary">{e(PAUSED_FOR.format(length=length(pause)))}</p>')
+    return f'<div class="pause-body">{"".join(lines)}</div>'
 
 
 @st.fragment(run_every=1)
-def _countdown(pause: Pause) -> None:
-    """Ticks every second while the pop-up is open; at 0:00 the whole page runs again, which closes it."""
-    now = datetime.now(timezone.utc)
-    if now >= pause.ends:
+def _reopen_when_over(pause: Pause) -> None:
+    """Shows nothing; once the pause is over the whole page runs again, which opens the chat."""
+    if datetime.now(timezone.utc) >= pause.ends:
         st.rerun()
-    st.markdown(
-        f'<div class="pause-timer"><span class="pause-icon">schedule</span>'
-        f"<span>{html.escape(RESUMES_IN)}</span><b>{countdown(pause.ends, now)}</b></div>",
-        unsafe_allow_html=True,
-    )
-    st.progress(elapsed(pause, now))
 
 
 def _show_library() -> None:
@@ -167,32 +170,54 @@ def _dismiss() -> None:
     st.session_state.pause_dismissed = st.session_state.pause.ends
 
 
+def _dismiss_support() -> None:
+    st.session_state.support = None
+
+
 def dismissed(pause: Pause) -> bool:
     """Whether the person closed this pause's pop-up with its cross; a later pause shows it again."""
     return st.session_state.get("pause_dismissed") == pause.ends
 
 
-def banner(pause: Pause) -> None:
-    """What the page shows beside the readable conversation once the pop-up is closed: only when the chat resumes."""
-    st.info(WHILE_READING)
-    _countdown(pause)
-
-
-@st.dialog(LABEL, on_dismiss=_dismiss)
-def render(client: mani.ManiClient, pause: Pause) -> None:
-    # Closing it with the cross leaves the conversation to read, with no way to write in it until the pause ends.
-    st.html(STYLE)
+def _found(client: mani.ManiClient) -> Help:
+    """The help the backend lists, or its US reference lines when the list cannot be read."""
     try:
-        found = pick(client.crisis_resources())
-    except mani.ApiError as exc:
-        found = Help(call=None, emergency=None)
-        st.caption(f"Could not load the help numbers: {exc}")
-    st.markdown(words(pause, found), unsafe_allow_html=True)
-    help_line = found.call or found.emergency
+        return pick(client.crisis_resources())
+    except mani.ApiError:
+        return FALLBACK
+
+
+def banner(client: mani.ManiClient, pause: Pause) -> None:
+    """What the page shows beside the readable conversation once the pop-up is closed: that the chat is paused, and
+    where to get help."""
+    st.info(WHILE_READING)
+    st.markdown(f'<div class="pause-body">{"".join(f"<p>{line}</p>" for line in _help_lines(_found(client), pause.lead))}</div>',
+                unsafe_allow_html=True)
+    _reopen_when_over(pause)
+
+
+def _body(client: mani.ManiClient, pause: Pause | None, lead: str | None) -> None:
+    st.html(STYLE)
+    found = _found(client)
+    st.markdown(words(pause, found, lead), unsafe_allow_html=True)
+    line = help_line(found, lead or (pause.lead if pause is not None else None))
     get_help, library = st.columns(2)
-    if help_line is not None:
-        get_help.link_button(GET_HELP, f"tel:{help_line['phone']}", use_container_width=True)
+    if line is not None:
+        get_help.link_button(GET_HELP, f"tel:{line['phone']}", type="primary", use_container_width=True)
     if library.button(GO_TO_LIBRARY, use_container_width=True):
+        st.session_state.support = None
         _show_library()
         st.rerun()
-    _countdown(pause)
+    if pause is not None:
+        _reopen_when_over(pause)
+
+
+def render(client: mani.ManiClient, pause: Pause) -> None:
+    """The pop-up while the chat is paused. Closing it with the cross leaves the conversation to read, with no way to
+    write in it until the pause ends."""
+    st.dialog(RESTRICTED, on_dismiss=_dismiss)(_body)(client, pause, None)
+
+
+def render_support(client: mani.ManiClient, lead: str) -> None:
+    """The pop-up for help shown while the chat stays open; closing it leaves the chat as it was."""
+    st.dialog(SUPPORT_AVAILABLE, on_dismiss=_dismiss_support)(_body)(client, None, lead)
