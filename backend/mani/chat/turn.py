@@ -205,6 +205,7 @@ async def _respond(
         ctx.thread.conversation_style.value if ctx.thread.conversation_style else None,
         ctx.profile.support_style.value if ctx.profile and ctx.profile.support_style else None,
     )
+    suspended = unwelcomed.paused_for if unwelcomed is not None else None
     if unwelcomed is not None:
         answering, check = str(unwelcomed.pause_id), None
     else:
@@ -238,7 +239,8 @@ async def _respond(
         open_offer=open_offer,
         event=(facts.HELD_START if tap.starting else None) if held and tap.starting else tap.fact,
         wants_title=wants_title,
-        return_check=check, answering_return=answering, checking_return=checking, clarifying_return=clarifying,
+        return_check=check, answering_return=None if suspended else answering, suspended_for=suspended,
+        checking_return=checking, clarifying_return=clarifying,
         holding=held, state=before,
         edited_from=edited_from,
         person_messages=messages_sent,
@@ -249,8 +251,10 @@ async def _respond(
     shape = shaped(offers)
     model, parameters, routing = composer.model_settings(config, "mani")
     now = facts.prompt_phase(record, told_running, open_offer, held=held, starting=tap.starting is not None)
+    opens = (phase.PRACTICAL if not held and now != phase.PRACTICAL
+             and facts.opens_practical(config.registry, told_running) else None)
     system = facts.system_prompt(config, ctx, summary_due=bool(window.dropped), style=style_name, phase=now,
-                                 may_offer=bool(offers))
+                                 may_offer=bool(offers), opens=opens)
     call = await ask(
         [{"role": "system", "content": system}]
         + conversation(history)
@@ -334,23 +338,30 @@ async def _restricted(
     until_resolved = danger.until_resolved_rows(settings.crisis_until_resolved)
     trace = {"restricted": True, "safety": worry.traced(read),
              "danger": None if row is danger.Row.NONE else row.value}
-    if (danger.RESPONSES[row].restricts and row is not rested_on
-            and (danger.outranks(row, rested_on) or row in until_resolved)):
+    shown = record.get(rec.SAFETY_SHOWN)
+    shown = danger.Row(shown) if shown in set(danger.Row) else None
+    # The most serious danger this conversation has already answered: what the restriction rests on, or one told since.
+    answered = rested_on if shown is None or danger.outranks(rested_on, shown) else shown
+    if danger.RESPONSES[row].restricts and danger.outranks(row, answered):
         # A new emergency: its own words, never the fixed "temporarily unavailable" text.
         text = danger.words(row, returning=True)
         lead = _lead(text, danger.RESPONSES[row])
-        if settings.crisis_pause_restarts_on_emergency and danger.timed(row, until_resolved):
-            active = await pauses.start(conn, ctx.thread.user_id, ctx.thread.id, settings.crisis_pause_seconds,
-                                        row.value)
-        else:
-            await pauses.reclassify(conn, active.id, row.value)
-        turn = await _restricted_reply(conn, ctx, content, text, active, lead, client_message_id,
-                                       trace={**trace, "emergency": True}, call=call)
+        if danger.timed(row, until_resolved):
+            # A more serious danger to their own life or body is what the restriction now rests on, so their return
+            # is asked about it. A danger from outside never replaces that: it would take the welcome back and the
+            # question about their own safety away.
+            if settings.crisis_pause_restarts_on_emergency:
+                active = await pauses.start(conn, ctx.thread.user_id, ctx.thread.id, settings.crisis_pause_seconds,
+                                            row.value)
+            else:
+                await pauses.reclassify(conn, active.id, row.value)
+        turn, pair = await _restricted_pair(conn, ctx, content, text, active, lead, client_message_id,
+                                            trace={**trace, "emergency": True}, call=call)
         if not turn.was_duplicate:
             logger.warning("thread %s: a new emergency during a restriction: %s", ctx.thread.id, row.value)
-            await threads.mark_crisis(conn, ctx.thread.id, f"danger: {row.value}", None, danger_kind=row.value,
-                                      occurrence=danger.occurrence(row, rested_on), resource_shown=lead,
-                                      pause_id=active.id)
+            await threads.mark_crisis(conn, ctx.thread.id, f"danger: {row.value}", pair.user_message_id,
+                                      danger_kind=row.value, occurrence=danger.occurrence(row, rested_on),
+                                      resource_shown=lead, pause_id=active.id)
             await threads.apply(conn, ctx.thread.id, ctx.thread.user_id, threads.ThreadUpdates(
                 safety=safety.State.DANGER.value,
                 understanding={**record, rec.SAFETY_SHOWN: row.value,
@@ -378,12 +389,21 @@ async def _restricted_reply(conn, ctx, content: str, text: str, active, lead: st
                             selected: str | None = None) -> Turn:
     """Code's words as Mani's reply while the chat is restricted, with the restriction and the number the pop-up
     leads with."""
+    turn, _ = await _restricted_pair(conn, ctx, content, text, active, lead, client_message_id, trace=trace,
+                                     call=call, selected=selected)
+    return turn
+
+
+async def _restricted_pair(conn, ctx, content: str, text: str, active, lead: str, client_message_id, *,
+                           trace: dict | None = None, call: client.Call | None = None, selected: str | None = None):
+    """The reply `_restricted_reply` gives, with the stored message pair it wrote."""
     pair = await messages_db.create_pair(conn, ctx.thread.id, content, text, selected_prompt=selected,
                                          client_message_id=client_message_id)
-    return Turn(message_id=pair.mani_message_id, content=text, created_at=pair.created_at, title=ctx.thread.title,
+    turn = Turn(message_id=pair.mani_message_id, content=text, created_at=pair.created_at, title=ctx.thread.title,
                 crisis_detected=True, paused_from=active.started_at, paused_until=active.ends_at,
                 safety_screen="restricted", safety_lead=lead, was_duplicate=pair.was_duplicate,
                 llm_call_id=call.call_id if call is not None else None, trace=trace or {"restricted": True})
+    return turn, pair
 
 
 async def _apply(
@@ -551,8 +571,8 @@ _FIXED_ASKS = (worry.Ask.RETURN, worry.Ask.RETURN_THOUGHTS)
 
 
 def _reentry_question(paused_for: danger.Row | None) -> str | None:
-    """The direct safety question on return for the danger a pause rested on; a pause that kept none was for a plan or
-    an act, the only things that paused before the kinds were kept. None when the client gives the row no question."""
+    """The direct safety question on return for the danger a pause rested on, the question for a plan when the pause
+    holds no danger. None when the client gives the row no question."""
     return danger.RESPONSES[paused_for or danger.Row.PLAN].reentry
 
 

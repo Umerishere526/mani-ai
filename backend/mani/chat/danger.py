@@ -183,5 +183,5 @@ def until_resolved_rows(setting: str) -> frozenset[Row]:
 def timed(row: Row | str | None, until_resolved: frozenset[Row]) -> bool:
     """Whether a restriction for `row` runs for the fixed period. One in `until_resolved` suspends ordinary chatting
     only while the danger is unresolved: no timer, and their next message is asked the question that fits (Lolly,
-    2026-12-04). A pause that kept no row was for a plan or an act, and was timed."""
+    2026-12-04). A pause that holds no row is timed."""
     return row is None or row not in until_resolved

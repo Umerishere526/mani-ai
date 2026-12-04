@@ -186,7 +186,7 @@ def test_closing_the_pop_up_leaves_the_conversation_to_read_with_the_help_lines_
     assert not app.exception
 
     shown = _shown(app)
-    assert "I hear you" in shown and "Chat is paused. You can read your conversation until it resumes." in "".join(
+    assert "I hear you" in shown and crisis_pause.WHILE_READING in "".join(
         i.value for i in app.info)
     assert "chat is paused for" not in shown, "the pop-up is closed"
     assert 'tel:988' in shown and 'tel:911' in shown, "the help lines stay above the conversation"

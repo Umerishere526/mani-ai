@@ -149,6 +149,19 @@ def test_the_outcomes_of_the_safety_question_on_return():
     assert (danger_now.pause, danger_now.returning) == (Row.UNABLE, True)
 
 
+def test_re_entry_can_finish_in_the_conversation_the_restriction_began_in():
+    """Review of PR 66: that conversation is in the safety track, so its state is never clear, and a reassessment
+    judged by the state could never be done there: "No, I talked to my sister and I'm okay now" kept getting
+    clarifying questions, and every new conversation opened with the welcome back. The model's reading that the
+    concern is resolved, with nothing dangerous in the message, is what ends it."""
+    began_here = back(Phase.CHECKING, Row.PLAN, track=True, plan_done=True, shown=Row.PLAN)
+    done = worry.step(began_here, read("none", resolved=True), answered=True)
+    assert (done.return_check, done.pause_checked, done.unresolved) == ("answered", True, False)
+    assert done.track and done.state is State.UNSURE, "the conversation itself stays on safety"
+    still = worry.step(began_here, read("unsure", "thoughts", resolved=True))
+    assert not still.pause_checked, "never while the message still speaks of it"
+
+
 def test_uncertainty_after_the_clarifying_question_keeps_the_conversation_on_safety_and_reassesses_nothing():
     """Lolly, 2026-12-04: ordinary chatting must not resume simply because MANI has exhausted its approved questions,
     and an ambiguous answer never triggers another restriction. The conversation stays on safety to its end and asks

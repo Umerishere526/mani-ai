@@ -50,7 +50,7 @@ class AdminTranscriptOut(BaseModel):
 
 class CrisisEventOut(BaseModel):
     """A safety alert: what a restriction rested on and what was done, never the conversation's content (the client's
-    V2 safety protocol, Decision 8). An event from before the alert fields were kept has none of them."""
+    V2 safety protocol, Decision 8). An event recorded without the alert fields has them empty."""
 
     id: uuid.UUID
     thread_id: uuid.UUID

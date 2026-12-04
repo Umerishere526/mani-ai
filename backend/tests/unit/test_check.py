@@ -215,6 +215,9 @@ def test_advice_before_the_situation_is_understood_is_named_unless_they_asked_fo
     assert len(named) == 1 and "advice before MANI understands" in named[0]
     assert check.problems(advising(), too_early=False) == []
     assert check.problems(advising(request_open="the words to say to the client"), too_early=True) == []
+    assert "If the question asks about what was removed" in named[0], (
+        "the live replay of manasa's chat (2026-12-04): the suggestion was removed and the question still asked "
+        "\"Would something like that sound natural coming from you?\"")
     assert check.problems(reply(ADVICE, "How did that go?"), too_early=True) == []
 
 

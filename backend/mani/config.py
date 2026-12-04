@@ -196,9 +196,10 @@ class Settings(BaseSettings):
     # Seconds ordinary chatting stays restricted after an identified danger: 30 for testing, 86400 (24 hours) in
     # production (the client's V2 safety protocol, Part Two 1).
     crisis_pause_seconds: int = Field(default=30, ge=1)
-    # Whether words that plainly tell of an act, typed during a restriction, start the restriction over for its full
-    # length. The emergency words go out either way; distress alone never restarts it (V2, Part Two 1, which asks for
-    # this to be a setting until clinical review settles it).
+    # Whether a danger to their own life or body more serious than the one a restriction rests on, told during it
+    # (an act during a restriction for a plan, or "I'm going to do it tonight"), starts the restriction over for its
+    # full length. The emergency words go out either way; a danger from outside, distress, or the same danger said
+    # again never restarts it (V2, Part Two 1, which asks for this to be a setting until clinical review settles it).
     crisis_pause_restarts_on_emergency: bool = False
     # Whether a message during a restriction that explains a genuine misreading of what they said lifts it at once.
     # "I'm fine now" never does. Off until the client's clinical review sets the criteria (Lolly, 2026-12-04).

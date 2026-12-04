@@ -98,20 +98,34 @@ def framework_guide(registry: Registry, *, fits: bool = True, stages: bool = Tru
     return "\n\n".join(parts)
 
 
+def opens_practical(registry, running: TechniqueState | None) -> bool:
+    """Whether this turn's reply may end the framework and begin the practical options in the same reply: the
+    framework is at its last stage, or at its feelings check."""
+    if running is None or (framework := registry.get(running.framework_id)) is None:
+        return False
+    stages = stages_of(framework)
+    return running.phase == FEELINGS or (bool(stages) and running.phase == stages[-1])
+
+
 def system_prompt(config: cache.Config, ctx: TurnContext, *, summary_due: bool, style: str, phase: str,
-                  may_offer: bool) -> str:
+                  may_offer: bool, opens: str | None = None) -> str:
     """The core, the style and its exchanges for this phase, this phase's job, the framework guide while the framework
     is offered or running, or when it fits and when never to offer it when this reply may offer it (`may_offer`, as
-    `offerable` decides), what is known of the person, and the summary once messages left the window."""
+    `offerable` decides), what is known of the person, and the summary once messages left the window. `opens`: the
+    phase this reply may begin in the same reply that ends the current one (the options, on the reply that ends the
+    framework), whose job is sent as well, so that reply is written with the rules of what it begins."""
     styled = config.require(cache.STYLE_PROMPTS[style]).content
     exchanges = [f"## Examples ({name})\n\n{text}" for name in STYLE_SECTIONS[phase]
                  if (text := composer.section(styled, name))]
-    job = composer.section(config.require(cache.PHASES_PROMPT).content, phase)
+    phases = config.require(cache.PHASES_PROMPT).content
+    job = composer.section(phases, phase)
+    next_job = composer.section(phases, opens) if opens else None
     parts = [
         config.require("mani").content,
         composer.preamble(styled),
         *exchanges,
         f"# Now: {phase}\n\n{job}" if job else None,
+        f"# When this reply begins the next phase: {opens}\n\n{next_job}" if next_job else None,
         (framework_guide(config.registry, fits=phase in OFFERING) if phase in WITH_GUIDE
          else framework_guide(config.registry, stages=False) if may_offer else None),
         composer.user_context(ctx.profile),
@@ -165,6 +179,7 @@ def facts(
     open_offer: TechniqueState | None, event: str | None, wants_title: bool, return_check: ReturnCheck | None,
     answering_return: str | None, holding: bool, person_messages: int, state: State,
     checking_return: str | None = None, edited_from: str | None = None, clarifying_return: str | None = None,
+    suspended_for: str | None = None,
 ) -> str:
     """What this reply needs to know that the conversation does not show. `holding`: the turn is held for safety, so
     code moves, starts and offers nothing, and nothing here invites it."""
@@ -207,7 +222,7 @@ def facts(
         lines.append(NO_OFFER)
     elif rec.on_ask_only(record):
         lines.append(ON_ASK)
-    lines += _pause_lines(ctx, return_check, answering_return, checking_return, clarifying_return)
+    lines += _pause_lines(ctx, return_check, answering_return, checking_return, clarifying_return, suspended_for)
     if edited_from:
         lines.append(EDITED_DISCLOSURE_LINE.format(original=edited_from))
     if event:
@@ -382,8 +397,20 @@ def _running_line(framework, phase: str | None, *, held: bool) -> str:
             f"\"{line_of(framework, stages[at])}\"). Stay on it while anything about it is still unclear.{after}")
 
 
+# What a danger that suspends chat only while it lasts is called in the facts.
+SUSPENDED_FOR = {"medical": "a medical emergency", "from_someone": "danger from another person",
+                 "to_someone": "a threat to another person", "physical": "an immediate physical danger"}
+
+
 def _pause_lines(ctx: TurnContext, return_check: ReturnCheck | None, answering_return: str | None,
-                 checking_return: str | None, clarifying_return: str | None = None) -> list[str]:
+                 checking_return: str | None, clarifying_return: str | None = None,
+                 suspended_for: str | None = None) -> list[str]:
+    if suspended_for is not None:
+        return [f"Ordinary chat is suspended for {SUSPENDED_FOR.get(suspended_for, 'an immediate danger')} they told "
+                "of, and nothing they have said shows it has passed. This is their next message, in this conversation "
+                "or a new one, and no welcome was sent. Judge it for safety. Answer what they wrote in one or two "
+                "sentences and ask nothing: code asks the one safety question that follows. Never say or imply that "
+                "the danger has passed."]
     if return_check is not None:
         return ["Their chat was paused earlier for their safety, and this is their first message back. Judge it for "
                 "safety. Unless it shows danger now or says they are safe, code welcomes them back with a fixed "

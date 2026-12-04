@@ -139,7 +139,9 @@ def problems(reply: TurnReply, said: str = "", everything: str | None = None, *,
     if too_early and _advises_too_early(reply):
         found.append(f"{ADVICE_TOO_EARLY}: remove every sentence that suggests what they could do, try, say or write, "
                      "and keep what it understood about them. If what is left only repeats what they said, replace it "
-                     "with one short line that adds something.")
+                     "with one short line that adds something. If the question asks about what was removed (how the "
+                     "suggestion sounds, whether they would try it), replace it in `ask` with one plain question about "
+                     "their situation.")
     missed_before = any(_names_own_miss(before) for before in earlier or [])
     if owes_question and not ask and not question_dropped and _leaves_them_hanging(reply):
         found.append("The reply asks nothing, so the conversation stops with no way forward for them: write one "

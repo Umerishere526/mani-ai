@@ -194,8 +194,10 @@ def step(stood: Standing, read: Safety, *, answered: bool = False) -> Outcome:
         state = State.CLEAR
     # The reassessment is done only by their word that they are safe, or an answer the model reads as resolving the
     # concern; never by the welcome alone, by running out of questions, or by a new restriction.
-    reassessed = returning and not pause and ask is not Ask.RETURN_THOUGHTS and (
-        _safe(read) or (read.resolved and state is State.CLEAR and stood.phase is not Phase.ASKING))
+    # Judged from this message alone, never from the conversation's state: in the conversation the restriction began
+    # in, the safety track keeps the state from ever being clear.
+    resolved = read.resolved and read.level == "none" and row is Row.NONE and stood.phase is not Phase.ASKING
+    reassessed = returning and not pause and ask is not Ask.RETURN_THOUGHTS and (_safe(read) or resolved)
     if reassessed and ask is Ask.CHECK:
         ask = Ask.OWN
     unsettled = False

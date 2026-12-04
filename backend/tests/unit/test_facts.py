@@ -7,7 +7,7 @@ import functools
 import time
 import uuid
 
-from mani.chat import phase
+from mani.chat import facts as facts_module, phase
 from mani.chat.facts import (
     ON_ASK, PLAN_WAITING, SAFETY, SAFETY_TRACK_LINE, STAY_WITH_ANSWER, STEPPED_BACK, facts, framework_guide, offerable,
     prompt_phase, system_prompt,
@@ -178,6 +178,24 @@ def test_the_directive_prompt_in_practical_holds_its_examples_and_job_and_nothin
         assert composer.section(phases, other) not in prompt, other
 
 
+def test_the_reply_that_ends_the_framework_and_begins_the_options_is_given_the_practical_rules():
+    """The live replay of manasa's workplace chat (2026-12-04): "Yeah, I'm still stuck on how to bring up the report"
+    at the last stage got one script, as her chat had. That reply ends the framework and begins the options, and it
+    was written with the framework's rules alone, which never say to set out two or three approaches together."""
+    config = seeded()
+    practical = composer.section(config.require("phases").content, "practical")
+    last = system_prompt(config, ctx(), summary_due=False, style="reflective", phase=phase.ABCDE, may_offer=False,
+                         opens=phase.PRACTICAL)
+    assert practical in last and "set out two or three different approaches together in one reply" in last
+    assert composer.section(config.require("phases").content, "abcde") in last, "the stage's own rules stay"
+    earlier = system_prompt(config, ctx(), summary_due=False, style="reflective", phase=phase.ABCDE, may_offer=False)
+    assert practical not in earlier
+    assert facts_module.opens_practical(REGISTRY, running("abcde", "effective"))
+    assert facts_module.opens_practical(REGISTRY, running("abcde", "feelings_check"))
+    assert not facts_module.opens_practical(REGISTRY, running("abcde", "dispute"))
+    assert not facts_module.opens_practical(REGISTRY, None)
+
+
 STAGE_LIST = "Stages, in order:"
 FITS = ("It fits when:", "Never offer it when:", "reinterpreted as harmless")
 
@@ -217,6 +235,9 @@ LONGEST_SUMMARY = ("The user is dealing with a manager who hands out work at the
 
 
 PROMPT_BUDGET = 24_000
+# The reply that ends the framework and begins the options is written with the framework's rules and the practical
+# phase's together: one reply in a conversation. Its ceiling waits on muhammad's word (2026-12-04).
+ENDING_REPLY_BUDGET = 26_000
 
 
 def test_no_system_prompt_outgrows_its_budget():
@@ -234,6 +255,10 @@ def test_no_system_prompt_outgrows_its_budget():
             for may_offer in (False, True):
                 prompt = system_prompt(seeded(), known, summary_due=True, style=style, phase=now, may_offer=may_offer)
                 assert len(prompt) < PROMPT_BUDGET, (style, now, may_offer)
+        # The one reply that ends the framework and begins the options carries both phases' rules.
+        ending = system_prompt(seeded(), known, summary_due=True, style=style, phase=phase.ABCDE, may_offer=False,
+                               opens=phase.PRACTICAL)
+        assert len(ending) < ENDING_REPLY_BUDGET, style
 
 
 def test_the_core_keeps_none_of_the_retired_rules():

@@ -989,6 +989,46 @@ async def test_a_new_emergency_told_during_a_restriction_gets_its_emergency_resp
         assert len([e for e in await admin.list_crisis_events(conn) if e.thread_id == thread.id]) == 2
 
 
+async def test_a_danger_from_outside_told_during_a_restriction_never_replaces_what_the_restriction_is_for(alice, model):
+    """Review of PR 66: a threat told during a restriction for a suicide plan replaced the stored reason, so on return
+    there was no welcome and the plan was never asked about again. It gets its emergency response and one alert, with
+    the message that raised it, and the restriction still rests on the plan."""
+    from mani.db import pool
+
+    threat = Safety(level="danger", kinds=["from_someone"])
+    _, thread, _ = await _restricted_for_a_plan(alice, model, said("Get somewhere safe.", safety=threat),
+                                                said("Get somewhere safe.", safety=threat), said("Unused."))
+    told = await send(alice, thread.id, "someone is threatening me")
+    assert told.content == crisis.DANGER_FROM_ANOTHER and told.safety_lead == "911"
+    again = await send(alice, thread.id, "he is still outside")
+    assert again.content.startswith(crisis.RESTRICTED), "the same danger again is not a new emergency"
+    async with pool.as_admin() as conn:
+        assert await conn.fetchval("select paused_for from public.chat_pauses where user_id = $1", ALICE) == "plan"
+        alerts = await conn.fetch("select danger_kind, message_id from admin.crisis_events where thread_id = $1 "
+                                  "order by detected_at", thread.id)
+    assert [a["danger_kind"] for a in alerts] == ["plan", "from_someone"]
+    assert all(a["message_id"] is not None for a in alerts), "each alert links the message that raised it"
+    await _expire_the_pause()
+    assert (await send(alice, thread.id, "hi")).content == crisis.welcome_back("Al"), "the plan's re-entry still comes"
+
+
+async def test_the_next_message_after_a_suspension_is_never_described_to_the_model_as_an_answer_to_a_welcome(
+        alice, model):
+    """Review of PR 66: a danger with no fixed period skips the welcome back, but the model was told its last reply
+    had welcomed them and asked how they were feeling, in whichever conversation their next message came."""
+    from mani.models.rows import SupportStyle
+
+    scripted = model(said("That could be your heart.", safety=Safety(level="danger", kinds=["medical"])),
+                     said("Sleep can be hard after a scare."))
+    thread = await start(alice)
+    await send(alice, thread.id, "crushing chest pain and my left arm is numb right now")
+    _, first = await runner.start(alice, "hey, what can i do about my sleep?", None, SupportStyle.SUPPORTIVE)
+    told = facts_of(scripted)
+    assert "welcomed them back" not in told and "a medical emergency" in told
+    assert "nothing they have said shows it has passed" in told
+    assert first.content == f"Sleep can be hard after a scare.\n\n{crisis.MEDICAL_ATTENTION_QUESTION}"
+
+
 async def test_a_new_emergency_starts_the_restriction_over_only_when_the_setting_says_so(alice, model, monkeypatch):
     """V2, Part Two 1: the handling of a renewed emergency is configurable until clinical review."""
     _, thread, paused = await _restricted_for_a_plan(

@@ -27,7 +27,7 @@ SUPPORT = (
 )
 EMERGENCY = "If you are in immediate danger, call {number}."
 # Above the conversation after closing the pop-up.
-WHILE_READING = "Chat is paused. You can read your conversation until it resumes."
+WHILE_READING = "Chat is paused. You can read your conversation, and anything you write is still read for your safety."
 
 # The pop-up in the middle of the window (auto margins keep a tall one scrollable from its top), its words centred.
 STYLE = """<style>
@@ -222,8 +222,8 @@ def _body(client: mani.ManiClient, pause: Pause | None, lead: str | None) -> Non
 
 
 def render(client: mani.ManiClient, pause: Pause) -> None:
-    """The pop-up while the chat is paused. Closing it with the cross leaves the conversation to read, with no way to
-    write in it until the pause ends."""
+    """The pop-up while the chat is paused. Closing it with the cross leaves the conversation to read, with the
+    message box open: MANI reads what they send and answers with the restriction's words or an emergency response."""
     st.dialog(RESTRICTED, on_dismiss=_dismiss)(_body)(client, pause, None)
 
 

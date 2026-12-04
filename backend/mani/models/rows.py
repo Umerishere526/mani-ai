@@ -107,7 +107,7 @@ class Pause(Row):
     thread_id: uuid.UUID
     started_at: dt.datetime
     ends_at: dt.datetime
-    # The danger the pause rested on, a chat/danger.Row value; null for a pause from before it was kept.
+    # The danger the pause rested on, a chat/danger.Row value; null when the pause holds none.
     paused_for: str | None = None
     # When the reassessment after the pause was done; null until then. No conversation welcomes them back for this
     # pause once it is set (chat/pause.return_check).
