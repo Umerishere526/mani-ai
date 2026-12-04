@@ -360,10 +360,10 @@ def test_the_sets_a_reply_may_offer_are_the_active_ones_with_a_declined_one_kept
 def test_nothing_may_be_offered_when_code_would_refuse_it_and_the_facts_say_so():
     for refused in (dict(person_messages=4), dict(record={"finished": ["abcde"]}), dict(holding=True),
                     dict(state=State.UNSURE), dict(open_offer=offered("abcde")),
-                    dict(record={"safe_since": 3}, person_messages=5), dict(record={"offer_barred": True})):
+                    dict(record={"safety_unresolved": True}, person_messages=9),
+                    dict(record={"offer_barred": True})):
         assert offerable_for(**refused) == (), refused
     assert "You cannot offer" in facts_for(ctx(), record={"finished": ALL_SETS})
-    assert offerable_for(record={"safe_since": 3}, person_messages=6) == ("abcde",)
 
 
 NOT_YET = "No offer can be made yet."
@@ -386,7 +386,7 @@ def test_the_understand_lines_name_the_phase_then_an_offer_only_when_it_fits():
 
 def test_the_offer_lines_stop_once_it_was_made_barred_or_refused_and_never_reach_a_held_turn():
     for given in (dict(record={"offer_made": True, "set_aside": True}), dict(record={"offer_barred": True}),
-                  dict(record={"safe_since": 6}), dict(holding=True), dict(state=State.UNSURE)):
+                  dict(record={"safety_unresolved": True}), dict(holding=True), dict(state=State.UNSURE)):
         told = facts_for(ctx(), person_messages=8, **given)
         assert WHEN_IT_FITS not in told and NOT_YET not in told, given
     held = facts_for(ctx(safety="unsure"), person_messages=4, holding=True)

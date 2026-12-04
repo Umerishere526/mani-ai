@@ -35,6 +35,10 @@ def kept_safety(before: dict, now: dict) -> tuple[dict, str]:
     restored = {**(before.get("understanding") or {})}
     current = now.get("understanding") or {}
     restored.update({key: current[key] for key in _SAFETY_KEYS if key in current})
+    # Her plan question was asked or owed in the turn the edit takes back: with the reply that asked it gone, it is
+    # owed again unless an earlier reply asked it.
+    if (current.get(rec.PLAN_ASKED) or current.get(rec.PLAN_OWED)) and not restored.get(rec.PLAN_ASKED):
+        restored[rec.PLAN_OWED] = True
     then, later = before.get("safety") or State.CLEAR.value, now.get("safety") or State.CLEAR.value
     return restored, later if _RANK[later] > _RANK[then] else then
 

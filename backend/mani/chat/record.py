@@ -39,6 +39,16 @@ PLAN_ASKED = "worry_plan_asked"
 # Thoughts of ending their life, a plan or an act was disclosed in this conversation: it stays in the safety track to
 # its end, never cleared (muhammad, 2026-12-01). A new conversation starts without it.
 SAFETY_TRACK = "safety_track"
+# Thoughts of ending their life were told and her plan question has not gone out yet (the chat was restricted for
+# another danger, the question about a pause came first, or the reply came back empty): the next turn that can ask it
+# does.
+PLAN_OWED = "worry_plan_owed"
+# The safety question Mani's last reply asked and their next message answers: "plan" for her plan question,
+# "plan_unclear" for her follow-up after an unclear answer to it.
+SAFETY_PENDING = "safety_pending"
+# A safety worry was raised in this conversation and nothing they said has settled it: no framework is offered until
+# they say they are safe or explain their words meant something else.
+SAFETY_UNRESOLVED = "safety_unresolved"
 # The most serious concern this conversation has shown help for (a danger.Row value): help is surfaced again only for
 # one more serious.
 SAFETY_SHOWN = "safety_shown"
@@ -50,9 +60,6 @@ PHASE = "phase"
 # reality would be the thing examined). Either lets understand move on to practical steps.
 OFFER_MADE = "offer_made"
 OFFER_BARRED = "offer_barred"
-# Their message count, over the whole thread, at which the safety state last returned to clear; unset while it never
-# left clear.
-SAFE_SINCE = "safe_since"
 # What the offer said ABCDE would help them with, for the goal line of her explanation.
 OFFER_PURPOSE = "offer_purpose"
 # An offer they moved past without starting it: no offer comes again unless they ask for the framework.
@@ -105,9 +112,9 @@ def in_safety_track(record: dict | None) -> bool:
     return bool((record or {}).get(SAFETY_TRACK))
 
 
-def safe_since(record: dict) -> int | None:
-    """Their message at which the safety state last returned to clear, or None while it never left clear."""
-    return record.get(SAFE_SINCE)
+def safety_unresolved(record: dict) -> bool:
+    """Whether a safety worry raised in this conversation is still unsettled."""
+    return bool(record.get(SAFETY_UNRESOLVED))
 
 
 def offer_purpose(record: dict) -> str:

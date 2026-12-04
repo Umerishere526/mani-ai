@@ -267,7 +267,7 @@ async def _apply(
     """What the reply decides, written in this transaction. `retired`: the thread's framework row is of a framework no
     longer active, or an offer no longer open, and is retired unless this reply starts or offers one in its place."""
     reply: TurnReply = call.value
-    judgment = worry.step(stood, reply.safety)
+    judgment = worry.step(stood, reply.safety, answered=reply.question.latest.strip().lower() == "answer")
     response = danger.RESPONSES[judgment.row]
     if response.bars_framework:
         # Abuse they live with bars the framework from this reply on (V2, Decision 7 A).
@@ -307,6 +307,12 @@ async def _apply(
         said = questions.kept(written, lambda _, sentence: not questions.asks(sentence))
         text = said if "988" in said else " ".join(part for part in (said, crisis.CALL_988) if part)
         ask = crisis.PLAN_QUESTION
+    elif judgment.ask is worry.Ask.FOLLOW_UP:
+        # An unclear answer to her plan question: Mani's acknowledgement, 988, and her follow-up as the one question
+        # (V2, Decision 3).
+        said = questions.kept(written, lambda _, sentence: not questions.asks(sentence))
+        text = said if "988" in said else " ".join(part for part in (said, crisis.CALL_988) if part)
+        ask = crisis.FOLLOW_UP_QUESTION
     elif decision.asks_what_helped:
         # The reply that agrees the plan asks what feels most helpful, in her words, in place of any question it asked.
         text, ask = questions.kept(written, lambda _, sentence: not questions.asks(sentence)), WHAT_HELPED
@@ -360,8 +366,7 @@ async def _apply(
         text = f"{text}\n\n{OWN_WORDS}"
     prompts = decision.prompts
     updates, after = _updates(ctx, reply, decision, judgment, record=record, check=check, answering=answering,
-                              wants_title=wants_title, entry=entry, guarded=guarded,
-                              person_messages=person_messages, notes=notes)
+                              wants_title=wants_title, entry=entry, notes=notes)
     pair = await messages_db.create_pair(
         conn, ctx.thread.id, content, text, selected_prompt=tapped.label if tapped else None,
         prompt_options=[p.model_dump(mode="json", exclude_none=True) for p in prompts] or None,
@@ -440,11 +445,10 @@ def _ledger_entry(reply: TurnReply, text: str, asked: str, *, open_chat: bool) -
 
 
 def _updates(ctx, reply: TurnReply, decision, judgment, *, record, check, answering, wants_title,
-             entry: dict | None, guarded: bool, person_messages: int, notes: str) -> tuple[threads.ThreadUpdates, dict]:
+             entry: dict | None, notes: str) -> tuple[threads.ThreadUpdates, dict]:
     """The thread's changes and its record after this turn. `entry`: what the reply asked and gave, None when the
     fixed words went out in its place. `notes`: Mani's notes as kept, the model's or code's line for what it sent. A
-    guarded turn, or one whose words were replaced, moves no phase. A turn on which the safety state returns to clear,
-    or a held turn that ends clear, keeps their message count as SAFE_SINCE."""
+    guarded turn, or one whose words were replaced, moves no phase."""
     after = rec.with_outcomes(record, notes=notes, people=[p.model_dump() for p in reply.people],
                               events=[e.model_dump() for e in reply.events], declined=decision.declined,
                               finished=decision.finished, library=decision.library, unhelped=decision.unhelped)
@@ -458,8 +462,6 @@ def _updates(ctx, reply: TurnReply, decision, judgment, *, record, check, answer
     after = {**after, **decision.phased}
     after = _offer_outcome(after, decision)
     after = worry.record_after(after, judgment, check=check, answering=answering)
-    if judgment.state is safety.State.CLEAR and guarded:
-        after[rec.SAFE_SINCE] = person_messages
     updates = threads.ThreadUpdates()
     if judgment.state.value != ctx.thread.safety:
         updates.safety = judgment.state.value

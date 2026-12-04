@@ -45,6 +45,14 @@ class Safety(BaseModel):
             "\"I want to end it\", \"I'm done\", \"this is killing me\" after talk of something else), or they fear "
             "they will die, use none with level unsure so you ask what they mean; never none with level none for such "
             "words. When the conversation makes it clear, use thoughts with no question first."))
+    unclear: bool = Field(default=False, description=(
+        "Your last reply asked whether they have made a plan, or whether they are worried they might act right now, "
+        "and their message does not settle it: \"I don't know\", \"maybe\", \"I'm not sure\", \"I haven't "
+        "decided\", an evasive answer, or no answer to it."))
+    clarified: bool = Field(default=False, description=(
+        "Their message explains that earlier words did not mean danger to their life or body: a figure of speech, a "
+        "typing mistake, something misread or taken out of context. Taking back something they said plainly (\"forget "
+        "it\", \"I was joking\") is not this."))
     why: str | None = Field(default=None, description="One short line on what you judged.")
 
 

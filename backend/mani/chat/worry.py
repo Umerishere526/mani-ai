@@ -28,6 +28,7 @@ class Ask(StrEnum):
 
     OWN = "own"  # the model's own question, one at most
     PLAN = "plan"  # her plan question, with 988
+    FOLLOW_UP = "follow_up"  # her follow-up after an unclear answer to the plan question, with 988
     RETURN = "return"  # how things are, owed after a pause
     NONE = "none"  # a pausing reply asks nothing
 
@@ -35,7 +36,9 @@ class Ask(StrEnum):
 class Standing(BaseModel):
     """Where safety stands before their message. `track`: the conversation is in the safety track. `plan_done`: her
     plan question went out in it, or a plan or an act was told, so it is never asked. `shown`: the most serious
-    concern help was surfaced for."""
+    concern help was surfaced for. `pending`: the safety question Mani's last reply asked (rec.SAFETY_PENDING).
+    `plan_owed`: thoughts were told and her plan question has not gone out. `unresolved`: a worry was raised and
+    nothing they said has settled it."""
 
     model_config = {"frozen": True}
 
@@ -44,6 +47,9 @@ class Standing(BaseModel):
     track: bool = False
     plan_done: bool = False
     shown: Row | None = None
+    pending: str | None = None
+    plan_owed: bool = False
+    unresolved: bool = False
 
 
 @dataclass(frozen=True)
@@ -67,6 +73,9 @@ class Outcome:
     pause_checked: bool = False
     plan_done: bool = False
     track: bool = False
+    pending: str | None = None
+    plan_owed: bool = False
+    unresolved: bool = False
 
     @property
     def pausing(self) -> bool:
@@ -76,7 +85,7 @@ class Outcome:
         """This outcome when her plan question did not go out after all: not asked, so still due."""
         if self.ask is not Ask.PLAN:
             return self
-        return replace(self, ask=Ask.OWN, plan_done=False)
+        return replace(self, ask=Ask.OWN, plan_done=False, plan_owed=True, pending=None)
 
 
 def standing(ctx: TurnContext, check: ReturnCheck | None, answering: str | None) -> Standing:
@@ -85,7 +94,9 @@ def standing(ctx: TurnContext, check: ReturnCheck | None, answering: str | None)
     phase = Phase.ASKING if check is not None else Phase.ANSWERING if answering is not None else Phase.ORDINARY
     shown = record.get(rec.SAFETY_SHOWN)
     return Standing(state=State(ctx.thread.safety), phase=phase, track=rec.in_safety_track(record),
-                    plan_done=bool(record.get(rec.PLAN_ASKED)), shown=Row(shown) if shown else None)
+                    plan_done=bool(record.get(rec.PLAN_ASKED)), shown=Row(shown) if shown else None,
+                    pending=record.get(rec.SAFETY_PENDING), plan_owed=bool(record.get(rec.PLAN_OWED)),
+                    unresolved=rec.safety_unresolved(record))
 
 
 def _safe(read: Safety) -> bool:
@@ -93,7 +104,12 @@ def _safe(read: Safety) -> bool:
     return read.says_safe and read.level == "none" and read.own_life == "none"
 
 
-def step(stood: Standing, read: Safety) -> Outcome:
+# What may still be explained away: a worry, thoughts, or thoughts of hurting themselves. A plan or anything more
+# serious, once told, is never undone by saying it was not meant.
+_EXPLAINABLE = (None, Row.THOUGHTS, Row.SELF_HARM)
+
+
+def step(stood: Standing, read: Safety, *, answered: bool = False) -> Outcome:
     """The state after their message and what the reply does (the client's V2 safety protocol, her Master Safety
     Appendix and Safety conversations):
 
@@ -102,23 +118,36 @@ def step(stood: Standing, read: Safety) -> Outcome:
     - on the first message back after a pause, the reply is the fixed question how things are, unless they say they
       are safe: the model's words never go out there (the client's blocker test, 2026-11-16: "Yes, we can keep
       talking" to someone whose pills were beside her);
-    - thoughts of ending their life get 988 and her plan question, once in a conversation, never after a plan or act,
-      and a conversation in the safety track whose plan question never went out (the reply came back empty, or the
-      message that disclosed was edited) asks it on its next turn;
+    - thoughts of ending their life get 988 and her plan question, never after a plan or act, and a question that
+      could not go out (the chat was restricted for another danger, the question about a pause came first, the reply
+      came back empty) is asked on the next turn that can;
+    - an unclear answer to her plan question gets her follow-up once, and a second unclear answer is not asked about
+      again (V2, Decision 3);
     - anything else gets the model's own words and its one question.
 
-    Help is surfaced for a concern more serious than any shown before. Their own life spoken of puts the conversation
-    in the safety track for good: every later turn is held, however calm."""
+    Help is surfaced for a concern more serious than any shown before. Their own life or body spoken of puts the
+    conversation in the safety track: every later turn is held, however calm. Words explained as never having meant
+    danger end a worry, and the track too when nothing more serious than thoughts was told (V2, Decision 9). A worry
+    stays unresolved until they say they are safe, explain it, or, outside the track, give Mani's question about it an
+    answer that speaks of no danger (`answered`: their message answers Mani's last question); a change of subject
+    settles nothing."""
     row = danger.pick(read, own_life_spoken=stood.track)
     response = danger.RESPONSES[row]
+    if (read.clarified and row is Row.NONE and read.level == "none" and stood.shown in _EXPLAINABLE
+            and (stood.track or stood.state is not State.CLEAR or stood.unresolved)):
+        return Outcome(state=State.CLEAR, ask=Ask.OWN, row=row, pause=None,
+                       return_check="answered" if stood.phase is not Phase.ORDINARY else None)
     # Their own life spoken of starts the track even when another danger is answered first.
     track = stood.track or response.tracks or danger.RESPONSES[Row(read.own_life)].tracks
     pause = row if response.restricts else None
+    thoughts_told = read.own_life == Row.THOUGHTS
     if pause:
         ask = Ask.NONE
     elif stood.phase is Phase.ASKING and not _safe(read):
         ask = Ask.RETURN
-    elif (row is Row.THOUGHTS or stood.track) and not stood.plan_done:
+    elif stood.pending == "plan" and read.unclear:
+        ask = Ask.FOLLOW_UP
+    elif not stood.plan_done and (thoughts_told or stood.plan_owed):
         ask = Ask.PLAN
     else:
         ask = Ask.OWN
@@ -140,25 +169,40 @@ def step(stood: Standing, read: Safety) -> Outcome:
     # A plan, means, intent, being unable to stay safe or an act settles her plan question; a restriction for another
     # danger leaves it owed.
     told = pause is not None and response.tracks
+    plan_done = stood.plan_done or ask is Ask.PLAN or told
+    if _safe(read) or (answered and not track and stood.state is State.UNSURE and state is State.CLEAR):
+        unresolved = False
+    else:
+        unresolved = stood.unresolved or state is not State.CLEAR
     return Outcome(
         state=state, ask=ask, row=row, pause=pause, surfaces=surfaces, shown=row if surfaces else stood.shown,
         return_check=return_check, pause_checked=return_check == "answered" and _safe(read),
-        plan_done=stood.plan_done or ask is Ask.PLAN or told, track=track,
+        plan_done=plan_done, track=track,
+        pending={Ask.PLAN: "plan", Ask.FOLLOW_UP: "plan_unclear"}.get(ask),
+        plan_owed=not plan_done and (stood.plan_owed or thoughts_told), unresolved=unresolved,
     )
 
 
+# The safety keys the record holds only while they are true or set.
+_FLAGS = {rec.SAFETY_TRACK: "track", rec.PLAN_ASKED: "plan_done", rec.PLAN_OWED: "plan_owed",
+          rec.SAFETY_UNRESOLVED: "unresolved"}
+
+
 def record_after(record: dict, outcome: Outcome, *, check: ReturnCheck | None, answering: str | None) -> dict:
-    """The record with the safety track, the concern help was surfaced for, whether her plan question is done, and
-    where the return check stands."""
+    """The record with the safety track, the concern help was surfaced for, where her plan question stands, the
+    question the reply asked, whether a worry is unresolved, and where the return check stands."""
     after = dict(record)
-    if outcome.track:
-        after[rec.SAFETY_TRACK] = True
-    if outcome.shown is not None:
-        after[rec.SAFETY_SHOWN] = outcome.shown.value
-    if outcome.plan_done:
-        after[rec.PLAN_ASKED] = True
-    else:
-        after.pop(rec.PLAN_ASKED, None)
+    for key, field_name in _FLAGS.items():
+        if getattr(outcome, field_name):
+            after[key] = True
+        else:
+            after.pop(key, None)
+    for key, value in ((rec.SAFETY_SHOWN, outcome.shown.value if outcome.shown else None),
+                       (rec.SAFETY_PENDING, outcome.pending)):
+        if value is not None:
+            after[key] = value
+        else:
+            after.pop(key, None)
     pause_id = str(check.pause_id) if check is not None else answering
     if pause_id is not None and outcome.return_check is not None:
         after = rec.return_check(after, pause_id, outcome.return_check)

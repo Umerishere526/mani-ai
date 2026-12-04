@@ -62,6 +62,9 @@ RETURN_CHECK_REPLY = (
 # of ending their life (her Safety conversations and Master Safety Appendix, 2026-12-01).
 PLAN_QUESTION = "Have you made a plan to act on these thoughts?"
 CALL_988 = "You can call or text 988 for support right now."
+# Her follow-up when their answer to the plan question is unclear, word for word (V2, Decision 3): it asks whether they
+# may act now, which the plan question does not.
+FOLLOW_UP_QUESTION = "Are you worried that you might act on these thoughts right now?"
 # Her approved crisis intervention language (Master Safety Appendix, 2026-12-01), word for word and the same in every
 # style: the reply on the turn that restricts the chat for a plan or means at hand (danger.RESPONSES). It names no
 # number; the pop-up carries them, with Get help now and Go to Library.

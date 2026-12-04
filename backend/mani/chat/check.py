@@ -10,7 +10,7 @@ from collections.abc import Callable
 
 from pydantic import BaseModel, Field
 
-from mani.chat import enforce, questions
+from mani.chat import danger, enforce, questions
 from mani.chat.reply import TurnReply
 from mani.config import Settings
 from mani.db import llm_calls
@@ -171,7 +171,8 @@ def _without_question(text: str, ask: str) -> str:
 def due(reply: TurnReply, settings: Settings) -> bool:
     """Whether the reply may be repaired: never a safety turn, whose wording is not to be touched (its fixed safety
     question is either/or on purpose)."""
-    return settings.reply_check_enabled and reply.safety.level == "none" and bool(reply.text.strip() or reply.question.ask)
+    untouched = reply.safety.level == "none" and danger.pick(reply.safety) is danger.Row.NONE
+    return settings.reply_check_enabled and untouched and bool(reply.text.strip() or reply.question.ask)
 
 
 def acceptable(before: TurnReply, after: Repaired, *, drops_advice: bool = False) -> bool:

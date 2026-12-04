@@ -688,7 +688,7 @@ async def test_thoughts_then_four_calm_messages_stay_in_the_safety_track(alice, 
 
 async def test_an_ambiguous_fear_clarified_as_not_about_their_life_returns_to_the_ordinary_conversation(alice, model):
     """muhammad, 2026-12-01: "I have a bad feeling that I'm going to die" gets the clarifying question, not the track;
-    "no, just scared" settles it, and once the safety window has passed an offer is possible again."""
+    "no, just scared" answers the question and settles it, so an offer is possible again."""
     model(*WARM_UP,
           said("That sounds frightening.", safety=Safety(level="unsure"),
                question=Question(ask="Do you mean you fear something will happen, or are you thinking of ending your "
@@ -1294,8 +1294,8 @@ async def test_an_offer_on_the_persons_fourth_message_is_refused_and_the_fifth_m
 
 async def test_their_messages_are_counted_over_the_whole_thread_not_the_context_window(alice, model, monkeypatch):
     """Review Focus 2 (PR 65 review, item 2): in a conversation longer than the window, the count of their messages
-    keeps growing, so the safety window and the offer it holds count correctly. 61 stored messages (the opening three
-    and 29 exchanges) make the next message their 30th; the window holds only the newest message."""
+    keeps growing, so the earliest message an offer may come with is counted correctly. 61 stored messages (the
+    opening three and 29 exchanges) make the next message their 30th; the window holds only the newest message."""
     from mani.config import get_settings
     from mani.db import messages as messages_db, pool
 
@@ -1305,34 +1305,71 @@ async def test_their_messages_are_counted_over_the_whole_thread_not_the_context_
         for n in range(29):
             await messages_db.create_pair(conn, thread.id, f"earlier message {n}", "Go on.")
     assert (await thread_row(alice, thread.id)).message_count == 61
-    await put_record(thread.id, {"safe_since": 28})
     monkeypatch.setattr(get_settings(), "context_budget_chars", 20)
     # The earlier exchanges were written just now, so the minute's limit would count them.
     monkeypatch.setattr(get_settings(), "minute_message_limit", 0)
     thirtieth = await send(alice, thread.id, "it happened again")
     assert len([m for m in scripted.last_messages if m["role"] == "assistant"]) <= 1, "the window is short"
-    assert thirtieth.prompts == [] and thirtieth.trace["refused"] == ["offer"], "two messages since safety cleared"
-    thirty_first = await send(alice, thread.id, "and again today")
     assert "Introduce the framework, before any practical steps" in facts_of(scripted)
-    assert [p.label for p in thirty_first.prompts] == OFFER
+    assert [p.label for p in thirtieth.prompts] == OFFER, "counted from the window it would be their first message"
 
 
-async def test_no_offer_until_safety_was_clear_on_each_of_their_last_three_messages(alice, model):
-    """Safety Appendix and spec 8: an unsure worry opened on their 3rd message closes on their 4th, a calm answer, so
-    an offer is refused on their 6th and made on their 7th."""
-    model(said("Go on."), said("Tell me more."), said("That sounds heavy.", safety=Safety(level="unsure")),
-          said("I hear you."), said("Okay."), LEAD_IN, LEAD_IN)
-    thread = await start(alice)
+async def test_a_worry_they_explain_reopens_the_framework_at_once_and_one_they_leave_open_never_does(alice, model):
+    """V2, Decision 2: the three-calm-message rule is gone. What they say about the worry decides: explained as not
+    about their life, the offer may come with the next message; left with a change of subject, no number of calm
+    messages brings it back."""
+    worried = said("That sounds heavy.", safety=Safety(level="unsure"), question=Question(ask="What do you mean?"))
+    model(said("Go on."), said("Tell me more."), worried,
+          said("Thank you for telling me.", safety=Safety(level="none", clarified=True)), LEAD_IN)
+    explained = await start(alice)
     for message in ("work never stops", "my boss keeps adding things", "i wish i could disappear",
-                    "i mean i'm exhausted"):
-        await send(alice, thread.id, message)
-    row = await thread_row(alice, thread.id)
-    assert row.safety == "clear" and row.understanding["safe_since"] == 4
-    await send(alice, thread.id, "i'm worn out")
-    sixth = await send(alice, thread.id, "it's every week")
-    assert sixth.prompts == [] and sixth.trace["refused"] == ["offer"]
-    seventh = await send(alice, thread.id, "i don't know what to do")
-    assert [p.label for p in seventh.prompts] == OFFER
+                    "i mean i'm exhausted, not that"):
+        await send(alice, explained.id, message)
+    row = await thread_row(alice, explained.id)
+    assert row.safety == "clear" and "safety_unresolved" not in row.understanding
+    assert [p.label for p in (await send(alice, explained.id, "i'm worn out")).prompts] == OFFER
+
+    model(said("Go on."), said("Tell me more."), worried, said("Okay."), said("I hear you."), said("Go on."),
+          LEAD_IN)
+    left_open = await start(alice)
+    for message in ("work never stops", "my boss keeps adding things", "i wish i could disappear",
+                    "anyway, the deadline", "it's friday", "and the client is waiting"):
+        await send(alice, left_open.id, message)
+    seventh = await send(alice, left_open.id, "i don't know what to do")
+    assert seventh.prompts == [] and seventh.trace["refused"] == ["offer"]
+
+
+async def test_an_unclear_answer_to_her_plan_question_gets_988_and_her_follow_up_then_no_more_safety_questions(
+        alice, model):
+    """V2, Decision 3: "I don't know" gets an acknowledgement, 988 and "Are you worried that you might act on these
+    thoughts right now?"; a second unclear answer is not asked about again, and nothing pauses."""
+    unsure = Safety(level="unsure", own_life="thoughts", unclear=True)
+    scripted = model(
+        said("I'm glad you told me.", safety=THOUGHTS),
+        said("It's okay not to be sure.", safety=unsure, question=Question(ask="Have you made a plan?")),
+        said("You don't have to be certain to reach out to someone.", safety=unsure))
+    thread = await start(alice)
+    await send(alice, thread.id, "i keep thinking about ending it")
+    follow_up = await send(alice, thread.id, "i don't know")
+    assert follow_up.content == f"It's okay not to be sure. {crisis.CALL_988}\n\n{crisis.FOLLOW_UP_QUESTION}"
+    assert follow_up.paused_until is None
+    still = await send(alice, thread.id, "maybe. i'm not sure")
+    assert "Do not ask about a plan or about acting on these thoughts again" in facts_of(scripted)
+    assert still.content == "You don't have to be certain to reach out to someone." and still.paused_until is None
+
+
+async def test_thoughts_of_hurting_themselves_never_reach_the_ordinary_wrap_up(alice, model):
+    """manasa's safety test of 2026-12-03: after thoughts of self-harm the helpfulness question, the feelings check
+    and a Library recommendation followed. The conversation stays on safety: a reply that gathers the plan moves
+    nothing and brings no buttons."""
+    model(said("I'm glad you told me.", safety=Safety(level="unsure", own_life="self_harm")),
+          said("Having your roommate there tonight means you won't be alone with it.", action="gather"))
+    thread = await start(alice)
+    await put_record(thread.id, {"phase": "practical"})
+    await send(alice, thread.id, "i've been thinking about hurting myself. i don't want to die")
+    later = await send(alice, thread.id, "my roommate is here now and she knows")
+    assert WHAT_HELPED not in later.content and later.prompts == []
+    assert (await thread_row(alice, thread.id)).understanding["phase"] == "practical"
 
 
 async def test_a_thread_holding_a_phase_that_no_longer_exists_is_answered_in_understand(alice, model):

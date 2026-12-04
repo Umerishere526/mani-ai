@@ -42,6 +42,21 @@ the first table as "which question follows" would bring November back.
 - `unable`, `imminent` and `means` have no V2 wording of their own, so her crisis text stands in, with her 911 line
   before it for the first two.
 
+## Stages 2 and 3
+
+- Stage 2: the texts code sends without the model follow three levels of urgency (`safety.Urgency`). A message no
+  model read gets its number from its own unmistakable words (`danger.urgency`), raise-only, because the client both
+  forbids numbers on an ordinary failure and requires emergency information for an urgent disclosure.
+- Stage 3: the question a reply asked is one value in the record (`rec.SAFETY_PENDING`), and her plan question is
+  owed by a flag (`rec.PLAN_OWED`), never inferred from "in the track and not asked". The inference broke the moment
+  self-harm entered the track: it would have asked the plan question of someone who never spoke of ending their life.
+- The three-safe-messages count is gone. A worry raised and not settled (`rec.SAFETY_UNRESOLVED`) keeps the framework
+  away until they say they are safe, explain their words, or answer Mani's question about it calmly. The first
+  version relied on the model setting `clarified` alone; an older test ("no, just scared") showed a plain answer must
+  count too, or one forgotten flag bars the framework for a whole conversation.
+- `clarified` ends the track only when nothing more serious than thoughts was told. A plan is never taken back by
+  saying it was not meant.
+
 ## Lessons
 
 - The cut of 2026-12-02 read "follow her documents" as "build nothing she has not written". Two days later she wrote

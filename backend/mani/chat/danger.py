@@ -69,7 +69,7 @@ RESPONSES: dict[Row, Response] = {
     Row.MEANS: _CRISIS,
     Row.PLAN: _CRISIS,
     Row.THOUGHTS: Response(line=crisis.CALL_988, resource="988", tracks=True),
-    Row.SELF_HARM: Response(line=crisis.CALL_988, resource="988"),
+    Row.SELF_HARM: Response(line=crisis.CALL_988, resource="988", tracks=True),
     Row.ABUSE: Response(bars_framework=True),
     Row.NONE: Response(),
 }

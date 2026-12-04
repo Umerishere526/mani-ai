@@ -168,16 +168,16 @@ def test_no_offer_before_their_fifth_message():
     assert labels(decided(reply(action="offer", framework="abcde"), person_messages=5)) == OFFER_LABELS
 
 
-def test_no_offer_until_safety_was_clear_on_each_of_their_last_three_messages():
-    """Safety Appendix and spec 8: the window counts from the message on which the safety state returned to clear, and
-    an ask for the framework does not shorten it."""
-    returned = {"safe_since": 9}
-    for soon in (10, 11):
+def test_no_offer_while_a_safety_worry_is_unresolved_however_many_messages_have_passed():
+    """V2, Decision 2: three calm messages do not establish safety. No count reopens the framework, and an ask for it
+    does not either; what they say about the worry does."""
+    unresolved = {"safety_unresolved": True}
+    for later in (10, 30):
         for signals in (Signals(), ASKS):
-            d = decided(reply(action="offer", framework="abcde", signals=signals), record=returned,
-                        person_messages=soon)
-            assert d.refused == ["offer"] and d.prompts == [] and d.technique is None, soon
-    assert labels(decided(reply(action="offer", framework="abcde"), record=returned, person_messages=12)) == OFFER_LABELS
+            d = decided(reply(action="offer", framework="abcde", signals=signals), record=unresolved,
+                        person_messages=later)
+            assert d.refused == ["offer"] and d.prompts == [] and d.technique is None, later
+    assert labels(decided(reply(action="offer", framework="abcde"), record={}, person_messages=5)) == OFFER_LABELS
 
 
 def test_no_offer_where_her_document_bars_the_framework():
@@ -309,7 +309,7 @@ def test_an_offer_moved_past_can_be_taken_up_again_unless_a_set_was_worked_throu
         assert set_aside_offer(moved_past, row, REGISTRY, person_messages=6) == row, moved_past
     aside = {"set_aside": True}
     for record, technique in (({}, row), (aside, None), ({**aside, "finished": ["abcde"]}, row),
-                              ({**aside, "safe_since": 5}, row), ({**aside, "offer_barred": True}, row)):
+                              ({**aside, "safety_unresolved": True}, row), ({**aside, "offer_barred": True}, row)):
         assert set_aside_offer(record, technique, REGISTRY, person_messages=6) is None, record
     assert set_aside_offer({"set_aside": True}, row, Registry([]), person_messages=6) is None
 

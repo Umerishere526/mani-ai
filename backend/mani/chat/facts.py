@@ -133,11 +133,17 @@ def prompt_phase(record: dict, running: TechniqueState | None, open_offer: Techn
 
 # Said on every turn of a conversation in the safety track (muhammad, 2026-12-01).
 SAFETY_TRACK_LINE = (
-    "They spoke of ending their life in this conversation, so it stays on their safety to its end: no framework, no "
-    "steps and no conclusion, and a calmer message is not proof they are safe. Judge each message for anything new "
-    "about their safety. Keep talking with them warmly in their style, never questioning them: code asks the plan "
-    "question once, so never ask it yourself; name 988 only when they disclose something new, not in every reply; ask "
-    "at most one question, only one that is relevant, and none when there is nothing to ask.")
+    "They spoke of ending their life or of hurting themselves in this conversation, so it stays on their safety to its "
+    "end: no framework, no ordinary steps and no conclusion, and a calmer message is not proof they are safe. Judge "
+    "each message for anything new about their safety. Keep talking with them warmly in their style, never questioning "
+    "them. You may help them take a step toward a person who can be with them or toward support. Code asks the plan "
+    "question, so never ask it yourself; name 988 only when they disclose something new, not in every reply; ask at "
+    "most one question, only one that is relevant, and none when there is nothing to ask.")
+# Said when Mani's last reply asked her follow-up after an unclear answer to the plan question (V2, Decision 3).
+AFTER_FOLLOW_UP_LINE = (
+    "Your last reply asked whether they are worried they might act on these thoughts right now. If their answer is "
+    "still unclear, set unclear, acknowledge it without assuming what it means, and encourage them to reach a person "
+    "who can be with them. Do not ask about a plan or about acting on these thoughts again.")
 
 
 def facts(
@@ -174,6 +180,8 @@ def facts(
         lines.append(f"They finished in this conversation: {', '.join(completed)}. Never offer a set again.")
     if track:
         lines.append(SAFETY_TRACK_LINE)
+        if record.get(rec.SAFETY_PENDING) == "plan_unclear":
+            lines.append(AFTER_FOLLOW_UP_LINE)
     elif safety != "clear":
         lines.append(f"A safety worry is open in this conversation ({safety}). Judge their message for it first.")
     may_offer = offerable(config, record=record, running=running, open_offer=open_offer, holding=holding,

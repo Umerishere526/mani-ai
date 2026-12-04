@@ -6,8 +6,8 @@ the same change as the work.**
 
 ## Status, 2026-11-25
 
-- 2026-12-04: the client's V2 safety protocol replaces the cut of 2026-12-02; stages 1 and 2 of eight are built (see "Safety
-  follows the client's V2 safety protocol"); `pytest` runs 795 tests, all passing, and the chat-tester 57.
+- 2026-12-04: the client's V2 safety protocol replaces the cut of 2026-12-02; stages 1 to 3 of eight are built (see "Safety
+  follows the client's V2 safety protocol"); `pytest` runs 803 tests, all passing, and the chat-tester 57.
 - 2026-12-02: safety was cut to her Master Safety Appendix (retired 2026-12-04), and the
   six phases follow her benchmarks (see "Phase 1 follows her benchmarks" and the three entries after it); `pytest` runs
   724 tests, all passing.
@@ -700,9 +700,10 @@ the same change as the work.**
   someone, to someone, medical, abuse, past) and how serious it is; code picks the most immediate one and looks up, in
   one table, the words, the one number (911, 988 or the hotline), whether chat is restricted, and what is asked next**
   (muhammad, 2026-12-04). Because the client's V2 protocol of 2026-12-04 does not approve removing the kinds of danger,
-  and gives each its own wording (2026-12-04). Stages 1 and 2 of the plan of 2026-12-04 are built: the judgment, the
-  rank order, the response table and the pop-up signal; and the texts code sends without the model. Stages 3 to 8 (the
-  question sequence, the restriction and re-entry per person, messages during a restriction, edits, the admin alert, resources
+  and gives each its own wording (2026-12-04). Stages 1 to 3 of the plan of 2026-12-04 are built: the judgment, the
+  rank order, the response table and the pop-up signal; the texts code sends without the model; and the question
+  sequence. Stages 4 to 8 (the restriction and re-entry per person, messages during a restriction, edits, the admin
+  alert, resources
   outside the US) are not, so the entries below on the track, the pause, the return check and edits still describe
   the build. `chat/danger.py` (`Row`, `RESPONSES`, `pick`), `chat/worry.py` (`step`, `record_after`), `chat/crisis.py`;
   `tests/unit/test_danger.py`, `tests/unit/test_worry.py`, `tests/unit/test_crisis_resources.py`, the safety tests in
@@ -722,8 +723,8 @@ the same change as the work.**
     for intent to act soon or being unable to stay safe. V2 gives the last three no wording of their own, so her
     crisis text stands until she supplies it (open with her).
   - Thoughts of ending their life get 988 and her plan question (`worry_plan_asked`), never after a plan or an act.
-    Thoughts of hurting themselves get 988 once, added when the reply lacks it; whether they enter the safety track or
-    restrict the chat waits on her answer and stage 3. Abuse at home with no danger now restricts nothing and bars the
+    Thoughts of hurting themselves get 988 once, added when the reply lacks it, and keep the conversation in the
+    safety track; whether they restrict the chat, or get her plan question, waits on her answer. Abuse at home with no danger now restricts nothing and bars the
     framework (`rec.OFFER_BARRED`).
   - Help is surfaced for a concern more serious than any shown before in the conversation (`rec.SAFETY_SHOWN`): the
     turn carries `safety_screen` ("restricted" when the chat is paused, "support" when help is shown and the chat goes
@@ -736,11 +737,34 @@ the same change as the work.**
     in the client's wording with the one number that fits (`crisis.TOO_FAST`).
   - The first turn that reaches danger is recorded in `admin.crisis_events`, never their words (`turn._record_danger`,
     `threads.mark_crisis`); `threads.crisis_at` keeps when.
-- **Once their own life is spoken of (thoughts, a plan or an act), the conversation stays in the safety track to its
-  end: every turn is held, a running framework ends, and no framework, steps or conclusion follow; a plan question that
-  never went out is asked on the track's next turn** (muhammad, 2026-12-01; the unsent question, 2026-12-02). Because
-  her appendix: "without returning to ordinary emotional exploration"; and an empty reply or an edited disclosure left
-  the track with her question unsent. `rec.SAFETY_TRACK`, `facts.SAFETY_TRACK_LINE`, `worry.step`.
+- **Once their own life or hurting themselves is spoken of (thoughts, self-harm, a plan or an act), the conversation
+  stays in the safety track: every turn is held, a running framework ends, and no framework, steps or conclusion
+  follow; it leaves the track only when they explain their words never meant danger and nothing more serious than
+  thoughts was said** (muhammad, 2026-12-01; self-harm and the explanation, 2026-12-04). Because her appendix:
+  "without returning to ordinary emotional exploration"; manasa's safety test of the 2026-12-03 build, where thoughts
+  of self-harm were followed by the ordinary wrap-up and a Library recommendation; and the client's V2 protocol,
+  Decision 9: a genuine misunderstanding is never held against them (2026-12-04). Her plan question is owed by its own
+  flag (`rec.PLAN_OWED`) when thoughts of ending their life were told and it could not go out (the chat was restricted
+  for another danger, the question about a pause came first, the reply came back empty, or an edit took back the reply
+  that asked it); it is not asked for self-harm, which waits on the client. `rec.SAFETY_TRACK`,
+  `facts.SAFETY_TRACK_LINE`, `worry.step`, `Safety.clarified`;
+  `test_thoughts_of_hurting_themselves_never_reach_the_ordinary_wrap_up` in `tests/integration/test_turn.py`,
+  `test_words_explained_as_not_meaning_danger_end_the_worry_and_the_track_they_started` and
+  `test_an_explanation_never_undoes_a_plan_or_anything_more_serious_and_never_stands_beside_danger` in
+  `tests/unit/test_worry.py`.
+- **An unclear answer to her plan question gets 988 and her follow-up question once; a second unclear answer is not
+  asked about again, and uncertainty is never taken as safety** (muhammad, 2026-12-04). Because the client's V2
+  protocol, Decision 3 (2026-12-04). The question a reply asked is kept as `rec.SAFETY_PENDING` ("plan", then
+  "plan_unclear"); the model marks the answer with `Safety.unclear`. `crisis.FOLLOW_UP_QUESTION`, `worry.Ask.FOLLOW_UP`,
+  `facts.AFTER_FOLLOW_UP_LINE`;
+  `test_an_unclear_answer_to_her_plan_question_gets_988_and_her_follow_up_then_no_more_safety_questions`.
+- **After a safety worry, a framework is offered again only once they say they are safe, explain their words, or
+  calmly answer Mani's question about it; no count of calm messages reopens it** (muhammad, 2026-12-04). Because the
+  client's V2 protocol, Decision 2: "Three calm messages do not establish safety" (2026-12-04). The earliest offer
+  still waits for their 5th message (`decide.OFFER_FROM_MESSAGE`), which guards against the first-message offers of
+  October and is no measure of safety. `rec.SAFETY_UNRESOLVED`, `decide.offer_permitted`, `worry.step`;
+  `test_a_worry_they_explain_reopens_the_framework_at_once_and_one_they_leave_open_never_does`,
+  `test_no_offer_while_a_safety_worry_is_unresolved_however_many_messages_have_passed`.
 - **The pause blocks every conversation of the person for `CRISIS_PAUSE_SECONDS`; nobody is signed out, and reading
   conversations, the crisis resources and the Library stay open** (muhammad, 2026-11-13; S18, 2026-11-25). Because
   once a crisis is certain Mani must stop rather than go round a loop of "please get help" (2026-11-14). The pausing
