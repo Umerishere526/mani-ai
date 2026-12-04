@@ -6,8 +6,8 @@ the same change as the work.**
 
 ## Status, 2026-11-25
 
-- 2026-12-04: the client's V2 safety protocol replaces the cut of 2026-12-02; stages 1 to 6 of eight are built (see "Safety
-  follows the client's V2 safety protocol"); `pytest` runs 813 tests, all passing, and the chat-tester 57.
+- 2026-12-04: the client's V2 safety protocol replaces the cut of 2026-12-02; stages 1 to 7 are built (see "Safety
+  follows the client's V2 safety protocol"); `pytest` runs 818 tests, all passing, and the chat-tester 57.
 - 2026-12-02: safety was cut to her Master Safety Appendix (retired 2026-12-04), and the
   six phases follow her benchmarks (see "Phase 1 follows her benchmarks" and the three entries after it); `pytest` runs
   724 tests, all passing.
@@ -700,10 +700,10 @@ the same change as the work.**
   someone, to someone, medical, abuse, past) and how serious it is; code picks the most immediate one and looks up, in
   one table, the words, the one number (911, 988 or the hotline), whether chat is restricted, and what is asked next**
   (muhammad, 2026-12-04). Because the client's V2 protocol of 2026-12-04 does not approve removing the kinds of danger,
-  and gives each its own wording (2026-12-04). Stages 1 to 6 of the plan of 2026-12-04 are built: the judgment, the
+  and gives each its own wording (2026-12-04). Stages 1 to 7 of the plan of 2026-12-04 are built: the judgment, the
   rank order, the response table and the pop-up signal; the texts code sends without the model; the question
-  sequence; the restriction and re-entry per person; messages during a restriction; and edits. Stages 7 and 8 (the
-  admin alert, resources outside the US) are not. `chat/danger.py` (`Row`, `RESPONSES`, `pick`), `chat/worry.py` (`step`, `record_after`), `chat/crisis.py`;
+  sequence; the restriction and re-entry per person; messages during a restriction; edits; and the admin alert.
+  Stage 8, resources outside the US, is not built and not planned: MANI is for the US only (muhammad, 2026-12-04). `chat/danger.py` (`Row`, `RESPONSES`, `pick`), `chat/worry.py` (`step`, `record_after`), `chat/crisis.py`;
   `tests/unit/test_danger.py`, `tests/unit/test_worry.py`, `tests/unit/test_crisis_resources.py`, the safety tests in
   `tests/integration/test_turn.py`.
   - The reply's `safety` (`TurnReply.safety`) judges their message with the whole conversation: `level` none, unsure
@@ -733,8 +733,8 @@ the same change as the work.**
   - While a worry is open or the track holds the turn, no offer is made, no framework state changes and no phase moves
     (see "A turn held for safety"); the day's message limit does not apply and the minute's limit does, its refusal
     in the client's wording with the one number that fits (`crisis.TOO_FAST`).
-  - The first turn that reaches danger is recorded in `admin.crisis_events`, never their words (`turn._record_danger`,
-    `threads.mark_crisis`); `threads.crisis_at` keeps when.
+  - Each restriction is recorded in `admin.crisis_events`, never their words (`turn._record_alert`,
+    `threads.mark_crisis`; see "Each restriction is recorded once as a safety alert"); `threads.crisis_at` keeps when.
 - **Once their own life or hurting themselves is spoken of (thoughts, self-harm, a plan or an act), the conversation
   stays in the safety track: every turn is held, a running framework ends, and no framework, steps or conclusion
   follow; it leaves the track only when they explain their words never meant danger and nothing more serious than
@@ -826,10 +826,18 @@ the same change as the work.**
   every turn, crisis turns included, unless the sentence also names where to get help** (muhammad, 2026-11-25, CR-6).
   Because manasa saw them in crisis replies (2026-11-25, R191). `enforce.BANNED_PHRASES`, `enforce.without_banned_lines`;
   `test_enforce.py`. PROVISIONAL: clinician sign-off required before deploy.
-- **Admins resolve crisis events with a note (`POST /v1/admin/crisis-events/{id}/resolve`); no external alerting**
-  (muhammad, 2026-11-25, provisional S16). Because the review queue had no way to close an event; alerting needs ops.
-  `routers/admin.py`; `test_an_admin_lists_an_unresolved_crisis_event_and_resolves_it_once` in
-  `tests/integration/test_crisis_events.py`. PROVISIONAL: clinician sign-off required before deploy.
+- **Each restriction is recorded once as a safety alert in the admin's list (the kind of danger, new or escalating or
+  continuing, the number shown, the restriction, whether it was reassessed), never the conversation's content; admins
+  resolve it with a note, and nothing is sent to anyone** (muhammad, 2026-11-25; the alert fields, 2026-12-04). Because
+  the client's V2 protocol, Decision 8: build it in the test environment, and never present it as monitoring before
+  the policy and legal review exist (2026-12-04); and the review queue had no way to close an event (2026-11-25).
+  Thoughts alone raise no alert: one comes when a conversation reaches identified danger, and every identified danger
+  restricts, so there is one alert per restriction and none per message. `admin.crisis_events` gains `danger_kind`,
+  `occurrence`, `resource_shown`, `restricted` and `pause_id` (migration `20261204100000_safety_alert_fields`);
+  whether it was reassessed and whether the restriction still runs are read from the pause when the list is asked
+  for. `turn._record_alert`, `danger.occurrence`, `threads.mark_crisis`, `GET /v1/admin/crisis-events`,
+  `POST /v1/admin/crisis-events/{id}/resolve` in `routers/admin.py`; `tests/integration/test_crisis_events.py`. The
+  web admin page shows the kind through its Reason column and has no columns for the other fields yet.
 - **Retired 2026-12-02: safety is the model's judgment with rules of code's own over four kinds of danger, and danger
   that continues with nothing in place pauses the chat** (2026-11-06 to 2026-11-23). Because muhammad, 2026-12-02:
   safety follows her Master Safety Appendix and nothing more.

@@ -384,8 +384,16 @@ async def mark_crisis(
     thread_id: uuid.UUID | str,
     reason: str,
     message_id: uuid.UUID | str | None = None,
+    *,
+    danger_kind: str | None = None,
+    occurrence: str | None = None,
+    resource_shown: str | None = None,
+    pause_id: uuid.UUID | str | None = None,
 ) -> uuid.UUID:
-    """Flag the thread and record the event. There is no matching unflag."""
+    """Flag the thread and record the event as a safety alert: the kind of danger (a chat/danger.Row value), whether
+    it is new, an escalation or continuing, the number shown, and the pause it began. Never their words. There is no
+    matching unflag."""
     return await conn.fetchval(
-        "select public.mark_thread_crisis($1, $2, $3)", thread_id, reason, message_id
+        "select public.mark_thread_crisis($1, $2, $3, $4, $5, $6, $7)", thread_id, reason, message_id, danger_kind,
+        occurrence, resource_shown, pause_id,
     )

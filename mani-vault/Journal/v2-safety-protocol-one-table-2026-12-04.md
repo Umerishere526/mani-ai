@@ -93,6 +93,17 @@ the first table as "which question follows" would bring November back.
 - Her plan question is no longer owed because of an edit. It is asked again only when the edited message itself
   tells of thoughts of ending their life.
 
+## Stage 7: the admin alert
+
+- Each restriction writes one row in `admin.crisis_events` with the kind of danger, whether it is new, an escalation
+  or continuing (`danger.occurrence`, from the most serious row the conversation had shown), the number shown and the
+  pause it began. Whether it was reassessed and whether the restriction still runs are read from the pause when the
+  list is asked for, so they are never stale.
+- No alert for thoughts alone: V2 asks for one when a conversation reaches identified danger, and every identified
+  danger now restricts, so "one alert per restriction" needs no dedupe rule.
+- Nothing is sent anywhere. The alert is a row in the admin's own list; V2 forbids presenting it as monitoring.
+- The Resolve route the web admin posts to is back; it had been lost in the revert of 2026-11-25.
+
 ## Lessons
 
 - The cut of 2026-12-02 read "follow her documents" as "build nothing she has not written". Two days later she wrote
@@ -103,8 +114,6 @@ the first table as "which question follows" would bring November back.
 
 ## Found on the way, not fixed
 
-- The web admin's Resolve button posts to `/v1/admin/crisis-events/{id}/resolve`, which the backend no longer has;
-  `PORT-STATUS.md` still says it exists (stage 7 restores it).
 - `PORT-STATUS.md` names tests and files that do not exist: `test_crisis_events.py`, `evals/safety_recall.json`,
   `chat-tester` `FALLBACK_RESOURCES` and three pop-up test names; one line still says `OFFER_FROM_MESSAGE = 3`.
 - The chat-tester's "Why" panel has a "Call-now line added" label that reads a key the backend never sends.

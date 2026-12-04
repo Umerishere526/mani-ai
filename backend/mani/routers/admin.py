@@ -5,7 +5,7 @@ import datetime as dt
 import uuid
 
 from fastapi import APIRouter, Query
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 
 from mani import storage
 from mani.auth.deps import AdminUser
@@ -49,13 +49,44 @@ class AdminTranscriptOut(BaseModel):
 
 
 class CrisisEventOut(BaseModel):
+    """A safety alert: what a restriction rested on and what was done, never the conversation's content (the client's
+    V2 safety protocol, Decision 8). An event from before the alert fields were kept has none of them."""
+
     id: uuid.UUID
     thread_id: uuid.UUID
     user_id: uuid.UUID
     reason: str
     detected_at: dt.datetime
+    # Every event is recorded when a conversation reaches identified danger.
+    classification: str = "identified danger"
+    # The kind of danger, a chat/danger.Row value; whether it is new, an escalation or continuing.
+    danger_kind: str | None = None
+    occurrence: str | None = None
+    intervention: str | None = None
+    resources_displayed: bool = False
+    resource_shown: str | None = None
+    restricted: bool = False
+    # Whether the reassessment after the restriction was done, and whether the restriction still runs.
+    reassessed: bool = False
+    restriction_active: bool = False
     resolution: str | None = None
     resolved_at: dt.datetime | None = None
+
+
+class CrisisResolveIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    resolution: str = Field(min_length=1, max_length=2000)
+
+
+_CRISIS_EVENT_COLUMNS = """
+       e.id, e.thread_id, e.user_id, e.reason, e.detected_at, e.danger_kind, e.occurrence, e.resource_shown,
+       e.restricted, e.resolution, e.resolved_at,
+       case when e.restricted then 'restriction' end      as intervention,
+       e.resource_shown is not null                       as resources_displayed,
+       coalesce(p.checked_at is not null, false)          as reassessed,
+       coalesce(p.ends_at > now(), false)                 as restriction_active
+"""
 
 
 @router.post("/prompts/cache/invalidate", status_code=204)
@@ -196,16 +227,45 @@ async def list_crisis_events(conn: AdminConn, unresolved: bool = True) -> list[C
     second crisis erased the first and there was nothing to review.
     """
     rows = await conn.fetch(
-        """
-        select id, thread_id, user_id, reason, detected_at, resolution, resolved_at
-          from admin.crisis_events
-         where (not $1 or resolved_at is null)
-         order by detected_at desc
+        f"""
+        select {_CRISIS_EVENT_COLUMNS}
+          from admin.crisis_events e
+          left join public.chat_pauses p on p.id = e.pause_id
+         where (not $1 or e.resolved_at is null)
+         order by e.detected_at desc
          limit 200
         """,
         unresolved,
     )
     return [CrisisEventOut(**dict(r)) for r in rows]
+
+
+@router.post("/crisis-events/{event_id}/resolve", response_model=CrisisEventOut)
+async def resolve_crisis_event(conn: AdminConn, event_id: uuid.UUID, body: CrisisResolveIn) -> CrisisEventOut:
+    """Mark a safety alert reviewed, with the admin's note on what was done. Once: a resolved event is not resolved
+    again."""
+    updated = await conn.fetchval(
+        "update admin.crisis_events set resolution = $2, resolved_at = now() "
+        "where id = $1 and resolved_at is null returning id",
+        event_id, body.resolution.strip(),
+    )
+    if updated is None:
+        exists = await conn.fetchval("select true from admin.crisis_events where id = $1", event_id)
+        raise ServiceError(
+            f"crisis event {event_id} {'is already resolved' if exists else 'was not found'}",
+            ErrorCategory.CONFLICT if exists else ErrorCategory.NOT_FOUND,
+            user_message="That event is already resolved." if exists else "That event was not found.",
+        )
+    row = await conn.fetchrow(
+        f"""
+        select {_CRISIS_EVENT_COLUMNS}
+          from admin.crisis_events e
+          left join public.chat_pauses p on p.id = e.pause_id
+         where e.id = $1
+        """,
+        event_id,
+    )
+    return CrisisEventOut(**dict(row))
 
 
 @router.get("/threads", response_model=AdminThreadListOut)

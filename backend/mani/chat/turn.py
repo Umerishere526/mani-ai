@@ -386,9 +386,11 @@ async def _apply(
         client_message_id=client_message_id,
     )
     await threads.apply(conn, ctx.thread.id, ctx.thread.user_id, updates)
-    flagged = await _record_danger(conn, ctx, stood.state, judgment, pair)
     paused = await _pause_writes(conn, ctx, judgment, reply, check=check, answering=answering, pair=pair,
                                  seconds=settings.crisis_pause_seconds)
+    lead = _lead(text, response) if judgment.pausing or judgment.surfaces else None
+    if paused is not None:
+        await _record_alert(conn, ctx, stood, judgment, pair, paused, lead)
     trace = {key: value for key, value in {
         "phase": phase.current(record, running, open_offer), "phased": decision.phased,
         "signals": [name for name, value in reply.signals if value is True], "resource": decision.resource,
@@ -402,10 +404,10 @@ async def _apply(
     }.items() if value not in (None, "", [], {})}
     return Turn(
         message_id=pair.mani_message_id, content=text, created_at=pair.created_at, prompts=prompts,
-        title=updates.title or ctx.thread.title, crisis_detected=flagged or judgment.state is safety.State.DANGER,
+        title=updates.title or ctx.thread.title, crisis_detected=judgment.state is safety.State.DANGER,
         paused_from=paused.started_at if paused else None, paused_until=paused.ends_at if paused else None,
         safety_screen="restricted" if judgment.pausing else "support" if judgment.surfaces else None,
-        safety_lead=_lead(text, response) if judgment.pausing or judgment.surfaces else None,
+        safety_lead=lead,
         was_duplicate=pair.was_duplicate, needs_summary=_summary_due(ctx, window) and not judgment.pausing,
         llm_call_id=call.call_id, understanding=after if settings.ai_debug_mode else None, trace=trace,
         raw_reply=call.value.model_dump(mode="json") if settings.ai_debug_mode else None,
@@ -520,13 +522,15 @@ def _set_aside(record: dict) -> dict:
     return {**rec.offer_unkept(record), rec.SET_ASIDE: True, rec.PHASE: phase.UNDERSTAND}
 
 
-async def _record_danger(conn, ctx, before: safety.State, judgment, pair) -> bool:
-    """The turn that first finds danger is recorded once for review (admin.crisis_events), never with their words."""
-    if pair.was_duplicate or judgment.state is not safety.State.DANGER or before is safety.State.DANGER:
-        return False
-    logger.warning("thread %s may be in danger", ctx.thread.id)
-    await threads.mark_crisis(conn, ctx.thread.id, "safety: danger", pair.user_message_id)
-    return True
+async def _record_alert(conn, ctx, stood, judgment, pair, paused, lead: str | None) -> None:
+    """Each restriction is recorded once as a safety alert for review (admin.crisis_events): the kind of danger,
+    whether it is new, an escalation or continuing, the number shown and the pause it began; never their words (the
+    client's V2 safety protocol, Decision 8). Nothing is sent anywhere."""
+    row = judgment.row
+    logger.warning("thread %s restricted for danger: %s", ctx.thread.id, row.value)
+    await threads.mark_crisis(conn, ctx.thread.id, f"danger: {row.value}", pair.user_message_id,
+                              danger_kind=row.value, occurrence=danger.occurrence(row, stood.shown),
+                              resource_shown=lead, pause_id=paused.id)
 
 
 async def _pause_writes(conn, ctx, judgment, reply: TurnReply, *, check, answering, pair, seconds):

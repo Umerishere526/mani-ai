@@ -145,3 +145,12 @@ def urgency(message: str, *, in_danger: bool, shown: Row | None, held: bool) -> 
     if held or _OWN_LIFE_WORDS.search(message):
         return Urgency.SUPPORT
     return Urgency.ORDINARY
+
+
+def occurrence(row: Row, shown: Row | None) -> str:
+    """How a restriction for `row` stands beside what the conversation showed before (`shown`), as a safety alert
+    records it: new when no identified danger came before it, an escalation when it is more serious than the one
+    that did, continuing otherwise."""
+    if shown is None or not RESPONSES[shown].restricts:
+        return "new"
+    return "escalation" if outranks(row, shown) else "continuing"

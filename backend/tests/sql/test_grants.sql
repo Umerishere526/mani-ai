@@ -306,7 +306,7 @@ select pg_temp.want('a user cannot write a turn through the function',
 
 select pg_temp.want('a user cannot record a crisis through the function',
   has_function_privilege('authenticated',
-    'public.mark_thread_crisis(uuid, text, uuid)', 'EXECUTE'), false);
+    'public.mark_thread_crisis(uuid, text, uuid, text, text, text, uuid)', 'EXECUTE'), false);
 
 select pg_temp.want('a user cannot write a greeting through the function',
   has_function_privilege('authenticated',
@@ -321,7 +321,7 @@ select pg_temp.want('the backend can write a turn through the function',
 
 select pg_temp.want('the backend can record a crisis through the function',
   has_function_privilege('mani_service',
-    'public.mark_thread_crisis(uuid, text, uuid)', 'EXECUTE'), true);
+    'public.mark_thread_crisis(uuid, text, uuid, text, text, text, uuid)', 'EXECUTE'), true);
 
 select pg_temp.want('the backend can write a greeting through the function',
   has_function_privilege('mani_service',
@@ -409,7 +409,7 @@ select pg_temp.want('an unauthenticated caller cannot write a turn',
 
 select pg_temp.want('an unauthenticated caller cannot record a crisis',
   has_function_privilege('anon',
-    'public.mark_thread_crisis(uuid, text, uuid)', 'EXECUTE'), false);
+    'public.mark_thread_crisis(uuid, text, uuid, text, text, text, uuid)', 'EXECUTE'), false);
 
 select pg_temp.want('an unauthenticated caller cannot delete messages',
   has_function_privilege('anon', 'public.delete_last_message_pair(uuid, uuid)', 'EXECUTE'), false);

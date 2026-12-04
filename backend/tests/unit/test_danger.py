@@ -155,3 +155,12 @@ def test_someone_still_in_danger_on_return_is_not_sent_the_first_crisis_message_
 def test_the_number_a_pause_leads_with_is_the_one_its_concern_calls_for():
     assert danger.lead("medical") == "911" and danger.lead("plan") == "988"
     assert danger.lead(None) is None and danger.lead("overdose") is None, "a pause from before the kinds were kept"
+
+
+def test_a_restriction_is_new_continuing_or_an_escalation_by_what_the_conversation_showed_before():
+    """V2, Decision 8: a newly identified danger is told apart from a continuing or escalating concern."""
+    assert danger.occurrence(Row.PLAN, None) == "new"
+    assert danger.occurrence(Row.PLAN, Row.THOUGHTS) == "new", "thoughts were a concern, not an identified danger"
+    assert danger.occurrence(Row.PLAN, Row.PLAN) == "continuing"
+    assert danger.occurrence(Row.MEANS, Row.ACTED) == "continuing", "less serious than what was already identified"
+    assert danger.occurrence(Row.ACTED, Row.PLAN) == "escalation"
