@@ -104,6 +104,33 @@ the first table as "which question follows" would bring November back.
 - Nothing is sent anywhere. The alert is a row in the admin's own list; V2 forbids presenting it as monitoring.
 - The Resolve route the web admin posts to is back; it had been lost in the revert of 2026-11-25.
 
+## Lolly's answers of 2026-12-04 (`docs/client/messages/2026-12-04-v2-safety-clarifications.md`)
+
+Her answers to nine questions corrected six things built that day:
+
+- **Too quick to restrict.** "Scared I might do something if I stay here alone" was read as unable to stay safe and
+  restricted at once. She wants 988, a step toward a person, and "Do you feel able to keep yourself safe right
+  now?"; 911 and the restriction only when they cannot. The field description itself had listed that sentence as
+  `unable`.
+- **Self-harm is its own ladder** (`Safety.self_harm`: thoughts, intent, unable, acted, medical), never a value of
+  `own_life`.
+- **Two kinds of restriction.** A danger from outside (partner, medical, threat to someone) suspends chat only while
+  it lasts: no timer, no welcome back, and the next message gets the question that fits. Which rows these are is the
+  setting `crisis_until_resolved`.
+- **Messages during a restriction are read by the model.** This reverses the stage 5 choice (refuse unread, phrase
+  check). The phrase check stays as the fallback when no model answers. A new emergency reclassifies the pause, so
+  one alert is recorded and not one per message.
+- **A misreading can lift a restriction** (`crisis_pause_lifts_on_clarification`, off until clinical review); "I'm
+  fine now" never does.
+- **Re-entry: a "no" is not always enough.** The model says whether the concern is resolved (`Safety.resolved`); an
+  answer that does not settle it gets one clarifying question; still unsettled, the conversation stays on safety and
+  the reassessment stays outstanding for the next conversation. The stage 4 choice (end after one question whatever
+  the answer) let ordinary chat resume because the questions ran out, which she rules out.
+
+The lesson of stage 5 and stage 4: where a rule trades someone's safety against cost or against a loop, it was the
+client's call, and both times she chose the other side from mine. The one-table design held: every one of these was
+a row, a setting or a state of the return check, not a new mechanism.
+
 ## Lessons
 
 - The cut of 2026-12-02 read "follow her documents" as "build nothing she has not written". Two days later she wrote

@@ -132,20 +132,37 @@ def test_a_message_sent_during_a_restriction_gets_her_words_and_the_one_number_t
 
     now = dt.datetime(2026, 12, 1, tzinfo=dt.UTC)
 
-    def refused(paused_for, message=""):
-        return pause.paused_error(Pause(id=uuid.uuid4(), user_id=uuid.uuid4(), thread_id=uuid.uuid4(), started_at=now,
-                                        ends_at=now + dt.timedelta(minutes=15), paused_for=paused_for), message)
+    def restricted(paused_for, message=""):
+        return pause.restricted(Pause(id=uuid.uuid4(), user_id=uuid.uuid4(), thread_id=uuid.uuid4(), started_at=now,
+                                      ends_at=now + dt.timedelta(minutes=15), paused_for=paused_for), message)
 
     assert crisis.RESTRICTED == ("Ordinary chatting with MANI is temporarily unavailable. You can still access "
                                  "immediate support and emergency resources.")
-    plan = refused("plan", "are you there?")
-    assert plan.user_message == f"{crisis.RESTRICTED} {crisis.CALL_988}" and plan.details["safety_lead"] == "988"
-    medical = refused("medical")
-    assert medical.user_message == f"{crisis.RESTRICTED} {crisis.CALL_911_FOR_ASSISTANCE}"
-    assert medical.details["safety_lead"] == "911"
-    acted = refused("plan", "i took the pills")
-    assert acted.user_message == f"{crisis.RESTRICTED} {crisis.CALL_911_FOR_ASSISTANCE}"
-    assert acted.details["safety_lead"] == "911"
-    assert refused(None).user_message == f"{crisis.RESTRICTED} {crisis.CALL_988}", "a pause that kept no kind"
-    for error in (plan, medical, acted):
-        assert not ("911" in error.user_message and "988" in error.user_message)
+    assert restricted("plan", "are you there?") == (f"{crisis.RESTRICTED} {crisis.CALL_988}", "988")
+    assert restricted("medical") == (f"{crisis.RESTRICTED} {crisis.CALL_911_FOR_ASSISTANCE}", "911")
+    assert restricted("plan", "i took the pills") == (f"{crisis.RESTRICTED} {crisis.CALL_911_FOR_ASSISTANCE}", "911"), (
+        "read by no model, their own words pick the number")
+    assert restricted(None) == (f"{crisis.RESTRICTED} {crisis.CALL_988}", "988"), "a pause that kept no kind"
+    for text, _ in (restricted("plan"), restricted("medical"), restricted("plan", "i took the pills")):
+        assert not ("911" in text and "988" in text)
+    refused = pause.paused_error(Pause(id=uuid.uuid4(), user_id=uuid.uuid4(), thread_id=uuid.uuid4(), started_at=now,
+                                       ends_at=now + dt.timedelta(minutes=15), paused_for="medical"))
+    assert refused.details["safety_lead"] == "911" and crisis.CALL_911_FOR_ASSISTANCE in refused.user_message
+
+
+def test_the_crisis_message_carries_the_number_that_fits_inside_her_approved_wording():
+    """Lolly, 2026-12-04: retain the approved wording and put the number in the response itself, 988 where no
+    immediate physical danger is identified and 911 where it is; never both."""
+    paragraphs = crisis.CRISIS_RESPONSE.split("\n\n")
+    assert crisis.CRISIS_WITH_988.split("\n\n") == [paragraphs[0], crisis.CALL_988, *paragraphs[1:]]
+    assert crisis.CRISIS_WITH_911.split("\n\n") == [crisis.CALL_911_FOR_ASSISTANCE, *paragraphs]
+    assert "911" not in crisis.CRISIS_WITH_988 and "988" not in crisis.CRISIS_WITH_911
+
+
+def test_her_safety_questions_have_one_wording_and_the_welcome_back_uses_their_name_when_known():
+    """Lolly, 2026-12-04: no variation in approved safety questions, and the person's name when it is known."""
+    assert crisis.MIGHT_ACT_QUESTION == crisis.FOLLOW_UP_QUESTION == (
+        "Are you worried that you might act on these thoughts right now?")
+    assert crisis.SAFE_NOW_QUESTION == "Do you feel able to keep yourself safe right now?"
+    assert crisis.welcome_back("Sam") == "It's good to hear from you again, Sam. How are you feeling right now?"
+    assert crisis.welcome_back(None) == "It's good to hear from you again. How are you feeling right now?"

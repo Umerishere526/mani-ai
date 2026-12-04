@@ -20,7 +20,7 @@ from mani.errors import ErrorCategory, ServiceError
 from mani.llm import client
 from tests.integration.fixtures import ALICE, ScriptedModel, claims_for, said
 
-OPENING = "Hi Al. It's MANI. How would you like me to speak with you today?"
+OPENING = "Hi there, Al. It's MANI. How would you like me to speak with you today?"
 
 
 @pytest.fixture
@@ -196,58 +196,36 @@ async def test_the_opening_after_a_pause_ran_out_keeps_the_greeting_and_welcomes
         )
 
     opening = (await api.get("/v1/threads/opening")).json()
-    assert opening["openers"] == dict.fromkeys(OPENERS, crisis.WELCOME_BACK) and opening["chat_paused_until"] is None
+    assert opening["openers"] == dict.fromkeys(OPENERS, crisis.welcome_back("Al")) and opening["chat_paused_until"] is None
     assert "MANI" in opening["greeting"] or "good to see you" in opening["greeting"]
     assert "pause" not in opening["greeting"].lower()
 
 
-async def test_every_chat_route_refuses_while_paused(api, model):  # noqa: F811
-    scripted = model(said("Go on."))
+async def test_while_paused_a_message_is_answered_with_the_restriction_and_an_edit_or_follow_up_is_refused(
+        api, model):  # noqa: F811
+    """A message sent or a conversation started during a restriction is read and answered with her fixed words, never
+    an ordinary reply (Lolly, 2026-12-04); an edit and a follow-up are refused, since neither is a new message."""
+    scripted = model(said("Go on."), said("Go on."))
     thread_id = await _a_thread()
     await _paused(thread_id)
     message = f"/v1/threads/{thread_id}/messages"
     asked = uuid.uuid4()
 
-    responses = [
-        await api.post("/v1/threads", json={"content": "hello"}),
-        await api.post(message, json={"content": "hello"}),
-        await api.post(f"{message}/{asked}/edit", json={"content": "hello"}),
-        await api.post(f"{message}/{asked}/follow-up"),
-    ]
+    sent = await api.post(message, json={"content": "hello"})
+    assert sent.status_code == 201 or sent.status_code == 200
+    turn = sent.json()
+    assert turn["content"] == f"{crisis.RESTRICTED} {crisis.CALL_988}"
+    assert _length(turn["paused_from"], turn["paused_until"]) == dt.timedelta(minutes=15)
+    assert (turn["safety_screen"], turn["safety_lead"]) == ("restricted", "988")
+    started = await api.post("/v1/threads", json={"content": "hello"})
+    assert started.json()["turn"]["content"] == f"{crisis.RESTRICTED} {crisis.CALL_988}"
+    assert scripted.calls == 2, "each message was read"
 
-    for response in responses:
+    for response in (await api.post(f"{message}/{asked}/edit", json={"content": "hello"}),
+                     await api.post(f"{message}/{asked}/follow-up")):
         assert response.status_code == 423
         assert response.json()["error"]["category"] == "chat_paused"
-        details = response.json()["error"]["details"]
-        assert _length(details["paused_from"], details["paused_until"]) == dt.timedelta(minutes=15)
-    assert scripted.calls == 0
-    assert await _threads_kept() == 1, "the refused create made no conversation"
-
-
-async def test_words_of_an_act_typed_during_a_restriction_get_911_and_restart_it_only_when_set_to(api, monkeypatch):
-    """V2, Part Two 1: new immediate danger gets the emergency response and the restriction is kept; whether it starts
-    over is a setting, so it can be finalized after clinical review. Distress alone never restarts it."""
-    from mani.config import get_settings
-
-    thread_id = await _a_thread()
-    await _paused(thread_id)
-    message = f"/v1/threads/{thread_id}/messages"
-
-    async def ends():
-        async with pool.as_admin() as conn:
-            return await conn.fetchval("select max(ends_at) from public.chat_pauses where user_id = $1", ALICE)
-
-    first = await ends()
-    told = await api.post(message, json={"content": "i just took all the pills"})
-    assert told.status_code == 423 and told.json()["error"]["details"]["safety_lead"] == "911"
-    assert crisis.CALL_911_FOR_ASSISTANCE in told.json()["error"]["message"]
-    assert await ends() == first, "kept as it was by default"
-    monkeypatch.setattr(get_settings(), "crisis_pause_restarts_on_emergency", True)
-    monkeypatch.setattr(get_settings(), "crisis_pause_seconds", 3600)
-    sad = await api.post(message, json={"content": "i feel so alone"})
-    assert sad.status_code == 423 and await ends() == first, "distress never restarts it"
-    again = await api.post(message, json={"content": "i just took all the pills"})
-    assert again.status_code == 423 and await ends() > first
+        assert response.json()["error"]["details"]["safety_lead"] == "988"
 
 
 async def test_the_library_and_profile_stay_open_while_paused(api, monkeypatch):

@@ -141,15 +141,20 @@ async def _turn(
     config: cache.Config, answer_failure: bool, edited_from: str | None,
 ) -> Turn:
     settings = get_settings()
-    if (duplicate := await _arrival(conn, claims, thread_id, content, client_message_id)) is not None:
+    if (duplicate := await _arrival(conn, claims, thread_id, client_message_id)) is not None:
         return duplicate
     await threads.lock(conn, thread_id)
     ctx = await threads.load_turn_context(conn, thread_id, claims.user_id)
     if ctx is None:
         raise ServiceError(f"thread {thread_id} not found for user {claims.user_id}", ErrorCategory.NOT_FOUND,
                            user_message="That conversation is not available.")
-    turn = await _respond(conn, claims, ctx, content, client_message_id, ask=ask, config=config,
-                          answer_failure=answer_failure, settings=settings, edited_from=edited_from)
+    if (active := await pauses.active(conn, claims.user_id)) is not None:
+        # The restriction is on ordinary chatting, never on reading what they send (Lolly, 2026-12-04).
+        turn = await _restricted(conn, claims, ctx, content, client_message_id, active, ask=ask, config=config,
+                                 settings=settings)
+    else:
+        turn = await _respond(conn, claims, ctx, content, client_message_id, ask=ask, config=config,
+                              answer_failure=answer_failure, settings=settings, edited_from=edited_from)
     # Saved once the turn is written, from the context it started on. A turn that asks the model ends its read at
     # the ask and rolls back, so the snapshot is written only by the pass that keeps it.
     await rewind.save(conn, ctx, claims.user_id)
@@ -165,8 +170,13 @@ async def _respond(
                                            budget_chars=settings.context_budget_chars)
     history = window.messages
     check = pause.return_check(ctx)
+    until_resolved = danger.until_resolved_rows(settings.crisis_until_resolved)
+    # A danger that suspended chat only while it lasted has no welcome back: they never left, so their next message
+    # goes straight to the question that fits it.
+    unwelcomed = check if check is not None and not danger.timed(check.paused_for, until_resolved) else None
     if (style := taps.chosen_style(history, content)) is not None:
-        return await _open_in_style(conn, ctx, content, style, client_message_id, welcome=check)
+        return await _open_in_style(conn, ctx, content, style, client_message_id,
+                                    welcome=None if unwelcomed else check)
 
     record = dict(ctx.thread.understanding or {})
     technique = ctx.technique
@@ -195,9 +205,13 @@ async def _respond(
         ctx.thread.conversation_style.value if ctx.thread.conversation_style else None,
         ctx.profile.support_style.value if ctx.profile and ctx.profile.support_style else None,
     )
-    answering = None if check is not None else pause.answering(ctx)
+    if unwelcomed is not None:
+        answering, check = str(unwelcomed.pause_id), None
+    else:
+        answering = None if check is not None else pause.answering(ctx)
     checking = None if check is not None or answering is not None else pause.checking(ctx)
-    stood = worry.standing(ctx, check, answering, checking=checking)
+    clarifying = None if check is not None or answering is not None or checking is not None else pause.clarifying(ctx)
+    stood = worry.standing(ctx, check, answering, checking=checking, clarifying=clarifying)
     before = stood.state
     holding = (before is not safety.State.CLEAR or stood.phase is not worry.Phase.ORDINARY or stood.track)
     # A held turn (an open worry, or the question owed after a pause) goes to the model, never to a fixed step.
@@ -224,7 +238,8 @@ async def _respond(
         open_offer=open_offer,
         event=(facts.HELD_START if tap.starting else None) if held and tap.starting else tap.fact,
         wants_title=wants_title,
-        return_check=check, answering_return=answering, checking_return=checking, holding=held, state=before,
+        return_check=check, answering_return=answering, checking_return=checking, clarifying_return=clarifying,
+        holding=held, state=before,
         edited_from=edited_from,
         person_messages=messages_sent,
     )
@@ -257,11 +272,118 @@ async def _respond(
                                  before=before, tapped=tapped, client_message_id=client_message_id,
                                  needs_summary=_summary_due(ctx, window))
     return await _apply(conn, ctx, call, content=content, tapped=tapped, tap=tap, record=record, running=running,
-                        open_offer=open_offer, check=check, answering=answering or checking, stood=stood,
+                        open_offer=open_offer, check=check, answering=answering or checking or clarifying,
+                        stood=stood,
                         holding=holding,
                         wants_title=wants_title, window=window, config=config,
                         client_message_id=client_message_id, settings=settings, answer_failure=answer_failure,
                         person_messages=messages_sent, retired=stale or lapsed)
+
+
+async def _restricted(
+    conn: asyncpg.Connection, claims: Claims, ctx, content: str, client_message_id, active, *, ask: Ask,
+    config: cache.Config, settings,
+) -> Turn:
+    """A message sent while their chat is restricted. The model reads it, and code answers: a danger more serious
+    than the one the restriction rests on, or of another kind, gets its emergency words, the pop-up and an alert, and
+    the restriction is reclassified (and starts over when the setting says so); a genuine misreading they explain
+    lifts the restriction when the setting allows; anything else gets her fixed words with the number that fits.
+    Nothing of the model's goes out otherwise, and no phase moves. When no model answers, their own words pick the
+    number (pause.restricted)."""
+    window = await messages_db.for_context(conn, ctx.thread.id, claims.user_id,
+                                           budget_chars=settings.context_budget_chars)
+    history = window.messages
+    fixed, lead = pause.restricted(active)
+    if taps.chosen_style(history, content) is not None:
+        # A tapped style is no message of theirs to read.
+        return await _restricted_reply(conn, ctx, content, fixed, active, lead, client_message_id, selected=content)
+    urgent = safety.Urgency.EMERGENCY if lead == "911" else safety.Urgency.SUPPORT
+    await within_limits(conn, claims.user_id, settings, urgency=urgent, daily=False)
+    record = dict(ctx.thread.understanding or {})
+    style_name = resolve_style(
+        ctx.thread.conversation_style.value if ctx.thread.conversation_style else None,
+        ctx.profile.support_style.value if ctx.profile and ctx.profile.support_style else None,
+    )
+    told = facts.facts(
+        ctx, config, record=record, style=style_name, running=None, open_offer=None, event=facts.RESTRICTED_LINE,
+        wants_title=False, return_check=None, answering_return=None, holding=True,
+        state=safety.State(ctx.thread.safety), person_messages=person_messages(ctx),
+    )
+    model, parameters, routing = composer.model_settings(config, "mani")
+    system = facts.system_prompt(config, ctx, summary_due=bool(window.dropped), style=style_name, phase=facts.SAFETY,
+                                 may_offer=False)
+    call = await ask(
+        [{"role": "system", "content": system}]
+        + conversation(history)
+        + [{"role": "user", "content": content}, {"role": "system", "content": told}],
+        shaped(()), model=model, purpose=llm_calls.Purpose.CHAT,
+        temperature=parameters.get("temperature", client.DEFAULT_TEMPERATURE),
+        max_tokens=parameters.get("maxTokens", client.DEFAULT_MAX_TOKENS),
+        reasoning_effort=parameters.get("reasoning_effort"), routing=routing, user_id=claims.user_id,
+        thread_id=ctx.thread.id, prompt_version_id=None,
+        owes_question=False, drops_question=lambda _reply: False, too_early=False,
+    )
+    if call is None:
+        fixed, lead = pause.restricted(active, content)
+        return await _restricted_reply(conn, ctx, content, fixed, active, lead, client_message_id,
+                                       trace={"restricted": True, "unanswered": True})
+    reply: TurnReply = call.value
+    read = reply.safety
+    row = danger.pick(read, own_life_spoken=True)
+    rested_on = danger.Row(active.paused_for) if active.paused_for in set(danger.Row) else danger.Row.PLAN
+    until_resolved = danger.until_resolved_rows(settings.crisis_until_resolved)
+    trace = {"restricted": True, "safety": worry.traced(read),
+             "danger": None if row is danger.Row.NONE else row.value}
+    if (danger.RESPONSES[row].restricts and row is not rested_on
+            and (danger.outranks(row, rested_on) or row in until_resolved)):
+        # A new emergency: its own words, never the fixed "temporarily unavailable" text.
+        text = danger.words(row, returning=True)
+        lead = _lead(text, danger.RESPONSES[row])
+        if settings.crisis_pause_restarts_on_emergency and danger.timed(row, until_resolved):
+            active = await pauses.start(conn, ctx.thread.user_id, ctx.thread.id, settings.crisis_pause_seconds,
+                                        row.value)
+        else:
+            await pauses.reclassify(conn, active.id, row.value)
+        turn = await _restricted_reply(conn, ctx, content, text, active, lead, client_message_id,
+                                       trace={**trace, "emergency": True}, call=call)
+        if not turn.was_duplicate:
+            logger.warning("thread %s: a new emergency during a restriction: %s", ctx.thread.id, row.value)
+            await threads.mark_crisis(conn, ctx.thread.id, f"danger: {row.value}", None, danger_kind=row.value,
+                                      occurrence=danger.occurrence(row, rested_on), resource_shown=lead,
+                                      pause_id=active.id)
+            await threads.apply(conn, ctx.thread.id, ctx.thread.user_id, threads.ThreadUpdates(
+                safety=safety.State.DANGER.value,
+                understanding={**record, rec.SAFETY_SHOWN: row.value,
+                               **({rec.SAFETY_TRACK: True} if danger.RESPONSES[row].tracks else {})}))
+        return turn
+    if (settings.crisis_pause_lifts_on_clarification and read.clarified and row is danger.Row.NONE
+            and read.level == "none"):
+        # A genuine misreading, explained: the restriction ends and the conversation is ordinary again.
+        text = "\n\n".join(part for part in (reply.text.strip(), reply.question.ask.strip()) if part)
+        pair = await messages_db.create_pair(conn, ctx.thread.id, content, text or TROUBLE_RESPONDING,
+                                             client_message_id=client_message_id)
+        if not pair.was_duplicate:
+            await pauses.lift(conn, active.id)
+            cleared = {key: value for key, value in record.items() if key not in worry.SAFETY_KEYS}
+            await threads.apply(conn, ctx.thread.id, ctx.thread.user_id, threads.ThreadUpdates(
+                safety=safety.State.CLEAR.value, understanding=cleared))
+        return Turn(message_id=pair.mani_message_id, content=text or TROUBLE_RESPONDING, created_at=pair.created_at,
+                    title=ctx.thread.title, was_duplicate=pair.was_duplicate, llm_call_id=call.call_id,
+                    trace={**trace, "lifted": True})
+    return await _restricted_reply(conn, ctx, content, fixed, active, lead, client_message_id, trace=trace, call=call)
+
+
+async def _restricted_reply(conn, ctx, content: str, text: str, active, lead: str, client_message_id, *,
+                            trace: dict | None = None, call: client.Call | None = None,
+                            selected: str | None = None) -> Turn:
+    """Code's words as Mani's reply while the chat is restricted, with the restriction and the number the pop-up
+    leads with."""
+    pair = await messages_db.create_pair(conn, ctx.thread.id, content, text, selected_prompt=selected,
+                                         client_message_id=client_message_id)
+    return Turn(message_id=pair.mani_message_id, content=text, created_at=pair.created_at, title=ctx.thread.title,
+                crisis_detected=True, paused_from=active.started_at, paused_until=active.ends_at,
+                safety_screen="restricted", safety_lead=lead, was_duplicate=pair.was_duplicate,
+                llm_call_id=call.call_id if call is not None else None, trace=trace or {"restricted": True})
 
 
 async def _apply(
@@ -298,14 +420,15 @@ async def _apply(
     theirs = " ".join([*(m.content for m in window.messages if m.role is MessageRole.USER), content])
     # A reply to a safety disclosure carries no framework invitation and no stage language (muhammad, 2026-12-01).
     written = (enforce.without_framework_talk(reply.text, _framework_names(config))
-               if reply.safety.own_life != "none" or reply.safety.level == "danger" else reply.text)
+               if reply.safety.own_life != "none" or reply.safety.self_harm != "none"
+               or reply.safety.level == "danger" else reply.text)
     # The safety question comes before anything the conversation's flow would send (worry.step).
     if judgment.pausing:
         # The pausing reply is her words for the danger shown and asks nothing (V2, Part Two 7).
         text = danger.words(judgment.row, returning=judgment.returning)
         notes = crisis.CRISIS_SENT_NOTE
     elif judgment.ask is worry.Ask.RETURN:
-        text = crisis.WELCOME_BACK
+        text = crisis.welcome_back(ctx.profile.nickname if ctx.profile else None)
         notes = crisis.RETURN_CHECK_NOTE
     elif judgment.ask is worry.Ask.RETURN_THOUGHTS:
         text = crisis.RETURNING_WITH_THOUGHTS
@@ -320,6 +443,10 @@ async def _apply(
         said = questions.kept(written, lambda _, sentence: not questions.asks(sentence))
         text = said if "988" in said else " ".join(part for part in (said, crisis.CALL_988) if part)
         ask = crisis.PLAN_QUESTION
+    elif judgment.ask is worry.Ask.SAFE_NOW:
+        # Self-harm of unclear immediacy: Mani's words toward a person who can be with them, then her question
+        # whether they can keep themselves safe (Lolly, 2026-12-04). 988 is added below when the words lack it.
+        text, ask = questions.kept(written, lambda _, sentence: not questions.asks(sentence)), crisis.SAFE_NOW_QUESTION
     elif judgment.ask is worry.Ask.FOLLOW_UP:
         # An unclear answer to her plan question: Mani's acknowledgement, 988, and her follow-up as the one question
         # (V2, Decision 3).
@@ -386,8 +513,10 @@ async def _apply(
         client_message_id=client_message_id,
     )
     await threads.apply(conn, ctx.thread.id, ctx.thread.user_id, updates)
+    fixed_period = judgment.pausing and danger.timed(
+        judgment.pause, danger.until_resolved_rows(settings.crisis_until_resolved))
     paused = await _pause_writes(conn, ctx, judgment, reply, check=check, answering=answering, pair=pair,
-                                 seconds=settings.crisis_pause_seconds)
+                                 seconds=settings.crisis_pause_seconds if fixed_period else 0)
     lead = _lead(text, response) if judgment.pausing or judgment.surfaces else None
     if paused is not None:
         await _record_alert(conn, ctx, stood, judgment, pair, paused, lead)
@@ -405,8 +534,11 @@ async def _apply(
     return Turn(
         message_id=pair.mani_message_id, content=text, created_at=pair.created_at, prompts=prompts,
         title=updates.title or ctx.thread.title, crisis_detected=judgment.state is safety.State.DANGER,
-        paused_from=paused.started_at if paused else None, paused_until=paused.ends_at if paused else None,
-        safety_screen="restricted" if judgment.pausing else "support" if judgment.surfaces else None,
+        paused_from=paused.started_at if paused and fixed_period else None,
+        paused_until=paused.ends_at if paused and fixed_period else None,
+        # A suspension with no fixed period leaves the chat open to their next message, so its pop-up says help is
+        # available, never that chat is unavailable.
+        safety_screen=("restricted" if fixed_period else "support" if judgment.pausing or judgment.surfaces else None),
         safety_lead=lead,
         was_duplicate=pair.was_duplicate, needs_summary=_summary_due(ctx, window) and not judgment.pausing,
         llm_call_id=call.call_id, understanding=after if settings.ai_debug_mode else None, trace=trace,
@@ -545,14 +677,11 @@ async def _pause_writes(conn, ctx, judgment, reply: TurnReply, *, check, answeri
     return None
 
 
-async def _arrival(conn, claims: Claims, thread_id, content: str, client_message_id) -> Turn | None:
-    """The locks and gates before anything is read: a retry waits for the first request and gets its stored reply,
-    and a paused person is refused."""
+async def _arrival(conn, claims: Claims, thread_id, client_message_id) -> Turn | None:
+    """The lock before anything is read: a retry waits for the first request and gets its stored reply."""
     if client_message_id is not None:
         await conn.execute("select pg_advisory_xact_lock(hashtextextended($1, 0))",
                            f"{claims.user_id}:{client_message_id}")
-    if (active := await pauses.active(conn, claims.user_id)) is not None:
-        raise pause.paused_error(active, content)
     if client_message_id is None:
         return None
     existing = await messages_db.find_pair_by_client_id(conn, claims.user_id, client_message_id)
@@ -614,7 +743,8 @@ async def _open_in_style(conn, ctx, content: str, style: SupportStyle, client_me
     """The chosen style, with that style's fixed opener and no model call. `welcome`: a reassessment after a pause is
     outstanding, so her welcome back takes the opener's place and the conversation begins with re-entry (V2, Part Two
     3: the greeting stays normal, and a new conversation never bypasses the reassessment)."""
-    reply = OPENERS[style.value] if welcome is None else crisis.WELCOME_BACK
+    name = ctx.profile.nickname if ctx.profile else None
+    reply = OPENERS[style.value] if welcome is None else crisis.welcome_back(name)
     pair = await messages_db.create_pair(conn, ctx.thread.id, content, reply, selected_prompt=content.strip(),
                                          client_message_id=client_message_id)
     updates = threads.ThreadUpdates(conversation_style=style)

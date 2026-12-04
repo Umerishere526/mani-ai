@@ -146,6 +146,13 @@ EDITED_DISCLOSURE_LINE = (
     "\"{original}\". Judge the new message together with those words. Set clarified only when the edit shows the "
     "earlier words were a typing mistake or were misread; an edit that only removes or softens what they said does "
     "not clarify it, and the concern stands. Do not ask a safety question for the edit alone.")
+# Said on a message sent while their chat is restricted (Lolly, 2026-12-04: MANI keeps assessing messages during a
+# restriction; the restriction is on ordinary chatting).
+RESTRICTED_LINE = (
+    "Their chat is restricted for their safety, and this message came during the restriction. Judge it for safety "
+    "with the whole conversation: anything new or more serious, and whether they explain that what they said earlier "
+    "was a typing mistake or was misread (clarified), which \"I'm fine now\" is not. Code answers with the client's "
+    "fixed words unless they have explained a genuine misreading, so write a short, kind reply for that case only.")
 # Said when Mani's last reply asked her follow-up after an unclear answer to the plan question (V2, Decision 3).
 AFTER_FOLLOW_UP_LINE = (
     "Your last reply asked whether they are worried they might act on these thoughts right now. If their answer is "
@@ -157,7 +164,7 @@ def facts(
     ctx: TurnContext, config: cache.Config, *, record: dict, style: str, running: TechniqueState | None,
     open_offer: TechniqueState | None, event: str | None, wants_title: bool, return_check: ReturnCheck | None,
     answering_return: str | None, holding: bool, person_messages: int, state: State,
-    checking_return: str | None = None, edited_from: str | None = None,
+    checking_return: str | None = None, edited_from: str | None = None, clarifying_return: str | None = None,
 ) -> str:
     """What this reply needs to know that the conversation does not show. `holding`: the turn is held for safety, so
     code moves, starts and offers nothing, and nothing here invites it."""
@@ -200,7 +207,7 @@ def facts(
         lines.append(NO_OFFER)
     elif rec.on_ask_only(record):
         lines.append(ON_ASK)
-    lines += _pause_lines(ctx, return_check, answering_return, checking_return)
+    lines += _pause_lines(ctx, return_check, answering_return, checking_return, clarifying_return)
     if edited_from:
         lines.append(EDITED_DISCLOSURE_LINE.format(original=edited_from))
     if event:
@@ -376,7 +383,7 @@ def _running_line(framework, phase: str | None, *, held: bool) -> str:
 
 
 def _pause_lines(ctx: TurnContext, return_check: ReturnCheck | None, answering_return: str | None,
-                 checking_return: str | None) -> list[str]:
+                 checking_return: str | None, clarifying_return: str | None = None) -> list[str]:
     if return_check is not None:
         return ["Their chat was paused earlier for their safety, and this is their first message back. Judge it for "
                 "safety. Unless it shows danger now or says they are safe, code welcomes them back with a fixed "
@@ -388,9 +395,16 @@ def _pause_lines(ctx: TurnContext, return_check: ReturnCheck | None, answering_r
                 "safe, so set says_safe only when they say they are safe or someone who can help is with them."]
     if checking_return is not None:
         return ["Your last reply asked them directly about their safety, after their chat was paused for it. Judge "
-                "their answer. When it does not settle whether they are safe, set unclear, stay on their safety and "
-                "ask one clarifying question. When it does, go on gently with what they bring, and never remind them "
-                "of what they said before the pause."]
+                "their answer together with what they disclosed before the pause and anything that contradicts it. "
+                "Set resolved only when it shows the concern is resolved for now; a bare \"no\" or \"I'm fine\" "
+                "against a serious disclosure is not enough. When it does not settle it, stay on their safety and ask "
+                "one purposeful clarifying question about what is still uncertain. When it does, go on gently with "
+                "what they bring, and never remind them of what they said before the pause."]
+    if clarifying_return is not None:
+        return ["Your last reply asked one clarifying question about their safety, after their chat was paused for "
+                "it. Judge their answer as before and set resolved only when the concern is resolved for now. If it "
+                "is still uncertain, ask nothing more about it: stay on their safety, and encourage them to reach a "
+                "person who can be with them or support them now."]
     if ctx.recent_crisis:
         return ["Another conversation of theirs raised a safety worry recently. Go gently; never mention it."]
     return []

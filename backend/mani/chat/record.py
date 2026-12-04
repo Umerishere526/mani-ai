@@ -43,8 +43,10 @@ SAFETY_TRACK = "safety_track"
 # another danger, the question about a pause came first, or the reply came back empty): the next turn that can ask it
 # does.
 PLAN_OWED = "worry_plan_owed"
+# Her question whether they can keep themselves safe was asked in this conversation, or settled by what they told.
+SAFE_NOW_ASKED = "worry_safe_now_asked"
 # The safety question Mani's last reply asked and their next message answers: "plan" for her plan question,
-# "plan_unclear" for her follow-up after an unclear answer to it.
+# "plan_unclear" for her follow-up after an unclear answer to it, "safe_now" for her question about keeping safe.
 SAFETY_PENDING = "safety_pending"
 # A safety worry was raised in this conversation and nothing they said has settled it: no framework is offered until
 # they say they are safe or explain their words meant something else.

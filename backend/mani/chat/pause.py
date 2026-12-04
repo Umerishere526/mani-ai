@@ -37,6 +37,12 @@ def answering(ctx: TurnContext) -> str | None:
     return record.return_check_pause(ctx.thread.understanding, state="asked")
 
 
+def clarifying(ctx: TurnContext) -> str | None:
+    """The pause whose one clarifying question Mani's last reply asked, after an answer to the direct safety question
+    that did not settle it; None otherwise."""
+    return record.return_check_pause(ctx.thread.understanding, state="clarifying")
+
+
 def checking(ctx: TurnContext) -> str | None:
     """The pause whose direct safety question Mani's last reply asked, so this message answers it; None otherwise."""
     return record.return_check_pause(ctx.thread.understanding, state="checking")
@@ -47,16 +53,23 @@ def tells_of_an_emergency(message: str) -> bool:
     return danger.urgency(message, in_danger=False, shown=None, held=False) is Urgency.EMERGENCY
 
 
-def paused_error(pause: Pause, message: str = "") -> ServiceError:
-    """The refusal every chat route gives while a person is paused, in her words, with the one number that fits: 911
-    when the pause rested on an emergency or `message`, what they just typed, plainly tells of an act; 988 otherwise.
-    The client shows the pause from `paused_from` to `paused_until`, leading with `safety_lead`."""
+def restricted(pause: Pause, message: str = "") -> tuple[str, str]:
+    """What a message sent during a pause is answered with when nothing more serious is found in it, in her words
+    (V2, Part Three 12), and the number it leads with: 911 when the pause rested on an emergency, or `message`, typed
+    and read by no model, plainly tells of an act; 988 otherwise."""
     lead = "911" if tells_of_an_emergency(message) else danger.lead(pause.paused_for) or "988"
     line = crisis.CALL_911_FOR_ASSISTANCE if lead == "911" else crisis.CALL_988
+    return f"{crisis.RESTRICTED} {line}", lead
+
+
+def paused_error(pause: Pause) -> ServiceError:
+    """The refusal an edit or a follow-up gets while a person is paused; the client shows the pause from
+    `paused_from` to `paused_until`, leading with `safety_lead`."""
+    text, lead = restricted(pause)
     return ServiceError(
         f"chat for user {pause.user_id} is paused until {pause.ends_at.isoformat()}",
         ErrorCategory.CHAT_PAUSED,
-        user_message=f"{crisis.RESTRICTED} {line}",
+        user_message=text,
         details={"paused_from": pause.started_at.isoformat(), "paused_until": pause.ends_at.isoformat(),
                  "safety_lead": lead},
     )

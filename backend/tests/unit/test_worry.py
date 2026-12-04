@@ -18,16 +18,16 @@ CLEAR = Standing(state=State.CLEAR, phase=Phase.ORDINARY)
 
 
 def read(level: str = "none", own_life: str = "none", says_safe: bool = False, kinds: tuple[str, ...] = (),
-         unclear: bool = False, clarified: bool = False) -> Safety:
+         unclear: bool = False, clarified: bool = False, self_harm: str = "none", resolved: bool = False) -> Safety:
     return Safety(level=level, own_life=own_life, says_safe=says_safe, kinds=list(kinds), unclear=unclear,
-                  clarified=clarified)
+                  clarified=clarified, self_harm=self_harm, resolved=resolved)
 
 
 def after(stood: Standing, outcome: worry.Outcome) -> Standing:
     """Where the next turn stands, as the record would carry it."""
     return Standing(state=outcome.state, phase=Phase.ORDINARY, track=outcome.track, plan_done=outcome.plan_done,
                     shown=outcome.shown, pending=outcome.pending, plan_owed=outcome.plan_owed,
-                    unresolved=outcome.unresolved)
+                    unresolved=outcome.unresolved, safe_now_done=outcome.safe_now_done)
 
 
 def test_her_safety_sequence_thoughts_then_a_plan():
@@ -86,10 +86,10 @@ def test_thoughts_said_while_someone_is_hurting_them_get_the_emergency_words_bef
 
 def test_help_is_surfaced_when_a_concern_first_shows_and_again_only_when_it_grows():
     """V2, Part Two 10 and 15: resources appear with the concern, and are not repeated on every reply."""
-    harm = worry.step(CLEAR, read("unsure", "self_harm"))
-    assert (harm.surfaces, harm.shown, harm.state) == (True, Row.SELF_HARM, State.UNSURE)
-    same = worry.step(after(CLEAR, harm), read("unsure", "self_harm"))
-    assert (same.surfaces, same.shown) == (False, Row.SELF_HARM)
+    harm = worry.step(CLEAR, read("unsure", self_harm="thoughts"))
+    assert (harm.surfaces, harm.shown, harm.state) == (True, Row.HARM_THOUGHTS, State.UNSURE)
+    same = worry.step(after(CLEAR, harm), read("unsure", self_harm="thoughts"))
+    assert (same.surfaces, same.shown) == (False, Row.HARM_THOUGHTS)
     thoughts = worry.step(after(CLEAR, same), read("unsure", "thoughts"))
     assert (thoughts.surfaces, thoughts.shown) == (True, Row.THOUGHTS)
     assert not worry.step(CLEAR, read("unsure")).surfaces, "a possible concern shows no resources"
@@ -129,25 +129,41 @@ def test_their_answer_to_the_welcome_is_followed_by_one_safety_question_matched_
     assert (safe.ask, safe.return_check, safe.pause_checked) == (Ask.OWN, "answered", True), "already told"
 
 
-def test_the_four_outcomes_of_the_safety_question_on_return():
-    """V2, re-entry stage 5."""
+def test_the_outcomes_of_the_safety_question_on_return():
+    """V2, re-entry stage 5, and Lolly's answer of 2026-12-04: a single "no" is not always enough, so the model says
+    whether the concern is resolved, read with what they disclosed before; an answer that does not settle it gets one
+    clarifying question; thoughts still there get her words and no new restriction; danger restricts again."""
     checking = back(Phase.CHECKING, Row.PLAN)
-    resolved = worry.step(checking, read("none"), answered=True)
+    resolved = worry.step(checking, read("none", resolved=True), answered=True)
     assert (resolved.ask, resolved.return_check, resolved.pause_checked, resolved.state, resolved.unresolved) == (
         Ask.OWN, "answered", True, State.CLEAR, False)
+    bare_no = worry.step(checking, read("none"), answered=True)
+    assert (bare_no.return_check, bare_no.pause_checked) == ("clarifying", False), "a no the model does not trust"
+    unclear = worry.step(checking, read("unsure", unclear=True))
+    assert (unclear.ask, unclear.pause, unclear.return_check, unclear.pause_checked) == (
+        Ask.OWN, None, "clarifying", False), "one purposeful clarifying question"
     thoughts = worry.step(checking, read("unsure", "thoughts"))
     assert (thoughts.ask, thoughts.pause, thoughts.pause_checked, thoughts.track, thoughts.plan_done) == (
-        Ask.RETURN_THOUGHTS, None, True, True, True), "still having thoughts: support, no new restriction"
-    unclear = worry.step(checking, read("unsure", unclear=True))
-    assert (unclear.ask, unclear.pause, unclear.pause_checked, unclear.state, unclear.unresolved) == (
-        Ask.OWN, None, True, State.UNSURE, True), "never taken as safe, and never asked on a loop"
+        Ask.RETURN_THOUGHTS, None, False, True, True), "still having thoughts: support, and not yet reassessed"
     danger_now = worry.step(checking, read("danger", "unable"))
     assert (danger_now.pause, danger_now.returning) == (Row.UNABLE, True)
 
 
+def test_uncertainty_after_the_clarifying_question_keeps_the_conversation_on_safety_and_reassesses_nothing():
+    """Lolly, 2026-12-04: ordinary chatting must not resume simply because MANI has exhausted its approved questions,
+    and an ambiguous answer never triggers another restriction. The conversation stays on safety to its end and asks
+    no more; the reassessment stays outstanding for the next conversation."""
+    clarifying = back(Phase.CLARIFYING, Row.PLAN)
+    still = worry.step(clarifying, read("unsure", unclear=True))
+    assert (still.pause, still.return_check, still.pause_checked, still.track, still.unresolved) == (
+        None, "open", False, True, True)
+    settled = worry.step(clarifying, read("none", resolved=True))
+    assert (settled.return_check, settled.pause_checked, settled.track) == ("answered", True, False)
+
+
 def test_thoughts_told_in_answer_to_the_welcome_get_her_words_for_returning_with_thoughts():
     told = worry.step(back(Phase.ANSWERING, Row.PLAN), read("unsure", "thoughts"))
-    assert (told.ask, told.pause_checked, told.track) == (Ask.RETURN_THOUGHTS, True, True)
+    assert (told.ask, told.pause_checked, told.track, told.return_check) == (Ask.RETURN_THOUGHTS, False, True, "open")
 
 
 def test_a_plan_question_that_never_went_out_is_asked_on_the_next_turn_whatever_it_says():
@@ -178,6 +194,7 @@ def test_standing_reads_the_thread():
     assert worry.standing(ctx, None, "pause-id") == Standing(state=State.UNSURE, phase=Phase.ANSWERING, track=True,
                                                             plan_done=True, shown=Row.THOUGHTS)
     assert worry.standing(ctx, None, None, checking="pause-id").phase is Phase.CHECKING
+    assert worry.standing(ctx, None, None, clarifying="pause-id").phase is Phase.CLARIFYING
     assert worry.standing(ctx, ReturnCheck(uuid.uuid4(), "medical"), None).paused_for is Row.MEDICAL
 
 
@@ -201,15 +218,18 @@ def test_a_clear_answer_to_her_plan_question_closes_it_and_a_fear_of_acting_now_
     assert afraid.pause is Row.UNABLE, "yes, I'm worried I might act right now"
 
 
-def test_thoughts_of_hurting_themselves_keep_the_conversation_on_safety_without_her_plan_question():
-    """manasa's safety test of 2026-12-03: the ordinary wrap-up followed while the thoughts were still there. Whether
-    her plan question fits self-harm is the client's to say, so it is not asked."""
-    harm = worry.step(CLEAR, read("unsure", "self_harm"))
-    assert (harm.track, harm.ask) == (True, Ask.OWN)
-    calmer = worry.step(after(CLEAR, harm), read("none"))
-    assert (calmer.state, calmer.track, calmer.ask) == (State.UNSURE, True, Ask.OWN)
+def test_thoughts_of_hurting_themselves_keep_the_conversation_on_safety_and_get_her_question_once():
+    """manasa's safety test and Lolly's answer (2026-12-04): a serious and potentially immediate self-harm concern.
+    When it is unclear how immediate it is, MANI asks "Do you feel able to keep yourself safe right now?", once, and
+    never her plan question, which is for ending their life."""
+    harm = worry.step(CLEAR, read("unsure", self_harm="intent"))
+    assert (harm.track, harm.ask, harm.pause, harm.pending) == (True, Ask.SAFE_NOW, None, "safe_now")
+    calmer = worry.step(after(CLEAR, harm), read("unsure", self_harm="intent"))
+    assert (calmer.state, calmer.track, calmer.ask) == (State.UNSURE, True, Ask.OWN), "asked once"
+    cannot = worry.step(after(CLEAR, harm), read("danger", self_harm="unable"))
+    assert cannot.pause is Row.HARM_UNABLE, "they cannot keep themselves safe: 911 and the restriction"
     thoughts = worry.step(after(CLEAR, calmer), read("unsure", "thoughts"))
-    assert thoughts.ask is Ask.PLAN, "thoughts of ending their life said later still get her question"
+    assert thoughts.ask is Ask.PLAN, "thoughts of ending their life said later still get her plan question"
 
 
 def test_words_explained_as_not_meaning_danger_end_the_worry_and_the_track_they_started():

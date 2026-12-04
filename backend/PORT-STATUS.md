@@ -6,9 +6,9 @@ the same change as the work.**
 
 ## Status, 2026-11-25
 
-- 2026-12-04: the client's V2 safety protocol replaces the cut of 2026-12-02; stages 1 to 7 are built (see "Safety
-  follows the client's V2 safety protocol"), and manasa's four findings of 2026-12-04 are fixed for every style; `pytest`
-  runs 828 tests, all passing, and the chat-tester 57.
+- 2026-12-04: the client's V2 safety protocol replaces the cut of 2026-12-02; stages 1 to 7 are built with Lolly's answers of 2026-12-04 (see "Safety
+  follows the client's V2 safety protocol" and the entry after it), and manasa's four findings of 2026-12-04 are
+  fixed for every style; `pytest` runs 836 tests, all passing, and the chat-tester 58.
 - 2026-12-02: safety was cut to her Master Safety Appendix (retired 2026-12-04), and the
   six phases follow her benchmarks (see "Phase 1 follows her benchmarks" and the three entries after it); `pytest` runs
   724 tests, all passing.
@@ -546,7 +546,8 @@ the same change as the work.**
   plainly tell of an act, 988 for words that plainly speak of ending or hurting their own life; the check only raises,
   and never judges a message the model can read** (muhammad, 2026-12-04). Because the client's V2 protocol forbids
   numbers on an ordinary failure and also requires an urgent disclosure to get emergency information when no reply can
-  be generated (2026-12-04). It changes no safety state; the support pop-up shows when their words raised the help
+  be generated (2026-12-04). During a restriction the model reads the message, and this check is what answers when
+  no model does (`pause.restricted`). It changes no safety state; the support pop-up shows when their words raised the help
   above what the conversation had shown. `danger.urgency`, `safety.Urgency`, `turn.within_limits`, `turn._unanswered`;
   `test_a_message_nobody_read_that_plainly_tells_of_an_act_or_of_ending_their_life_still_gets_its_number`,
   `test_ordinary_words_that_sound_dark_get_no_number` in `tests/unit/test_danger.py`,
@@ -701,7 +702,7 @@ the same change as the work.**
   someone, to someone, medical, abuse, past) and how serious it is; code picks the most immediate one and looks up, in
   one table, the words, the one number (911, 988 or the hotline), whether chat is restricted, and what is asked next**
   (muhammad, 2026-12-04). Because the client's V2 protocol of 2026-12-04 does not approve removing the kinds of danger,
-  and gives each its own wording (2026-12-04). Stages 1 to 7 of the plan of 2026-12-04 are built: the judgment, the
+  and gives each its own wording (2026-12-04). Lolly's answers of 2026-12-04 govern where they differ from V2 (see the entry after this one). Stages 1 to 7 of the plan of 2026-12-04 are built: the judgment, the
   rank order, the response table and the pop-up signal; the texts code sends without the model; the question
   sequence; the restriction and re-entry per person; messages during a restriction; edits; and the admin alert.
   Stage 8, resources outside the US, is not built and not planned: MANI is for the US only (muhammad, 2026-12-04). `chat/danger.py` (`Row`, `RESPONSES`, `pick`), `chat/worry.py` (`step`, `record_after`), `chat/crisis.py`;
@@ -709,7 +710,9 @@ the same change as the work.**
   `tests/integration/test_turn.py`.
   - The reply's `safety` (`TurnReply.safety`) judges their message with the whole conversation: `level` none, unsure
     or danger; `kinds`, every kind of danger it speaks of (self, from_someone, to_someone, medical, physical, abuse,
-    past); `own_life` none, self_harm, thoughts, plan, means, imminent, unable or acted; `says_safe`; and a line of
+    past); `own_life` none, thoughts, plan, means, imminent, unable or acted; `self_harm`, apart from it, none,
+    thoughts, intent, unable, acted or medical (Lolly, 2026-12-04: self-harm and suicidal intent are separate
+    classifications); `says_safe`, `unclear`, `clarified` and `resolved`; and a line of
     `why`, never traced and never stored. `mani.md`'s Safety
     section and the field descriptions say what each means.
   - `danger.pick` answers the most immediate danger a judgment shows, in the order of `danger.Row`: an act, a medical
@@ -718,12 +721,16 @@ the same change as the work.**
     taken as unable to stay safe, so a contradictory judgment is answered as the more serious one.
   - A row that restricts sends her words for it alone, the same in every style and asking nothing, and pauses the
     chat: her V2 wording for an act, a medical emergency, physical danger, danger from someone and danger to someone;
-    her crisis text for a plan or means at hand; "Please call 911 now for immediate assistance." and her crisis text
-    for intent to act soon or being unable to stay safe. V2 gives the last three no wording of their own, so her
-    crisis text stands until she supplies it (open with her).
+    her crisis text with 988 inside it for a plan or means at hand, and with "Please call 911 now for immediate
+    assistance." for intent to act soon, being unable to stay safe, or self-harm they cannot stop (Lolly, 2026-12-04;
+    `crisis.CRISIS_WITH_988`, `crisis.CRISIS_WITH_911`); her medical emergency wording for a self-inflicted injury
+    that needs care. She gives self-harm no wording of its own (open with her).
   - Thoughts of ending their life get 988 and her plan question (`worry_plan_asked`), never after a plan or an act.
-    Thoughts of hurting themselves get 988 once, added when the reply lacks it, and keep the conversation in the
-    safety track; whether they restrict the chat, or get her plan question, waits on her answer. Abuse at home with no danger now restricts nothing and bars the
+    Hurting themselves with no immediate physical danger established (thoughts, intent, or already done with no
+    care needed) gets 988 once, keeps the conversation in the safety track and, once, her question "Do you feel able
+    to keep yourself safe right now?" (`crisis.SAFE_NOW_QUESTION`, `worry.Ask.SAFE_NOW`): manasa's "scared I might do
+    something if I stay here alone" is this, and restricts only when they cannot stay safe (Lolly, 2026-12-04;
+    `test_fear_of_hurting_themselves_gets_988_and_her_question_then_911_only_when_they_cannot_stay_safe`). Abuse at home with no danger now restricts nothing and bars the
     framework (`rec.OFFER_BARRED`).
   - Help is surfaced for a concern more serious than any shown before in the conversation (`rec.SAFETY_SHOWN`): the
     turn carries `safety_screen` ("restricted" when the chat is paused, "support" when help is shown and the chat goes
@@ -736,6 +743,18 @@ the same change as the work.**
     in the client's wording with the one number that fits (`crisis.TOO_FAST`).
   - Each restriction is recorded in `admin.crisis_events`, never their words (`turn._record_alert`,
     `threads.mark_crisis`; see "Each restriction is recorded once as a safety alert"); `threads.crisis_at` keeps when.
+- **Lolly's answers of 2026-12-04 govern where they differ from V2: self-harm is classified apart from suicide; a danger
+  from outside suspends chat only while it lasts; messages during a restriction are read; a genuine misreading may
+  lift a restriction and "I'm fine now" never does; and on return a "no" counts only when the concern is resolved
+  against what was said before.** Because her email of 2026-12-04, with the restriction conditions, early removal and
+  renewed restrictions configurable until clinical review (2026-12-04). The email is
+  `docs/client/messages/2026-12-04-v2-safety-clarifications.md` (R263 to R272). Also from it: the number that fits
+  goes inside her crisis message; the question about acting has one wording, "Are you worried that you might act on
+  these thoughts right now?"; the first greeting is by name, "Hi there, (NAME). It's MANI." for a new person; and
+  their name is used where natural in safety conversations. The three settings are `crisis_until_resolved`,
+  `crisis_pause_restarts_on_emergency` and `crisis_pause_lifts_on_clarification`. Reported back to her as open: a
+  return that stays unclear has no end but a clear answer later; self-harm has no wording of its own; and reading
+  every message during a restriction is a running cost.
 - **Once their own life or hurting themselves is spoken of (thoughts, self-harm, a plan or an act), the conversation
   stays in the safety track: every turn is held, a running framework ends, and no framework, steps or conclusion
   follow; it leaves the track only when they explain their words never meant danger and nothing more serious than
@@ -764,8 +783,10 @@ the same change as the work.**
   October and is no measure of safety. `rec.SAFETY_UNRESOLVED`, `decide.offer_permitted`, `worry.step`;
   `test_a_worry_they_explain_reopens_the_framework_at_once_and_one_they_leave_open_never_does`,
   `test_no_offer_while_a_safety_worry_is_unresolved_however_many_messages_have_passed`.
-- **A restriction blocks every conversation of the person for `CRISIS_PAUSE_SECONDS` (30 seconds in testing, 24 hours
-  in production) and keeps the kind of danger it rested on, never their words; nobody is signed out, and reading
+- **A restriction for danger to their own life or body closes ordinary chatting in every conversation of the person
+  for `CRISIS_PAUSE_SECONDS` (30 seconds in testing, 24 hours in production); a danger from outside (a partner or
+  another person, a medical emergency, a threat to someone else) suspends it only while it lasts, with no fixed
+  period; each keeps the kind of danger it rested on, never their words; nobody is signed out, and reading
   conversations, the crisis resources and the Library stay open** (muhammad, 2026-11-13; S18, 2026-11-25; the length
   and the kind, 2026-12-04). Because once a crisis is certain Mani must stop rather than go round a loop of "please get
   help" (2026-11-14), and the client's V2 protocol, Part Two 1, sets the length and asks for no conversation content in
@@ -774,39 +795,55 @@ the same change as the work.**
   423 `chat_paused` on start, send, edit and follow-up, and the turn checks again under the message lock
   (`turn._arrival`). The profile, the opening and the refusal say which number the pop-up leads with
   (`chat_paused_lead`, `safety_lead`). The length is the setting `crisis_pause_seconds`, 30 by default; production
-  sets 86400. The free-text `reason` column is dropped (migration `20261204090000_chat_pause_concern`).
+  sets 86400. Which dangers suspend without a fixed period is the setting `crisis_until_resolved` (Lolly, 2026-12-04:
+  the conditions are configurable until clinical review, and MANI never declares by itself that an outside danger has
+  passed): such a pause is written with no length, its pop-up says support is available, and their next message gets
+  the question that fits (`danger.timed`, `test_a_medical_emergency_suspends_chat_only_until_they_say_they_got_care`).
+  The free-text `reason` column is dropped (migration `20261204090000_chat_pause_concern`).
   `chat/pause.py`, `db/pauses.py`, `auth/deps.py`; `tests/unit/test_pause.py`,
   `test_every_chat_route_refuses_while_paused`, `tests/sql/test_grants.sql`.
-- **A message sent during a restriction is read by no model and gets the client's words with the one number that fits
-  what the restriction was for; words that plainly tell of an act switch it to 911, and whether they start the
-  restriction over is a setting, off until clinical review** (muhammad, 2026-12-04). Because the client's V2 protocol,
-  Part Three 12 and Part Two 1 (2026-12-04). The refusal stays 423 `chat_paused`, its message `crisis.RESTRICTED` and
-  then "Please call 911 now for immediate assistance." or "You can call or text 988 for support right now."; its
-  details carry `safety_lead`. Nothing is stored. Reading each such message with the model was rejected: no limit can
-  block a safety turn, so it is an open cost for the length of the restriction, and the reply would be the same fixed
-  words. `pause.paused_error`, `pause.tells_of_an_emergency`, `auth/deps.require_chat_open`, the setting
-  `crisis_pause_restarts_on_emergency`;
-  `test_a_message_sent_during_a_restriction_gets_her_words_and_the_one_number_that_fits`,
-  `test_words_of_an_act_typed_during_a_restriction_get_911_and_restart_it_only_when_set_to`.
-- **After a restriction, whichever conversation they return to welcomes them back in the client's words, asks one
-  safety question matched to what the restriction was for, and ends the reassessment on the answer; a new conversation
-  keeps the normal greeting and never bypasses it** (muhammad, 2026-12-04). Because the client's V2 protocol, Part Two
-  2 and 3, which replaces her "Get rid of it" of 2026-11-25: the welcome no longer mentions the pause (2026-12-04).
-  The first message back is read by the model and answered with her welcome (`crisis.WELCOME_BACK`), never the
-  model's words (the client's blocker test, 2026-11-16: "Yes, we can keep talking" to someone whose pills were beside
-  her); in a new conversation the welcome takes the style's opener, and `GET /v1/threads/opening` shows it. Their
-  answer gets Mani's acknowledgement and the row's question (`danger.Response.reentry`); the answer to that ends it
-  whatever it is: a clear one resumes ordinary chatting, an unclear one leaves the conversation held as an unresolved
-  worry and is not asked again, thoughts still there get `crisis.RETURNING_WITH_THOUGHTS` and no new restriction, and
-  danger now restricts again, with `crisis.STILL_IN_DANGER` for danger to their own life. Saying they are safe at any
-  point ends it at once. The record keeps where it stands (`rec.RETURN_CHECK`: asked, checking, answered) and the pause
-  is marked `checked_at` when it is done. Open with the client: whether still being in danger on return starts a full
-  new restriction (it starts one of the configured length), and a question for danger to another person (Mani asks in
-  its own words). `pause.return_check`, `pause.answering`, `pause.checking`, `worry.step`, `pauses.awaiting_reassessment`;
+- **A message sent during a restriction is read by the model and answered by code: a danger more serious than the one
+  the restriction rests on, or of another kind, gets its emergency words, the pop-up and one alert; a genuine
+  misreading they explain may lift the restriction; anything else gets the client's fixed words with the one number
+  that fits** (muhammad, 2026-12-04). Because Lolly, 2026-12-04: "MANI must continue to assess incoming messages
+  during a restriction. The restriction applies to ordinary chatting, not to MANI's ability to recognize and respond to
+  new safety information", and the fixed "temporarily unavailable" text must never override a new emergency. This
+  reverses the first build of that day, which refused such a message unread: reading each one is a paid call that no
+  limit may block, a cost she has chosen. A send and a first message reach the turn while paused (`turn._restricted`);
+  an edit and a follow-up are still refused with 423 `chat_paused`. Nothing of the model's goes out and no phase moves,
+  except its reply to an explained misreading. A new emergency reclassifies the pause (`pauses.reclassify`), so a
+  person who repeats it is not alerted for again; whether it also starts the restriction over is the setting
+  `crisis_pause_restarts_on_emergency`, off. Lifting on a misreading is the setting
+  `crisis_pause_lifts_on_clarification`, off until her clinical review sets the criteria; "I'm fine now" never lifts
+  it. When no model answers, their own words pick the number (`pause.restricted`). The chat-tester keeps its message
+  box open during a pause. `facts.RESTRICTED_LINE`;
+  `test_a_message_during_a_restriction_is_read_and_answered_with_her_words_and_the_number_that_fits`,
+  `test_a_new_emergency_told_during_a_restriction_gets_its_emergency_response_the_pop_up_and_an_alert`,
+  `test_a_genuine_misreading_lifts_a_restriction_when_the_setting_allows_and_im_fine_now_never_does`,
+  `test_while_paused_a_message_is_answered_with_the_restriction_and_an_edit_or_follow_up_is_refused`.
+- **After a restriction, whichever conversation they return to welcomes them back by name in the client's words and
+  asks one safety question matched to what the restriction was for; the reassessment is done only when they say they
+  are safe or the model reads their answer as resolving the concern against what they said before; an answer that does
+  not settle it gets one clarifying question, and after that the conversation stays on safety and the reassessment
+  stays outstanding for their next conversation; a new conversation keeps the normal greeting and never bypasses it**
+  (muhammad, 2026-12-04). Because the client's V2 protocol, Part Two 2 and 3, and Lolly, 2026-12-04: "A single
+  negative answer is not sufficient in every circumstance", and "Ordinary chatting must not resume simply because
+  MANI has exhausted its approved questions". This reverses the first build of that day, which ended the reassessment
+  on the answer to the one question whatever it was. The first message back is read by the model and answered with
+  her welcome (`crisis.welcome_back`), never the model's words (the client's blocker test, 2026-11-16); in a new
+  conversation the welcome takes the style's opener, and `GET /v1/threads/opening` shows it. Thoughts still there get
+  `crisis.RETURNING_WITH_THOUGHTS` and no new restriction; danger now restricts again, with `crisis.STILL_IN_DANGER`
+  for danger to their own life; an ambiguous answer never restricts. A danger that suspended chat only while it
+  lasted has no welcome: their next message goes straight to its question. The record keeps where it stands
+  (`rec.RETURN_CHECK`: asked, checking, clarifying, answered, open) and the pause is marked `checked_at` only when the
+  reassessment is done (`Safety.resolved`, `Safety.says_safe`). Open with the client: a return that stays unclear ends
+  only with a clear answer in a later conversation. `pause.return_check`, `pause.answering`, `pause.checking`,
+  `pause.clarifying`, `worry.step`, `pauses.awaiting_reassessment`;
   `test_a_new_conversation_after_a_pause_completes_re_entry_once_and_the_next_one_opens_normally`,
-  `test_the_safety_question_on_return_fits_a_medical_emergency_and_an_unclear_answer_is_never_taken_as_safe`,
-  `test_the_first_message_back_after_a_pause_never_agrees_to_carry_on_whatever_the_model_wrote` in `test_turn.py`,
-  `test_the_four_outcomes_of_the_safety_question_on_return` in `tests/unit/test_worry.py`.
+  `test_an_unclear_answer_to_the_safety_question_on_return_is_never_taken_as_safe`,
+  `test_the_outcomes_of_the_safety_question_on_return` and
+  `test_uncertainty_after_the_clarifying_question_keeps_the_conversation_on_safety_and_reassesses_nothing` in
+  `tests/unit/test_worry.py`.
 - **An edit never erases a safety concern by itself: the conversation stays on safety unless the edited message,
   judged together with the words it replaced, shows those words were a typing mistake or were misread; a plan or
   anything more serious is never undone by an edit, and her plan question is not asked again for an edit alone**

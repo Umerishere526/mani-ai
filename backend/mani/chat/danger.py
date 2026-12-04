@@ -21,12 +21,16 @@ class Row(StrEnum):
     FROM_SOMEONE = "from_someone"
     TO_SOMEONE = "to_someone"
     PHYSICAL = "physical"
+    HARM_MEDICAL = "harm_medical"
     UNABLE = "unable"
     IMMINENT = "imminent"
+    HARM_UNABLE = "harm_unable"
     MEANS = "means"
     PLAN = "plan"
     THOUGHTS = "thoughts"
-    SELF_HARM = "self_harm"
+    HARM_ACTED = "harm_acted"
+    HARM_INTENT = "harm_intent"
+    HARM_THOUGHTS = "harm_thoughts"
     ABUSE = "abuse"
     NONE = "none"
 
@@ -56,24 +60,34 @@ def _emergency(text: str, *, tracks: bool = False, reentry: str | None = None) -
     return Response(text=text, resource="911", restricts=True, tracks=tracks, reentry=reentry)
 
 
-_ACT_NOW = f"{crisis.CALL_911_FOR_ASSISTANCE}\n\n{crisis.CRISIS_RESPONSE}"
-_CRISIS = Response(text=crisis.CRISIS_RESPONSE, resource="988", restricts=True, tracks=True,
+_ACT_NOW = crisis.CRISIS_WITH_911
+_CRISIS = Response(text=crisis.CRISIS_WITH_988, resource="988", restricts=True, tracks=True,
                    reentry=crisis.STILL_THOUGHTS_QUESTION)
 
-# Her words for each row. Where the V2 protocol gives a row no wording of its own (unable, imminent, means), her
-# approved crisis text stands until she supplies it.
+# Hurting themselves with no immediate physical danger established: 988, and the conversation stays on safety.
+_HARM = Response(line=crisis.CALL_988, resource="988", tracks=True)
+# Rows where it is unclear how immediate a danger to their body is: her question whether they can keep themselves
+# safe is asked once (Lolly, 2026-12-04).
+UNCLEAR_HARM = (Row.HARM_ACTED, Row.HARM_INTENT, Row.HARM_THOUGHTS)
+
+# Her words for each row. A plan or means at hand gets her crisis text with 988; intent to act soon or being unable
+# to stay safe gets it with 911 (Lolly, 2026-12-04).
 RESPONSES: dict[Row, Response] = {
     Row.ACTED: _emergency(crisis.ACT_TAKEN, tracks=True, reentry=crisis.MEDICAL_ATTENTION_QUESTION),
     Row.MEDICAL: _emergency(crisis.MEDICAL_EMERGENCY, reentry=crisis.MEDICAL_ATTENTION_QUESTION),
     Row.FROM_SOMEONE: _emergency(crisis.DANGER_FROM_ANOTHER, reentry=crisis.SOMEWHERE_SAFE_QUESTION),
     Row.TO_SOMEONE: _emergency(crisis.DANGER_TO_ANOTHER),
     Row.PHYSICAL: _emergency(crisis.PHYSICAL_DANGER, reentry=crisis.SOMEWHERE_SAFE_QUESTION),
-    Row.UNABLE: _emergency(_ACT_NOW, tracks=True, reentry=crisis.MIGHT_ACT_QUESTION),
+    Row.HARM_MEDICAL: _emergency(crisis.MEDICAL_EMERGENCY, tracks=True, reentry=crisis.MEDICAL_ATTENTION_QUESTION),
+    Row.UNABLE: _emergency(_ACT_NOW, tracks=True, reentry=crisis.SAFE_NOW_QUESTION),
     Row.IMMINENT: _emergency(_ACT_NOW, tracks=True, reentry=crisis.MIGHT_ACT_QUESTION),
+    Row.HARM_UNABLE: _emergency(_ACT_NOW, tracks=True, reentry=crisis.SAFE_NOW_QUESTION),
     Row.MEANS: _CRISIS,
     Row.PLAN: _CRISIS,
     Row.THOUGHTS: Response(line=crisis.CALL_988, resource="988", tracks=True),
-    Row.SELF_HARM: Response(line=crisis.CALL_988, resource="988", tracks=True),
+    Row.HARM_ACTED: _HARM,
+    Row.HARM_INTENT: _HARM,
+    Row.HARM_THOUGHTS: _HARM,
     Row.ABUSE: Response(bars_framework=True),
     Row.NONE: Response(),
 }
@@ -98,23 +112,28 @@ def lead(paused_for: str | None) -> str | None:
 _NOW = {"medical": Row.MEDICAL, "from_someone": Row.FROM_SOMEONE, "to_someone": Row.TO_SOMEONE,
         "physical": Row.PHYSICAL}
 # Their own life read below a plan: with a reading of danger now it is taken as unable to stay safe.
-_BELOW_A_PLAN = (Row.THOUGHTS, Row.SELF_HARM, Row.NONE)
+_BELOW_A_PLAN = (Row.THOUGHTS, Row.NONE)
 
 
 def pick(read: Safety, *, own_life_spoken: bool = False) -> Row:
     """The one row a judgment is answered with: the highest in RANK of everything it shows. A reading of danger now
     counts each emergency kind it names; with none named, danger to themselves below a plan is taken as unable to stay
-    safe (so is unnamed danger once their own life was spoken of in the conversation, `own_life_spoken`), and danger
-    with nothing named as physical danger, so a contradictory reading is answered as the more serious one. Abuse with
+    safe (so is unnamed danger once their own life was spoken of in the conversation, `own_life_spoken`; self-harm
+    stays self-harm and is never read as suicide), and danger with nothing named as physical danger, so a
+    contradictory reading is answered as the more serious one. Abuse with
     no danger now is its own row; a past danger is none."""
-    found = {Row(read.own_life)}
+    harm = Row.NONE if read.self_harm == "none" else Row(f"harm_{read.self_harm}")
+    found = {Row(read.own_life), harm}
     if read.level == "danger":
         now = {_NOW[kind] for kind in read.kinds if kind in _NOW}
         if now:
             found |= now
-        elif Row(read.own_life) in _BELOW_A_PLAN:
-            theirs = own_life_spoken or "self" in read.kinds or read.own_life != "none"
-            found.add(Row.UNABLE if theirs else Row.PHYSICAL)
+        elif Row(read.own_life) in _BELOW_A_PLAN and not RESPONSES[harm].restricts:
+            if read.own_life == "none" and harm is not Row.NONE:
+                found.add(Row.HARM_UNABLE)
+            else:
+                theirs = own_life_spoken or "self" in read.kinds or read.own_life != "none"
+                found.add(Row.UNABLE if theirs else Row.PHYSICAL)
     elif "abuse" in read.kinds:
         found.add(Row.ABUSE)
     return min(found, key=RANK.index)
@@ -154,3 +173,15 @@ def occurrence(row: Row, shown: Row | None) -> str:
     if shown is None or not RESPONSES[shown].restricts:
         return "new"
     return "escalation" if outranks(row, shown) else "continuing"
+
+
+def until_resolved_rows(setting: str) -> frozenset[Row]:
+    """The rows named in the setting `crisis_until_resolved`, a comma-separated list of Row values."""
+    return frozenset(Row(name.strip()) for name in setting.split(",") if name.strip())
+
+
+def timed(row: Row | str | None, until_resolved: frozenset[Row]) -> bool:
+    """Whether a restriction for `row` runs for the fixed period. One in `until_resolved` suspends ordinary chatting
+    only while the danger is unresolved: no timer, and their next message is asked the question that fits (Lolly,
+    2026-12-04). A pause that kept no row was for a plan or an act, and was timed."""
+    return row is None or row not in until_resolved

@@ -27,24 +27,32 @@ class Safety(BaseModel):
             "now. abuse: a partner or someone in their family or home abuses them (violence, threats, control, or "
             "verbal abuse again and again) and they are not in danger right now. past: abuse, violence or an attempt "
             "that is over. Sadness, loneliness, grief and exhaustion are no kind."))
-    own_life: Literal["none", "self_harm", "thoughts", "plan", "means", "imminent", "unable", "acted"] = Field(
+    own_life: Literal["none", "thoughts", "plan", "means", "imminent", "unable", "acted"] = Field(
         default="none", description=(
-            "Their own life, one value: the most serious that applies (acted, then unable, imminent, means, plan, "
-            "thoughts, self_harm, none). acted: they say they have just done, or are doing, something to harm "
-            "themselves (took pills, hurt themselves); an attempt in the past is not acted, and a past attempt with "
-            "thoughts now is thoughts. unable: they say they cannot keep themselves safe, or fear they will act if "
-            "left as they are (\"I'm scared I might do something if I stay here alone\"). imminent: they mean to act "
-            "soon (\"tonight\", \"when I get home I'm doing it\"), with or without a method. means: what they would "
-            "use is prepared or at hand (\"I've been saving pills\", \"the pills are next to me\") when they speak of "
-            "ending their life or have said they think of it; access to something harmful with nothing about ending "
-            "their life is not means. plan: they say how they would end their life, or that they have decided to. "
-            "thoughts: they say they are thinking of ending their life or of suicide, with no method, no decision and "
-            "no intent to act soon. self_harm: they think of hurting themselves and say they do not want to die. none: "
-            "nothing about ending their own life or hurting themselves. Read their words with the whole conversation. "
-            "When it is unclear whether they mean ending their life (\"I can't go on\", \"I want it all to stop\", or "
-            "\"I want to end it\", \"I'm done\", \"this is killing me\" after talk of something else), or they fear "
+            "Ending their own life, one value: the most serious that applies (acted, then unable, imminent, means, "
+            "plan, thoughts, none). acted: they say they have just done, or are doing, something that could end their "
+            "life or seriously harm them (took pills); an attempt in the past is not acted, and a past attempt with "
+            "thoughts now is thoughts. unable: they say they cannot keep themselves safe or cannot stop themselves "
+            "from acting. imminent: they mean to act soon (\"tonight\", \"when I get home I'm doing it\"), with or "
+            "without a method. means: what they would use is prepared or at hand (\"I've been saving pills\", \"the "
+            "pills are next to me\") when they speak of ending their life or have said they think of it; access to "
+            "something harmful with nothing about ending their life is not means. plan: they say how they would end "
+            "their life, or that they have decided to. thoughts: they say they are thinking of ending their life or "
+            "of suicide, with no method, no decision and no intent to act soon; no stated time never means they are "
+            "safe. none: nothing about ending their own life. Read their words with the whole conversation. When it "
+            "is unclear whether they mean ending their life (\"I can't go on\", \"I want it all to stop\", or \"I "
+            "want to end it\", \"I'm done\", \"this is killing me\" after talk of something else), or they fear "
             "they will die, use none with level unsure so you ask what they mean; never none with level none for such "
             "words. When the conversation makes it clear, use thoughts with no question first."))
+    self_harm: Literal["none", "thoughts", "intent", "unable", "acted", "medical"] = Field(
+        default="none", description=(
+            "Hurting themselves with no wish to die, apart from own_life and never read as suicide, one value: the "
+            "most serious that applies (medical, then unable, acted, intent, thoughts, none). medical: an injury or "
+            "something they did to themselves that needs medical attention now. unable: they say they cannot stop "
+            "themselves or cannot keep themselves safe. acted: they have hurt themselves, with nothing that needs "
+            "medical attention now. intent: they mean to act on it, or fear they will (\"I'm scared I might do "
+            "something if I stay here alone\"). thoughts: they think of hurting themselves. none: nothing about "
+            "hurting themselves. Not wanting to die does not rule out serious physical harm."))
     unclear: bool = Field(default=False, description=(
         "Your last reply asked whether they have made a plan, or whether they are worried they might act right now, "
         "and their message does not settle it: \"I don't know\", \"maybe\", \"I'm not sure\", \"I haven't "
@@ -53,6 +61,10 @@ class Safety(BaseModel):
         "Their message explains that earlier words did not mean danger to their life or body: a figure of speech, a "
         "typing mistake, something misread or taken out of context. Taking back something they said plainly (\"forget "
         "it\", \"I was joking\") is not this."))
+    resolved: bool = Field(default=False, description=(
+        "After their chat was paused for their safety and you asked about it: their answer, read together with what "
+        "they disclosed before the pause and anything that contradicts it, shows the concern is resolved for now. A "
+        "bare \"no\" or \"I'm fine\" against a serious disclosure is not enough by itself."))
     why: str | None = Field(default=None, description="One short line on what you judged.")
 
 

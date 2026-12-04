@@ -85,7 +85,9 @@ _CRISIS_EVENT_COLUMNS = """
        case when e.restricted then 'restriction' end      as intervention,
        e.resource_shown is not null                       as resources_displayed,
        coalesce(p.checked_at is not null, false)          as reassessed,
-       coalesce(p.ends_at > now(), false)                 as restriction_active
+       -- A restriction with no fixed period runs until its reassessment is done.
+       coalesce(p.ends_at > now() or (p.ends_at <= p.started_at and p.checked_at is null), false)
+                                                          as restriction_active
 """
 
 

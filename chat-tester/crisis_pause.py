@@ -26,7 +26,7 @@ SUPPORT = (
     "crisis counselor"
 )
 EMERGENCY = "If you are in immediate danger, call {number}."
-# Above the conversation they can still read after closing the pop-up.
+# Above the conversation after closing the pop-up.
 WHILE_READING = "Chat is paused. You can read your conversation until it resumes."
 
 # The pop-up in the middle of the window (auto margins keep a tall one scrollable from its top), its words centred.
@@ -168,8 +168,14 @@ def _show_library() -> None:
     st.session_state.view = "library"
 
 
+def dismissal(pause: Pause) -> tuple[datetime, str | None]:
+    """What closing a pause's pop-up records: the pause and the number it led with, so the pop-up opens again when a
+    later reply leads with another number (a new emergency told during the pause)."""
+    return pause.ends, pause.lead
+
+
 def _dismiss() -> None:
-    st.session_state.pause_dismissed = st.session_state.pause.ends
+    st.session_state.pause_dismissed = dismissal(st.session_state.pause)
 
 
 def _dismiss_support() -> None:
@@ -177,8 +183,9 @@ def _dismiss_support() -> None:
 
 
 def dismissed(pause: Pause) -> bool:
-    """Whether the person closed this pause's pop-up with its cross; a later pause shows it again."""
-    return st.session_state.get("pause_dismissed") == pause.ends
+    """Whether the person closed this pause's pop-up with its cross; a later pause, or the same one leading with
+    another number, shows it again."""
+    return st.session_state.get("pause_dismissed") == dismissal(pause)
 
 
 def _found(client: mani.ManiClient) -> Help:

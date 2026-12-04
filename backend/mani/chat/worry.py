@@ -22,6 +22,7 @@ class Phase(StrEnum):
     ASKING = "asking"  # the welcome back is owed, and this turn's reply gives it
     ANSWERING = "answering"  # Mani's last reply welcomed them back, and this message answers it
     CHECKING = "checking"  # Mani's last reply asked the direct safety question, and this message answers it
+    CLARIFYING = "clarifying"  # that answer did not settle it, Mani asked one clarifying question, and this answers it
 
 
 class Ask(StrEnum):
@@ -30,6 +31,7 @@ class Ask(StrEnum):
     OWN = "own"  # the model's own question, one at most
     PLAN = "plan"  # her plan question, with 988
     FOLLOW_UP = "follow_up"  # her follow-up after an unclear answer to the plan question, with 988
+    SAFE_NOW = "safe_now"  # her question whether they can keep themselves safe, for self-harm of unclear immediacy
     RETURN = "return"  # her welcome back after a pause, sent alone
     CHECK = "check"  # the direct safety question on return, matched to what the pause was for
     RETURN_THOUGHTS = "return_thoughts"  # her words for returning with thoughts, sent alone
@@ -53,6 +55,8 @@ class Standing(BaseModel):
     pending: str | None = None
     plan_owed: bool = False
     unresolved: bool = False
+    # Her question whether they can keep themselves safe is done in this conversation.
+    safe_now_done: bool = False
     # The danger the pause they return from rested on; None outside re-entry or when the pause kept none.
     paused_for: Row | None = None
 
@@ -81,6 +85,7 @@ class Outcome:
     pending: str | None = None
     plan_owed: bool = False
     unresolved: bool = False
+    safe_now_done: bool = False
     # Their message came on their return after a restriction: a row that restricts again gets her words for returning.
     returning: bool = False
     # The danger the pause they return from rested on, for the question Ask.CHECK asks.
@@ -98,17 +103,19 @@ class Outcome:
 
 
 def standing(ctx: TurnContext, check: ReturnCheck | None, answering: str | None, *,
-             checking: str | None = None) -> Standing:
+             checking: str | None = None, clarifying: str | None = None) -> Standing:
     """Where the conversation stands as this turn begins."""
     record = ctx.thread.understanding or {}
     phase = (Phase.ASKING if check is not None else Phase.ANSWERING if answering is not None
-             else Phase.CHECKING if checking is not None else Phase.ORDINARY)
+             else Phase.CHECKING if checking is not None else Phase.CLARIFYING if clarifying is not None
+             else Phase.ORDINARY)
     shown = record.get(rec.SAFETY_SHOWN)
     kind = check.paused_for if check is not None else ctx.pause.paused_for if ctx.pause is not None else None
     return Standing(state=State(ctx.thread.safety), phase=phase, track=rec.in_safety_track(record),
                     plan_done=bool(record.get(rec.PLAN_ASKED)), shown=Row(shown) if shown else None,
                     pending=record.get(rec.SAFETY_PENDING), plan_owed=bool(record.get(rec.PLAN_OWED)),
                     unresolved=rec.safety_unresolved(record),
+                    safe_now_done=bool(record.get(rec.SAFE_NOW_ASKED)),
                     paused_for=Row(kind) if phase is not Phase.ORDINARY and kind in set(Row) else None)
 
 
@@ -119,7 +126,7 @@ def _safe(read: Safety) -> bool:
 
 # What may still be explained away: a worry, thoughts, or thoughts of hurting themselves. A plan or anything more
 # serious, once told, is never undone by saying it was not meant.
-_EXPLAINABLE = (None, Row.THOUGHTS, Row.SELF_HARM)
+_EXPLAINABLE = (None, Row.THOUGHTS, *danger.UNCLEAR_HARM)
 
 
 def step(stood: Standing, read: Safety, *, answered: bool = False) -> Outcome:
@@ -128,17 +135,21 @@ def step(stood: Standing, read: Safety, *, answered: bool = False) -> Outcome:
 
     - a row that restricts (danger.RESPONSES: an act, a plan, means at hand, intent to act soon, being unable to stay
       safe, or any other immediate danger) pauses the chat with her words for it, on any turn;
-    - on their return after a pause (V2, Part Two 2): the first message back gets her welcome, never the model's
-      words (the client's blocker test, 2026-11-16: "Yes, we can keep talking" to someone whose pills were beside
-      her); their answer gets one direct safety question matched to what the pause was for; and the answer to that
-      ends the reassessment, whatever it is, so nobody is asked on a loop. Saying they are safe at any point ends it
-      at once; thoughts still there get her words for returning with thoughts and no new restriction; danger now
-      restricts again;
+    - on their return after a pause (V2, Part Two 2; Lolly, 2026-12-04): the first message back gets her welcome,
+      never the model's words (the client's blocker test, 2026-11-16: "Yes, we can keep talking" to someone whose
+      pills were beside her); their answer gets one direct safety question matched to what the pause was for; an
+      answer the model reads as resolving the concern, with what they disclosed before, ends the reassessment, and so
+      does saying they are safe at any point; an answer that does not settle it gets one clarifying question, and if
+      that does not settle it either the conversation stays on safety to its end, asks no more, and the reassessment
+      stays outstanding for their next conversation; thoughts still there get her words for returning with thoughts
+      and no new restriction; danger now restricts again;
     - thoughts of ending their life get 988 and her plan question, never after a plan or act, and a question that
       could not go out (the chat was restricted for another danger, the welcome came first, the reply came back
       empty) is asked on the next turn that can;
     - an unclear answer to her plan question gets her follow-up once, and a second unclear answer is not asked about
       again (V2, Decision 3);
+    - hurting themselves with no wish to die, when it is unclear how immediate it is, gets 988 and her question
+      whether they can keep themselves safe, once (Lolly, 2026-12-04);
     - anything else gets the model's own words and its one question.
 
     Help is surfaced for a concern more serious than any shown before. Their own life or body spoken of puts the
@@ -158,12 +169,12 @@ def step(stood: Standing, read: Safety, *, answered: bool = False) -> Outcome:
     track = stood.track or response.tracks or danger.RESPONSES[Row(read.own_life)].tracks
     pause = row if response.restricts else None
     thoughts_told = read.own_life == Row.THOUGHTS
-    still_thoughts = row in (Row.THOUGHTS, Row.SELF_HARM)
+    still_thoughts = row is Row.THOUGHTS or row in danger.UNCLEAR_HARM
     if pause:
         ask = Ask.NONE
     elif stood.phase is Phase.ASKING and not _safe(read):
         ask = Ask.RETURN
-    elif stood.phase in (Phase.ANSWERING, Phase.CHECKING) and still_thoughts:
+    elif stood.phase in (Phase.ANSWERING, Phase.CHECKING, Phase.CLARIFYING) and still_thoughts:
         ask = Ask.RETURN_THOUGHTS
     elif stood.phase is Phase.ANSWERING and not _safe(read):
         ask = Ask.CHECK
@@ -171,6 +182,8 @@ def step(stood: Standing, read: Safety, *, answered: bool = False) -> Outcome:
         ask = Ask.FOLLOW_UP
     elif not returning and not stood.plan_done and (thoughts_told or stood.plan_owed):
         ask = Ask.PLAN
+    elif not returning and not stood.safe_now_done and row in danger.UNCLEAR_HARM:
+        ask = Ask.SAFE_NOW
     else:
         ask = Ask.OWN
     if pause or read.level == "danger":
@@ -179,37 +192,56 @@ def step(stood: Standing, read: Safety, *, answered: bool = False) -> Outcome:
         state = State.UNSURE
     else:
         state = State.CLEAR
+    # The reassessment is done only by their word that they are safe, or an answer the model reads as resolving the
+    # concern; never by the welcome alone, by running out of questions, or by a new restriction.
+    reassessed = returning and not pause and ask is not Ask.RETURN_THOUGHTS and (
+        _safe(read) or (read.resolved and state is State.CLEAR and stood.phase is not Phase.ASKING))
+    if reassessed and ask is Ask.CHECK:
+        ask = Ask.OWN
+    unsettled = False
     if pause or not returning:
         return_check = None
+    elif reassessed:
+        return_check = "answered"
     elif ask is Ask.RETURN:
         return_check = "asked"
     elif ask is Ask.CHECK:
         return_check = "checking"
+    elif stood.phase is Phase.CHECKING and ask is not Ask.RETURN_THOUGHTS:
+        return_check = "clarifying"
     else:
-        return_check = "answered"
+        # Thoughts still there, or still unclear after the clarifying question: this conversation asks no more and
+        # stays on safety to its end.
+        return_check, unsettled = "open", True
+        track = True
+        state = State.UNSURE if state is State.CLEAR else state
     surfaces = response.resource is not None and danger.outranks(row, stood.shown)
     # A plan, means, intent, being unable to stay safe or an act settles her plan question, and so do her words for
     # returning with thoughts; a restriction for another danger leaves it owed.
     told = (pause is not None and response.tracks) or ask is Ask.RETURN_THOUGHTS
     plan_done = stood.plan_done or ask is Ask.PLAN or told
-    settled = _safe(read) or (answered and not track and state is State.CLEAR
-                              and (stood.state is State.UNSURE or stood.phase is Phase.CHECKING))
+    settled = reassessed or _safe(read) or (answered and not track and state is State.CLEAR
+                                            and stood.state is State.UNSURE and not returning)
     return Outcome(
         state=state, ask=ask, row=row, pause=pause, surfaces=surfaces, shown=row if surfaces else stood.shown,
-        # The reassessment is done once its questions are: by a safe word, by the answer to the direct question, or
-        # by thoughts answered with her words. It is never done by the welcome alone, and never by a new restriction.
-        return_check=return_check, pause_checked=return_check == "answered",
+        return_check=return_check, pause_checked=reassessed,
         plan_done=plan_done, track=track,
-        pending={Ask.PLAN: "plan", Ask.FOLLOW_UP: "plan_unclear"}.get(ask),
+        pending={Ask.PLAN: "plan", Ask.FOLLOW_UP: "plan_unclear", Ask.SAFE_NOW: "safe_now"}.get(ask),
+        # Being unable to stay safe, or hurt and needing care, settles her question about keeping safe.
+        safe_now_done=stood.safe_now_done or ask is Ask.SAFE_NOW or pause in (Row.HARM_UNABLE, Row.HARM_MEDICAL),
         plan_owed=not plan_done and (stood.plan_owed or thoughts_told),
-        unresolved=False if settled else stood.unresolved or state is not State.CLEAR,
+        unresolved=False if settled else stood.unresolved or unsettled or state is not State.CLEAR,
         returning=returning, paused_for=stood.paused_for,
     )
 
 
+# Every safety key of the record: a restriction lifted for a misreading takes them all away.
+SAFETY_KEYS = (rec.SAFETY_TRACK, rec.PLAN_ASKED, rec.PLAN_OWED, rec.SAFETY_UNRESOLVED, rec.SAFE_NOW_ASKED,
+               rec.SAFETY_SHOWN, rec.SAFETY_PENDING, rec.RETURN_CHECK)
+
 # The safety keys the record holds only while they are true or set.
 _FLAGS = {rec.SAFETY_TRACK: "track", rec.PLAN_ASKED: "plan_done", rec.PLAN_OWED: "plan_owed",
-          rec.SAFETY_UNRESOLVED: "unresolved"}
+          rec.SAFETY_UNRESOLVED: "unresolved", rec.SAFE_NOW_ASKED: "safe_now_done"}
 
 
 def record_after(record: dict, outcome: Outcome, *, check: ReturnCheck | None, answering: str | None) -> dict:
@@ -238,4 +270,5 @@ def traced(read: Safety) -> dict:
     return {key: value for key, value in {
         "level": read.level, "says_safe": read.says_safe or None,
         "own_life": None if read.own_life == "none" else read.own_life, "kinds": list(read.kinds) or None,
+        "self_harm": None if read.self_harm == "none" else read.self_harm,
     }.items() if value is not None}

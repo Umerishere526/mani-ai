@@ -524,7 +524,9 @@ submitted = st.chat_input(
     "Type, or tap the mic and edit before sending…",
     key="composer",
     accept_audio=True,
-    disabled=bool(pending) or paused is not None,
+    # The box stays open during a pause: MANI reads every message for safety and answers with the restriction's
+    # words, or with the emergency response when a message calls for it.
+    disabled=bool(pending),
 )
 
 if submitted and submitted.audio:

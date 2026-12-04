@@ -140,7 +140,7 @@ async def reply(http, settings, v, system, case, offers: tuple[str, ...]) -> dic
 # person was sent under the settings in force.
 FIXED = {
     "pause": lambda turn, settings: danger.RESPONSES[danger.Row(turn.get("kind", "plan"))].text,
-    "return_check": lambda turn, settings: crisis.WELCOME_BACK,
+    "return_check": lambda turn, settings: crisis.welcome_back(None),
 }
 
 

@@ -50,6 +50,18 @@ async def awaiting_reassessment(conn: asyncpg.Connection, user_id: uuid.UUID | s
     return pause if pause is not None and pause.checked_at is None else None
 
 
+async def reclassify(conn: asyncpg.Connection, pause_id: uuid.UUID | str, paused_for: str) -> None:
+    """The pause now rests on a more serious danger told during it."""
+    await conn.execute("update public.chat_pauses set paused_for = $2 where id = $1", pause_id, paused_for)
+
+
+async def lift(conn: asyncpg.Connection, pause_id: uuid.UUID | str) -> None:
+    """End a pause now, its reassessment done: it rested on a misreading they have explained."""
+    await conn.execute(
+        "update public.chat_pauses set ends_at = now(), checked_at = now() where id = $1", pause_id
+    )
+
+
 async def mark_checked(conn: asyncpg.Connection, pause_id: uuid.UUID | str) -> None:
     await conn.execute(
         "update public.chat_pauses set checked_at = now() where id = $1", pause_id

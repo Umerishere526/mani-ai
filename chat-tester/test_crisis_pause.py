@@ -168,7 +168,7 @@ def test_a_paused_chat_shows_only_the_clients_pop_up_and_the_library_still_opens
     assert 'If you are in immediate danger, call <a href="tel:911">911</a>.' in shown
     assert "741741" not in shown and "while you reach out" not in shown and "everyone is safe" not in shown
     assert [b.label for b in app.button if b.label == "Go to Library"] == ["Go to Library"]
-    assert app.chat_input[0].disabled
+    assert not app.chat_input[0].disabled, "MANI reads what they send during a pause"
     assert [b for b in app.sidebar.button if "New conversation" in b.label][0].disabled
     assert ("GET", "/v1/threads/opening") not in backend.calls
 
@@ -177,10 +177,11 @@ def test_a_paused_chat_shows_only_the_clients_pop_up_and_the_library_still_opens
     assert app.title[0].value == "📚 Library"
 
 
-def test_closing_the_pop_up_leaves_the_conversation_to_read_with_no_way_to_write():
-    """The cross closes the pop-up (what its on_dismiss records); the conversation shows, read-only, until the pause ends."""
+def test_closing_the_pop_up_leaves_the_conversation_to_read_with_the_help_lines_and_the_message_box_open():
+    """The cross closes the pop-up (what its on_dismiss records); the conversation shows with where to get help, no
+    suggested reply and no edit, and they can still write: MANI reads it for their safety (Lolly, 2026-12-04)."""
     app = _open(PausedBackend())
-    app.session_state["pause_dismissed"] = app.session_state["pause"].ends
+    app.session_state["pause_dismissed"] = crisis_pause.dismissal(app.session_state["pause"])
     app.run()
     assert not app.exception
 
@@ -189,7 +190,7 @@ def test_closing_the_pop_up_leaves_the_conversation_to_read_with_no_way_to_write
         i.value for i in app.info)
     assert "chat is paused for" not in shown, "the pop-up is closed"
     assert 'tel:988' in shown and 'tel:911' in shown, "the help lines stay above the conversation"
-    assert app.chat_input[0].disabled
+    assert not app.chat_input[0].disabled, "MANI reads what they send during a pause"
     assert not [b for b in app.button if b.label == "Tap me"], "a suggested reply would send a message"
     assert not [b for b in app.button if b.key == "edit_last"]
 
@@ -211,7 +212,7 @@ def test_the_chat_opens_once_the_pause_has_run_out():
     backend = OpenThreadBackend({})
     backend.began, backend.until = NOW.isoformat(), (datetime.now(timezone.utc) + timedelta(minutes=5)).isoformat()
     app = _open(backend)
-    assert app.chat_input[0].disabled
+    assert not app.chat_input[0].disabled, "MANI reads what they send during a pause"
 
     # What the countdown's rerun at 0:00 finds: the stored pause has run out and the backend no longer has one.
     backend.began = backend.until = None
@@ -232,7 +233,7 @@ def test_a_turn_that_pauses_the_chat_shows_the_pop_up_on_the_next_run():
     app.chat_input[0].set_value("I don't want help").run()
 
     assert not app.exception
-    assert app.chat_input[0].disabled
+    assert not app.chat_input[0].disabled, "MANI reads what they send during a pause"
     assert "For your safety, chat is paused for 10 minutes." in _shown(app)
 
 
@@ -251,6 +252,25 @@ def test_a_reply_that_shows_help_without_a_pause_opens_the_support_pop_up_and_le
     assert [b.label for b in app.button if b.label == "Go to Library"] == ["Go to Library"]
 
 
+def test_a_reply_during_a_pause_that_leads_with_911_shows_the_pop_up_again_even_after_it_was_closed():
+    """Lolly, 2026-12-04: a new emergency told during a restriction displays the corresponding emergency pop-up."""
+    now = datetime.now(timezone.utc)
+    turn = {"id": "m", "content": "What you have described requires immediate medical attention.", "prompts": [],
+            "trace": None, "title": None, "crisis_detected": True, "paused_from": now.isoformat(),
+            "paused_until": (now + timedelta(seconds=30)).isoformat(), "safety_screen": "restricted",
+            "safety_lead": "911", "follow_up_pending": False}
+    backend = OpenThreadBackend(turn)
+    backend.began, backend.until = turn["paused_from"], turn["paused_until"]
+    app = _open(backend)
+    app.session_state["pause_dismissed"] = crisis_pause.dismissal(app.session_state["pause"])
+    app.run()
+    assert "chat is paused for" not in _shown(app), "closed"
+    app.chat_input[0].set_value("i took the pills").run()
+    assert not app.exception
+    shown = _shown(app)
+    assert "chat is paused for" in shown and shown.index("911") < shown.index("988"), "open again, 911 first"
+
+
 def test_a_send_refused_because_the_chat_is_paused_shows_the_pop_up_and_queues_no_error():
     now = datetime.now(timezone.utc)
     details = {"paused_from": now.isoformat(), "paused_until": (now + timedelta(minutes=20)).isoformat()}
@@ -260,7 +280,7 @@ def test_a_send_refused_because_the_chat_is_paused_shows_the_pop_up_and_queues_n
     app.chat_input[0].set_value("hello").run()
 
     assert not app.exception
-    assert app.chat_input[0].disabled
+    assert not app.chat_input[0].disabled, "MANI reads what they send during a pause"
     assert "For your safety, chat is paused for 20 minutes." in _shown(app)
     assert "send_error" not in app.session_state
     assert "notice" not in app.session_state

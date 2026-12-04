@@ -57,11 +57,22 @@ def unread(reply: str) -> bool:
 
 # What Mani says on the first turn back after a restriction, whatever the model wrote, in her words (V2, Part Three
 # 9): the timer running out is never taken as safety, so the welcome and its question come first.
-WELCOME_BACK = "It's good to hear from you again. How are you feeling right now?"
+# Her follow-up when their answer to the plan question is unclear, word for word (V2, Decision 3): it asks whether they
+# may act now, which the plan question does not.
+FOLLOW_UP_QUESTION = "Are you worried that you might act on these thoughts right now?"
+
+
+def welcome_back(name: str | None) -> str:
+    """Her welcome on the first turn back, with their name when it is known (Lolly, 2026-12-04)."""
+    return f"It's good to hear from you again{f', {name}' if name else ''}. How are you feeling right now?"
+
+
 # The one direct safety question that follows their answer, matched to what the restriction was for (V2, re-entry
-# stage 4).
+# stage 4). The question about acting has one wording everywhere (Lolly, 2026-12-04).
 STILL_THOUGHTS_QUESTION = "Are you still having thoughts of ending your life?"
-MIGHT_ACT_QUESTION = "Are you concerned that you might act on these thoughts right now?"
+MIGHT_ACT_QUESTION = FOLLOW_UP_QUESTION
+# Her question when it is unclear how immediate a danger to themselves is (Lolly, 2026-12-04, on manasa's test).
+SAFE_NOW_QUESTION = "Do you feel able to keep yourself safe right now?"
 SOMEWHERE_SAFE_QUESTION = "Are you somewhere safe right now?"
 MEDICAL_ATTENTION_QUESTION = "Were you able to get medical attention?"
 # Her words when they return still having thoughts and no immediate danger (V2, Part Three 10), sent alone.
@@ -79,9 +90,6 @@ STILL_IN_DANGER = (
 # of ending their life (her Safety conversations and Master Safety Appendix, 2026-12-01).
 PLAN_QUESTION = "Have you made a plan to act on these thoughts?"
 CALL_988 = "You can call or text 988 for support right now."
-# Her follow-up when their answer to the plan question is unclear, word for word (V2, Decision 3): it asks whether they
-# may act now, which the plan question does not.
-FOLLOW_UP_QUESTION = "Are you worried that you might act on these thoughts right now?"
 # Her approved crisis intervention language (Master Safety Appendix, 2026-12-01), word for word and the same in every
 # style: the reply on the turn that restricts the chat for a plan or means at hand (danger.RESPONSES). It names no
 # number; the pop-up carries them, with Get help now and Go to Library.
@@ -116,6 +124,11 @@ DANGER_FROM_ANOTHER = (
     "Your safety is the priority right now. If you can safely move somewhere protected, please do so. Contact 911 as "
     "soon as it is safe for you to call."
 )
+# Her crisis text with the number that fits inside it (Lolly, 2026-12-04): 988 after the first paragraph where no
+# immediate physical danger is identified, 911 before everything where it is. Never both.
+_CRISIS_PARAGRAPHS = CRISIS_RESPONSE.split("\n\n")
+CRISIS_WITH_988 = "\n\n".join((_CRISIS_PARAGRAPHS[0], CALL_988, *_CRISIS_PARAGRAPHS[1:]))
+CRISIS_WITH_911 = "\n\n".join((CALL_911_FOR_ASSISTANCE, *_CRISIS_PARAGRAPHS))
 
 # What the thread record keeps as Mani's notes on a turn whose reply code replaced, in place of what the model wrote
 # for a reply the person never saw (the live test of 2026-12-01: "Asked who can be with them tonight" under her crisis

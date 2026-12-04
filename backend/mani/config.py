@@ -200,6 +200,13 @@ class Settings(BaseSettings):
     # length. The emergency words go out either way; distress alone never restarts it (V2, Part Two 1, which asks for
     # this to be a setting until clinical review settles it).
     crisis_pause_restarts_on_emergency: bool = False
+    # Whether a message during a restriction that explains a genuine misreading of what they said lifts it at once.
+    # "I'm fine now" never does. Off until the client's clinical review sets the criteria (Lolly, 2026-12-04).
+    crisis_pause_lifts_on_clarification: bool = False
+    # The dangers that suspend ordinary chatting only while they are unresolved, with no fixed period (chat/danger.Row
+    # values, comma-separated): a danger from outside the person. Every other restriction runs crisis_pause_seconds.
+    # A setting because the client's clinical review may change which danger gets which (Lolly, 2026-12-04).
+    crisis_until_resolved: str = "medical,from_someone,to_someone,physical"
 
     # Paid replies one person may get in 24 hours (muhammad's number). 0 turns it off. Only turns that call the
     # model count, and it never applies while a safety worry is open or a return check is owed.
