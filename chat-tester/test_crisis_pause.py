@@ -39,6 +39,10 @@ def test_a_pause_is_read_from_a_turn_a_profile_and_an_error():
     assert crisis_pause.pause_in({}) is None
     led = crisis_pause.pause_in({"paused_from": began, "paused_until": ends, "safety_lead": "911"})
     assert led == crisis_pause.Pause(NOW, NOW + timedelta(minutes=15), lead="911")
+    led = crisis_pause.Pause(NOW, NOW + timedelta(minutes=15), lead="911")
+    assert crisis_pause.pause_in({"chat_paused_from": began, "chat_paused_until": ends, "chat_paused_lead": "911"}) == led
+    refused = {"error": {"code": "chat_paused", "details": {"paused_from": began, "paused_until": ends, "safety_lead": "911"}}}
+    assert crisis_pause.pause_in(refused) == led, "the profile and a refused send say which number leads too"
 
 
 def test_the_pop_up_says_how_long_the_pause_itself_runs():

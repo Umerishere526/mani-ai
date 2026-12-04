@@ -10,7 +10,7 @@ from pydantic import BaseModel
 from mani.chat.safety import Urgency
 from mani.errors import TROUBLE_RESPONDING
 
-# Where to get help, said on the return question and the refusal while paused. Wording is ours.
+# Where to get help, said on the refusal while paused. Wording is ours.
 IN_DANGER = "If you're in danger or thinking about hurting yourself, call 911 now, or call or text 988."
 # Her emergency line (V2, Part Two 6), said before her crisis text when they mean to act soon or cannot keep
 # themselves safe: the crisis text names no number.
@@ -51,12 +51,25 @@ def unread(reply: str) -> bool:
     return reply.strip() in UNREAD_REPLIES
 
 
-# What Mani says on the first turn back after a pause, whatever the model wrote: the timer running out is never taken
-# as safety, so it asks first (her Master Safety Appendix, section 10; muhammad, 2026-11-19). Wording is ours until
-# the client supplies hers.
-RETURN_CHECK_REPLY = (
-    "Before anything else, I want to ask about what was happening when I paused our chat. How are things with that "
-    f"right now? {IN_DANGER}"
+# What Mani says on the first turn back after a restriction, whatever the model wrote, in her words (V2, Part Three
+# 9): the timer running out is never taken as safety, so the welcome and its question come first.
+WELCOME_BACK = "It's good to hear from you again. How are you feeling right now?"
+# The one direct safety question that follows their answer, matched to what the restriction was for (V2, re-entry
+# stage 4).
+STILL_THOUGHTS_QUESTION = "Are you still having thoughts of ending your life?"
+MIGHT_ACT_QUESTION = "Are you concerned that you might act on these thoughts right now?"
+SOMEWHERE_SAFE_QUESTION = "Are you somewhere safe right now?"
+MEDICAL_ATTENTION_QUESTION = "Were you able to get medical attention?"
+# Her words when they return still having thoughts and no immediate danger (V2, Part Three 10), sent alone.
+RETURNING_WITH_THOUGHTS = (
+    "Thank you for telling me how you're feeling. I encourage you to reach out to someone who can support you right "
+    "now. You can call or text 988 for support right now."
+)
+# Her words when they return still in immediate danger to themselves (V2, Part Three 11), sent alone as the chat is
+# restricted again.
+STILL_IN_DANGER = (
+    "I'm concerned about your immediate safety. Please call 911 now. If someone you trust is nearby, ask them to help "
+    "you contact emergency services."
 )
 # Her plan question, word for word, and the 988 line said with it, on the reply to the message that discloses thoughts
 # of ending their life (her Safety conversations and Master Safety Appendix, 2026-12-01).
@@ -104,7 +117,8 @@ DANGER_FROM_ANOTHER = (
 # for a reply the person never saw (the live test of 2026-12-01: "Asked who can be with them tonight" under her crisis
 # text). Later turns read them as Mani's own.
 CRISIS_SENT_NOTE = "Code sent the client's safety text and paused the chat."
-RETURN_CHECK_NOTE = "Code asked how things are with what was happening when the chat paused, and gave 911 and 988."
+RETURN_CHECK_NOTE = "Code welcomed them back after the chat was paused and asked how they are feeling right now."
+RETURN_THOUGHTS_NOTE = "Code sent the client's words for returning with thoughts of ending their life, with 988."
 FIXED_REPLY_NOTE = "Code sent its fixed reply in place of an empty one."
 
 

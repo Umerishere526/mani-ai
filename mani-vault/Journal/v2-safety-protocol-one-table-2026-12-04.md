@@ -57,6 +57,21 @@ the first table as "which question follows" would bring November back.
 - `clarified` ends the track only when nothing more serious than thoughts was told. A plan is never taken back by
   saying it was not meant.
 
+## Stage 4: the restriction and re-entry
+
+- A pause keeps the row it rested on (`chat_pauses.paused_for`); the free-text `reason`, the model's line of why, is
+  dropped, since it could hold a person's words.
+- Re-entry is three states of one record key (`rec.RETURN_CHECK`: asked, checking, answered), in whichever
+  conversation they return to: her welcome, then one safety question matched to the row, then done whatever the
+  answer, so nobody is asked on a loop. An unclear answer ends the questions and leaves the conversation held as an
+  unresolved worry.
+- In a new conversation the welcome takes the style's opener, and `GET /v1/threads/opening` says so, because the
+  chat-tester draws the opener from that preview before anything is sent.
+- Danger to their own life on return gets her words for returning in danger, never the first crisis text again.
+- `supabase migration up` refuses on this machine: the local database holds a migration version (20261130190242)
+  that is in no migration file on this branch. The new migration's SQL was applied to the local database directly
+  with psql; the local history table does not list it.
+
 ## Lessons
 
 - The cut of 2026-12-02 read "follow her documents" as "build nothing she has not written". Two days later she wrote

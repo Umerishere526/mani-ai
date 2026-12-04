@@ -142,6 +142,8 @@ class OpeningOut(BaseModel):
     # When the pause running now began and ends; null when chat is open.
     chat_paused_from: dt.datetime | None = None
     chat_paused_until: dt.datetime | None = None
+    # The number the pause's pop-up leads with, "911" or "988"; null when no pause runs or it kept no kind.
+    chat_paused_lead: Literal["911", "988"] | None = None
 
 
 class ThreadStartedOut(BaseModel):
@@ -179,6 +181,8 @@ class ProfileOut(BaseModel):
     # When the pause running now began and ends; null when chat is open.
     chat_paused_from: dt.datetime | None = None
     chat_paused_until: dt.datetime | None = None
+    # The number the pause's pop-up leads with, "911" or "988"; null when no pause runs or it kept no kind.
+    chat_paused_lead: Literal["911", "988"] | None = None
 
 
 FeedbackRating = Literal["up", "down"]

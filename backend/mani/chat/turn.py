@@ -162,8 +162,9 @@ async def _respond(
     window = await messages_db.for_context(conn, thread_id, claims.user_id,
                                            budget_chars=settings.context_budget_chars)
     history = window.messages
+    check = pause.return_check(ctx)
     if (style := taps.chosen_style(history, content)) is not None:
-        return await _open_in_style(conn, ctx, content, style, client_message_id)
+        return await _open_in_style(conn, ctx, content, style, client_message_id, welcome=check)
 
     record = dict(ctx.thread.understanding or {})
     technique = ctx.technique
@@ -192,11 +193,11 @@ async def _respond(
         ctx.thread.conversation_style.value if ctx.thread.conversation_style else None,
         ctx.profile.support_style.value if ctx.profile and ctx.profile.support_style else None,
     )
-    check = pause.return_check(ctx)
     answering = None if check is not None else pause.answering(ctx)
-    stood = worry.standing(ctx, check, answering)
+    checking = None if check is not None or answering is not None else pause.checking(ctx)
+    stood = worry.standing(ctx, check, answering, checking=checking)
     before = stood.state
-    holding = before is not safety.State.CLEAR or check is not None or answering is not None or stood.track
+    holding = (before is not safety.State.CLEAR or stood.phase is not worry.Phase.ORDINARY or stood.track)
     # A held turn (an open worry, or the question owed after a pause) goes to the model, never to a fixed step.
     if tap.explain is not None and not holding:
         return await _explained(conn, ctx, content, tap.explain, style_name, tapped, client_message_id)
@@ -221,7 +222,7 @@ async def _respond(
         open_offer=open_offer,
         event=(facts.HELD_START if tap.starting else None) if held and tap.starting else tap.fact,
         wants_title=wants_title,
-        return_check=check, answering_return=answering, holding=held, state=before,
+        return_check=check, answering_return=answering, checking_return=checking, holding=held, state=before,
         person_messages=messages_sent,
     )
     # The schema offers only what the facts allow, so a reply code already knows it would refuse is never written.
@@ -253,7 +254,8 @@ async def _respond(
                                  before=before, tapped=tapped, client_message_id=client_message_id,
                                  needs_summary=_summary_due(ctx, window))
     return await _apply(conn, ctx, call, content=content, tapped=tapped, tap=tap, record=record, running=running,
-                        open_offer=open_offer, check=check, answering=answering, stood=stood, holding=holding,
+                        open_offer=open_offer, check=check, answering=answering or checking, stood=stood,
+                        holding=holding,
                         wants_title=wants_title, window=window, config=config,
                         client_message_id=client_message_id, settings=settings, answer_failure=answer_failure,
                         person_messages=messages_sent, retired=stale or lapsed)
@@ -264,8 +266,9 @@ async def _apply(
     answering, stood, holding, wants_title, window, config, client_message_id, settings,
     answer_failure, person_messages, retired,
 ) -> Turn:
-    """What the reply decides, written in this transaction. `retired`: the thread's framework row is of a framework no
-    longer active, or an offer no longer open, and is retired unless this reply starts or offers one in its place."""
+    """What the reply decides, written in this transaction. `answering`: the pause whose re-entry question Mani's last
+    reply asked. `retired`: the thread's framework row is of a framework no longer active, or an offer no longer open,
+    and is retired unless this reply starts or offers one in its place."""
     reply: TurnReply = call.value
     judgment = worry.step(stood, reply.safety, answered=reply.question.latest.strip().lower() == "answer")
     response = danger.RESPONSES[judgment.row]
@@ -296,11 +299,18 @@ async def _apply(
     # The safety question comes before anything the conversation's flow would send (worry.step).
     if judgment.pausing:
         # The pausing reply is her words for the danger shown and asks nothing (V2, Part Two 7).
-        text = response.text
+        text = danger.words(judgment.row, returning=judgment.returning)
         notes = crisis.CRISIS_SENT_NOTE
     elif judgment.ask is worry.Ask.RETURN:
-        text = crisis.RETURN_CHECK_REPLY
+        text = crisis.WELCOME_BACK
         notes = crisis.RETURN_CHECK_NOTE
+    elif judgment.ask is worry.Ask.RETURN_THOUGHTS:
+        text = crisis.RETURNING_WITH_THOUGHTS
+        notes = crisis.RETURN_THOUGHTS_NOTE
+    elif judgment.ask is worry.Ask.CHECK and (reentry := _reentry_question(judgment.paused_for)) is not None:
+        # Their answer to the welcome: Mani's acknowledgement, then the one direct safety question that fits what the
+        # pause was for (V2, re-entry stage 4).
+        text, ask = questions.kept(written, lambda _, sentence: not questions.asks(sentence)), reentry
     elif judgment.ask is worry.Ask.PLAN and (written.strip() or reply.question.ask.strip()):
         # Her plan question as the reply's one question, in place of any it asked, with 988 in the same reply (her
         # Safety conversations).
@@ -333,7 +343,7 @@ async def _apply(
     offered = (config.registry.get(decision.technique.framework_id) if decision.technique is not None
                and decision.technique.outcome is TechniqueOutcome.OFFERED
                and decision.technique.phase in (OFFERING, STEPS) else None)
-    sent = enforce.sent(text, ask, fixed=judgment.pausing or judgment.ask is worry.Ask.RETURN,
+    sent = enforce.sent(text, ask, fixed=judgment.pausing or judgment.ask in _FIXED_ASKS,
                         guarded=guarded, latest=reply.question.latest,
                         openers=[entry.get("opens", "") for entry in rec.replies(record)], offered=offered,
                         stage=reply.stage, earlier=[m.content for m in window.messages if m.role is MessageRole.MANI],
@@ -392,11 +402,26 @@ async def _apply(
         title=updates.title or ctx.thread.title, crisis_detected=flagged or judgment.state is safety.State.DANGER,
         paused_from=paused.started_at if paused else None, paused_until=paused.ends_at if paused else None,
         safety_screen="restricted" if judgment.pausing else "support" if judgment.surfaces else None,
-        safety_lead=response.resource if judgment.pausing or judgment.surfaces else None,
+        safety_lead=_lead(text, response) if judgment.pausing or judgment.surfaces else None,
         was_duplicate=pair.was_duplicate, needs_summary=_summary_due(ctx, window) and not judgment.pausing,
         llm_call_id=call.call_id, understanding=after if settings.ai_debug_mode else None, trace=trace,
         raw_reply=call.value.model_dump(mode="json") if settings.ai_debug_mode else None,
     )
+
+
+# The replies that are the client's fixed words alone, which nothing edits.
+_FIXED_ASKS = (worry.Ask.RETURN, worry.Ask.RETURN_THOUGHTS)
+
+
+def _reentry_question(paused_for: danger.Row | None) -> str | None:
+    """The direct safety question on return for the danger a pause rested on; a pause that kept none was for a plan or
+    an act, the only things that paused before the kinds were kept. None when the client gives the row no question."""
+    return danger.RESPONSES[paused_for or danger.Row.PLAN].reentry
+
+
+def _lead(text: str, response: danger.Response) -> str | None:
+    """The number the pop-up leads with: 911 when her words for returning in danger went out, the row's otherwise."""
+    return "911" if text == crisis.STILL_IN_DANGER else response.resource
 
 
 def _framework_names(config) -> tuple[str, ...]:
@@ -502,14 +527,14 @@ async def _record_danger(conn, ctx, before: safety.State, judgment, pair) -> boo
 
 
 async def _pause_writes(conn, ctx, judgment, reply: TurnReply, *, check, answering, pair, seconds):
-    """Their word that they are all right, in answer to how things are after a pause or in the first message back,
-    marks that pause checked, even while the worry stays open for her plan question; a pausing turn starts a pause."""
+    """A reassessment that is done marks its pause checked, so no conversation welcomes them back for it again; a
+    pausing turn starts a pause, which keeps the danger it rests on."""
     if pair.was_duplicate:
         return None
     if judgment.pause_checked:
         await pauses.mark_checked(conn, check.pause_id if check is not None else answering)
     if judgment.pausing:
-        return await pauses.start(conn, ctx.thread.user_id, ctx.thread.id, seconds, reply.safety.why)
+        return await pauses.start(conn, ctx.thread.user_id, ctx.thread.id, seconds, judgment.pause.value)
     return None
 
 
@@ -577,12 +602,17 @@ async def _fixed_step(conn, ctx, content, text: str, prompts: list[SmartPrompt],
                 title=ctx.thread.title, was_duplicate=pair.was_duplicate)
 
 
-async def _open_in_style(conn, ctx, content: str, style: SupportStyle, client_message_id) -> Turn:
-    """The chosen style, with that style's fixed opener and no model call."""
-    reply = OPENERS[style.value]
+async def _open_in_style(conn, ctx, content: str, style: SupportStyle, client_message_id, *,
+                         welcome: pause.ReturnCheck | None) -> Turn:
+    """The chosen style, with that style's fixed opener and no model call. `welcome`: a reassessment after a pause is
+    outstanding, so her welcome back takes the opener's place and the conversation begins with re-entry (V2, Part Two
+    3: the greeting stays normal, and a new conversation never bypasses the reassessment)."""
+    reply = OPENERS[style.value] if welcome is None else crisis.WELCOME_BACK
     pair = await messages_db.create_pair(conn, ctx.thread.id, content, reply, selected_prompt=content.strip(),
                                          client_message_id=client_message_id)
     updates = threads.ThreadUpdates(conversation_style=style)
+    if welcome is not None and not pair.was_duplicate:
+        updates.understanding = rec.return_check(dict(ctx.thread.understanding or {}), str(welcome.pause_id), "asked")
     await threads.apply(conn, ctx.thread.id, ctx.thread.user_id, updates)
     return Turn(message_id=pair.mani_message_id, content=reply, created_at=pair.created_at, title=ctx.thread.title)
 

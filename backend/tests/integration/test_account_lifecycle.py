@@ -184,8 +184,8 @@ def test_signup_through_deletion_is_one_working_system(gotrue, model):
             # test_rls.sql cannot assume on real Supabase, so a pause is checked here.
             _plant(
                 database_url,
-                "insert into public.chat_pauses (user_id, thread_id, ends_at, reason) "
-                "values ($1, $2, now() + interval '15 minutes', 'should not survive the account')",
+                "insert into public.chat_pauses (user_id, thread_id, ends_at, paused_for) "
+                "values ($1, $2, now() + interval '15 minutes', 'plan')",
                 uuid.UUID(user_id), uuid.UUID(thread_id),
             )
 

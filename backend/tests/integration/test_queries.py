@@ -408,10 +408,10 @@ async def test_a_pause_is_active_until_it_ends(alice):
     assert await pauses.active(alice, ALICE) is None
 
     # now() is fixed inside the fixture's transaction, so a pause of no minutes ends the moment it starts.
-    await pauses.start(alice, ALICE, thread.id, 0, "crisis")
+    await pauses.start(alice, ALICE, thread.id, 0, "plan")
     assert await pauses.active(alice, ALICE) is None
 
-    started = await pauses.start(alice, ALICE, thread.id, 30, "crisis")
+    started = await pauses.start(alice, ALICE, thread.id, 30, "plan")
     found = await pauses.active(alice, ALICE)
     assert found is not None and found.id == started.id and found.checked_at is None
 
@@ -421,8 +421,8 @@ async def test_a_pause_is_active_until_it_ends(alice):
 
 async def test_the_active_pause_is_the_users_own_and_the_latest(alice):
     thread = await threads.create(alice, ALICE)
-    older = await pauses.start(alice, ALICE, thread.id, 30, "first")
-    newer = await pauses.start(alice, ALICE, thread.id, 30, "second")
+    older = await pauses.start(alice, ALICE, thread.id, 30, "plan")
+    newer = await pauses.start(alice, ALICE, thread.id, 30, "plan")
     # now() is fixed inside the fixture's transaction, so set the order explicitly.
     await alice.execute(
         "update public.chat_pauses set started_at = now() - interval '10 minutes' where id = $1",
@@ -440,12 +440,13 @@ async def test_the_active_pause_is_the_users_own_and_the_latest(alice):
 
 
 async def test_a_new_chat_carries_nothing_from_an_earlier_one_not_even_its_pause(alice):
-    """Each chat stands alone, even when the person comes back with the same issue (muhammad, 2026-11-18), and a pause
-    is asked about only in the conversation it began in (Lolly, 2026-11-25)."""
+    """Each chat stands alone, even when the person comes back with the same issue (muhammad, 2026-11-18). Only the
+    reassessment a pause owes crosses to a new conversation, with the danger it rested on and never their words (the
+    client's V2 safety protocol, Part Two 3)."""
     earlier = await threads.create(alice, ALICE)
     await messages.create_pair(alice, earlier.id, "my flatmate never cleans and i'm so done", "That sounds tiring.")
     # A pause of no minutes ends the moment it starts.
-    await pauses.start(alice, ALICE, earlier.id, 0, "crisis")
+    ended = await pauses.start(alice, ALICE, earlier.id, 0, "plan")
 
     later = await threads.create(alice, ALICE)
     ctx = await threads.load_turn_context(alice, later.id, ALICE)
@@ -455,4 +456,4 @@ async def test_a_new_chat_carries_nothing_from_an_earlier_one_not_even_its_pause
                                  may_offer=False)
 
     assert "flatmate" not in system.lower()
-    assert pause.return_check(ctx) is None
+    assert pause.return_check(ctx) == pause.ReturnCheck(ended.id, "plan")

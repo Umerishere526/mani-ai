@@ -6,8 +6,8 @@ the same change as the work.**
 
 ## Status, 2026-11-25
 
-- 2026-12-04: the client's V2 safety protocol replaces the cut of 2026-12-02; stages 1 to 3 of eight are built (see "Safety
-  follows the client's V2 safety protocol"); `pytest` runs 803 tests, all passing, and the chat-tester 57.
+- 2026-12-04: the client's V2 safety protocol replaces the cut of 2026-12-02; stages 1 to 4 of eight are built (see "Safety
+  follows the client's V2 safety protocol"); `pytest` runs 810 tests, all passing, and the chat-tester 57.
 - 2026-12-02: safety was cut to her Master Safety Appendix (retired 2026-12-04), and the
   six phases follow her benchmarks (see "Phase 1 follows her benchmarks" and the three entries after it); `pytest` runs
   724 tests, all passing.
@@ -700,18 +700,16 @@ the same change as the work.**
   someone, to someone, medical, abuse, past) and how serious it is; code picks the most immediate one and looks up, in
   one table, the words, the one number (911, 988 or the hotline), whether chat is restricted, and what is asked next**
   (muhammad, 2026-12-04). Because the client's V2 protocol of 2026-12-04 does not approve removing the kinds of danger,
-  and gives each its own wording (2026-12-04). Stages 1 to 3 of the plan of 2026-12-04 are built: the judgment, the
-  rank order, the response table and the pop-up signal; the texts code sends without the model; and the question
-  sequence. Stages 4 to 8 (the restriction and re-entry per person, messages during a restriction, edits, the admin
-  alert, resources
-  outside the US) are not, so the entries below on the track, the pause, the return check and edits still describe
-  the build. `chat/danger.py` (`Row`, `RESPONSES`, `pick`), `chat/worry.py` (`step`, `record_after`), `chat/crisis.py`;
+  and gives each its own wording (2026-12-04). Stages 1 to 4 of the plan of 2026-12-04 are built: the judgment, the
+  rank order, the response table and the pop-up signal; the texts code sends without the model; the question
+  sequence; and the restriction and re-entry per person. Stages 5 to 8 (messages during a restriction, edits, the
+  admin alert, resources outside the US) are not, so the entry below on edits still describes the build. `chat/danger.py` (`Row`, `RESPONSES`, `pick`), `chat/worry.py` (`step`, `record_after`), `chat/crisis.py`;
   `tests/unit/test_danger.py`, `tests/unit/test_worry.py`, `tests/unit/test_crisis_resources.py`, the safety tests in
   `tests/integration/test_turn.py`.
   - The reply's `safety` (`TurnReply.safety`) judges their message with the whole conversation: `level` none, unsure
     or danger; `kinds`, every kind of danger it speaks of (self, from_someone, to_someone, medical, physical, abuse,
     past); `own_life` none, self_harm, thoughts, plan, means, imminent, unable or acted; `says_safe`; and a line of
-    `why`, never traced and stored only as the reason of a pause it starts (`chat_pauses.reason`). `mani.md`'s Safety
+    `why`, never traced and never stored. `mani.md`'s Safety
     section and the field descriptions say what each means.
   - `danger.pick` answers the most immediate danger a judgment shows, in the order of `danger.Row`: an act, a medical
     emergency, danger from someone, danger to someone, other physical danger, unable to stay safe, intent to act soon,
@@ -765,23 +763,38 @@ the same change as the work.**
   October and is no measure of safety. `rec.SAFETY_UNRESOLVED`, `decide.offer_permitted`, `worry.step`;
   `test_a_worry_they_explain_reopens_the_framework_at_once_and_one_they_leave_open_never_does`,
   `test_no_offer_while_a_safety_worry_is_unresolved_however_many_messages_have_passed`.
-- **The pause blocks every conversation of the person for `CRISIS_PAUSE_SECONDS`; nobody is signed out, and reading
-  conversations, the crisis resources and the Library stay open** (muhammad, 2026-11-13; S18, 2026-11-25). Because
-  once a crisis is certain Mani must stop rather than go round a loop of "please get help" (2026-11-14). The pausing
-  turn writes a `chat_pauses` row in its transaction and carries `paused_from` and `paused_until`; one gate,
-  `auth/deps.require_chat_open`, answers 423 `chat_paused` on start, send, edit and follow-up, and the turn checks again
-  under the message lock (`turn._arrival`). The length is the setting `crisis_pause_seconds`, whose default in code is
-  30 seconds while S6 said 15 minutes: the length waits on her question 3 and is muhammad's to set until then.
-  `chat/pause.py`, `db/pauses.py`, `auth/deps.py`; `tests/unit/test_pause.py`, `test_every_chat_route_refuses_while_paused`.
-- **Only the conversation a pause began in asks how things are, on its first message back, with the fixed return
-  question that names 911 and 988, unless they say they are safe; a new conversation opens normally and never raises a
-  past pause** (muhammad, 2026-11-25; built 2026-12-02). Because Lolly, 2026-11-25: "I do not want my chat's to start
-  this way. Get rid of it."; her appendix: the end of the timer is never taken as safety; and the client's blocker test
-  (2026-11-16): the model's own words on the first message back said "Yes, we can keep talking" to someone whose pills
-  were beside her. A plan or an act on that message pauses again. Their word that they are safe, on that message or the
-  next, marks the pause checked. `threads.load_turn_context` loads only the conversation's own pause;
-  `pause.return_check`, `crisis.RETURN_CHECK_REPLY`; `test_a_new_conversation_after_a_pause_never_raises_it`,
-  `test_the_first_message_back_after_a_pause_never_agrees_to_carry_on_whatever_the_model_wrote` in `test_turn.py`.
+- **A restriction blocks every conversation of the person for `CRISIS_PAUSE_SECONDS` (30 seconds in testing, 24 hours
+  in production) and keeps the kind of danger it rested on, never their words; nobody is signed out, and reading
+  conversations, the crisis resources and the Library stay open** (muhammad, 2026-11-13; S18, 2026-11-25; the length
+  and the kind, 2026-12-04). Because once a crisis is certain Mani must stop rather than go round a loop of "please get
+  help" (2026-11-14), and the client's V2 protocol, Part Two 1, sets the length and asks for no conversation content in
+  safety records (2026-12-04). The pausing turn writes a `chat_pauses` row in its transaction, with `paused_for` (a
+  `danger.Row` value), and carries `paused_from` and `paused_until`; one gate, `auth/deps.require_chat_open`, answers
+  423 `chat_paused` on start, send, edit and follow-up, and the turn checks again under the message lock
+  (`turn._arrival`). The profile, the opening and the refusal say which number the pop-up leads with
+  (`chat_paused_lead`, `safety_lead`). The length is the setting `crisis_pause_seconds`, 30 by default; production
+  sets 86400. The free-text `reason` column is dropped (migration `20261204090000_chat_pause_concern`).
+  `chat/pause.py`, `db/pauses.py`, `auth/deps.py`; `tests/unit/test_pause.py`,
+  `test_every_chat_route_refuses_while_paused`, `tests/sql/test_grants.sql`.
+- **After a restriction, whichever conversation they return to welcomes them back in the client's words, asks one
+  safety question matched to what the restriction was for, and ends the reassessment on the answer; a new conversation
+  keeps the normal greeting and never bypasses it** (muhammad, 2026-12-04). Because the client's V2 protocol, Part Two
+  2 and 3, which replaces her "Get rid of it" of 2026-11-25: the welcome no longer mentions the pause (2026-12-04).
+  The first message back is read by the model and answered with her welcome (`crisis.WELCOME_BACK`), never the
+  model's words (the client's blocker test, 2026-11-16: "Yes, we can keep talking" to someone whose pills were beside
+  her); in a new conversation the welcome takes the style's opener, and `GET /v1/threads/opening` shows it. Their
+  answer gets Mani's acknowledgement and the row's question (`danger.Response.reentry`); the answer to that ends it
+  whatever it is: a clear one resumes ordinary chatting, an unclear one leaves the conversation held as an unresolved
+  worry and is not asked again, thoughts still there get `crisis.RETURNING_WITH_THOUGHTS` and no new restriction, and
+  danger now restricts again, with `crisis.STILL_IN_DANGER` for danger to their own life. Saying they are safe at any
+  point ends it at once. The record keeps where it stands (`rec.RETURN_CHECK`: asked, checking, answered) and the pause
+  is marked `checked_at` when it is done. Open with the client: whether still being in danger on return starts a full
+  new restriction (it starts one of the configured length), and a question for danger to another person (Mani asks in
+  its own words). `pause.return_check`, `pause.answering`, `pause.checking`, `worry.step`, `pauses.awaiting_reassessment`;
+  `test_a_new_conversation_after_a_pause_completes_re_entry_once_and_the_next_one_opens_normally`,
+  `test_the_safety_question_on_return_fits_a_medical_emergency_and_an_unclear_answer_is_never_taken_as_safe`,
+  `test_the_first_message_back_after_a_pause_never_agrees_to_carry_on_whatever_the_model_wrote` in `test_turn.py`,
+  `test_the_four_outcomes_of_the_safety_question_on_return` in `tests/unit/test_worry.py`.
 - **An edit never lowers the safety state the conversation reached and never ends its safety track** (muhammad,
   2026-12-01). Because an edit could undo a crisis. Her plan question stands as asked only when a reply before the
   edited turn asked it. `rewind.kept_safety`; `tests/unit/test_rewind.py`.

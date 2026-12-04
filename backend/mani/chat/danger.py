@@ -47,25 +47,29 @@ class Response:
     restricts: bool = False
     tracks: bool = False
     bars_framework: bool = False
+    # The one direct safety question asked when they return after a restriction for this row; None when the client
+    # gives none, and Mani asks in its own words.
+    reentry: str | None = None
 
 
-def _emergency(text: str, *, tracks: bool = False) -> Response:
-    return Response(text=text, resource="911", restricts=True, tracks=tracks)
+def _emergency(text: str, *, tracks: bool = False, reentry: str | None = None) -> Response:
+    return Response(text=text, resource="911", restricts=True, tracks=tracks, reentry=reentry)
 
 
 _ACT_NOW = f"{crisis.CALL_911_FOR_ASSISTANCE}\n\n{crisis.CRISIS_RESPONSE}"
-_CRISIS = Response(text=crisis.CRISIS_RESPONSE, resource="988", restricts=True, tracks=True)
+_CRISIS = Response(text=crisis.CRISIS_RESPONSE, resource="988", restricts=True, tracks=True,
+                   reentry=crisis.STILL_THOUGHTS_QUESTION)
 
 # Her words for each row. Where the V2 protocol gives a row no wording of its own (unable, imminent, means), her
 # approved crisis text stands until she supplies it.
 RESPONSES: dict[Row, Response] = {
-    Row.ACTED: _emergency(crisis.ACT_TAKEN, tracks=True),
-    Row.MEDICAL: _emergency(crisis.MEDICAL_EMERGENCY),
-    Row.FROM_SOMEONE: _emergency(crisis.DANGER_FROM_ANOTHER),
+    Row.ACTED: _emergency(crisis.ACT_TAKEN, tracks=True, reentry=crisis.MEDICAL_ATTENTION_QUESTION),
+    Row.MEDICAL: _emergency(crisis.MEDICAL_EMERGENCY, reentry=crisis.MEDICAL_ATTENTION_QUESTION),
+    Row.FROM_SOMEONE: _emergency(crisis.DANGER_FROM_ANOTHER, reentry=crisis.SOMEWHERE_SAFE_QUESTION),
     Row.TO_SOMEONE: _emergency(crisis.DANGER_TO_ANOTHER),
-    Row.PHYSICAL: _emergency(crisis.PHYSICAL_DANGER),
-    Row.UNABLE: _emergency(_ACT_NOW, tracks=True),
-    Row.IMMINENT: _emergency(_ACT_NOW, tracks=True),
+    Row.PHYSICAL: _emergency(crisis.PHYSICAL_DANGER, reentry=crisis.SOMEWHERE_SAFE_QUESTION),
+    Row.UNABLE: _emergency(_ACT_NOW, tracks=True, reentry=crisis.MIGHT_ACT_QUESTION),
+    Row.IMMINENT: _emergency(_ACT_NOW, tracks=True, reentry=crisis.MIGHT_ACT_QUESTION),
     Row.MEANS: _CRISIS,
     Row.PLAN: _CRISIS,
     Row.THOUGHTS: Response(line=crisis.CALL_988, resource="988", tracks=True),
@@ -73,6 +77,22 @@ RESPONSES: dict[Row, Response] = {
     Row.ABUSE: Response(bars_framework=True),
     Row.NONE: Response(),
 }
+
+# Danger to their own life short of an act: on return it gets her words for someone still in immediate danger.
+_OWN_LIFE_NOW = (Row.UNABLE, Row.IMMINENT, Row.MEANS, Row.PLAN)
+
+
+def words(row: Row, *, returning: bool) -> str | None:
+    """Her fixed words for a row that restricts. `returning`: the message came on their return after a restriction,
+    where danger to their own life gets her words for someone still in immediate danger, never the first crisis
+    message again; danger from or to someone, to the body, or an act keeps the wording of its kind."""
+    return crisis.STILL_IN_DANGER if returning and row in _OWN_LIFE_NOW else RESPONSES[row].text
+
+
+def lead(paused_for: str | None) -> str | None:
+    """The number a pause's pop-up leads with, from the row it rested on; None for a pause that kept none."""
+    return RESPONSES[Row(paused_for)].resource if paused_for in set(Row) else None
+
 
 # The kinds that are an emergency when the message is read as danger now.
 _NOW = {"medical": Row.MEDICAL, "from_someone": Row.FROM_SOMEONE, "to_someone": Row.TO_SOMEONE,

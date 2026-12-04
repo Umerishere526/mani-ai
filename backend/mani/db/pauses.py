@@ -9,30 +9,45 @@ import asyncpg
 
 from mani.models.rows import Pause
 
+# How long a pause that has run out still owes its reassessment; an older one owes nothing.
+REASSESS_WITHIN_DAYS = 30
+
 
 async def start(
     conn: asyncpg.Connection,
     user_id: uuid.UUID | str,
     thread_id: uuid.UUID | str,
     seconds: int,
-    reason: str | None,
+    paused_for: str,
 ) -> Pause:
+    """A pause of `seconds` from now, with the danger it rests on (a chat/danger.Row value)."""
     record = await conn.fetchrow(
-        "insert into public.chat_pauses (user_id, thread_id, ends_at, reason) "
+        "insert into public.chat_pauses (user_id, thread_id, ends_at, paused_for) "
         "values ($1, $2, now() + make_interval(secs => $3), $4) returning *",
-        user_id, thread_id, seconds, reason,
+        user_id, thread_id, seconds, paused_for,
     )
     return Pause.model_validate(dict(record))
 
 
 async def active(conn: asyncpg.Connection, user_id: uuid.UUID | str) -> Pause | None:
     return Pause.from_record(await conn.fetchrow(
-        # No reason: it is read only by the turns of the conversation the pause began in (threads.load_turn_context).
-        "select id, user_id, thread_id, started_at, ends_at, checked_at from public.chat_pauses "
+        "select id, user_id, thread_id, started_at, ends_at, paused_for, checked_at from public.chat_pauses "
         "where user_id = $1 and ends_at > now() "
         "order by started_at desc limit 1",
         user_id,
     ))
+
+
+async def awaiting_reassessment(conn: asyncpg.Connection, user_id: uuid.UUID | str) -> Pause | None:
+    """The person's latest pause when it has run out, within REASSESS_WITHIN_DAYS, and its reassessment is not done;
+    None otherwise. A turn reads the same pause with its context (threads.load_turn_context)."""
+    pause = Pause.from_record(await conn.fetchrow(
+        "select id, user_id, thread_id, started_at, ends_at, paused_for, checked_at from public.chat_pauses "
+        f"where user_id = $1 and ends_at <= now() and ends_at > now() - interval '{REASSESS_WITHIN_DAYS} days' "
+        "order by started_at desc limit 1",
+        user_id,
+    ))
+    return pause if pause is not None and pause.checked_at is None else None
 
 
 async def mark_checked(conn: asyncpg.Connection, pause_id: uuid.UUID | str) -> None:

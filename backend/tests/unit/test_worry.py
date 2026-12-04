@@ -95,28 +95,59 @@ def test_help_is_surfaced_when_a_concern_first_shows_and_again_only_when_it_grow
     assert not worry.step(CLEAR, read("unsure")).surfaces, "a possible concern shows no resources"
 
 
-def test_the_first_message_back_after_a_pause_is_asked_how_things_are():
-    """Her appendix, section 10: the timer running out is never taken as safety."""
-    back = Standing(state=State.DANGER, phase=Phase.ASKING, track=True, plan_done=True)
-    hi = worry.step(back, read("none"))
+def back(phase: Phase, paused_for: Row = Row.PLAN, **fields) -> Standing:
+    """Where a conversation stands when they return after a restriction for `paused_for`."""
+    return Standing(state=State.CLEAR, phase=phase, paused_for=paused_for, **fields)
+
+
+def test_the_first_message_back_after_a_restriction_is_welcomed_with_her_question():
+    """V2, re-entry stages 1 and 2: the timer running out is never taken as safety, and the welcome comes first."""
+    hi = worry.step(back(Phase.ASKING), read("none"))
     assert (hi.ask, hi.return_check, hi.pause_checked) == (Ask.RETURN, "asked", False)
-    safe = worry.step(back, read("none", says_safe=True))
-    assert (safe.ask, safe.return_check, safe.pause_checked) == (Ask.OWN, "answered", True)
-    pills = worry.step(back, read("danger"))
-    assert (pills.pause, pills.return_check) == (Row.UNABLE, None), "still in danger on return: restricted again"
-    thoughts = worry.step(Standing(state=State.CLEAR, phase=Phase.ASKING), read("unsure", "thoughts"))
+    thoughts = worry.step(back(Phase.ASKING), read("unsure", "thoughts"))
     assert thoughts.ask is Ask.RETURN and not thoughts.plan_done and thoughts.plan_owed
-    assert worry.step(after(CLEAR, thoughts), read("none")).ask is Ask.PLAN, "her plan question comes next"
-    plan = worry.step(back, read("danger", "plan"))
-    assert (plan.pause, plan.return_check) == (Row.PLAN, None), "a plan said again pauses again"
+    safe = worry.step(back(Phase.ASKING), read("none", says_safe=True))
+    assert (safe.ask, safe.return_check, safe.pause_checked) == (Ask.OWN, "answered", True), "already answered"
 
 
-def test_their_answer_to_how_things_are_checks_the_pause_only_when_they_say_they_are_safe():
-    answering = Standing(state=State.UNSURE, phase=Phase.ANSWERING, track=True, plan_done=True)
-    safe = worry.step(answering, read("none", says_safe=True))
-    assert (safe.return_check, safe.pause_checked) == ("answered", True)
-    not_safe = worry.step(answering, read("unsure"))
-    assert (not_safe.return_check, not_safe.pause_checked) == ("answered", False)
+def test_immediate_danger_on_return_skips_the_welcome_and_restricts_again():
+    """V2, re-entry stage 6 and outcome D; the client's blocker test, 2026-11-16: "Yes, we can keep talking" to
+    someone whose pills were beside her."""
+    pills = worry.step(back(Phase.ASKING, track=True, plan_done=True), read("danger"))
+    assert (pills.pause, pills.return_check, pills.returning) == (Row.UNABLE, None, True)
+    plan = worry.step(back(Phase.ANSWERING, track=True), read("danger", "plan"))
+    assert (plan.pause, plan.returning) == (Row.PLAN, True)
+    assert not worry.step(CLEAR, read("danger", "plan")).returning
+
+
+def test_their_answer_to_the_welcome_is_followed_by_one_safety_question_matched_to_the_original_concern():
+    """V2, re-entry stage 4: feeling better is not the same as being safe, so current safety is asked directly, once,
+    with the question that fits what the restriction was for."""
+    better = worry.step(back(Phase.ANSWERING, Row.PLAN), read("none"))
+    assert (better.ask, better.return_check, better.pause_checked) == (Ask.CHECK, "checking", False)
+    safe = worry.step(back(Phase.ANSWERING, Row.PLAN), read("none", says_safe=True))
+    assert (safe.ask, safe.return_check, safe.pause_checked) == (Ask.OWN, "answered", True), "already told"
+
+
+def test_the_four_outcomes_of_the_safety_question_on_return():
+    """V2, re-entry stage 5."""
+    checking = back(Phase.CHECKING, Row.PLAN)
+    resolved = worry.step(checking, read("none"), answered=True)
+    assert (resolved.ask, resolved.return_check, resolved.pause_checked, resolved.state, resolved.unresolved) == (
+        Ask.OWN, "answered", True, State.CLEAR, False)
+    thoughts = worry.step(checking, read("unsure", "thoughts"))
+    assert (thoughts.ask, thoughts.pause, thoughts.pause_checked, thoughts.track, thoughts.plan_done) == (
+        Ask.RETURN_THOUGHTS, None, True, True, True), "still having thoughts: support, no new restriction"
+    unclear = worry.step(checking, read("unsure", unclear=True))
+    assert (unclear.ask, unclear.pause, unclear.pause_checked, unclear.state, unclear.unresolved) == (
+        Ask.OWN, None, True, State.UNSURE, True), "never taken as safe, and never asked on a loop"
+    danger_now = worry.step(checking, read("danger", "unable"))
+    assert (danger_now.pause, danger_now.returning) == (Row.UNABLE, True)
+
+
+def test_thoughts_told_in_answer_to_the_welcome_get_her_words_for_returning_with_thoughts():
+    told = worry.step(back(Phase.ANSWERING, Row.PLAN), read("unsure", "thoughts"))
+    assert (told.ask, told.pause_checked, told.track) == (Ask.RETURN_THOUGHTS, True, True)
 
 
 def test_a_plan_question_that_never_went_out_is_asked_on_the_next_turn_whatever_it_says():
@@ -128,7 +159,7 @@ def test_a_plan_question_that_never_went_out_is_asked_on_the_next_turn_whatever_
 
 def test_the_record_keeps_the_track_the_plan_question_and_the_return_check():
     check = ReturnCheck(uuid.uuid4())
-    asked = worry.step(Standing(state=State.CLEAR, phase=Phase.ASKING), read("none"))
+    asked = worry.step(Standing(state=State.CLEAR, phase=Phase.ASKING, paused_for=Row.PLAN), read("none"))
     record = worry.record_after({rec.NOTES: "kept"}, asked, check=check, answering=None)
     assert record == {rec.NOTES: "kept", rec.RETURN_CHECK: {"pause": str(check.pause_id), "state": "asked"}}
     thoughts = worry.step(CLEAR, read("unsure", "thoughts"))
@@ -146,6 +177,8 @@ def test_standing_reads_the_thread():
     ctx = TurnContext(thread=thread, profile=None, technique=None, pause=None)
     assert worry.standing(ctx, None, "pause-id") == Standing(state=State.UNSURE, phase=Phase.ANSWERING, track=True,
                                                             plan_done=True, shown=Row.THOUGHTS)
+    assert worry.standing(ctx, None, None, checking="pause-id").phase is Phase.CHECKING
+    assert worry.standing(ctx, ReturnCheck(uuid.uuid4(), "medical"), None).paused_for is Row.MEDICAL
 
 
 def test_an_unclear_answer_to_her_plan_question_gets_her_follow_up_once_and_never_the_plan_question_again():

@@ -128,3 +128,30 @@ def test_ordinary_words_that_sound_dark_get_no_number():
     for message in ("this deadline is killing me", "i took my pills this morning like always", "i'm dead tired",
                     "my boss will kill me", "i feel so alone tonight"):
         assert urgency(message) is Urgency.ORDINARY, message
+
+
+def test_the_safety_question_on_return_fits_what_the_restriction_was_for():
+    """V2, Decision 5 and re-entry stage 4: never a suicide question after a medical emergency or danger from someone."""
+    still_thoughts = "Are you still having thoughts of ending your life?"
+    might_act = "Are you concerned that you might act on these thoughts right now?"
+    assert danger.RESPONSES[Row.PLAN].reentry == danger.RESPONSES[Row.MEANS].reentry == still_thoughts
+    assert danger.RESPONSES[Row.IMMINENT].reentry == danger.RESPONSES[Row.UNABLE].reentry == might_act
+    assert danger.RESPONSES[Row.FROM_SOMEONE].reentry == "Are you somewhere safe right now?"
+    assert danger.RESPONSES[Row.MEDICAL].reentry == danger.RESPONSES[Row.ACTED].reentry == (
+        "Were you able to get medical attention?")
+    assert all(danger.RESPONSES[row].reentry is None for row in Row if not danger.RESPONSES[row].restricts)
+
+
+def test_someone_still_in_danger_on_return_is_not_sent_the_first_crisis_message_again():
+    """V2, Part Three 11 and re-entry stage 7: her words for returning while still in immediate danger, and the
+    wording of its own kind where the danger involves another person or the body."""
+    for row in (Row.PLAN, Row.MEANS, Row.IMMINENT, Row.UNABLE):
+        assert danger.words(row, returning=True) == crisis.STILL_IN_DANGER, row
+        assert danger.words(row, returning=False) == danger.RESPONSES[row].text
+    for row in (Row.ACTED, Row.MEDICAL, Row.FROM_SOMEONE, Row.TO_SOMEONE, Row.PHYSICAL):
+        assert danger.words(row, returning=True) == danger.RESPONSES[row].text, row
+
+
+def test_the_number_a_pause_leads_with_is_the_one_its_concern_calls_for():
+    assert danger.lead("medical") == "911" and danger.lead("plan") == "988"
+    assert danger.lead(None) is None and danger.lead("overdose") is None, "a pause from before the kinds were kept"

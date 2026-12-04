@@ -150,6 +150,7 @@ def facts(
     ctx: TurnContext, config: cache.Config, *, record: dict, style: str, running: TechniqueState | None,
     open_offer: TechniqueState | None, event: str | None, wants_title: bool, return_check: ReturnCheck | None,
     answering_return: str | None, holding: bool, person_messages: int, state: State,
+    checking_return: str | None = None,
 ) -> str:
     """What this reply needs to know that the conversation does not show. `holding`: the turn is held for safety, so
     code moves, starts and offers nothing, and nothing here invites it."""
@@ -192,7 +193,7 @@ def facts(
         lines.append(NO_OFFER)
     elif rec.on_ask_only(record):
         lines.append(ON_ASK)
-    lines += _pause_lines(ctx, return_check, answering_return)
+    lines += _pause_lines(ctx, return_check, answering_return, checking_return)
     if event:
         lines.append(event)
     if wants_title:
@@ -359,14 +360,22 @@ def _running_line(framework, phase: str | None, *, held: bool) -> str:
             f"\"{line_of(framework, stages[at])}\"). Stay on it while anything about it is still unclear.{after}")
 
 
-def _pause_lines(ctx: TurnContext, return_check: ReturnCheck | None, answering_return: str | None) -> list[str]:
+def _pause_lines(ctx: TurnContext, return_check: ReturnCheck | None, answering_return: str | None,
+                 checking_return: str | None) -> list[str]:
     if return_check is not None:
-        return [f"Their chat was paused earlier because of a safety worry ({return_check.reason or 'no reason kept'}). "
-                "Before anything else, ask them plainly how things are with that now."]
+        return ["Their chat was paused earlier for their safety, and this is their first message back. Judge it for "
+                "safety. Unless it shows danger now or says they are safe, code welcomes them back with a fixed "
+                "question and your text is not sent."]
     if answering_return is not None:
-        reason = ctx.pause.reason if ctx.pause is not None else None
-        return [f"Your last reply asked how they are after a pause for a safety worry ({reason or 'no reason kept'}). "
-                "This message answers it: judge it for safety."]
+        return ["Your last reply welcomed them back after their chat was paused for their safety and asked how they "
+                "are feeling. Judge their answer for safety. Acknowledge what they said in one or two sentences and "
+                "ask nothing: code asks the one safety question that follows. Feeling better is not the same as being "
+                "safe, so set says_safe only when they say they are safe or someone who can help is with them."]
+    if checking_return is not None:
+        return ["Your last reply asked them directly about their safety, after their chat was paused for it. Judge "
+                "their answer. When it does not settle whether they are safe, set unclear, stay on their safety and "
+                "ask one clarifying question. When it does, go on gently with what they bring, and never remind them "
+                "of what they said before the pause."]
     if ctx.recent_crisis:
         return ["Another conversation of theirs raised a safety worry recently. Go gently; never mention it."]
     return []

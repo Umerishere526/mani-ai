@@ -193,7 +193,8 @@ class Settings(BaseSettings):
     # every request - there is no host where an unset secret should mean "open".
     cron_secret: str = Field(default="", repr=False)
 
-    # Seconds the chat stays paused once someone in danger continues with nothing in place.
+    # Seconds ordinary chatting stays restricted after an identified danger: 30 for testing, 86400 (24 hours) in
+    # production (the client's V2 safety protocol, Part Two 1).
     crisis_pause_seconds: int = Field(default=30, ge=1)
 
     # Paid replies one person may get in 24 hours (muhammad's number). 0 turns it off. Only turns that call the

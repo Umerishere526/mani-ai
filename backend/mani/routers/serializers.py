@@ -7,6 +7,7 @@ import math
 import uuid
 from typing import TYPE_CHECKING
 
+from mani.chat import danger
 from mani.config import get_settings
 from mani.db.exercises import Completion
 from mani.llm.schema import SmartPrompt
@@ -108,6 +109,7 @@ def to_profile(profile: Profile | None, pause: Pause | None = None) -> ProfileOu
     paused = {
         "chat_paused_from": pause.started_at if pause else None,
         "chat_paused_until": pause.ends_at if pause else None,
+        "chat_paused_lead": danger.lead(pause.paused_for) if pause else None,
     }
     if profile is None:
         return ProfileOut(**paused)

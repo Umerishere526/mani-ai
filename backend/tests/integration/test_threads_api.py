@@ -166,8 +166,8 @@ async def test_a_retry_arriving_while_the_first_try_waits_on_the_model_gets_that
 async def _paused(thread_id) -> None:
     async with pool.as_admin() as conn:
         await conn.execute(
-            "insert into public.chat_pauses (user_id, thread_id, ends_at, reason) "
-            "values ($1, $2, now() + interval '15 minutes', 'why')",
+            "insert into public.chat_pauses (user_id, thread_id, ends_at, paused_for) "
+            "values ($1, $2, now() + interval '15 minutes', 'plan')",
             ALICE, thread_id,
         )
 
@@ -182,21 +182,23 @@ async def _a_thread() -> uuid.UUID:
         return (await turn.start_thread(conn, claims_for(ALICE))).id
 
 
-async def test_the_opening_after_a_pause_ran_out_is_each_styles_own_opener(api):
-    """Lolly, 2026-11-25: "I do not want my chat's to start this way. Get rid of it." A new conversation never raises
-    a past pause; only the conversation it began in asks."""
+async def test_the_opening_after_a_pause_ran_out_keeps_the_greeting_and_welcomes_them_back(api):
+    """The client's V2 safety protocol, Part Two 3: the normal greeting stays and never reminds them of the pause,
+    and a new conversation does not bypass the reassessment, so her welcome back takes each style's opener."""
     from mani.chat.greeting import OPENERS
 
     thread_id = await _a_thread()
     async with pool.as_admin() as conn:
         await conn.execute(
-            "insert into public.chat_pauses (user_id, thread_id, started_at, ends_at, reason) "
-            "values ($1, $2, now() - interval '20 minutes', now() - interval '5 minutes', 'why')",
+            "insert into public.chat_pauses (user_id, thread_id, started_at, ends_at, paused_for) "
+            "values ($1, $2, now() - interval '20 minutes', now() - interval '5 minutes', 'plan')",
             ALICE, thread_id,
         )
 
     opening = (await api.get("/v1/threads/opening")).json()
-    assert opening["openers"] == OPENERS and opening["chat_paused_until"] is None
+    assert opening["openers"] == dict.fromkeys(OPENERS, crisis.WELCOME_BACK) and opening["chat_paused_until"] is None
+    assert "MANI" in opening["greeting"] or "good to see you" in opening["greeting"]
+    assert "pause" not in opening["greeting"].lower()
 
 
 async def test_every_chat_route_refuses_while_paused(api, model):  # noqa: F811

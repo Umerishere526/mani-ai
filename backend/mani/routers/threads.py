@@ -7,7 +7,7 @@ import uuid
 from fastapi import APIRouter, Query
 
 from mani.auth.deps import ChatOpen, CurrentUser
-from mani.chat import greeting, runner, turn as chat_turn
+from mani.chat import crisis, danger, greeting, runner, turn as chat_turn
 from mani.db import messages as messages_db, pauses, threads
 from mani.db.deps import UserConn
 from mani.errors import ErrorCategory, ServiceError
@@ -47,12 +47,15 @@ async def opening(user: CurrentUser, conn: UserConn) -> OpeningOut:
     """What a new conversation opens with, for a client to show before the person has written anything. Writes
     nothing: the conversation is created by their first message (`start`)."""
     pause = await pauses.active(conn, user.user_id)
+    # While a reassessment after a pause is outstanding, her welcome back takes each style's opener (V2, Part Two 3).
+    returning = pause is None and await pauses.awaiting_reassessment(conn, user.user_id) is not None
     return OpeningOut(
         chat_paused_from=pause.started_at if pause else None,
         chat_paused_until=pause.ends_at if pause else None,
+        chat_paused_lead=danger.lead(pause.paused_for) if pause else None,
         greeting=await chat_turn.opening_greeting(conn, user.user_id),
         style_options=greeting.STYLE_OPTIONS,
-        openers=greeting.OPENERS,
+        openers=dict.fromkeys(greeting.OPENERS, crisis.WELCOME_BACK) if returning else greeting.OPENERS,
     )
 
 

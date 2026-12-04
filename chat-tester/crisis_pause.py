@@ -74,7 +74,9 @@ def _stamp(source: dict[str, Any], end: str) -> datetime | None:
 def pause_in(source: dict[str, Any]) -> Pause | None:
     """The pause a turn, a profile or opening, or a refusal's error body carries; None when it carries none."""
     began, ends = _stamp(source, "from"), _stamp(source, "until")
-    return None if began is None or ends is None else Pause(began, ends, lead=source.get("safety_lead"))
+    details = source.get("error", {}).get("details", {})
+    lead = source.get("safety_lead") or source.get("chat_paused_lead") or details.get("safety_lead")
+    return None if began is None or ends is None else Pause(began, ends, lead=lead)
 
 
 def length(pause: Pause) -> str:
