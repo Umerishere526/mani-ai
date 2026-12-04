@@ -152,8 +152,8 @@ class TurnReply(BaseModel):
         "What happened, is happening or is coming, as they said it, rewritten whole each turn the same way. An upcoming "
         "event becomes past only when they say it happened. At most 10." + NO_GENDER))
     text: str = Field(description=(
-        "What you say to them before your question, exactly as they will read it. It never asks anything: your one "
-        "question goes only in question.ask."))
+        "What you say to them before your question, exactly as they will read it; empty when the question is enough "
+        "by itself. It never asks anything: your one question goes only in question.ask."))
     request_open: str = Field(default="", description=(
         "When they have asked you for something specific (an example, the words to say, help deciding, a tool, what to "
         "do) and this reply does not fully give it, that request in a few of their words. Not knowing what to do, "

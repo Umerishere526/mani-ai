@@ -452,6 +452,21 @@ def test_feel_the_same_or_not_sure_yet_goes_back_to_practical_and_never_conclude
     assert labels(again) == FEELINGS and not again.asks_what_helped, "what helped was already asked"
 
 
+def test_someone_still_unsure_who_adds_nothing_more_gets_the_conclusion_and_is_not_asked_how_they_feel_again():
+    """manasa's Reflective test of the 2026-12-03 build: after "I'm not sure yet" and "it's too soon to tell" the
+    conversation had no way to close, and the last reply named neither the words she chose nor what helped. The
+    conclusion comes without asking how they feel a second time, in every style."""
+    unsettled = {"phase": "practical", "finished": ["abcde"], "unsettled": True}
+    closing = decided(reply(signals=Signals(ready_to_conclude=True)), record=unsettled)
+    assert closing.concludes and closing.phased["phase"] == "conclusion" and closing.phased["concluded"] is True
+    assert labels(closing) == ["Continue chatting", "Go to Library"]
+    talking = decided(reply(), record=unsettled)
+    assert not talking.concludes and labels(talking) == [], "still working something through"
+    settled_early = decided(reply(signals=Signals(ready_to_conclude=True)),
+                            record={"phase": "practical", "finished": ["abcde"]})
+    assert not settled_early.concludes, "before they were asked how they feel, the plan is gathered first"
+
+
 def test_didnt_help_at_the_feelings_check_ends_the_set_as_not_helping_so_it_comes_back_when_they_ask():
     """PR 65 review 3: it was recorded as completed, which blocked the framework for good."""
     d = decided(reply(signals=Signals(not_helped=True)), running=running("abcde", "feelings_check"))

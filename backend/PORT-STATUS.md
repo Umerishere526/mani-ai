@@ -7,7 +7,8 @@ the same change as the work.**
 ## Status, 2026-11-25
 
 - 2026-12-04: the client's V2 safety protocol replaces the cut of 2026-12-02; stages 1 to 7 are built (see "Safety
-  follows the client's V2 safety protocol"); `pytest` runs 818 tests, all passing, and the chat-tester 57.
+  follows the client's V2 safety protocol"), and manasa's four findings of 2026-12-04 are fixed for every style; `pytest`
+  runs 828 tests, all passing, and the chat-tester 57.
 - 2026-12-02: safety was cut to her Master Safety Appendix (retired 2026-12-04), and the
   six phases follow her benchmarks (see "Phase 1 follows her benchmarks" and the three entries after it); `pytest` runs
   724 tests, all passing.
@@ -1384,7 +1385,22 @@ the same change as the work.**
   `greeting.WHAT_HELPED`, `phase.TAKEAWAY`,
   `decide.Decision.asks_what_helped`; `test_an_agreed_plan_asks_what_helped_and_their_answer_brings_how_they_feel` in
   `test_phase.py`, `test_an_offer_answered_in_prose_still_reaches_practical_what_helped_effectiveness_and_one_conclusion`
-  in `test_turn.py`.
+  in `test_turn.py`. After Feel the same or I'm not sure yet, when they add no step and nothing they raised is open, the next reply is the conclusion: it names the steps or words they chose and what they said helped, and how they feel is not asked again (manasa's test, 2026-12-04). `phase.after_turn` (unsettled practical with `ready_to_conclude`), `facts.after_set_lines`;
+  `test_im_not_sure_yet_then_too_soon_to_tell_closes_with_what_they_take_with_them`,
+  `test_someone_still_unsure_who_adds_nothing_more_gets_the_conclusion_and_is_not_asked_how_they_feel_again`.
+- **In every style a reply may acknowledge or paraphrase what they said, in Mani's own words and with something of its
+  own, never as their message handed back; a conclusion they drew is not questioned until Mani understands what is
+  behind it; and with another person or a decision, two or three approaches are set out together before they ask.**
+  Because manasa's tests of the 2026-12-03 build and Lolly's conversations, which do all three in all three styles;
+  quality is the same in every style (muhammad, 2026-12-04). The rules are in the shared prompts, never in one style's
+  file: `phases.md` (understand: the opening line; practical: the approaches), `mani.md` (the conclusion, and steps one
+  at a time for a habit only). The reply's text may be empty when the question is enough (`reply.TurnReply.text`). Code
+  names a line that hands their message back and has it rewritten by the reply repair: word endings aside, six in ten
+  of a sentence's meaningful words, and five in ten for the line a reply opens on (`check.echoes`,
+  `check.OPENING_ECHO_SHARE`), which named 9 of the 36 openings in manasa's two chats and none of Lolly's 46 exchanges
+  in the style files. A paraphrase in new words passes that check and rests on the prompt rule alone; nothing
+  here has been seen in a live chat. `tests/unit/test_check.py` (`RESTATED`, `HER_ACKNOWLEDGEMENTS`),
+  `test_every_style_acknowledges_with_something_of_its_own_understands_before_it_questions_and_sets_out_approaches`.
 - **The conclusion reinforces what they learned and the steps agreed, encourages using them on their own, recommends a
   Library resource, then the closing capsules; it asks nothing new and comes only once the issue is resolved**
   (muhammad, 2026-12-01). Because Lolly's threshold standard is binding (muhammad's ruling, 2026-12-01): her "Conclusion

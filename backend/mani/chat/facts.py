@@ -263,8 +263,14 @@ def after_set_lines(record: dict, now: str, resources: dict[str, str]) -> list[s
     the conclusion, with the exercises it may recommend; once the conclusion was given, that it never comes again."""
     if now == phase.PRACTICAL:
         if rec.unsettled(record):
-            return ["They were not settled when you asked how they feel: set action gather only for steps added or "
-                    f"changed since you asked how they feel, and in that reply {JOBS[phase.EFFECTIVENESS]}"]
+            closing = ("They were not settled when you asked how they feel: set action gather only for steps added or "
+                       f"changed since you asked how they feel, and in that reply {JOBS[phase.EFFECTIVENESS]} When "
+                       "they add no step and nothing they raised is still open (it is too soon to tell, or this is as "
+                       "far as they can get today), set ready_to_conclude: this reply is then the conclusion. It "
+                       "accepts that they are not settled yet, names the steps or the words they chose and what they "
+                       "said helped, recommends one Library resource by name, and asks nothing; never ask how they "
+                       f"feel again.{'' if rec.close_shown(record) else CLOSE_FOLLOWS}")
+            return [closing, resource_line(record, resources)] if resources else [closing]
         return ["Code asks what feels most helpful to them under the reply you mark with action gather."]
     if now == phase.TAKEAWAY:
         return []

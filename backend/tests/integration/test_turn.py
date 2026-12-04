@@ -1565,6 +1565,26 @@ async def test_feel_the_same_goes_back_to_practical_and_never_concludes(alice, m
     assert [p.label for p in agreed.prompts] == FEELINGS
 
 
+async def test_im_not_sure_yet_then_too_soon_to_tell_closes_with_what_they_take_with_them(alice, model):
+    """manasa's Reflective test of the 2026-12-03 build: the follow-up after "I'm not sure yet" was answered with
+    "too soon to tell", and nothing closed the conversation. The model is told what the closing reply names, and code
+    ends it there: no question, the closing buttons, and never the feelings question again."""
+    scripted = model(
+        said("You don't have to feel sure yet.", question=Question(ask="Is a particular part still uncertain?")),
+        said("Being nervous until Saturday makes sense. You have your own words for asking her and for when she says "
+             "she was kidding, and you said the short reply helped most. Strengthening Your Confidence may help.",
+             signals=Signals(ready_to_conclude=True), question=Question(ask="How do you feel now?")))
+    thread = await start(alice, style="Reflective")
+    await put_record(thread.id, {"phase": "effectiveness", "finished": ["abcde"]})
+    await send(alice, thread.id, "I'm not sure yet")
+    closing = await send(alice, thread.id, "it's too soon to tell. i'll be nervous until saturday")
+    told = facts_of(scripted)
+    assert "names the steps or the words they chose and what they said helped" in told
+    assert "How do you feel now?" not in closing.content
+    assert [p.label for p in closing.prompts] == ["Continue chatting", "Go to Library"]
+    assert (await thread_row(alice, thread.id)).understanding["phase"] == "conclusion"
+
+
 async def test_didnt_help_at_the_feelings_check_records_the_set_as_not_helping(alice, model):
     """PR 65 review 3: the set came back as completed, so the framework was blocked for good."""
     scripted = model(said("I'm sorry it didn't help. What is still in the way?", signals=Signals(not_helped=True)),

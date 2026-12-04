@@ -152,3 +152,20 @@ def test_directive_shows_her_options_reply_and_her_reply_that_turns_back():
     content = parse_prompt(PROMPTS_DIR / "style_directive.md")["content"]
     assert WORKPLACE_OPTION in composer.section(content, "practical")
     assert "When did you first start feeling that you didn't measure up?" in composer.section(content, "abcde")
+
+
+def test_every_style_acknowledges_with_something_of_its_own_understands_before_it_questions_and_sets_out_approaches():
+    """manasa's tests of the 2026-12-03 build (restating, a conclusion questioned too early, one script) and
+    muhammad's ruling of 2026-12-04: the fixes are about quality, so they are rules for every style, in the shared
+    prompts; each style delivers them its own way. Lolly's conversations do all three in all three styles."""
+    core = parse_prompt(PROMPTS_DIR / "mani.md")["content"]
+    phases = parse_prompt(PROMPTS_DIR / "phases.md")["content"]
+    understand, practical = composer.section(phases, "understand"), composer.section(phases, "practical")
+    assert "A reply may open by acknowledging or paraphrasing what they just said, in your own words." in understand
+    assert "A line that only gives their message back is left out" in understand
+    assert "Never question a conclusion they drew until you understand what is behind it" in core
+    assert "set out two or three different approaches together in one reply, before they ask for more than one" in practical
+    assert "introduce one, let them respond" in core and "For a habit" in core
+    for style in STYLES:
+        own = composer.preamble(parse_prompt(PROMPTS_DIR / f"style_{style}.md")["content"])
+        assert "A reply may be the question alone." not in own, "no style carries a rule of its own for these"

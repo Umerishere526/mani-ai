@@ -77,6 +77,53 @@ def test_a_sentence_that_hands_them_their_own_message_back_is_named_outside_a_se
     assert check.problems(in_set, said) == []
 
 
+RESTATED = [
+    # manasa's Reflective chats of the 2026-12-03 build, which she rated 5/10 and 6/10 as scripted.
+    ("It feels pretty true when I think about it that way. I’m still nervous she’ll think I’m hesitating, but I can "
+     "tell her I want the project and ask how she wants me to handle the report at the same time.",
+     "You can still feel nervous about her reaction and be clear that you want the project. Asking about the report "
+     "can be part of that same conversation."),
+    ("I’m worried I’ll say yes and then miss a deadline on something I already own. I’m behind on a client report "
+     "that’s due Friday, and I don’t know how much of my time this new project would take.",
+     "Not knowing how much time the new project would take makes it hard to judge whether you can meet Friday’s "
+     "deadline."),
+    ("Yeah, I think so. I just don’t want to turn it into a whole serious talk. We’re getting coffee Saturday, and "
+     "I’d like to be able to bring it up without making things weird between us.",
+     "You’re hoping to bring it up without making it a big, serious conversation."),
+]
+HER_ACKNOWLEDGEMENTS = [
+    # Lolly's threshold conversations: each says back what they told her and adds something of its own.
+    ("I have spoken to him nicely, saying I am not sure I can get it done in time. He says yes, you can. Or he will "
+     "not tell me about a deadline until a few minutes before the deadline and say just get it done.",
+     "You've already tried communicating your limitations, and he dismisses them. That tells me that simply asking for "
+     "more time may not be enough."),
+    ("well my friends were telling me how one has the perfect relationship, one has the perfect job and the other has "
+     "a perfect marriage",
+     "As your friends were sharing what was going well in their lives, your attention seems to have shifted toward "
+     "what you felt was missing in yours."),
+    ("I hate it. I feel frustrated and annoyed. I resent doing the work.",
+     "You're completing the work, but the way it's assigned is creating resentment. Continuing as you have carries an "
+     "emotional cost, while pushing back may carry a professional cost."),
+    ("its not who its when i do it all the time, i do at home, at work, with friends, with colleagues, with strangers "
+     "i am constantly comparing myself to others and i never seem to measure up to anyone",
+     "So the problem isn't who you're with. It's the habit of measuring yourself against others, wherever you are."),
+]
+
+
+@pytest.mark.parametrize(("said", "text"), RESTATED)
+def test_an_opening_line_that_gives_their_message_back_in_nearly_their_words_is_named(said, text):
+    """An acknowledgement is welcome in every style (muhammad, 2026-12-04); one that only returns their words, in
+    other forms of the same words, is the fault manasa called scripted. Word endings do not hide it."""
+    named = check.problems(reply(text, "What would help?"), said)
+    assert named and all("repeats what they just said" in problem for problem in named)
+    assert text.split(". ")[0] in named[0], "the opening line is the one named first"
+
+
+@pytest.mark.parametrize(("said", "text"), HER_ACKNOWLEDGEMENTS)
+def test_an_acknowledgement_that_adds_something_of_its_own_is_left_alone(said, text):
+    assert check.problems(reply(text, "What would help?"), said) == []
+
+
 def test_he_or_she_for_someone_whose_gender_they_never_gave_is_named():
     """The 2026-11-25 regression run: "he" for a boss and a landlord in four scenarios."""
     guessed = reply("That keeps happening.", "What does he say when you push back?")
