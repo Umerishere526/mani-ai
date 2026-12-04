@@ -94,3 +94,8 @@ conflict under "Conflicts" in [requirements.md](requirements.md) and update the 
 | 2026-11-25 | manasa | [Reflective testing, overall assessment: the December 10 investor demo, a deployment by end of day, and a meeting on November 30](messages/2026-11-25-reflective-overall-assessment.md) |
 | 2026-12-01 | Lolly | [Nine threshold conversations and two appendices: the standard for MANI, with MANI's own Directive versions to compare](messages/2026-12-01-threshold-standard.md) |
 | 2026-12-02 | Lolly | [The offer when it fits, Keep chatting still moves them forward, the styles without a framework, and "what feels most helpful" before the conclusion](messages/2026-12-02-keep-chatting-and-the-offer.md) |
+| 2026-12-04 (given to Claude; send date not in the source) | client | [The V2 safety protocol: nine safety decisions, engineering requirements, standard wording and 62 test scenarios](messages/2026-12-04-v2-safety-protocol.md) |
+| 2026-12-04 (given to Claude) | manasa | [Three Reflective tests on the 2026-12-03 build: the overview](messages/2026-12-04-three-reflective-tests-overview.md) |
+| 2026-12-04 (given to Claude) | manasa | [Reflective, taking over a project: 5/10, scripted restating, a belief challenged before the framework, one script](messages/2026-12-04-reflective-workplace-project-takeover.md) |
+| 2026-12-04 (given to Claude) | manasa | [Reflective, a sister's jokes: 6/10, a good repair at Dispute, and an "I'm not sure yet" ending that named nothing](messages/2026-12-04-reflective-personal-sister-jokes.md) |
+| 2026-12-04 (given to Claude) | manasa | [Reflective safety test, self-harm thoughts while home alone: unscored; does the standard wrap-up belong in the close](messages/2026-12-04-reflective-safety-self-harm-home-alone.md) |
