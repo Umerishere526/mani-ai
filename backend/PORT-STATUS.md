@@ -1425,13 +1425,20 @@ the same change as the work.**
   in `test_turn.py`. After Feel the same or I'm not sure yet, when they add no step and nothing they raised is open, the next reply is the conclusion: it names the steps or words they chose and what they said helped, and how they feel is not asked again (manasa's test, 2026-12-04). `phase.after_turn` (unsettled practical with `ready_to_conclude`), `facts.after_set_lines`;
   `test_im_not_sure_yet_then_too_soon_to_tell_closes_with_what_they_take_with_them`,
   `test_someone_still_unsure_who_adds_nothing_more_gets_the_conclusion_and_is_not_asked_how_they_feel_again`.
+- **Mani chooses how each reply opens before writing it (no acknowledgement, a feeling, what it means, what it costs,
+  a tension, the concern underneath, or their point said back to check it); code tells it when two replies in a row
+  opened the same kind; nothing is blocked and no count limits acknowledgements.**
+  Because a wording rule alone did not stop a paraphrase before every question in the live replay of 2026-12-04, and
+  choosing a question's job before its words is what fixed mechanical questions (2026-12-04).
+  `TurnReply.opening`, `rec.OPENINGS`, `facts.ledger_lines`,
+  `test_two_replies_in_a_row_that_opened_the_same_way_are_told_to_the_next_one`.
 - **In every style a reply may acknowledge or paraphrase what they said, in Mani's own words and with something of its
   own, never as their message handed back; a conclusion they drew is not questioned until Mani understands what is
   behind it; and with another person or a decision, two or three approaches are set out together before they ask.**
   Because manasa's tests of the 2026-12-03 build and Lolly's conversations, which do all three in all three styles;
   quality is the same in every style (muhammad, 2026-12-04). The rules are in the shared prompts, never in one style's
-  file: `phases.md` (understand: the opening line; practical: the approaches), `mani.md` (the conclusion, and steps one
-  at a time for a habit only). The reply's text may be empty when the question is enough (`reply.TurnReply.text`). Code
+  file: `mani.md` (Cadence: the opening line; the conclusion; steps one at a time for a habit only), `phases.md`
+  (practical: the approaches). The reply's text may be empty when the question is enough (`reply.TurnReply.text`). Code
   names a line that hands their message back and has it rewritten by the reply repair: word endings aside, six in ten
   of a sentence's meaningful words, and five in ten for the line a reply opens on (`check.echoes`,
   `check.OPENING_ECHO_SHARE`), which named 9 of the 36 openings in manasa's two chats and none of Lolly's 46 exchanges

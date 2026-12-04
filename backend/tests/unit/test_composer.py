@@ -161,8 +161,8 @@ def test_every_style_acknowledges_with_something_of_its_own_understands_before_i
     core = parse_prompt(PROMPTS_DIR / "mani.md")["content"]
     phases = parse_prompt(PROMPTS_DIR / "phases.md")["content"]
     understand, practical = composer.section(phases, "understand"), composer.section(phases, "practical")
-    assert "A reply may open by acknowledging or paraphrasing what they just said, in your own words." in understand
-    assert "A line that only gives their message back is left out" in understand
+    assert "Acknowledge the experience, not the whole message" in core
+    assert "An acknowledgement is never owed" in core and "acknowledg" not in understand.split("\n- ")[0]
     assert "Never question a conclusion they drew until you understand what is behind it" in core
     assert "set out two or three different approaches together in one reply, before they ask for more than one" in practical
     assert "introduce one, let them respond" in core and "For a habit" in core

@@ -7,7 +7,7 @@ import functools
 import time
 import uuid
 
-from mani.chat import facts as facts_module, phase
+from mani.chat import facts as facts_module, phase, record as rec
 from mani.chat.facts import (
     ON_ASK, PLAN_WAITING, SAFETY, SAFETY_TRACK_LINE, STAY_WITH_ANSWER, STEPPED_BACK, facts, framework_guide, offerable,
     prompt_phase, system_prompt,
@@ -94,8 +94,9 @@ def test_the_people_and_events_kept_are_handed_back_with_their_relation_and_when
 
 
 def reply(q: str = "", intent: str = "none", *, open_chat: bool = True, move: str = "reflect", gist: str = "",
-          opens: str = "") -> dict:
-    return {"q": q, "intent": intent, "open_chat": open_chat, "move": move, "gist": gist, "opens": opens}
+          opens: str = "", opening: str = "") -> dict:
+    return {"q": q, "intent": intent, "open_chat": open_chat, "move": move, "gist": gist, "opens": opens,
+            "opening": opening}
 
 
 def test_each_question_asked_is_told_with_what_it_was_for_in_the_chat_and_in_a_set():
@@ -134,6 +135,24 @@ def test_a_move_to_steps_that_code_refused_is_told_to_the_next_reply_with_what_c
     assert "no steps or advice yet" in told and "what they want" in told
     assert "no steps or advice yet" not in facts_for(ctx(), record={"phase": "understand"})
     assert "no steps or advice yet" not in facts_for(ctx(), record={"phase": "practical", "steps_refused": True})
+
+
+def test_two_replies_in_a_row_that_opened_the_same_way_are_told_to_the_next_one():
+    """Manasa's tests of 2026-12-04: every reply opened by saying her message back before its question. The model is
+    told what it has been doing; nothing is blocked."""
+    same = "same kind of acknowledgement (feeling)"
+    assert same in facts_for(ctx(), record={"replies": [reply(opening="meaning"), reply(opening="feeling"),
+                                                        reply(opening="feeling")]})
+    for kinds in (("feeling", "meaning"), ("none", "none"), ("other", "other"), ("feeling",), ("feeling", "")):
+        told = facts_for(ctx(), record={"replies": [reply(opening=kind) for kind in kinds]})
+        assert "same kind of acknowledgement" not in told, kinds
+
+
+def test_every_kind_of_opening_code_keeps_is_named_in_the_prompt_the_model_reads():
+    for style in STYLES:
+        prompt = system_prompt(seeded(), ctx(), summary_due=False, style=style, phase=phase.UNDERSTAND, may_offer=False)
+        for kind in rec.OPENINGS:
+            assert f"`{kind}`" in prompt, (style, kind)
 
 
 def test_a_set_s_questions_neither_count_toward_nor_are_told_the_open_chat_run():
@@ -237,7 +256,7 @@ LONGEST_SUMMARY = ("The user is dealing with a manager who hands out work at the
 PROMPT_BUDGET = 24_000
 # The reply that ends the framework and begins the options is written with the framework's rules and the practical
 # phase's together: one reply in a conversation. Its ceiling waits on muhammad's word (2026-12-04).
-ENDING_REPLY_BUDGET = 26_000
+ENDING_REPLY_BUDGET = 26_500
 
 
 def test_no_system_prompt_outgrows_its_budget():

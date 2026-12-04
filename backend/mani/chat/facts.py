@@ -337,6 +337,10 @@ def ledger_lines(kept: list[dict], *, open_chat: bool) -> list[str]:
     if opened := [entry["opens"] for entry in kept[-OPENERS_SHOWN:] if entry.get("opens")]:
         lines.append(f"Your recent replies opened with: {'; '.join(f'\"{words}\"' for words in opened)}. Open this "
                      "one differently.")
+    kinds = [entry.get("opening") for entry in kept[-2:]]
+    if len(kinds) == 2 and kinds[0] == kinds[1] and kinds[0] in rec.OPENINGS and kinds[0] != rec.NO_OPENING:
+        lines.append(f"Your last two replies both opened with the same kind of acknowledgement ({kinds[0]}). Open "
+                     "this one with another kind, or with none.")
     run = next((i for i, entry in enumerate(reversed(kept)) if not (entry.get("q") and entry.get("open_chat"))),
                len(kept))
     if open_chat and run >= 3:

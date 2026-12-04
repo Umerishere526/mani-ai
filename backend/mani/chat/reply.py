@@ -1,4 +1,4 @@
-# ABOUTME: The turn's one reply as the model fills it: its question and plan, people and events, what Mani says and
+# ABOUTME: The turn's one reply as the model fills it: its question and plan, people and events, how it opens, what Mani says and
 # ABOUTME: gives, what happens next, its safety judgment, notes and signals. Field descriptions are what the model reads; they match mani.md.
 
 from __future__ import annotations
@@ -163,6 +163,9 @@ class TurnReply(BaseModel):
     events: list[Event] = Field(default_factory=list, description=(
         "What happened, is happening or is coming, as they said it, rewritten whole each turn the same way. An upcoming "
         "event becomes past only when they say it happened. At most 10." + NO_GENDER))
+    opening: str = Field(default="", description=(
+        "How your text opens, chosen before you write it: none, feeling, meaning, impact, tension, concern or "
+        "reflect_back. See Cadence in your instructions."))
     text: str = Field(description=(
         "What you say to them before your question, exactly as they will read it; empty when the question is enough "
         "by itself. It never asks anything: your one question goes only in question.ask."))

@@ -544,7 +544,7 @@ async def _apply(
         "phase": phase.current(record, running, open_offer), "phased": decision.phased,
         "signals": [name for name, value in reply.signals if value is True], "resource": decision.resource,
         "action": reply.action, "framework": reply.framework, "stage": reply.stage,
-        "safety": worry.traced(reply.safety), "paused": judgment.pausing or None,
+        "opening": rec.opening_kind(reply.opening, text), "safety": worry.traced(reply.safety), "paused": judgment.pausing or None,
         "danger": None if judgment.row is danger.Row.NONE else judgment.row.value,
         "buttons": [p.label for p in prompts], "latency_ms": call.latency_ms, "first_token_ms": call.first_token_ms,
         "refused": decision.refused, "offer_kept": decision.kept_open or None,
@@ -623,7 +623,7 @@ def _ledger_entry(reply: TurnReply, text: str, asked: str, *, open_chat: bool) -
     elif intent not in questions.INTENTS:
         intent = "unsaid"
     return {"question": asked, "intent": intent, "open_chat": open_chat, "move": reply.said.move,
-            "gist": reply.said.gist, "text": text}
+            "gist": reply.said.gist, "text": text, "opening": reply.opening}
 
 
 def _updates(ctx, reply: TurnReply, decision, judgment, *, record, check, answering, wants_title,

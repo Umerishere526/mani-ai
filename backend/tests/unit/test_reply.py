@@ -8,9 +8,11 @@ from mani.chat.reply import TurnReply, shaped
 
 def test_the_reply_schema_is_accepted_as_a_strict_json_schema():
     schema = to_strict_json_schema(TurnReply)
-    assert set(schema["properties"]) == {"question", "people", "events", "text", "request_open", "said", "action", "framework", "stage",
+    assert set(schema["properties"]) == {"question", "people", "events", "opening", "text", "request_open", "said", "action", "framework", "stage",
                                          "safety", "notes", "library", "resource", "title", "corrected", "signals"}
 
+    # The kind of opening is chosen before the words it opens.
+    assert list(schema["properties"]).index("opening") < list(schema["properties"]).index("text")
 
 
 def test_a_turn_that_may_not_offer_is_never_shown_offer_or_a_set_to_name():
