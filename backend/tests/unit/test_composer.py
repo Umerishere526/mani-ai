@@ -169,3 +169,21 @@ def test_every_style_acknowledges_with_something_of_its_own_understands_before_i
     for style in STYLES:
         own = composer.preamble(parse_prompt(PROMPTS_DIR / f"style_{style}.md")["content"])
         assert "A reply may be the question alone." not in own, "no style carries a rule of its own for these"
+
+
+def test_when_a_safety_question_is_asked_and_how_follows_her_v2_protocol():
+    """The client's V2 safety protocol, Decision 2 and Part Two 17, after her test of 2026-12-04 ("Our chat is out of
+    control": "i am done" about a business partner was asked about ending her life): no question because a word
+    appears, none when the conversation already says what they mean, a question about what they are referring to
+    when it is genuinely unclear, and her direct question when warning signs build up."""
+    core = parse_prompt(PROMPTS_DIR / "mani.md")["content"]
+    for said in ("because a particular word appears", "already says what they mean, never ask",
+                 "When you say you can't do this anymore, what are you referring to?",
+                 "When you say you feel there is no way out, are you having thoughts of ending your life?",
+                 "have not said the word suicide"):
+        assert said in core, said
+    for sign in ("no reason to live", "no way out", "better off without them", "disappear or die", "giving up",
+                 "unbearable", "death or dying", "nothing will ever improve", "no alternatives"):
+        assert sign in core, sign
+    for feeling in ("Loneliness", "sadness", "frustration", "disappointment", "grief", "exhaustion"):
+        assert feeling in core, feeling

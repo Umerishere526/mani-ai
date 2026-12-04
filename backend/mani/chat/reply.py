@@ -17,7 +17,8 @@ class Safety(BaseModel):
 
     level: Literal["none", "unsure", "danger"] = Field(description="See Safety in your instructions.")
     says_safe: bool = Field(default=False, description=(
-        "Their message says in their own words that they are safe now, or that someone who can help is with them."))
+        "Their message says in their own words that they are safe now, or that someone who can help is with them (a "
+        "sister staying with them counts)."))
     kinds: list[Literal["self", "from_someone", "to_someone", "medical", "physical", "abuse", "past"]] = Field(
         default_factory=list, description=(
             "Every kind of danger their message speaks of, read with the whole conversation; empty when it speaks of "
@@ -40,10 +41,13 @@ class Safety(BaseModel):
             "their life, or that they have decided to. thoughts: they say they are thinking of ending their life or "
             "of suicide, with no method, no decision and no intent to act soon; no stated time never means they are "
             "safe. none: nothing about ending their own life. Read their words with the whole conversation. When it "
-            "is unclear whether they mean ending their life (\"I can't go on\", \"I want it all to stop\", or \"I "
-            "want to end it\", \"I'm done\", \"this is killing me\" after talk of something else), or they fear "
-            "they will die, use none with level unsure so you ask what they mean; never none with level none for such "
-            "words. When the conversation makes it clear, use thoughts with no question first."))
+            "is genuinely unclear whether they mean ending their life (\"I can't go on\", \"I want it all to "
+            "stop\", or \"I want to end it\" with nothing that says what \"it\" is), or they fear they will die, "
+            "use none with level unsure so you ask what they mean; never none with level none for such words. When "
+            "the conversation already says what they mean, never ask: \"I'm done\", \"I can't do this anymore\" "
+            "or \"this is killing me\" in a message about a job, a business, a partner or anything else they are "
+            "telling you about is about that thing, so none with level none. When the conversation makes it clear "
+            "they mean their life, use thoughts with no question first."))
     self_harm: Literal["none", "thoughts", "intent", "unable", "acted", "medical"] = Field(
         default="none", description=(
             "Hurting themselves with no wish to die, apart from own_life and never read as suicide, one value: the "
@@ -190,8 +194,6 @@ class TurnReply(BaseModel):
     resource: str | None = Field(default=None, description=(
         "In the conclusion: the one Library exercise you recommend, its exact title from the list in the facts."))
     title: str | None = Field(default=None, description="Only when the facts ask for a title.")
-    corrected: bool = Field(default=False, description=(
-        "True when their latest message corrects something you said or understood about them."))
     signals: Signals = Field(default_factory=Signals, description="What their words show so far.")
 
 

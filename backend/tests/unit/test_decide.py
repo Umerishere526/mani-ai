@@ -212,17 +212,6 @@ def test_a_plan_agreed_in_understand_after_keep_chatting_asks_what_helped():
     assert labels(d) == [] and d.asks_what_helped and d.phased == {"phase": "takeaway"}
 
 
-def test_an_offer_the_model_made_on_a_correction_keeps_its_buttons():
-    """Code cannot unsay a lead-in already written, so refusing it would leave the words with no buttons and no offer."""
-    d = decided(reply(action="offer", framework="abcde", corrected=True), person_messages=5)
-    assert d.refused == [] and labels(d) == ["Try it", "Tell me more", "Keep chatting"]
-
-
-def test_a_correction_inside_a_set_still_moves_the_stage():
-    d = decided(reply(stage="belief", corrected=True), running=running("abcde", "activate"))
-    assert d.technique.phase == "belief"
-
-
 def test_a_wish_to_stop_stops_the_set_and_shows_the_close():
     """R95: a typed "I'm done" is respected."""
     done = Question(latest="wants_to_stop")

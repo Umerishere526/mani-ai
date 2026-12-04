@@ -286,7 +286,7 @@ class ThreadUpdates:
     conversation_style: SupportStyle | None = None
     # The conversation's record (chat/record.py), set only when this turn changed it.
     understanding: dict | None = None
-    # Where the conversation stands on safety, set only when this turn moved it (chat/safety.after).
+    # Where the conversation stands on safety, set only when this turn moved it.
     safety: str | None = None
 
     def __bool__(self) -> bool:

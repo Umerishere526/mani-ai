@@ -147,9 +147,11 @@ def prompt_phase(record: dict, running: TechniqueState | None, open_offer: Techn
 
 # Said on every turn of a conversation in the safety track (muhammad, 2026-12-01).
 SAFETY_TRACK_LINE = (
-    "They spoke of ending their life or of hurting themselves in this conversation, so it stays on their safety to its "
-    "end: no framework, no ordinary steps and no conclusion, and a calmer message is not proof they are safe. Judge "
-    "each message for anything new about their safety. Keep talking with them warmly in their style, never questioning "
+    "They spoke of ending their life or of hurting themselves in this conversation, so it stays on their safety: no "
+    "framework, no ordinary steps and no conclusion, and a calmer message is not proof they are safe. Judge each "
+    "message for anything new about their safety. When they explain that their words never meant that (they were "
+    "about something else, a figure of speech, or misread), set clarified, say plainly that you misunderstood, and "
+    "go back to what they were telling you. Keep talking with them warmly in their style, never questioning "
     "them. You may help them take a step toward a person who can be with them or toward support. Code asks the plan "
     "question, so never ask it yourself; name 988 only when they disclose something new, not in every reply; ask at "
     "most one question, only one that is relevant, and none when there is nothing to ask.")

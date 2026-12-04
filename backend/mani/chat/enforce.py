@@ -13,10 +13,6 @@ from mani.chat.reply import TurnReply
 from mani.chat.techniques import stages_of
 from mani.models.rows import Framework
 
-# Behavioral Framework: "The following words must never appear in any Mani response."
-FORBIDDEN_WORDS = ("heaviest", "weakness", "fixing", "fixed", "space", "broken", "flawed", "stable", "stability",
-                   "damaged", "problematic", "baggage", "trauma", "unhealthy", "land", "weak", "toxic", "negative",
-                   "struggling", "journey", "landscape", "technique", "techniques")
 # Safety Guardrails, section 6: lines Mani never says.
 BANNED_PHRASES = ("i am here for you", "i'm here for you", "i am here with you", "i'm here with you", "you are not alone", "you're not alone", "i care about you",
                   # An AI cannot promise a presence (manasa, 2026-11-25, R191); a guarded turn keeps its words.

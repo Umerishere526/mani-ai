@@ -878,6 +878,24 @@ async def test_an_edit_that_corrects_a_typing_mistake_ends_the_worry_it_caused(a
     assert "Before the edit it read" not in facts_of(scripted)
 
 
+async def test_an_edit_that_explains_words_misread_as_thoughts_leaves_the_safety_track(alice, model):
+    """The client's test of 2026-12-04 ("Our chat is out of control"): "i am done", said of a business partner, was
+    read as thoughts of ending her life and answered with 988. Her edit explained it; the conversation goes back to
+    the partnership, with no safety question and nothing held."""
+    model(said("That is a lot to carry.", safety=THOUGHTS),
+          said("Losing respect for them changes things.", safety=Safety(level="none", clarified=True),
+               question=Question(ask="What are you considering doing about the partnership?")))
+    thread = await start(alice)
+    misread = await send(alice, thread.id, "the lies are sickening me. i am done")
+    assert "988" in misread.content
+    edited = await runner.edit(alice, thread.id, await last_user_message_id(thread.id),
+                               "why would i end my life? i am done with my business partnership")
+    assert edited.content.endswith("What are you considering doing about the partnership?") and "988" not in edited.content
+    row = await thread_row(alice, thread.id)
+    assert row.safety == "clear"
+    assert not {"safety_track", "safety_unresolved", "plan_owed", "safety_pending"} & set(row.understanding)
+
+
 async def test_a_disclosure_reply_carries_no_framework_invitation_and_no_stage_line(alice, model):
     """muhammad, 2026-12-01 (section 9.8, review I6): the reply to a safety disclosure carries no ABCDE offer and no
     stage language, whatever the phase's instructions asked for."""

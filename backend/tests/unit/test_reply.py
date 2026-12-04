@@ -3,13 +3,13 @@
 
 from openai.lib._pydantic import to_strict_json_schema
 
-from mani.chat.reply import TurnReply, shaped
+from mani.chat.reply import Safety, TurnReply, shaped
 
 
 def test_the_reply_schema_is_accepted_as_a_strict_json_schema():
     schema = to_strict_json_schema(TurnReply)
     assert set(schema["properties"]) == {"question", "people", "events", "opening", "text", "request_open", "said", "action", "framework", "stage",
-                                         "safety", "notes", "library", "resource", "title", "corrected", "signals"}
+                                         "safety", "notes", "library", "resource", "title", "signals"}
 
     # The kind of opening is chosen before the words it opens.
     assert list(schema["properties"]).index("opening") < list(schema["properties"]).index("text")
@@ -66,3 +66,14 @@ def test_being_torn_between_two_things_with_a_fear_of_regret_is_never_read_as_un
     workplace benchmark offers the framework to a person torn between two things they care about."""
     told = str(to_strict_json_schema(TurnReply))
     assert "torn between two things they care about" in told and "is something ABCDE can examine" in told
+
+
+def test_words_the_conversation_already_explains_are_never_listed_as_words_to_ask_about():
+    """The client's test of 2026-12-04 ("Our chat is out of control"): after a long message about a business partner
+    that ended "i am done", Mani asked whether she was thinking about ending her life. The field's description had
+    listed "I'm done" among words to ask about, against her V2 protocol, section 17: when the conversation already
+    establishes the meaning, Mani does not ask."""
+    told = Safety.model_fields["own_life"].description
+    asked_about, explained = told.split("When the conversation already says what they mean")
+    assert "I'm done" not in asked_about and "this is killing me" not in asked_about
+    assert "I'm done" in explained and "none with level none" in explained

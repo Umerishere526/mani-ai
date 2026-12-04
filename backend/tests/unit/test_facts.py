@@ -575,6 +575,13 @@ def test_the_safety_track_gets_one_coherent_set_of_safety_lines_and_no_framework
         assert said in SAFETY_TRACK_LINE, said
 
 
+def test_the_safety_track_line_says_an_explanation_of_misread_words_ends_it():
+    """The client's test of 2026-12-04: "i am done" about a business partner was read as thoughts. Code leaves the
+    track when the model marks their explanation clarified, so the line never tells it the track cannot end."""
+    assert "to its end" not in SAFETY_TRACK_LINE
+    assert "clarified" in SAFETY_TRACK_LINE and "never meant" in SAFETY_TRACK_LINE
+
+
 def test_a_running_stage_is_stayed_on_until_it_is_clear_and_the_next_line_waits_for_the_move():
     """muhammad, 2026-12-03: the framework is not a questionnaire. In the Supportive work chat a reply said "E is for
     Effective New Belief" and then asked what they had meant at D."""
