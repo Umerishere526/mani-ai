@@ -48,3 +48,25 @@ someone are removed from code and from the prompt.
 - The fifth-message floor on the offer stays (muhammad, 2026-12-04), against V2 Part Four 3.
 - `web/` type check reports four `PageProps`/`LayoutProps` errors that predate this work (generated route types
   are missing until a build).
+
+## The third review of PR 66 (nine findings)
+
+Fixed, each with a test that failed first:
+
+- A retry of the message that restricted the chat brings the restriction and its pop-up back with the stored reply.
+- A settled 911 emergency no longer marks the conversation for good: the fixed words follow an emergency only while
+  the turn is held for safety (`danger.urgency`).
+- A 911 emergency told during a timed restriction keeps 911 leading until it ends. The pause keeps a flag
+  (`chat_pauses.emergency`, migration `20261204120000`); reclassifying the pause would have taken the question about
+  their own safety away on return.
+- A style tapped in a conversation begun during a restriction is kept.
+- `crisis_until_resolved` is checked at startup.
+- PORT-STATUS no longer names `IN_DANGER`, `RETURN_CHECK_REPLY`, `CRISIS_REPLY`, `TROUBLE_REPLY`, `pause_reply`.
+
+Not changed:
+
+- "I was misread" lifting a restriction for a plan (finding 4). The review reads it as breaking "a plan is never
+  undone by saying it was not meant". It is the client's own exception (Lolly, 2026-12-04: a clearly established
+  misclassification should not cost 24 hours), behind a setting that is off until her clinical review. Applying
+  worry.step's check would make the setting do nothing, since every restriction rests on a plan or worse.
+- Older fixed texts on hosted data (finding 7): backward compatibility, muhammad's call.

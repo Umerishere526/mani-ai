@@ -242,7 +242,7 @@ select
   (select jsonb_build_object(
             'id', cp.id, 'user_id', cp.user_id, 'thread_id', cp.thread_id, 'started_at', cp.started_at,
             'ends_at', cp.ends_at, 'checked_at', cp.checked_at,
-            'paused_for', cp.paused_for)
+            'paused_for', cp.paused_for, 'emergency', cp.emergency)
      from public.chat_pauses cp
     where cp.user_id = t.user_id and cp.ends_at <= now()
       and cp.ends_at > now() - interval '{pauses.REASSESS_WITHIN_DAYS} days'

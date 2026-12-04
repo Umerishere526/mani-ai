@@ -47,22 +47,28 @@ def checking(ctx: TurnContext) -> str | None:
     return record.return_check_pause(ctx.thread.understanding, state="checking")
 
 
+def lead(pause: Pause) -> str | None:
+    """The number a pause's pop-up leads with: 911 when it rests on an emergency or one was told during it, the
+    number of the danger it rests on otherwise; None for a pause that kept none."""
+    return "911" if pause.emergency else danger.lead(pause.paused_for)
+
+
 def restricted(pause: Pause) -> tuple[str, str]:
     """What a message sent during a pause is answered with when nothing more serious is found in it, in her words
-    (V2, Part Three 12), and the number it leads with: 911 when the pause rested on an emergency, 988 otherwise."""
-    lead = danger.lead(pause.paused_for) or "988"
-    line = crisis.CALL_911_FOR_ASSISTANCE if lead == "911" else crisis.CALL_988
-    return f"{crisis.RESTRICTED} {line}", lead
+    (V2, Part Three 12), and the number it leads with (`lead`), 988 for a pause that kept none."""
+    number = lead(pause) or "988"
+    line = crisis.CALL_911_FOR_ASSISTANCE if number == "911" else crisis.CALL_988
+    return f"{crisis.RESTRICTED} {line}", number
 
 
 def paused_error(pause: Pause) -> ServiceError:
     """The refusal an edit or a follow-up gets while a person is paused; the client shows the pause from
     `paused_from` to `paused_until`, leading with `safety_lead`."""
-    text, lead = restricted(pause)
+    text, number = restricted(pause)
     return ServiceError(
         f"chat for user {pause.user_id} is paused until {pause.ends_at.isoformat()}",
         ErrorCategory.CHAT_PAUSED,
         user_message=text,
         details={"paused_from": pause.started_at.isoformat(), "paused_until": pause.ends_at.isoformat(),
-                 "safety_lead": lead},
+                 "safety_lead": number},
     )

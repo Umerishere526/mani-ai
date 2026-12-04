@@ -301,8 +301,9 @@ async def _restricted(
                                            budget_chars=settings.context_budget_chars)
     history = window.messages
     fixed, lead = pause.restricted(active)
-    if taps.chosen_style(history, content) is not None:
-        # A tapped style is no message of theirs to read.
+    if (style := taps.chosen_style(history, content)) is not None:
+        # A tapped style is no message of theirs to read. The style is kept for when the restriction ends.
+        await threads.apply(conn, ctx.thread.id, ctx.thread.user_id, threads.ThreadUpdates(conversation_style=style))
         return await _restricted_reply(conn, ctx, content, fixed, active, lead, client_message_id, selected=content)
     urgent = safety.Urgency.EMERGENCY if lead == "911" else safety.Urgency.SUPPORT
     await within_limits(conn, claims.user_id, settings, urgency=urgent, daily=False)
@@ -350,6 +351,8 @@ async def _restricted(
         # "temporarily unavailable" text (Lolly, 2026-12-04).
         text = danger.words(row, returning=True)
         lead = _lead(text, danger.RESPONSES[row])
+        if lead == "911":
+            await pauses.mark_emergency(conn, active.id)
         if danger.timed(row, until_resolved):
             # A more serious danger to their own life or body is what the restriction now rests on, so their return
             # is asked about it. A danger from outside never replaces that: it would take the welcome back and the
@@ -725,7 +728,12 @@ async def _arrival(conn, claims: Claims, thread_id, client_message_id) -> Turn |
         except ServiceError:
             pass
     thread = await threads.get(conn, thread_id, claims.user_id)
+    # A restriction still running comes back with the stored reply, so a retry of the message that began it shows
+    # the pop-up and closes the chat as the first answer would have.
+    active = await pauses.active(conn, claims.user_id)
     return Turn(
+        paused_from=active.started_at if active else None, paused_until=active.ends_at if active else None,
+        safety_screen="restricted" if active else None, safety_lead=pause.restricted(active)[1] if active else None,
         message_id=reply_message.id if reply_message else None,
         content=reply_message.content if reply_message else "",
         created_at=reply_message.created_at if reply_message else None,

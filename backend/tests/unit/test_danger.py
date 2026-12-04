@@ -109,6 +109,8 @@ def test_a_message_code_answers_without_the_model_gets_the_help_the_conversation
     assert urgency(held=True, shown=Row.THOUGHTS) is Urgency.SUPPORT
     assert urgency(held=True, in_danger=True) is Urgency.EMERGENCY
     assert urgency(held=True, shown=Row.MEDICAL) is Urgency.EMERGENCY
+    assert urgency(shown=Row.MEDICAL) is Urgency.ORDINARY, (
+        "an emergency that has been settled no longer marks the conversation (review of PR 66, 2026-12-04)")
 
 
 def test_the_safety_question_on_return_fits_what_the_restriction_was_for():

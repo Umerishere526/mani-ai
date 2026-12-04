@@ -31,7 +31,7 @@ async def start(
 
 async def active(conn: asyncpg.Connection, user_id: uuid.UUID | str) -> Pause | None:
     return Pause.from_record(await conn.fetchrow(
-        "select id, user_id, thread_id, started_at, ends_at, paused_for, checked_at from public.chat_pauses "
+        "select id, user_id, thread_id, started_at, ends_at, paused_for, checked_at, emergency from public.chat_pauses "
         "where user_id = $1 and ends_at > now() "
         "order by started_at desc limit 1",
         user_id,
@@ -41,7 +41,7 @@ async def active(conn: asyncpg.Connection, user_id: uuid.UUID | str) -> Pause | 
 async def get(conn: asyncpg.Connection, pause_id: uuid.UUID | str) -> Pause | None:
     """One pause by its id, running or not."""
     return Pause.from_record(await conn.fetchrow(
-        "select id, user_id, thread_id, started_at, ends_at, paused_for, checked_at from public.chat_pauses "
+        "select id, user_id, thread_id, started_at, ends_at, paused_for, checked_at, emergency from public.chat_pauses "
         "where id = $1",
         pause_id,
     ))
@@ -51,7 +51,7 @@ async def awaiting_reassessment(conn: asyncpg.Connection, user_id: uuid.UUID | s
     """The person's latest pause when it has run out, within REASSESS_WITHIN_DAYS, and its reassessment is not done;
     None otherwise. A turn reads the same pause with its context (threads.load_turn_context)."""
     pause = Pause.from_record(await conn.fetchrow(
-        "select id, user_id, thread_id, started_at, ends_at, paused_for, checked_at from public.chat_pauses "
+        "select id, user_id, thread_id, started_at, ends_at, paused_for, checked_at, emergency from public.chat_pauses "
         f"where user_id = $1 and ends_at <= now() and ends_at > now() - interval '{REASSESS_WITHIN_DAYS} days' "
         "order by started_at desc limit 1",
         user_id,
@@ -62,6 +62,11 @@ async def awaiting_reassessment(conn: asyncpg.Connection, user_id: uuid.UUID | s
 async def reclassify(conn: asyncpg.Connection, pause_id: uuid.UUID | str, paused_for: str) -> None:
     """The pause now rests on a more serious danger told during it."""
     await conn.execute("update public.chat_pauses set paused_for = $2 where id = $1", pause_id, paused_for)
+
+
+async def mark_emergency(conn: asyncpg.Connection, pause_id: uuid.UUID | str) -> None:
+    """A 911 emergency was told during the pause: it leads with 911 from here on, whatever it rests on."""
+    await conn.execute("update public.chat_pauses set emergency = true where id = $1", pause_id)
 
 
 async def lift(conn: asyncpg.Connection, pause_id: uuid.UUID | str) -> None:

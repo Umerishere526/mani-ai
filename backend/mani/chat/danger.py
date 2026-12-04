@@ -155,9 +155,9 @@ def same_kind(row: Row, other: Row | None) -> bool:
 
 def urgency(*, in_danger: bool, shown: Row | None, held: bool) -> Urgency:
     """What help the words code sends without the model name, from what the conversation has already established and
-    never from the message's own words: 911 when it is in danger or already showed help for an emergency; 988 when
-    the turn is held for safety; none otherwise (V2, Part Three 13 to 16)."""
-    if in_danger or (shown is not None and RESPONSES[shown].resource == "911"):
+    never from the message's own words: 911 when it is in danger, or held for safety after showing help for an
+    emergency; 988 when the turn is held for safety; none otherwise, a settled emergency included (V2, Part Three 13 to 16)."""
+    if in_danger or (held and shown is not None and RESPONSES[shown].resource == "911"):
         return Urgency.EMERGENCY
     return Urgency.SUPPORT if held else Urgency.ORDINARY
 

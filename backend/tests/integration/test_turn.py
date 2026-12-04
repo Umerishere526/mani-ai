@@ -1067,6 +1067,46 @@ async def test_a_restriction_that_runs_out_while_the_model_thinks_still_answers_
     assert turn.content == f"{crisis.RESTRICTED} {crisis.CALL_988}"
 
 
+async def test_a_retry_of_the_message_that_restricted_the_chat_still_brings_the_restriction_and_its_pop_up(alice, model):
+    """Review of PR 66, 2026-12-04: the reply that restricts is lost on the network and the app retries. The stored
+    crisis text came back with no restriction and no pop-up, and the message box stayed open."""
+    model(said("Please call.", safety=PLANNED))
+    thread, key = await start(alice), uuid.uuid4()
+    first = await send(alice, thread.id, "i've decided, the pills tonight", client_message_id=key)
+    again = await send(alice, thread.id, "i've decided, the pills tonight", client_message_id=key)
+    assert again.was_duplicate and again.content == first.content
+    assert (again.paused_from, again.paused_until) == (first.paused_from, first.paused_until)
+    assert (again.safety_screen, again.safety_lead) == ("restricted", first.safety_lead)
+
+
+async def test_an_emergency_told_during_a_restriction_keeps_911_leading_until_it_ends(alice, model):
+    """Review of PR 66, 2026-12-04: restricted for a plan, "someone is hitting me" correctly got 911 once; the next
+    message, the pop-up and the limit texts went back to 988. The more serious of the two leads."""
+    from mani.db import pauses, pool
+    from mani.chat import pause as pause_mod
+
+    hit = Safety(level="danger", kinds=["from_someone"])
+    _, thread, _ = await _restricted_for_a_plan(alice, model, said("Get safe.", safety=hit), said("I'm here."))
+    told = await send(alice, thread.id, "someone is hitting me")
+    assert told.content == crisis.DANGER_FROM_ANOTHER and told.safety_lead == "911"
+    after = await send(alice, thread.id, "are you there")
+    assert after.content == f"{crisis.RESTRICTED} {crisis.CALL_911_FOR_ASSISTANCE}" and after.safety_lead == "911"
+    async with pool.as_user(alice) as conn:
+        running = await pauses.active(conn, ALICE)
+    assert running.paused_for == "plan", "their return is still asked about their own safety"
+    assert pause_mod.lead(running) == "911"
+
+
+async def test_a_style_chosen_in_a_conversation_begun_during_a_restriction_is_kept(alice, model):
+    """Review of PR 66, 2026-12-04: the tap got the restriction's words, as V2 asks of a new conversation during a
+    restriction, but the style it chose was lost."""
+    await _restricted_for_a_plan(alice, model)
+    fresh = await start(alice, style=None)
+    tapped = await send(alice, fresh.id, "Reflective")
+    assert tapped.content == f"{crisis.RESTRICTED} {crisis.CALL_988}"
+    assert (await thread_row(alice, fresh.id)).conversation_style == "reflective"
+
+
 async def test_a_danger_of_another_kind_told_during_a_restriction_gets_its_own_words_whatever_its_rank(alice, model):
     """Review of PR 66, 2026-12-04; Lolly, 2026-12-04: a new emergency is never overridden by the restriction
     message. Restricted after an act, "my partner is hitting me right now" ranks below the act and got the fixed

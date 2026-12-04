@@ -112,6 +112,8 @@ class Pause(Row):
     # When the reassessment after the pause was done; null until then. No conversation welcomes them back for this
     # pause once it is set (chat/pause.return_check).
     checked_at: dt.datetime | None = None
+    # A 911 emergency was told during the pause, so it leads with 911 whatever it rests on.
+    emergency: bool = False
 
 
 class TechniqueTried(BaseModel):

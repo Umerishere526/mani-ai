@@ -209,6 +209,17 @@ class Settings(BaseSettings):
     # A setting because the client's clinical review may change which danger gets which (Lolly, 2026-12-04).
     crisis_until_resolved: str = "medical,from_someone,to_someone,physical"
 
+    @field_validator("crisis_until_resolved")
+    @classmethod
+    def _known_dangers(cls, value: str) -> str:
+        """Every name is a danger the app knows, so a typing mistake stops the app at startup, not every chat turn."""
+        from mani.chat.danger import Row
+
+        unknown = [name.strip() for name in value.split(",") if name.strip() and name.strip() not in set(Row)]
+        if unknown:
+            raise ValueError(f"crisis_until_resolved names no known danger: {', '.join(unknown)}")
+        return value
+
     # Paid replies one person may get in 24 hours (muhammad's number). 0 turns it off. Only turns that call the
     # model count, and it never applies while a safety worry is open or a return check is owed.
     daily_message_limit: int = Field(default=300, ge=0)

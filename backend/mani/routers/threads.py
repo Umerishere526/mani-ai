@@ -7,7 +7,7 @@ import uuid
 from fastapi import APIRouter, Query
 
 from mani.auth.deps import CurrentUser, Participant
-from mani.chat import crisis, danger, greeting, runner, turn as chat_turn
+from mani.chat import crisis, danger, greeting, pause as pause_mod, runner, turn as chat_turn
 from mani.config import get_settings
 from mani.db import messages as messages_db, pauses, profiles, threads
 from mani.db.deps import UserConn
@@ -57,7 +57,7 @@ async def opening(user: CurrentUser, conn: UserConn) -> OpeningOut:
     return OpeningOut(
         chat_paused_from=pause.started_at if pause else None,
         chat_paused_until=pause.ends_at if pause else None,
-        chat_paused_lead=danger.lead(pause.paused_for) if pause else None,
+        chat_paused_lead=pause_mod.lead(pause) if pause else None,
         greeting=await chat_turn.opening_greeting(conn, user.user_id),
         style_options=greeting.STYLE_OPTIONS,
         openers=dict.fromkeys(greeting.OPENERS, welcome) if returning else greeting.OPENERS,

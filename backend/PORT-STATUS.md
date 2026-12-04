@@ -78,15 +78,15 @@ the same change as the work.**
      and `title`.
   5. Code applies it (`turn._apply`): the safety judgment through the one safety rule (`worry.step`), what the reply
      may change of the framework and which buttons show (`decide.decide`), the fixed text where a pause, her plan
-     question or the return question requires it (`crisis.pause_reply`, `crisis.PLAN_QUESTION`,
-     `crisis.RETURN_CHECK_REPLY`), "Please call 911 now." for danger that does not pause, dashes replaced
+     question or the welcome back requires it (`danger.words`, `crisis.PLAN_QUESTION`,
+     `crisis.welcome_back`), the one number that fits when Mani's words lack it (`crisis.with_line`), dashes replaced
      (`repairs.without_dashes`), and the client's checkable rules (`enforce.py`, see Decisions in force). Every other
      word goes out as the model wrote it.
   6. The message pair, the thread record (`threads.understanding`, `chat/record.py`), the framework row, the safety
      state, a crisis flag and a pause are written in one transaction. A summary that is due is left for after the
      reply (`turn.follow_up_due`).
-  When no host answers, a fixed reply goes out instead (`crisis.TROUBLE_REPLY`, or `crisis.CRISIS_REPLY` while a
-  worry is open) and nothing else changes.
+  When no host answers, a fixed reply goes out instead (`crisis.FAILED`, chosen by what the conversation had
+  already established) and nothing else changes.
 - **Frameworks** (`content/frameworks/*.md`, seeded to `admin.frameworks`): ABCDE and Thought Reframe are seeded and
   offered (the client's ABCDE document of 2026-10-09; Thought Reframe moved out of `paused/` by muhammad, 2026-10-21).
   The other four (Structured Problem Solving paused again by muhammad, 2026-11-25) are kept in
@@ -184,7 +184,7 @@ the same change as the work.**
 - **One model call per turn: the model writes the reply and reports signals, code owns the conversation's phase and
   sends her fixed pieces whole, and code keeps only the guarantees below, stated to the model in the facts before the
   call** (muhammad, 2026-11-17; the first turn back
-  after a pause is the one reply code writes too, `crisis.RETURN_CHECK_REPLY`, 2026-11-19). Because the state
+  after a pause is the one reply code writes too, `crisis.welcome_back`, 2026-11-19). Because the state
   machine around one structured call (a 22-field form with the reply last, code stitching a closing question,
   templates and letter lines into the reply, a second call reading the person after it, about 75,000 characters of
   rules) gave replies that missed the core, forgot between turns, ignored corrections and broke grammar where code
@@ -193,7 +193,7 @@ the same change as the work.**
   `mani-vault/Journal/flat-replies-were-the-model-2026-11-17.md`. Code guarantees only:
   - the fixed pieces, sent whole: the greeting, the style question and each style's opener (in her wording once she
     says which opener each style uses), her capsules, her Tell me more explanation per style, her plan question and
-    crisis text, "Please call 911 now.", `crisis.CRISIS_REPLY`, `crisis.RETURN_CHECK_REPLY` and `greeting.COPIED_BACK`
+    crisis text and her V2 texts (`danger.RESPONSES`), `crisis.FAILED`, `crisis.welcome_back` and `greeting.COPIED_BACK`
     (the return opener and the end-of-framework safety question retired 2026-12-02);
   - an offer only when code ends the understand phase, with Try it | Tell me more | Keep chatting (`decide._offer`);
   - one stage step per turn, and finish only on the last stage (`decide.stage_of`, `decide._moved`);
@@ -579,8 +579,9 @@ the same change as the work.**
   (muhammad, 2026-11-25). Because a timer must never be the primary intervention (Lolly, 2026-11-18; provisional S6,
   R90, R99). Its buttons are Get help now (calling the line it leads with) and Go to Library; "Blocker." was a label on
   her drawing, not copy, and is not shown. PROVISIONAL: clinician sign-off required before deploy.
-  `chat-tester/crisis_pause.py`; `test_a_paused_chat_leads_with_help_and_says_the_time_left_only_after_it`,
-  `test_a_pause_after_an_overdose_leads_with_911`, `test_closing_the_pop_up_keeps_the_help_lines_on_the_page` in
+  `chat-tester/crisis_pause.py`; `test_the_pop_up_says_how_long_the_pause_itself_runs`,
+  `test_the_pop_up_leads_with_911_for_an_emergency_and_with_988_otherwise`,
+  `test_closing_the_pop_up_leaves_the_conversation_to_read_with_the_help_lines_and_the_message_box_open` in
   `chat-tester/test_crisis_pause.py`. Reworded 2026-12-01 (Go to Library). Because Lolly's threshold standard is binding
   (muhammad's ruling, 2026-12-01): "Get help now | Go to Library" (Master Safety Appendix). To build: plan Task 3; list
   D23.
@@ -771,7 +772,10 @@ the same change as the work.**
   person who repeats it is not alerted for again; whether it also starts the restriction over is the setting
   `crisis_pause_restarts_on_emergency`, off. Lifting on a misreading is the setting
   `crisis_pause_lifts_on_clarification`, off until her clinical review sets the criteria; "I'm fine now" never lifts
-  it. When no model answers, their own words pick the number (`pause.restricted`). The chat-tester keeps its message
+  it. When no model answers, the restriction's own kind picks the number (`pause.restricted`). A danger of another
+  kind is new whatever its rank (`danger.same_kind`), and once a 911 emergency is told the restriction leads with 911
+  until it ends while still resting on the danger its return is asked about (`chat_pauses.emergency`, `pause.lead`).
+  Whether a turn is restricted is decided once, when it is read. The chat-tester keeps its message
   box open during a pause. `facts.RESTRICTED_LINE`;
   `test_a_message_during_a_restriction_is_read_and_answered_with_her_words_and_the_number_that_fits`,
   `test_a_new_emergency_told_during_a_restriction_gets_its_emergency_response_the_pop_up_and_an_alert`,
@@ -906,7 +910,7 @@ the same change as the work.**
   `MINUTE_MESSAGE_LIMIT` 10 is counted from the messages they sent, beside `DAILY_MESSAGE_LIMIT`, 300 by default and
   0 to turn it off (muhammad, 2026-11-25, provisional P9; `test_config.py`) (`turn.within_limits`); neither applies while a safety worry is open or a return check is owed. Since 2026-11-17 no
   phrase screen reads a message before the limit, so a crisis in a message past it is not recognised, and the refusal
-  itself says where to get help (`crisis.IN_DANGER`; muhammad to confirm, Open decisions).
+  names the help the conversation had already called for and none in an ordinary one (`crisis.TOO_FAST`).
   `test_a_call_that_finds_every_slot_taken_is_refused_quickly_as_busy`,
   `test_past_the_minute_limit_a_turn_is_refused_with_where_to_get_help`.
 - **Every wait on a turn adds up under 90 s** (muhammad, 2026-11-05). Because the chat-tester gives up at 90 s and a
@@ -1042,7 +1046,7 @@ the same change as the work.**
 - **Mani never uses the Behavioral Framework's 21 forbidden words or the Safety Guardrails' comfort lines and their
   close variants, in the prompt or in fixed text** (muhammad, 2026-11-24). Because the client's specifications forbid
   them and the prompt and `crisis.py` taught some of them ("I'm not going anywhere", "I'll be here when you come
-  back"). `mani.md` "How you sound", `crisis.CRISIS_REPLY`, `crisis.pause_reply`; `enforce.py` holds the lists, which the evals check too.
+  back"). `mani.md` "How you sound", `crisis.FAILED`; `enforce.py` holds the lists.
 - **Every style gives the practical help asked for (ideas, guidance, a reminder, practice) in that reply** (muhammad,
   2026-11-24). Because of Lolly's 2026-11-20 answers, which supersede the 2026-11-17 overrule of R94 and R105 (the chat
   gave no solutions). A practice request is answered with the library; Mani still writes no exercise of its own.
@@ -1576,8 +1580,8 @@ I recommend:
 - The stage letter lines are checked by the evaluation, not by code at runtime. Recommended: confirm.
 - Conversations in progress keep their declined and finished lists, rebuilt by migration 039; a set declined before a
   later offer replaced the row can be offered once more. Recommended: accept.
-- A message past the day's or the minute's limit is refused with "If you're in danger or thinking about hurting
-  yourself, call 911 now, or call or text 988." (`crisis.IN_DANGER`), since nothing reads it for danger first.
+- A message past the day's or the minute's limit is refused unread. In an ordinary conversation the refusal names
+  no number (V2, Part Three 15), so a first disclosure past a limit gets none (`crisis.TOO_FAST`, `crisis.DAILY_LIMIT`).
   Recommended: confirm.
 - The framework files' stage fields no turn reads (`explore`, `reach`, `listen_for`, `question_bank`, `if_unclear`,
   `picture`, `new_view`, `first_gap`, `title`, `carries_case`, `confirm`, `missing`). Recommended: delete them from the
