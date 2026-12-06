@@ -1393,12 +1393,12 @@ the same change as the work.**
   Because manasa's tests of the 2026-12-03 build and Lolly's conversations, which do all three in all three styles;
   quality is the same in every style (muhammad, 2026-12-04). The rules are in the shared prompts, never in one style's
   file: `mani.md` (Cadence: the opening line; the conclusion; steps one at a time for a habit only), `phases.md`
-  (practical: the approaches). The reply's text may be empty when the question is enough (`reply.TurnReply.text`). Code
-  names a line that hands their message back and has it rewritten by the reply repair: word endings aside, six in ten
-  of a sentence's meaningful words, and five in ten for the line a reply opens on (`check.echoes`,
-  `check.OPENING_ECHO_SHARE`), which named 9 of the 36 openings in manasa's two chats and none of Lolly's 46 exchanges
-  in the style files. A paraphrase in new words passes that check and rests on the prompt rule alone; nothing
-  here has been seen in a live chat. `tests/unit/test_check.py` (`RESTATED`, `HER_ACKNOWLEDGEMENTS`),
+  (practical: the approaches). The reply's text may be empty when the question is enough (`reply.TurnReply.text`).
+  How a reply opens is the model's choice, made before the words (`reply.TurnReply.opening`); code does not judge it.
+  The echo check that named a line handing their message back and had it rewritten (`check.echoes`) was removed on
+  2026-12-06: in two live Reflective chats it named interpretations that reused their key words, deleted two of them,
+  and its rewrites came back closer to their words than the lines they replaced.
+  `test_a_line_that_says_their_message_back_is_never_named_or_rewritten`,
   `test_every_style_acknowledges_with_something_of_its_own_understands_before_it_questions_and_sets_out_approaches`.
 - **The conclusion reinforces what they learned and the steps agreed, encourages using them on their own, recommends a
   Library resource, then the closing capsules; it asks nothing new and comes only once the issue is resolved**

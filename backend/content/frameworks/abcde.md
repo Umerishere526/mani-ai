@@ -155,7 +155,7 @@ stages:
     title: "D: Dispute"
     carries_case: true
     intro: "D is for Dispute."
-    purpose: "Say plainly that a fear their experience supports is real, and that another person's behavior is theirs to answer for; challenge only the conclusion they drew: what they have not tried yet, or what their experience does not prove. Directive challenges the limitation they see, Reflective invites another perspective, Supportive challenges it gently without dismissing their concerns."
+    purpose: "Say plainly that a fear their experience supports is real, and when someone treated them badly, that the other person's behavior is their responsibility; challenge only the conclusion they drew: what they have not tried yet, or what their experience does not prove, as your style does it at D."
     # The parts of the experience this stage can open, each only when it adds something (muhammad, 2026-11-06).
     explore:
       - {id: supports, about: "what makes it feel true"}

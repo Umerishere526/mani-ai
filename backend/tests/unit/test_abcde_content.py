@@ -8,7 +8,7 @@ from mani.chat.facts import framework_guide
 from mani.chat import greeting
 from mani.chat.techniques import Registry
 from mani.models.rows import Framework
-from scripts.seed import FRAMEWORKS_DIR, missing_for_activation, parse_framework
+from scripts.seed import FRAMEWORKS_DIR, PROMPTS_DIR, missing_for_activation, parse_framework
 
 STYLES = ("directive", "supportive", "reflective")
 
@@ -111,6 +111,13 @@ def test_d_challenges_the_conclusion_never_the_experience_and_e_follows_the_styl
     dispute, effective = abcde["stages"]["dispute"], abcde["stages"]["effective"]
     assert "conclusion" in dispute["purpose"] and "fear their experience supports" in dispute["purpose"]
     assert "responded" in dispute["ready_when"]
+    # A Reflective chat of 2026-12-06: "Could keeping your plans have meant respecting your own time, rather than
+    # being a bad daughter?" asked her to agree with the new view; her own Reflective D names it and asks about what
+    # they have done. "Your brother is responsible for calling you selfish" said her rule in words nobody uses: her
+    # threshold chat says "Their behavior is their responsibility."
+    reflective = (PROMPTS_DIR / "style_reflective.md").read_text()
+    assert "ask about their own experience of it, never for their agreement" in reflective
+    assert "behavior is their responsibility" in dispute["purpose"]
     for way in ("Directive offers", "Reflective invites", "Supportive develops"):
         assert way in effective["purpose"], way
     assert "believing it or not" in effective["ready_when"]

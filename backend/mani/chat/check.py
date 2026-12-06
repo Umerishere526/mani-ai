@@ -1,5 +1,5 @@
 # ABOUTME: The reply repair: code finds the rules a reply breaks (a figure of speech, a gendered word for someone,
-# ABOUTME: a message handed back) and only then one short model call rewrites exactly those parts.
+# ABOUTME: advice too early) and only then one short model call rewrites exactly those parts.
 from __future__ import annotations
 
 import asyncio
@@ -18,44 +18,14 @@ from mani.llm import client
 
 logger = logging.getLogger(__name__)
 
-# A sentence that hands them their own message back: most of its meaningful words are theirs (testers, 2026-11-25:
-# "You feel betrayed because she has known you longer and didn't take your side").
-_WORD = re.compile(r"[a-z']+")
-_SMALL = frozenset("the a an and or but so to of in on at for with you your i me my is are was were be been it its "
-                   "that this they them she he her him we our just not do does did have has had".split())
-ECHO_SHARE, ECHO_WORDS = 0.6, 4
-# The line a reply opens on is held to a lower share: the opening is where a reply reads as their message handed back
-# (manasa's Reflective chats, 2026-12-04). Measured on her two chats and on Lolly's exchanges in the style files: at
-# half, 9 of her 36 openings are named and none of Lolly's 46.
-OPENING_ECHO_SHARE = 0.5
-_ENDINGS = ("ing", "ed", "es", "s")
-
-
-def _root(word: str) -> str:
-    """A word without its ending, so "hoping" and "hope", "deadline's" and "deadline" count as the same word."""
-    word = word.removesuffix("'s")
-    root = next((word[:-len(end)] for end in _ENDINGS if word.endswith(end) and len(word) - len(end) >= 3), word)
-    return root.removesuffix("e") if len(root) > 3 else root
-
-
-def _meaningful(text: str) -> list[str]:
-    words = (w.strip("'") for w in _WORD.findall(text.lower().replace("’", "'")))
-    return [_root(w) for w in words if w not in _SMALL and len(w) > 2]
-
-
-def echoes(sentence: str, said: str, *, share: float = ECHO_SHARE) -> bool:
-    """Whether a sentence is mostly their own message given back to them: `share` of its meaningful words, endings
-    aside, are theirs."""
-    words, theirs = _meaningful(sentence), set(_meaningful(said))
-    return len(words) >= ECHO_WORDS and sum(w in theirs for w in words) / len(words) >= share
-
 INSTRUCTIONS = """You repair one reply from MANI, a mental-health companion, before it is sent. You are told exactly \
 which parts break the rules. Change only those parts, keep their meaning, and leave every other word exactly as it is.
 - A question named as odd or figurative: rewrite it as one plain question in everyday words, about the same thing.
 - A sentence named as a figure of speech: say the same thing in simple everyday English, as a person would text it.
 - A reply named as saying he or she: change only those words to "they" (and the verb with it) or their own words for \
 the person.
-- A sentence named as repeating what they said: replace it as told, never with a question.
+- When you remove a sentence, the sentence after it must read on its own: drop linking words that pointed back at \
+the removed one ("At the same time", "Also", "But").
 - A sentence named as a question written as a statement: remove that sentence. Never write "I wonder what/how/when…" \
 in the text: a question goes only in `ask`.
 - A sentence named as saying again that MANI got it wrong: say only what MANI now understands about them, as a \
@@ -128,7 +98,7 @@ def _advises_too_early(reply: TurnReply) -> bool:
     return reply.said.move.strip().lower() == "help" and reply.action == "none" and not reply.request_open.strip()
 
 
-def problems(reply: TurnReply, said: str = "", everything: str | None = None, *, owes_question: bool = False,
+def problems(reply: TurnReply, everything: str | None = None, *, owes_question: bool = False,
              question_dropped: bool = False, earlier: list[str] | None = None, too_early: bool = False) -> list[str]:
     """The client's rules this reply breaks that code can find, each as an instruction naming the exact words. Drafted
     wording written for them to send is theirs and never counted. A question code drops (`question_dropped`: the
@@ -157,11 +127,9 @@ def problems(reply: TurnReply, said: str = "", everything: str | None = None, *,
             found.append(f'The reply says "{gender}" for someone whose gender they have not given: say "they", or their '
                          'own words for the person ("your boss").')
     spans = questions.drafted(reply.text)
-    opening = True
     for sentence in questions.sentences(reply.text):
         if any(sentence in reply.text[a:b] for a, b in spans):
             continue
-        share, opening = (OPENING_ECHO_SHARE if opening else ECHO_SHARE), False
         if _WONDERING.search(sentence) and not questions.asks(sentence):
             found.append(f'The sentence "{sentence}" is a question written as a statement: remove it, because the reply\'s '
                          "one question goes only in `ask`.")
@@ -169,9 +137,6 @@ def problems(reply: TurnReply, said: str = "", everything: str | None = None, *,
             found.append(f'The sentence "{sentence}" says again that MANI got it wrong, which an earlier reply already '
                          "said: keep what it now understands about them and say that without mentioning MANI's own miss, "
                          "suggestions or questions.")
-        elif said and not reply.stage and echoes(sentence, said, share=share):
-            found.append(f'The sentence "{sentence}" mostly repeats what they just said: replace it with a short line '
-                         'that adds something (a link between things they said, or plain warmth), or remove it.')
         elif enforce.figurative(sentence):
             found.append(f'The sentence "{sentence}" is a figure of speech.')
     return found
@@ -221,7 +186,7 @@ async def checked(call: client.Call[TurnReply], *, said: str, kwargs: dict, sett
     the chat call wrote it."""
     reply = call.value
     dropped = drops_question is not None and drops_question(reply)
-    found = (problems(reply, said, everything, owes_question=owes_question, question_dropped=dropped, earlier=earlier,
+    found = (problems(reply, everything, owes_question=owes_question, question_dropped=dropped, earlier=earlier,
                       too_early=too_early)
              if due(reply, settings) else [])
     if not found:

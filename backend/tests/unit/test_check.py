@@ -65,71 +65,12 @@ def test_a_repair_that_also_writes_its_question_into_the_text_keeps_it_only_as_t
         "It happens again and again."
 
 
-def test_a_sentence_that_hands_them_their_own_message_back_is_named_outside_a_set():
-    """Testers (2026-11-25): replies opened by repeating the person's message."""
-    said = "I'm very sad and angry because she didn't take my side, even though she knew me longer. I feel betrayed."
-    echo = reply("You feel betrayed because she has known you longer and still didn't take your side.",
-                 "What did she say?")
-    named = check.problems(echo, said)
-    assert len(named) == 1 and "repeats what they just said" in named[0]
-    assert check.problems(reply("Being left out by her, of all people, sounds painful.", "What did she say?"), said) == []
-    in_set = echo.model_copy(update={"stage": "activate"})
-    assert check.problems(in_set, said) == []
-
-
-RESTATED = [
-    # manasa's Reflective chats of the 2026-12-03 build, which she rated 5/10 and 6/10 as scripted.
-    ("It feels pretty true when I think about it that way. I’m still nervous she’ll think I’m hesitating, but I can "
-     "tell her I want the project and ask how she wants me to handle the report at the same time.",
-     "You can still feel nervous about her reaction and be clear that you want the project. Asking about the report "
-     "can be part of that same conversation."),
-    ("I’m worried I’ll say yes and then miss a deadline on something I already own. I’m behind on a client report "
-     "that’s due Friday, and I don’t know how much of my time this new project would take.",
-     "Not knowing how much time the new project would take makes it hard to judge whether you can meet Friday’s "
-     "deadline."),
-    ("Yeah, I think so. I just don’t want to turn it into a whole serious talk. We’re getting coffee Saturday, and "
-     "I’d like to be able to bring it up without making things weird between us.",
-     "You’re hoping to bring it up without making it a big, serious conversation."),
-]
-HER_ACKNOWLEDGEMENTS = [
-    # Lolly's threshold conversations: each says back what they told her and adds something of its own.
-    ("I have spoken to him nicely, saying I am not sure I can get it done in time. He says yes, you can. Or he will "
-     "not tell me about a deadline until a few minutes before the deadline and say just get it done.",
-     "You've already tried communicating your limitations, and he dismisses them. That tells me that simply asking for "
-     "more time may not be enough."),
-    ("well my friends were telling me how one has the perfect relationship, one has the perfect job and the other has "
-     "a perfect marriage",
-     "As your friends were sharing what was going well in their lives, your attention seems to have shifted toward "
-     "what you felt was missing in yours."),
-    ("I hate it. I feel frustrated and annoyed. I resent doing the work.",
-     "You're completing the work, but the way it's assigned is creating resentment. Continuing as you have carries an "
-     "emotional cost, while pushing back may carry a professional cost."),
-    ("its not who its when i do it all the time, i do at home, at work, with friends, with colleagues, with strangers "
-     "i am constantly comparing myself to others and i never seem to measure up to anyone",
-     "So the problem isn't who you're with. It's the habit of measuring yourself against others, wherever you are."),
-]
-
-
-@pytest.mark.parametrize(("said", "text"), RESTATED)
-def test_an_opening_line_that_gives_their_message_back_in_nearly_their_words_is_named(said, text):
-    """An acknowledgement is welcome in every style (muhammad, 2026-12-04); one that only returns their words, in
-    other forms of the same words, is the fault manasa called scripted. Word endings do not hide it."""
-    named = check.problems(reply(text, "What would help?"), said)
-    assert named and all("repeats what they just said" in problem for problem in named)
-    assert text.split(". ")[0] in named[0], "the opening line is the one named first"
-
-
-@pytest.mark.parametrize(("said", "text"), HER_ACKNOWLEDGEMENTS)
-def test_an_acknowledgement_that_adds_something_of_its_own_is_left_alone(said, text):
-    assert check.problems(reply(text, "What would help?"), said) == []
-
-
 def test_he_or_she_for_someone_whose_gender_they_never_gave_is_named():
     """The 2026-11-25 regression run: "he" for a boss and a landlord in four scenarios."""
     guessed = reply("That keeps happening.", "What does he say when you push back?")
-    assert any('says "he"' in p for p in check.problems(guessed, "my boss adds work", "my boss adds work"))
-    assert not any('says "he"' in p for p in check.problems(guessed, "my dad adds work", "my dad adds work"))
-    assert not any('says "he"' in p for p in check.problems(guessed, "x", "my boss... he never listens"))
+    assert any('says "he"' in p for p in check.problems(guessed, "my boss adds work"))
+    assert not any('says "he"' in p for p in check.problems(guessed, "my dad adds work"))
+    assert not any('says "he"' in p for p in check.problems(guessed, "my boss... he never listens"))
 
 
 def test_a_directive_reply_to_what_they_added_that_asks_nothing_is_named():
@@ -236,9 +177,19 @@ def test_taking_early_advice_out_never_leaves_only_their_own_words_said_back():
     assert "only repeats what they said" in check.INSTRUCTIONS
 
 
-def test_a_word_and_its_ing_form_count_as_the_same_word_when_the_plain_form_ends_in_e():
-    """Review of PR 66, 2026-12-04: "hope" and "hoping" came out as different words, so "You're hoping the move goes
-    fine" passed as an opening of Mani's own."""
-    from mani.chat import check
+def test_a_line_that_says_their_message_back_is_never_named_or_rewritten():
+    """Two Reflective chats (2026-12-06): the echo check named interpretations that reused their key words ("Wanting
+    credit for it isn't the same as wanting a fight", "Feeling that you owe your parents seems to make each request
+    feel like a test of whether you're a good daughter"), and its rewrites came back closer to their words than the
+    lines they replaced. How a reply opens is the model's choice (`TurnReply.opening`), and code does not judge it."""
+    said = ("Last weekend, my brother asked me to take our parents to an appointment. I felt awful saying no, but I "
+            "was also frustrated that he didn't even consider what I had going on.")
+    for text in ("You felt awful saying no, even though you were frustrated that your plans weren't considered.",
+                 "Feeling that you owe your parents seems to make each request feel like a test."):
+        assert check.problems(reply(text, "What would help?"), said) == [], text
+    assert "repeating what they said" not in check.INSTRUCTIONS
 
-    assert check.echoes("You're hoping the move goes fine.", "i hope the move goes fine", share=check.OPENING_ECHO_SHARE)
+
+def test_a_sentence_the_repair_removes_leaves_no_link_pointing_at_it():
+    """The same chat: the sentence after the removed one began "At the same time"."""
+    assert "linking words" in check.INSTRUCTIONS and "read on its own" in check.INSTRUCTIONS
