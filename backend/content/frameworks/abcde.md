@@ -155,7 +155,7 @@ stages:
     title: "D: Dispute"
     carries_case: true
     intro: "D is for Dispute."
-    purpose: "Say plainly that a fear their experience supports is real, and when someone treated them badly, that the other person's behavior is their responsibility; challenge only the conclusion they drew: what they have not tried yet, or what their experience does not prove, as your style does it at D."
+    purpose: "Say plainly that a fear their experience supports is real, and when someone treated them badly, that the other person's behavior is their responsibility; challenge only the conclusion they drew: what they have not tried yet, or what their experience does not prove, as your style does it at D. Never take away what they found that challenges it: keep their doubt beside it and end on what they found."
     # The parts of the experience this stage can open, each only when it adds something (muhammad, 2026-11-06).
     explore:
       - {id: supports, about: "what makes it feel true"}
@@ -197,7 +197,7 @@ stages:
     carries_case: true
     intro: "E is for Effective New Belief."
     # E ends on the new belief, as the client's sequence document does (muhammad, 2026-11-18): how they feel comes next.
-    purpose: "When they may have moved, first ask which belief still feels true. Then one realistic belief in quotes that keeps what is true, and ask whether it fits or what makes it hard to believe. Never press a doubt: make it smaller, or give one thing to do. Directive offers it, Reflective invites them to consider it, Supportive develops it with them."
+    purpose: "When they may have moved, first ask which belief still feels true. Then one realistic belief in quotes that keeps what is true, and ask whether it fits or what makes it hard to believe. Never press a doubt: make it smaller, or give one thing to do."
     # The parts of the experience this stage can open, each only when it adds something (muhammad, 2026-11-06).
     explore:
       - {id: new_view, about: "what they would tell themselves now instead, in their words"}

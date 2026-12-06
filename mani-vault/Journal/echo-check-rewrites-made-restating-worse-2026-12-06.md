@@ -93,3 +93,25 @@ Not faults, though Claude's rating called them so:
 
 Lesson: rate against her threshold chats, not against a reading of our own rules; three of eight faults Claude named
 that day were her standard.
+
+## The third run, and D (same day)
+
+A third run of the coworker scenario confirmed both fixes live: the offer named what it would examine ("whether
+those are the only choices you have", 8.5 from 7) and C linked the belief to what she did and felt and asked whether
+it fit (8.5 from 7). Run average 8.1.
+
+D then undid her own evidence: she found her manager had thanked a colleague for speaking up, said it felt different
+when it was about credit, and MANI answered "it doesn't tell you how people would respond to someone claiming credit".
+The stage told MANI to challenge "what their experience does not prove", and it turned that on her challenge. Her
+threshold chats keep what was found and end on it, with the doubt as a qualifier ("Stating what you can deliver gives
+him more concrete information, although he may still dismiss it"), and ask what they have seen or tried ("Have you
+tried telling him...?"). D now says never to take away what they found; Reflective's D asks what they have seen or
+tried. To stay under 24,000, each style's E is said once, in its style file, as D already was.
+
+Not changed: "good work speaks for itself" went unremarked in all three runs, but she had already rejected it
+herself ("clearly it doesn't"), and the second and third runs named what keeping her head down costs her. No
+instruction to fix.
+
+Integration tests failed twice during this work with "thread not found" and foreign key errors that changed from run
+to run, then passed twice in a row with no change to code; two backend processes were listening on port 8000 for the
+live chat. Not proven to be the cause.

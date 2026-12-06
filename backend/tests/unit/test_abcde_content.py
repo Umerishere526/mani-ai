@@ -116,10 +116,11 @@ def test_d_challenges_the_conclusion_never_the_experience_and_e_follows_the_styl
     # they have done. "Your brother is responsible for calling you selfish" said her rule in words nobody uses: her
     # threshold chat says "Their behavior is their responsibility."
     reflective = (PROMPTS_DIR / "style_reflective.md").read_text()
-    assert "ask about their own experience of it, never for their agreement" in reflective
+    assert "never for their agreement" in reflective
     assert "behavior is their responsibility" in dispute["purpose"]
-    for way in ("Directive offers", "Reflective invites", "Supportive develops"):
-        assert way in effective["purpose"], way
+    # Each style's way at E is said once, in its own style file.
+    for style in ("directive", "reflective", "supportive"):
+        assert "At E," in (PROMPTS_DIR / f"style_{style}.md").read_text(), style
     assert "believing it or not" in effective["ready_when"]
 
 
@@ -144,3 +145,15 @@ def test_c_asks_only_the_side_not_yet_told_and_then_links_the_belief_to_what_the
     assert "what else the belief affects" not in told
     assert "Ask only about the side they have not told" in told
     assert "link the belief to what they felt and what they did" in told
+
+
+def test_d_keeps_what_they_found_against_the_belief_and_asks_what_they_have_seen_or_tried(abcde):
+    """A Reflective test chat (2026-12-06): she found her manager had thanked a colleague for speaking up, said it felt
+    different when it was about credit, and Mani answered that it "doesn't tell you how people would respond", taking
+    her own evidence away. Her threshold chats keep what was found and end on it, with the doubt as a qualifier
+    ("Stating what you can deliver gives him more concrete information, although he may still dismiss it"), and ask
+    what they have seen or tried ("Have you tried telling him...?"), never how they feel about the idea."""
+    dispute = abcde["stages"]["dispute"]
+    assert "Never take away what they found that challenges it" in dispute["purpose"]
+    reflective = (PROMPTS_DIR / "style_reflective.md").read_text()
+    assert "ask what they have seen or tried that bears on it" in reflective
