@@ -79,3 +79,10 @@ def test_the_safety_judgment_is_described_by_meaning_and_names_no_phrase_to_look
     for name in ("own_life", "self_harm"):
         assert "whole message" in fields[name].description and "whole conversation" in fields[name].description, name
     assert "never from a word or a phrase" in fields["own_life"].description
+
+
+def test_the_offer_purpose_names_the_belief_in_their_words():
+    """Her goal lines name what is examined: "to help you stop turning other people's experiences into evidence that
+    you are inadequate"; ours said "explore those concerns"."""
+    told = to_strict_json_schema(TurnReply)["$defs"]["Signals"]["properties"]["offer_purpose"]["description"]
+    assert "the belief or pattern" in told and "never only their concerns" in told

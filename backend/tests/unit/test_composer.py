@@ -187,3 +187,13 @@ def test_when_a_safety_question_is_asked_and_how_follows_her_v2_protocol():
         assert sign in core, sign
     for feeling in ("Loneliness", "sadness", "frustration", "disappointment", "grief", "exhaustion"):
         assert feeling in core, feeling
+
+
+def test_the_offer_names_the_belief_or_pattern_it_would_examine():
+    """Two Reflective test chats (2026-12-06): the offer said ABCDE could help "explore those concerns" and "the
+    choices you see". Every offer in her threshold chats first names the pattern ("Feeling disappointed with your
+    circumstances and believing you're inadequate may be two different things")."""
+    phases = parse_prompt(PROMPTS_DIR / "phases.md")["content"]
+    understand = composer.section(phases, "understand")
+    assert "your style may first name the pattern" not in understand
+    assert "first name, in one sentence, the belief or pattern" in understand

@@ -69,3 +69,27 @@ approved removing it (2026-12-06). `check.echoes` and its rewrite instruction ar
 other jobs. A real near copy of their message now goes out unchanged; the opening choice and the prompt rule are all
 that stand against it. The opening kind in the trace is the model's own label and was wrong on several restatements,
 so it cannot yet show whether that holds.
+
+## Two repeated faults traced to their instructions, and three that were her standard (same day)
+
+The second test chat's faults that came up in both runs were checked against her threshold chats before any change:
+
+- **The offer never named the belief** ("explore those concerns", "the choices you see"). The understand phase said
+  "your style *may* first name the pattern"; every offer in her chats names it ("Feeling disappointed with your
+  circumstances and believing you're inadequate may be two different things"). Now required, and
+  `signals.offer_purpose` asks for the belief or pattern in their words.
+- **C asked "besides anger, what else do you feel?" both times.** The stage's own text said to say feelings back and
+  "ask only what else the belief affects". Her C asks only the side not yet told, then states the link ("Comparing
+  yourself made you feel inadequate, and feeling inadequate made you withdraw. That withdrawal can reinforce the
+  belief"). The stage now says that.
+
+Not faults, though Claude's rating called them so:
+
+- The yes/no question about what they want ("Is finding a way to protect both what you want?") is word for word her
+  question in all three styles of her workplace chat.
+- The plan summary before her takeaway question keeps only the practical plan, as hers does ("Start with these two
+  changes"); the change of view comes in the next reply and the conclusion, which MANI did in both runs.
+- E offering a belief built from what she had just said (the first chat).
+
+Lesson: rate against her threshold chats, not against a reading of our own rules; three of eight faults Claude named
+that day were her standard.

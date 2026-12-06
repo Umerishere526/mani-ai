@@ -130,7 +130,7 @@ stages:
     intro: "C is for Consequences."
     # The part of Mani's picture that feeds this stage once it has passed: a new feeling is added to its words.
     picture: feelings
-    purpose: "Connect the belief to what they said it does to how they feel and what they do, and how that can feed the belief. Ask only about the effect they have not said."
+    purpose: "Ask only about the side they have not told: what they felt, or what they did. Once both are told, link the belief to what they felt and what they did in one sentence, and how what they did can feed it."
     # The parts of the experience this stage can open, each only when it adds something (muhammad, 2026-11-06).
     explore:
       - {id: feelings, about: "what they feel when they believe it"}
@@ -138,7 +138,7 @@ stages:
       - {id: effects, about: "what it does to their work, health or the people close to them"}
       - {id: in_the_moment, about: "what goes through their mind in the moment it happens"}
       - {id: cost, about: "what it is costing them"}
-    reach: "Report consequence as known where they've tied a feeling or an action to that belief. Where they described feelings or actions that may follow from it but never tied them to it, report it as partial, with those words, so your text says them back and asks openly how the belief ties in with them. Where their_case already gives the feeling underneath, report consequence as known, in their words, so your text says it back and asks openly what they would add to it. Feelings and actions they described in the chat before the framework count: say them back together and ask only what else the belief affects, if anything, never for them again. Consequences are both what they feel and what they do: when only feelings are known, report it as partial and ask openly about the other side, such as 'how does it affect the way you are with them?', rather than asking them to confirm your reading. It is known only when both what they feel and what they do are known."
+    reach: "Report consequence as known where they've tied a feeling or an action to that belief. Where they described feelings or actions that may follow from it but never tied them to it, report it as partial, with those words, so your text says them back and asks openly how the belief ties in with them. Where their_case already gives the feeling underneath, report consequence as known, in their words, so your text says it back and asks openly what they would add to it. Feelings and actions they described in the chat before the framework count, and are never asked for again: when both are told, your text makes the link and asks whether it fits their experience. Consequences are both what they feel and what they do: when only one side is known, report it as partial and ask openly about the other, never to confirm your reading. It is known only when both what they feel and what they do are known."
     listen_for: "Emotional consequences, such as anxiety, anger, low mood, guilt, shame, frustration or self-pity, and behavioural ones, such as withdrawing, avoiding, snapping at people, moping, drinking or giving up. Note whether the reaction is working for them or against them, but let them be the one to say so."
     ready_when: "They've named at least one feeling or behaviour as following from the belief, or answered when Mani connected what they told it to the belief."
     # Optional follow-ups. One at a time.

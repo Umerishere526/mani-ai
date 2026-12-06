@@ -149,7 +149,8 @@ class Signals(BaseModel):
     keeps_chatting: bool = Field(default=False, description=(
         "They would rather keep talking than try the framework you offered." + THEIR_WORDS))
     offer_purpose: str = Field(default="", description=(
-        "With action offer: what ABCDE would help them with, as a phrase that follows 'to help you'."))
+        "With action offer: what ABCDE would help them with, as a phrase that follows 'to help you': the belief or "
+        "pattern it would examine, in their words, never only their concerns."))
 
 
 # `gather` marks the reply that gathers the plan worked through with them, which code follows with her question on
