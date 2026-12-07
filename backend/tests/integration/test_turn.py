@@ -1540,6 +1540,27 @@ async def test_a_medical_emergency_suspends_chat_only_until_they_say_they_got_ca
     assert (await send(alice, thread.id, "it scared me")).content == "Go on."
 
 
+async def test_a_threat_to_someone_else_is_asked_about_until_their_answer_resolves_it(alice, model):
+    """Review of PR 66, 2026-12-07: the client gives no re-entry question for a threat to another person, yet every
+    later reply was told code would ask one, so nothing was ever asked and the suspension never ended. Mani asks her
+    own question about it, and an answer that resolves the concern resumes ordinary chatting."""
+    scripted = model(said("Words code replaces.", safety=Safety(level="danger", kinds=["to_someone"])),
+                     said("I hear how angry you were.", question=Question(ask="Is he safe from you now?")),
+                     said("Thank you for telling me.", safety=Safety(level="none", resolved=True),
+                          question=Question(ask="What happened after you left?")),
+                     said("Go on."))
+    thread = await start(alice)
+    turn = await send(alice, thread.id, "i'm going to hurt him when he gets home")
+    assert turn.content == crisis.DANGER_TO_ANOTHER and turn.paused_until is None
+    calmer = await send(alice, thread.id, "i'm calmer now")
+    assert "code asks the one safety question" not in facts_of(scripted)
+    assert calmer.content == "I hear how angry you were.\n\nIs he safe from you now?"
+    left = await send(alice, thread.id, "yes, i left the house and i won't go back tonight")
+    assert left.content == "Thank you for telling me.\n\nWhat happened after you left?"
+    assert (await thread_row(alice, thread.id)).safety == "clear"
+    assert (await send(alice, thread.id, "i walked to my brother's")).content == "Go on."
+
+
 async def test_an_offer_they_moved_past_is_no_longer_open_and_comes_back_when_they_ask(alice, model):
     """The final review, 2026-11-18: a lapsed offer kept its row as offered, so every later facts block still said a
     yes starts it, and no other set could ever be offered. Under her explanation a typed reply keeps Start showing

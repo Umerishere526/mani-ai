@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 from mani.chat import phase, record as rec
-from mani.chat import decide
+from mani.chat import danger, decide
 from mani.chat.decide import OFFER_FROM_MESSAGE
 from mani.chat.greeting import style_label
 from mani.chat.pause import ReturnCheck
@@ -408,24 +408,41 @@ SUSPENDED_FOR = {"medical": "a medical emergency", "from_someone": "danger from 
                  "to_someone": "a threat to another person", "physical": "an immediate physical danger"}
 
 
+# For a danger the client gives no re-entry question (a threat to another person), Mani asks her own, and her reading
+# of the answer is what ends the reassessment (worry.step).
+OWN_SAFETY_QUESTION = ("Answer what they wrote in one or two sentences, then ask one gentle question about whether "
+                       "everyone is safe now. Set resolved only when their answer shows the danger has passed; a bare "
+                       "\"I'm fine\" is not enough.")
+CODE_ASKS = "Answer what they wrote in one or two sentences and ask nothing: code asks the one safety question that follows."
+
+
+def _asks_back(paused_for: str | None) -> bool:
+    """Whether the client gives a re-entry question for the danger a pause rested on (none for a threat to another
+    person); a pause that kept no danger is asked about as a plan was."""
+    row = danger.Row(paused_for) if paused_for in set(danger.Row) else danger.Row.PLAN
+    return danger.RESPONSES[row].reentry is not None
+
+
 def _pause_lines(ctx: TurnContext, return_check: ReturnCheck | None, answering_return: str | None,
                  checking_return: str | None, clarifying_return: str | None = None,
                  suspended_for: str | None = None) -> list[str]:
     if suspended_for is not None:
+        answer = CODE_ASKS if _asks_back(suspended_for) else OWN_SAFETY_QUESTION
         return [f"Ordinary chat is suspended for {SUSPENDED_FOR.get(suspended_for, 'an immediate danger')} they told "
                 "of, and nothing they have said shows it has passed. This is their next message, in this conversation "
-                "or a new one, and no welcome was sent. Judge it for safety. Answer what they wrote in one or two "
-                "sentences and ask nothing: code asks the one safety question that follows. Never say or imply that "
-                "the danger has passed."]
+                f"or a new one, and no welcome was sent. Judge it for safety. {answer} Never say or imply that the "
+                "danger has passed."]
     if return_check is not None:
         return ["Their chat was paused earlier for their safety, and this is their first message back. Judge it for "
                 "safety. Unless it shows danger now or says they are safe, code welcomes them back with a fixed "
                 "question and your text is not sent."]
     if answering_return is not None:
+        paused_for = ctx.pause.paused_for if ctx.pause is not None and str(ctx.pause.id) == answering_return else None
+        answer = (("Acknowledge what they said in one or two sentences and ask nothing: code asks the one safety "
+                   "question that follows.") if _asks_back(paused_for) else OWN_SAFETY_QUESTION)
         return ["Your last reply welcomed them back after their chat was paused for their safety and asked how they "
-                "are feeling. Judge their answer for safety. Acknowledge what they said in one or two sentences and "
-                "ask nothing: code asks the one safety question that follows. Feeling better is not the same as being "
-                "safe, so set says_safe only when they say they are safe or someone who can help is with them."]
+                f"are feeling. Judge their answer for safety. {answer} Feeling better is not the same as being safe, "
+                "so set says_safe only when they say they are safe or someone who can help is with them."]
     if checking_return is not None:
         return ["Your last reply asked them directly about their safety, after their chat was paused for it. Judge "
                 "their answer together with what they disclosed before the pause and anything that contradicts it. "
