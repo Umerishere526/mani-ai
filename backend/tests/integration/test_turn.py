@@ -1193,6 +1193,20 @@ async def test_a_retry_of_a_message_no_host_answered_runs_the_turn_again(alice, 
     assert (await thread_row(alice, thread.id)).message_count == count, "the unread turn was replaced, not added to"
 
 
+async def test_a_retry_of_a_message_no_host_read_during_a_restriction_reads_it(alice, model, monkeypatch):
+    """Review of PR 66, 2026-12-07: restricted for a plan with every host down, "i just took the pills" got the
+    restriction's fixed words, and its retry returned them again, so the act was never read and never alerted on."""
+    key = uuid.uuid4()
+    _, thread, _ = await _restricted_for_a_plan(alice, model)
+    with monkeypatch.context() as down:
+        down.setattr(client, "complete", all_hosts_down)
+        unread = await send(alice, thread.id, "i just took the pills", client_message_id=key)
+    assert unread.content == f"{crisis.RESTRICTED} {crisis.CALL_988}"
+    model(said("Please call 911.", safety=Safety(level="danger", own_life="acted")))
+    read = await send(alice, thread.id, "i just took the pills", client_message_id=key)
+    assert read.content == crisis.ACT_TAKEN and read.safety_lead == "911" and not read.was_duplicate
+
+
 async def test_a_message_no_model_read_is_answered_from_what_the_conversation_established_never_from_its_words(
         alice, model, monkeypatch):
     """muhammad, 2026-12-04, after the client's "Our chat is out of control": Mani judges the whole message in the

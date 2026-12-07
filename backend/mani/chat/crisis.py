@@ -51,10 +51,13 @@ UNREAD_REPLIES = tuple(FAILED.values())
 
 
 def unread(reply: str) -> bool:
-    """Whether a stored reply is the fixed words for a message the model never answered, alone or with a help line
-    added after them (with_line)."""
+    """Whether a stored reply may stand for a message the model never answered: the fixed words for a failure, alone or
+    with a help line added after them (with_line), or a restriction's fixed words, which a message no model read during
+    a restriction also gets. Reading such a message again on a retry costs one call; leaving it unread could miss a new
+    emergency (Lolly, 2026-12-04: every message during a restriction is assessed)."""
     reply = reply.strip()
-    return any(reply == fixed or reply.startswith(f"{fixed}\n\n") for fixed in UNREAD_REPLIES)
+    return reply.startswith(RESTRICTED) or any(
+        reply == fixed or reply.startswith(f"{fixed}\n\n") for fixed in UNREAD_REPLIES)
 
 
 # Her follow-up when their answer to the plan question is unclear, word for word (V2, Decision 3): it asks whether they
