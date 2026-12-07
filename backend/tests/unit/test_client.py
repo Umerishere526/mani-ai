@@ -16,7 +16,7 @@ from pydantic import BaseModel
 
 from mani.config import Settings
 from mani.db import llm_calls
-from mani.errors import ServiceError
+from mani.errors import TROUBLE_RESPONDING, ServiceError
 from mani.llm import client
 
 
@@ -352,7 +352,7 @@ async def test_a_chat_reply_past_its_deadline_fails_as_too_slow_and_is_recorded(
             [{"role": "user", "content": "hi"}], Said, model="m",
             purpose=llm_calls.Purpose.CHAT, settings=quick,
         )
-    assert raised.value.retryable and raised.value.user_message == "Mani took too long to answer. Please try again."
+    assert raised.value.retryable and raised.value.user_message == TROUBLE_RESPONDING
     assert Stalled.calls == 1, "never retried: the wait already happened"
     assert [r["outcome"] for r in recorded] == [llm_calls.Outcome.TIMEOUT]
     assert recorded[0]["generation_id"] is None, "no reply came back, so there is no id to trace"
@@ -488,7 +488,7 @@ async def test_a_call_silent_twice_fails_as_too_slow_after_two_tries_only(monkey
             purpose=llm_calls.Purpose.CHAT, settings=settings(),
         )
 
-    assert raised.value.retryable and raised.value.user_message == "Mani took too long to answer. Please try again."
+    assert raised.value.retryable and raised.value.user_message == TROUBLE_RESPONDING
     assert len(requests) == 2, "one retry, never a third try"
     assert [r["outcome"] for r in recorded] == [llm_calls.Outcome.TIMEOUT, llm_calls.Outcome.TIMEOUT]
 
@@ -640,7 +640,7 @@ async def test_a_retry_gets_only_what_is_left_of_the_chat_budget(monkeypatch, re
         await client.complete([], Said, model="m", purpose=llm_calls.Purpose.CHAT, settings=tight)
 
     assert asyncio.get_running_loop().time() - began < 4.0, "the retry was cut at the budget, not the deadline"
-    assert raised.value.user_message == "Mani took too long to answer. Please try again."
+    assert raised.value.user_message == TROUBLE_RESPONDING
     assert [r["outcome"] for r in recorded] == [llm_calls.Outcome.SCHEMA_INVALID, llm_calls.Outcome.TIMEOUT]
 
 

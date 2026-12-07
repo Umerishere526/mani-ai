@@ -22,8 +22,6 @@ from mani.models.rows import Framework, TechniqueOutcome, TechniqueState
 # of theirs. Her earliest offer comes with their 5th message (the arc design of 2026-12-01, section 5.2): a floor
 # against premature offers, the client's most repeated complaint.
 OFFER_FROM_MESSAGE = 5
-# How many of their latest messages safety must have been clear on before an offer (her Safety Appendix; section 8).
-SAFE_MESSAGES = 3
 
 
 @dataclass(frozen=True)
@@ -97,11 +95,10 @@ def set_aside_offer(record: dict, technique: TechniqueState | None, registry: Re
 
 def offer_permitted(record: dict, person_messages: int) -> bool:
     """Whether the record lets an offer come with their `person_messages`-th message: from their OFFER_FROM_MESSAGE-th,
-    once safety was clear on each of their last SAFE_MESSAGES messages, and never where the framework is barred or the
-    conversation is in the safety track."""
-    since = rec.safe_since(record)
+    and never where the framework is barred, the conversation is in the safety track, or a safety worry raised in it
+    is still unresolved (the client's V2 safety protocol, Decision 2: no count of calm messages reopens it)."""
     return (person_messages >= OFFER_FROM_MESSAGE and not rec.offer_barred(record) and not rec.in_safety_track(record)
-            and (since is None or person_messages - since >= SAFE_MESSAGES))
+            and not rec.safety_unresolved(record))
 
 
 def _with(ids: list[str], framework_id: str) -> list[str]:

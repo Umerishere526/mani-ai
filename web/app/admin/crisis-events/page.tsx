@@ -1,8 +1,8 @@
-// ABOUTME: Admin Crisis events — every crisis no admin has resolved yet, newest first, each with a resolve form.
+// ABOUTME: Admin Crisis events — every safety alert no admin has resolved yet, newest first, each with a resolve form.
 // ABOUTME: Reads from the backend on each request; the conversation link opens the logged transcript.
 
-import { ActionLink, EmptyState, PageHeader, TableCard, TableCell, TableHeadCell } from "@/components/shared";
-import { ResolveCrisisForm } from "@/components/admin/resolve-crisis-form";
+import { EmptyState, PageHeader, TableCard, TableHeadCell } from "@/components/shared";
+import { CrisisEventRow } from "@/components/admin/crisis-event-row";
 import { listUnresolvedCrisisEvents } from "@/lib/api/crisis-events";
 import dictionary from "@/dictionaries/en.json";
 
@@ -23,25 +23,18 @@ export default async function CrisisEventsPage() {
           <thead>
             <tr>
               <TableHeadCell>{STRINGS.colDetected}</TableHeadCell>
-              <TableHeadCell>{STRINGS.colReason}</TableHeadCell>
+              <TableHeadCell>{STRINGS.colDanger}</TableHeadCell>
+              <TableHeadCell>{STRINGS.colOccurrence}</TableHeadCell>
+              <TableHeadCell>{STRINGS.colNumber}</TableHeadCell>
+              <TableHeadCell>{STRINGS.colRestriction}</TableHeadCell>
+              <TableHeadCell>{STRINGS.colReassessed}</TableHeadCell>
               <TableHeadCell>{STRINGS.colConversation}</TableHeadCell>
               <TableHeadCell align="right">{STRINGS.colResolve}</TableHeadCell>
             </tr>
           </thead>
           <tbody>
             {events.map((event) => (
-              <tr key={event.id}>
-                <TableCell className="text-sm whitespace-nowrap text-mani-text">
-                  {new Date(event.detectedAt).toLocaleString()}
-                </TableCell>
-                <TableCell className="text-sm text-mani-text">{event.reason}</TableCell>
-                <TableCell>
-                  <ActionLink href={`/admin/chats/${event.threadId}`}>{STRINGS.viewConversation}</ActionLink>
-                </TableCell>
-                <TableCell className="text-right">
-                  <ResolveCrisisForm eventId={event.id} />
-                </TableCell>
-              </tr>
+              <CrisisEventRow key={event.id} event={event} />
             ))}
           </tbody>
         </TableCard>

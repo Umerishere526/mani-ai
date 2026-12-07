@@ -197,10 +197,13 @@ if st.session_state.get("view") == "library":
     render_library(client)
     st.stop()
 
-# While the pause runs the pop-up opens over the conversation, which can be read but not written in: closing the
-# pop-up with its cross leaves it. The composer, the edit icon and the suggested replies stay off until it ends.
+# While the pause runs the pop-up opens over the conversation. Closing it with its cross leaves the conversation to
+# read and the composer open: what they send is read for their safety and answered with the restriction's words.
 if paused is not None and not crisis_pause.dismissed(paused):
     crisis_pause.render(client, paused)
+elif paused is None and (support_lead := crisis_pause.support_due()) is not None:
+    # Help a reply showed while the chat stays open (the client's V2 safety protocol, Part Two 10).
+    crisis_pause.render_support(client, support_lead)
 
 if "thread" not in st.session_state:
     try:
@@ -218,7 +221,7 @@ thread_id = (thread or {}).get("id")
 
 st.title("🧠 Mani chat tester")
 if paused is not None and crisis_pause.dismissed(paused):
-    crisis_pause.banner(paused)
+    crisis_pause.banner(client, paused)
 if developer:
     st.caption(f"user: {st.session_state.email}  ·  thread: {thread_id[:8] + '…' if thread_id else 'not started'}")
 
@@ -521,7 +524,9 @@ submitted = st.chat_input(
     "Type, or tap the mic and edit before sending…",
     key="composer",
     accept_audio=True,
-    disabled=bool(pending) or paused is not None,
+    # The box stays open during a pause: MANI reads every message for safety and answers with the restriction's
+    # words, or with the emergency response when a message calls for it.
+    disabled=bool(pending),
 )
 
 if submitted and submitted.audio:

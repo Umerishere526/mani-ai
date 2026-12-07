@@ -306,7 +306,7 @@ select pg_temp.want('a user cannot write a turn through the function',
 
 select pg_temp.want('a user cannot record a crisis through the function',
   has_function_privilege('authenticated',
-    'public.mark_thread_crisis(uuid, text, uuid)', 'EXECUTE'), false);
+    'public.mark_thread_crisis(uuid, text, uuid, text, text, text, uuid)', 'EXECUTE'), false);
 
 select pg_temp.want('a user cannot write a greeting through the function',
   has_function_privilege('authenticated',
@@ -321,7 +321,7 @@ select pg_temp.want('the backend can write a turn through the function',
 
 select pg_temp.want('the backend can record a crisis through the function',
   has_function_privilege('mani_service',
-    'public.mark_thread_crisis(uuid, text, uuid)', 'EXECUTE'), true);
+    'public.mark_thread_crisis(uuid, text, uuid, text, text, text, uuid)', 'EXECUTE'), true);
 
 select pg_temp.want('the backend can write a greeting through the function',
   has_function_privilege('mani_service',
@@ -409,7 +409,7 @@ select pg_temp.want('an unauthenticated caller cannot write a turn',
 
 select pg_temp.want('an unauthenticated caller cannot record a crisis',
   has_function_privilege('anon',
-    'public.mark_thread_crisis(uuid, text, uuid)', 'EXECUTE'), false);
+    'public.mark_thread_crisis(uuid, text, uuid, text, text, text, uuid)', 'EXECUTE'), false);
 
 select pg_temp.want('an unauthenticated caller cannot delete messages',
   has_function_privilege('anon', 'public.delete_last_message_pair(uuid, uuid)', 'EXECUTE'), false);
@@ -521,12 +521,13 @@ select pg_temp.want('a user reads their own pauses',
   and has_column_privilege('authenticated', 'public.chat_pauses', 'ends_at', 'SELECT')
   and has_column_privilege('authenticated', 'public.chat_pauses', 'checked_at', 'SELECT'), true);
 
--- Why a pause started is the model's line of why, which can carry their words: only the backend's role reads it.
-select pg_temp.want('a user cannot read why their pause started',
-  has_column_privilege('authenticated', 'public.chat_pauses', 'reason', 'SELECT'), false);
+-- A pause keeps the danger it rested on as one of a fixed set of kinds, never their words, and no free text at all.
+select pg_temp.want('a pause keeps no free-text reason',
+  exists (select 1 from information_schema.columns
+           where table_schema = 'public' and table_name = 'chat_pauses' and column_name = 'reason'), false);
 
-select pg_temp.want('the backend reads why a pause started',
-  has_column_privilege('mani_service', 'public.chat_pauses', 'reason', 'SELECT'), true);
+select pg_temp.want('a user reads the kind of danger their pause rested on',
+  has_column_privilege('authenticated', 'public.chat_pauses', 'paused_for', 'SELECT'), true);
 
 select pg_temp.want('the backend starts and ends pauses',
   has_table_privilege('mani_service', 'public.chat_pauses', 'INSERT')

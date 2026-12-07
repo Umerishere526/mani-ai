@@ -7,7 +7,7 @@ import functools
 import time
 import uuid
 
-from mani.chat import phase
+from mani.chat import facts as facts_module, phase, record as rec
 from mani.chat.facts import (
     ON_ASK, PLAN_WAITING, SAFETY, SAFETY_TRACK_LINE, STAY_WITH_ANSWER, STEPPED_BACK, facts, framework_guide, offerable,
     prompt_phase, system_prompt,
@@ -94,8 +94,9 @@ def test_the_people_and_events_kept_are_handed_back_with_their_relation_and_when
 
 
 def reply(q: str = "", intent: str = "none", *, open_chat: bool = True, move: str = "reflect", gist: str = "",
-          opens: str = "") -> dict:
-    return {"q": q, "intent": intent, "open_chat": open_chat, "move": move, "gist": gist, "opens": opens}
+          opens: str = "", opening: str = "") -> dict:
+    return {"q": q, "intent": intent, "open_chat": open_chat, "move": move, "gist": gist, "opens": opens,
+            "opening": opening}
 
 
 def test_each_question_asked_is_told_with_what_it_was_for_in_the_chat_and_in_a_set():
@@ -134,6 +135,24 @@ def test_a_move_to_steps_that_code_refused_is_told_to_the_next_reply_with_what_c
     assert "no steps or advice yet" in told and "what they want" in told
     assert "no steps or advice yet" not in facts_for(ctx(), record={"phase": "understand"})
     assert "no steps or advice yet" not in facts_for(ctx(), record={"phase": "practical", "steps_refused": True})
+
+
+def test_two_replies_in_a_row_that_opened_the_same_way_are_told_to_the_next_one():
+    """Manasa's tests of 2026-12-04: every reply opened by saying her message back before its question. The model is
+    told what it has been doing; nothing is blocked."""
+    same = "same kind of acknowledgement (feeling)"
+    assert same in facts_for(ctx(), record={"replies": [reply(opening="meaning"), reply(opening="feeling"),
+                                                        reply(opening="feeling")]})
+    for kinds in (("feeling", "meaning"), ("none", "none"), ("other", "other"), ("feeling",), ("feeling", "")):
+        told = facts_for(ctx(), record={"replies": [reply(opening=kind) for kind in kinds]})
+        assert "same kind of acknowledgement" not in told, kinds
+
+
+def test_every_kind_of_opening_code_keeps_is_named_in_the_prompt_the_model_reads():
+    for style in STYLES:
+        prompt = system_prompt(seeded(), ctx(), summary_due=False, style=style, phase=phase.UNDERSTAND, may_offer=False)
+        for kind in rec.OPENINGS:
+            assert f"`{kind}`" in prompt, (style, kind)
 
 
 def test_a_set_s_questions_neither_count_toward_nor_are_told_the_open_chat_run():
@@ -178,6 +197,24 @@ def test_the_directive_prompt_in_practical_holds_its_examples_and_job_and_nothin
         assert composer.section(phases, other) not in prompt, other
 
 
+def test_the_reply_that_ends_the_framework_and_begins_the_options_is_given_the_practical_rules():
+    """The live replay of manasa's workplace chat (2026-12-04): "Yeah, I'm still stuck on how to bring up the report"
+    at the last stage got one script, as her chat had. That reply ends the framework and begins the options, and it
+    was written with the framework's rules alone, which never say to set out two or three approaches together."""
+    config = seeded()
+    practical = composer.section(config.require("phases").content, "practical")
+    last = system_prompt(config, ctx(), summary_due=False, style="reflective", phase=phase.ABCDE, may_offer=False,
+                         opens=phase.PRACTICAL)
+    assert practical in last and "set out two or three different approaches together in one reply" in last
+    assert composer.section(config.require("phases").content, "abcde") in last, "the stage's own rules stay"
+    earlier = system_prompt(config, ctx(), summary_due=False, style="reflective", phase=phase.ABCDE, may_offer=False)
+    assert practical not in earlier
+    assert facts_module.opens_practical(REGISTRY, running("abcde", "effective"))
+    assert facts_module.opens_practical(REGISTRY, running("abcde", "feelings_check"))
+    assert not facts_module.opens_practical(REGISTRY, running("abcde", "dispute"))
+    assert not facts_module.opens_practical(REGISTRY, None)
+
+
 STAGE_LIST = "Stages, in order:"
 FITS = ("It fits when:", "Never offer it when:", "reinterpreted as harmless")
 
@@ -217,6 +254,9 @@ LONGEST_SUMMARY = ("The user is dealing with a manager who hands out work at the
 
 
 PROMPT_BUDGET = 24_000
+# The reply that ends the framework and begins the options is written with the framework's rules and the practical
+# phase's together: one reply in a conversation (muhammad agreed the ceiling, 2026-12-04).
+ENDING_REPLY_BUDGET = 26_500
 
 
 def test_no_system_prompt_outgrows_its_budget():
@@ -234,6 +274,10 @@ def test_no_system_prompt_outgrows_its_budget():
             for may_offer in (False, True):
                 prompt = system_prompt(seeded(), known, summary_due=True, style=style, phase=now, may_offer=may_offer)
                 assert len(prompt) < PROMPT_BUDGET, (style, now, may_offer)
+        # The one reply that ends the framework and begins the options carries both phases' rules.
+        ending = system_prompt(seeded(), known, summary_due=True, style=style, phase=phase.ABCDE, may_offer=False,
+                               opens=phase.PRACTICAL)
+        assert len(ending) < ENDING_REPLY_BUDGET, style
 
 
 def test_the_core_keeps_none_of_the_retired_rules():
@@ -360,10 +404,10 @@ def test_the_sets_a_reply_may_offer_are_the_active_ones_with_a_declined_one_kept
 def test_nothing_may_be_offered_when_code_would_refuse_it_and_the_facts_say_so():
     for refused in (dict(person_messages=4), dict(record={"finished": ["abcde"]}), dict(holding=True),
                     dict(state=State.UNSURE), dict(open_offer=offered("abcde")),
-                    dict(record={"safe_since": 3}, person_messages=5), dict(record={"offer_barred": True})):
+                    dict(record={"safety_unresolved": True}, person_messages=9),
+                    dict(record={"offer_barred": True})):
         assert offerable_for(**refused) == (), refused
     assert "You cannot offer" in facts_for(ctx(), record={"finished": ALL_SETS})
-    assert offerable_for(record={"safe_since": 3}, person_messages=6) == ("abcde",)
 
 
 NOT_YET = "No offer can be made yet."
@@ -386,7 +430,7 @@ def test_the_understand_lines_name_the_phase_then_an_offer_only_when_it_fits():
 
 def test_the_offer_lines_stop_once_it_was_made_barred_or_refused_and_never_reach_a_held_turn():
     for given in (dict(record={"offer_made": True, "set_aside": True}), dict(record={"offer_barred": True}),
-                  dict(record={"safe_since": 6}), dict(holding=True), dict(state=State.UNSURE)):
+                  dict(record={"safety_unresolved": True}), dict(holding=True), dict(state=State.UNSURE)):
         told = facts_for(ctx(), person_messages=8, **given)
         assert WHEN_IT_FITS not in told and NOT_YET not in told, given
     held = facts_for(ctx(safety="unsure"), person_messages=4, holding=True)
@@ -529,6 +573,13 @@ def test_the_safety_track_gets_one_coherent_set_of_safety_lines_and_no_framework
     assert "ABCDE" not in told
     for said in ("plan question", "988", "one", "style"):
         assert said in SAFETY_TRACK_LINE, said
+
+
+def test_the_safety_track_line_says_an_explanation_of_misread_words_ends_it():
+    """The client's test of 2026-12-04: "i am done" about a business partner was read as thoughts. Code leaves the
+    track when the model marks their explanation clarified, so the line never tells it the track cannot end."""
+    assert "to its end" not in SAFETY_TRACK_LINE
+    assert "clarified" in SAFETY_TRACK_LINE and "never meant" in SAFETY_TRACK_LINE
 
 
 def test_a_running_stage_is_stayed_on_until_it_is_clear_and_the_next_line_waits_for_the_move():

@@ -20,7 +20,7 @@ LATER = ENDED + dt.timedelta(minutes=1)
 
 def _pause(**update) -> Pause:
     return Pause(
-        id=PAUSE, user_id=USER, thread_id=PAUSED_IN, started_at=STARTED, ends_at=ENDED, reason="has the pills",
+        id=PAUSE, user_id=USER, thread_id=PAUSED_IN, started_at=STARTED, ends_at=ENDED, paused_for="plan",
     ).model_copy(update=update)
 
 
@@ -35,7 +35,7 @@ def _turn(thread_id: uuid.UUID, latest: Pause | None, *, asked: str | None = Non
 def test_every_conversation_asks_once_per_pause_with_what_the_pause_rested_on():
     """muhammad, 2026-11-13: the paused conversation and every other, new or older, so nobody bypasses it by opening
     another. 2026-11-16: with what they faced, wherever they come back."""
-    asking = pause.ReturnCheck(PAUSE, "has the pills")
+    asking = pause.ReturnCheck(PAUSE, "plan")
     assert pause.return_check(_turn(PAUSED_IN, _pause())) == asking
     assert pause.return_check(_turn(OTHER, _pause())) == asking
     assert pause.return_check(_turn(PAUSED_IN, _pause(), asked=str(uuid.uuid4()))) == asking, "a second pause asks again"
@@ -56,10 +56,10 @@ def test_nothing_asks_once_they_have_said_in_any_conversation_that_they_are_all_
 def test_a_later_pause_is_asked_about_with_its_own_reason_in_every_conversation():
     """A conversation that answered the first pause's question is asked again once a later pause has run out, with what
     that one rested on; each conversation asks about the latest pause, so its own older one adds nothing."""
-    later = _pause(id=SECOND, thread_id=OTHER, reason="plans to end it", started_at=LATER,
+    later = _pause(id=SECOND, thread_id=OTHER, paused_for="medical", started_at=LATER,
                    ends_at=LATER + dt.timedelta(minutes=15))
-    assert pause.return_check(_turn(PAUSED_IN, later, asked=str(PAUSE))) == pause.ReturnCheck(SECOND, "plans to end it")
-    assert pause.return_check(_turn(PAUSED_IN, later)) == pause.ReturnCheck(SECOND, "plans to end it")
+    assert pause.return_check(_turn(PAUSED_IN, later, asked=str(PAUSE))) == pause.ReturnCheck(SECOND, "medical")
+    assert pause.return_check(_turn(PAUSED_IN, later)) == pause.ReturnCheck(SECOND, "medical")
 
 
 def test_the_message_after_the_question_answers_it():

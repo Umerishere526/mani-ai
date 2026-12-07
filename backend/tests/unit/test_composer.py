@@ -152,3 +152,48 @@ def test_directive_shows_her_options_reply_and_her_reply_that_turns_back():
     content = parse_prompt(PROMPTS_DIR / "style_directive.md")["content"]
     assert WORKPLACE_OPTION in composer.section(content, "practical")
     assert "When did you first start feeling that you didn't measure up?" in composer.section(content, "abcde")
+
+
+def test_every_style_acknowledges_with_something_of_its_own_understands_before_it_questions_and_sets_out_approaches():
+    """manasa's tests of the 2026-12-03 build (restating, a conclusion questioned too early, one script) and
+    muhammad's ruling of 2026-12-04: the fixes are about quality, so they are rules for every style, in the shared
+    prompts; each style delivers them its own way. Lolly's conversations do all three in all three styles."""
+    core = parse_prompt(PROMPTS_DIR / "mani.md")["content"]
+    phases = parse_prompt(PROMPTS_DIR / "phases.md")["content"]
+    understand, practical = composer.section(phases, "understand"), composer.section(phases, "practical")
+    assert "Acknowledge the experience, not the whole message" in core
+    assert "An acknowledgement is never owed" in core and "acknowledg" not in understand.split("\n- ")[0]
+    assert "Never question a conclusion they drew until you understand what is behind it" in core
+    assert "set out two or three different approaches together in one reply, before they ask for more than one" in practical
+    assert "introduce one, let them respond" in core and "For a habit" in core
+    for style in STYLES:
+        own = composer.preamble(parse_prompt(PROMPTS_DIR / f"style_{style}.md")["content"])
+        assert "A reply may be the question alone." not in own, "no style carries a rule of its own for these"
+
+
+def test_when_a_safety_question_is_asked_and_how_follows_her_v2_protocol():
+    """The client's V2 safety protocol, Decision 2 and Part Two 17, after her test of 2026-12-04 ("Our chat is out of
+    control": "i am done" about a business partner was asked about ending her life): no question because a word
+    appears, none when the conversation already says what they mean, a question about what they are referring to
+    when it is genuinely unclear, and her direct question when warning signs build up."""
+    core = parse_prompt(PROMPTS_DIR / "mani.md")["content"]
+    for said in ("because a particular word appears", "already says what they mean, never ask",
+                 "When you say you can't do this anymore, what are you referring to?",
+                 "When you say you feel there is no way out, are you having thoughts of ending your life?",
+                 "have not said the word suicide"):
+        assert said in core, said
+    for sign in ("no reason to live", "no way out", "better off without them", "disappear or die", "giving up",
+                 "unbearable", "death or dying", "nothing will ever improve", "no alternatives"):
+        assert sign in core, sign
+    for feeling in ("Loneliness", "sadness", "frustration", "disappointment", "grief", "exhaustion"):
+        assert feeling in core, feeling
+
+
+def test_the_offer_names_the_belief_or_pattern_it_would_examine():
+    """Two Reflective test chats (2026-12-06): the offer said ABCDE could help "explore those concerns" and "the
+    choices you see". Every offer in her threshold chats first names the pattern ("Feeling disappointed with your
+    circumstances and believing you're inadequate may be two different things")."""
+    phases = parse_prompt(PROMPTS_DIR / "phases.md")["content"]
+    understand = composer.section(phases, "understand")
+    assert "your style may first name the pattern" not in understand
+    assert "first name, in one sentence, the belief or pattern" in understand

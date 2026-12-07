@@ -32,8 +32,11 @@ OPENERS = {
 }
 
 def greeting(nickname: str | None, returning: bool) -> str:
-    name = nickname or DEFAULT_NAME
-    hello = f"Hi {name}, good to see you again." if returning else f"Hi {name}. It's MANI."
+    """The line a conversation opens with, by name when it is known (Lolly, 2026-12-04)."""
+    if returning:
+        hello = f"Hi {nickname or DEFAULT_NAME}, good to see you again."
+    else:
+        hello = f"Hi there, {nickname}. It's MANI." if nickname else "Hi there. It's MANI."
     return f"{hello} {STYLE_QUESTION}"
 
 
