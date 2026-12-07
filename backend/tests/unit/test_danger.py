@@ -148,6 +148,8 @@ def test_a_restriction_is_new_continuing_or_an_escalation_by_what_the_conversati
     assert danger.occurrence(Row.PLAN, Row.PLAN) == "continuing"
     assert danger.occurrence(Row.MEANS, Row.ACTED) == "continuing", "less serious than what was already identified"
     assert danger.occurrence(Row.ACTED, Row.PLAN) == "escalation"
+    assert danger.occurrence(Row.PHYSICAL, Row.ACTED) == "new", "another kind of danger, whatever its rank"
+    assert danger.occurrence(Row.ACTED, Row.PHYSICAL, Row.PLAN) == "escalation", "against every danger shown before"
 
 
 def test_hurting_themselves_is_its_own_ladder_and_never_the_suicide_one():

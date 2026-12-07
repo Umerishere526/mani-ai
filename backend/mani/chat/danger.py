@@ -162,13 +162,14 @@ def urgency(*, in_danger: bool, shown: Row | None, held: bool) -> Urgency:
     return Urgency.SUPPORT if held else Urgency.ORDINARY
 
 
-def occurrence(row: Row, shown: Row | None) -> str:
-    """How a restriction for `row` stands beside what the conversation showed before (`shown`), as a safety alert
-    records it: new when no identified danger came before it, an escalation when it is more serious than the one
-    that did, continuing otherwise."""
-    if shown is None or not RESPONSES[shown].restricts:
+def occurrence(row: Row, *before: Row | None) -> str:
+    """How a restriction for `row` stands beside the dangers shown before it (`before`: the conversation's own, and the
+    restriction they return from), as a safety alert records it: new when no identified danger of its kind came
+    before, an escalation when it is more serious than every one that did, continuing otherwise."""
+    earlier = [shown for shown in before if shown is not None and RESPONSES[shown].restricts and same_kind(row, shown)]
+    if not earlier:
         return "new"
-    return "escalation" if outranks(row, shown) else "continuing"
+    return "escalation" if all(outranks(row, shown) for shown in earlier) else "continuing"
 
 
 def until_resolved_rows(setting: str) -> frozenset[Row]:

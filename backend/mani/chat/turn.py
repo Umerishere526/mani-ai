@@ -367,7 +367,7 @@ async def _restricted(
         if not turn.was_duplicate:
             logger.warning("thread %s: a new emergency during a restriction: %s", ctx.thread.id, row.value)
             await threads.mark_crisis(conn, ctx.thread.id, f"danger: {row.value}", pair.user_message_id,
-                                      danger_kind=row.value, occurrence=danger.occurrence(row, rested_on),
+                                      danger_kind=row.value, occurrence=danger.occurrence(row, rested_on, shown),
                                       resource_shown=lead, pause_id=active.id)
             await threads.apply(conn, ctx.thread.id, ctx.thread.user_id, threads.ThreadUpdates(
                 safety=safety.State.DANGER.value,
@@ -690,7 +690,7 @@ async def _record_alert(conn, ctx, stood, judgment, pair, paused, lead: str | No
     row = judgment.row
     logger.warning("thread %s restricted for danger: %s", ctx.thread.id, row.value)
     await threads.mark_crisis(conn, ctx.thread.id, f"danger: {row.value}", pair.user_message_id,
-                              danger_kind=row.value, occurrence=danger.occurrence(row, stood.shown),
+                              danger_kind=row.value, occurrence=danger.occurrence(row, stood.shown, stood.paused_for),
                               resource_shown=lead, pause_id=paused.id)
 
 

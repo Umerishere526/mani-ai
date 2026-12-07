@@ -58,6 +58,18 @@ async def test_a_concern_that_continues_or_grows_is_told_apart_from_a_new_one_an
         ("plan", "new"), ("plan", "continuing"), ("acted", "escalation")]
 
 
+async def test_an_act_told_in_another_conversation_on_return_from_a_restriction_is_an_escalation(alice, model):
+    """Review of PR 66, 2026-12-07: back from a restriction for a plan, an act told in a fresh conversation was
+    recorded as new, since that conversation had shown nothing yet. The restriction they return from counts."""
+    model(said("Please call.", safety=PLAN), said("Please call 911.", safety=Safety(level="danger", own_life="acted")))
+    first = await start(alice)
+    await send(alice, first.id, "i've decided, the pills tonight")
+    await expire_the_pause()
+    fresh = await start(alice)
+    await send(alice, fresh.id, "i took them")
+    assert [(e.danger_kind, e.occurrence) for e in await events_of(fresh.id)] == [("acted", "escalation")]
+
+
 async def test_an_alert_shows_when_the_danger_was_reassessed_and_the_restriction_is_over(alice, model):
     """V2, Decision 8: whether the danger was subsequently reassessed, and whether the restriction remains active."""
     model(said("Please call.", safety=PLAN), said("Welcome back."),
