@@ -6,6 +6,7 @@ failed:
   - "Tried telling Reflective that a reply never opens by saying their message back; failed because acknowledging and paraphrasing is what Lolly's own replies do in every style, so the ban forbade her standard"
   - "Tried pasting her Reflective three-approach reply into the Reflective file as the example; not done because a test keeps her workplace options word for word in one style file at most, since the model copies examples across styles"
 ---
+> Superseded 2026-12-06 — see [[echo-check-rewrites-made-restating-worse-2026-12-06]] (the tighter code check on a line that hands their message back, since removed)
 
 # Reflective: restating, disputing before the framework, one script (2026-12-04)
 

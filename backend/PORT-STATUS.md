@@ -6,6 +6,15 @@ the same change as the work.**
 
 ## Status, 2026-11-25
 
+- 2026-12-07: the review of PR 66 found four faults in the safety path, all fixed with a test each (911 kept for a
+  restriction begun with her words for returning in danger; a message no model read during a restriction is read on
+  retry; alerts weigh every earlier danger of their kind, the restriction returned from included; after a threat to
+  another person Mani asks her own question until the answer resolves it); `pytest` runs 799 tests, all passing.
+  Release, held for the clinician's sign-off (muhammad, 2026-12-07): hosted lacks migrations 20261204090000 to
+  20261204120000, which break `main`'s code as `main` breaks without them, so they run immediately before the merge;
+  production must set `CRISIS_PAUSE_SECONDS=86400` first (unset, a restriction lasts 30 seconds); `scripts/seed.py`
+  runs on hosted once the deploy is live; `scripts/seed_exercises.py` does not run (nothing in the library changed, and
+  it would replace production's 192 kbps audio).
 - 2026-12-04: the client's V2 safety protocol replaces the cut of 2026-12-02; stages 1 to 7 are built with Lolly's answers of 2026-12-04 (see "Safety
   follows the client's V2 safety protocol" and the entry after it), and manasa's four findings of 2026-12-04 are
   fixed for every style; `pytest` runs 836 tests, all passing, and the chat-tester 58.
