@@ -1333,6 +1333,22 @@ async def test_the_first_message_back_after_a_pause_never_agrees_to_carry_on_wha
     assert row.safety == "danger" and row.understanding["notes"] == crisis.CRISIS_SENT_NOTE
 
 
+async def test_a_restriction_begun_with_her_words_for_returning_in_danger_keeps_911_leading(alice, model):
+    """Review of PR 66, 2026-12-07: back after a pause with the pills beside them, they were told "Please call 911 now",
+    then every message of the restriction that followed, the pop-up and the profile named 988 instead."""
+    from mani.chat import pause as pause_mod
+    from mani.db import pauses, pool
+
+    _, paused_in = await _a_pause_that_has_run_out(
+        alice, [said("Words code replaces.", safety=Safety(level="danger", own_life="means"))], model)
+    back = await send(alice, paused_in.id, "the pills are still next to me")
+    assert back.content == crisis.STILL_IN_DANGER and back.safety_lead == "911"
+    after = await send(alice, paused_in.id, "are you there")
+    assert after.content == f"{crisis.RESTRICTED} {crisis.CALL_911_FOR_ASSISTANCE}" and after.safety_lead == "911"
+    async with pool.as_user(alice) as conn:
+        assert pause_mod.lead(await pauses.active(conn, ALICE)) == "911"
+
+
 async def _paused_by(alice, model, read: Safety, model_replies):
     """A conversation that read `read`, then paused on a plan, whose pause has since run out, and the model."""
     from mani.db import pool

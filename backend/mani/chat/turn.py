@@ -351,17 +351,17 @@ async def _restricted(
         # "temporarily unavailable" text (Lolly, 2026-12-04).
         text = danger.words(row, returning=True)
         lead = _lead(text, danger.RESPONSES[row])
-        if lead == "911":
-            await pauses.mark_emergency(conn, active.id)
-        if danger.timed(row, until_resolved):
+        restarts = danger.timed(row, until_resolved) and settings.crisis_pause_restarts_on_emergency
+        if restarts:
             # A more serious danger to their own life or body is what the restriction now rests on, so their return
             # is asked about it. A danger from outside never replaces that: it would take the welcome back and the
             # question about their own safety away.
-            if settings.crisis_pause_restarts_on_emergency:
-                active = await pauses.start(conn, ctx.thread.user_id, ctx.thread.id, settings.crisis_pause_seconds,
-                                            row.value)
-            else:
-                await pauses.reclassify(conn, active.id, row.value)
+            active = await pauses.start(conn, ctx.thread.user_id, ctx.thread.id, settings.crisis_pause_seconds,
+                                        row.value, emergency=lead == "911")
+        elif danger.timed(row, until_resolved):
+            await pauses.reclassify(conn, active.id, row.value)
+        if lead == "911" and not restarts:
+            await pauses.mark_emergency(conn, active.id)
         turn, pair = await _restricted_pair(conn, ctx, content, text, active, lead, client_message_id,
                                             trace={**trace, "emergency": True}, call=call)
         if not turn.was_duplicate:
@@ -543,9 +543,10 @@ async def _apply(
     await threads.apply(conn, ctx.thread.id, ctx.thread.user_id, updates)
     fixed_period = judgment.pausing and danger.timed(
         judgment.pause, danger.until_resolved_rows(settings.crisis_until_resolved))
-    paused = await _pause_writes(conn, ctx, judgment, reply, check=check, answering=answering, pair=pair,
-                                 seconds=settings.crisis_pause_seconds if fixed_period else 0)
     lead = _lead(text, response) if judgment.pausing or judgment.surfaces else None
+    paused = await _pause_writes(conn, ctx, judgment, reply, check=check, answering=answering, pair=pair,
+                                 seconds=settings.crisis_pause_seconds if fixed_period else 0,
+                                 emergency=lead == "911")
     if paused is not None:
         await _record_alert(conn, ctx, stood, judgment, pair, paused, lead)
     trace = {key: value for key, value in {
@@ -693,15 +694,16 @@ async def _record_alert(conn, ctx, stood, judgment, pair, paused, lead: str | No
                               resource_shown=lead, pause_id=paused.id)
 
 
-async def _pause_writes(conn, ctx, judgment, reply: TurnReply, *, check, answering, pair, seconds):
+async def _pause_writes(conn, ctx, judgment, reply: TurnReply, *, check, answering, pair, seconds, emergency: bool):
     """A reassessment that is done marks its pause checked, so no conversation welcomes them back for it again; a
-    pausing turn starts a pause, which keeps the danger it rests on."""
+    pausing turn starts a pause, which keeps the danger it rests on and whether 911 led when it began."""
     if pair.was_duplicate:
         return None
     if judgment.pause_checked:
         await pauses.mark_checked(conn, check.pause_id if check is not None else answering)
     if judgment.pausing:
-        return await pauses.start(conn, ctx.thread.user_id, ctx.thread.id, seconds, judgment.pause.value)
+        return await pauses.start(conn, ctx.thread.user_id, ctx.thread.id, seconds, judgment.pause.value,
+                                  emergency=emergency)
     return None
 
 

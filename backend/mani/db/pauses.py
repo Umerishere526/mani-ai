@@ -19,12 +19,15 @@ async def start(
     thread_id: uuid.UUID | str,
     seconds: int,
     paused_for: str,
+    *,
+    emergency: bool,
 ) -> Pause:
-    """A pause of `seconds` from now, with the danger it rests on (a chat/danger.Row value)."""
+    """A pause of `seconds` from now, with the danger it rests on (a chat/danger.Row value) and whether it began with
+    911 leading, which it then leads with throughout."""
     record = await conn.fetchrow(
-        "insert into public.chat_pauses (user_id, thread_id, ends_at, paused_for) "
-        "values ($1, $2, now() + make_interval(secs => $3), $4) returning *",
-        user_id, thread_id, seconds, paused_for,
+        "insert into public.chat_pauses (user_id, thread_id, ends_at, paused_for, emergency) "
+        "values ($1, $2, now() + make_interval(secs => $3), $4, $5) returning *",
+        user_id, thread_id, seconds, paused_for, emergency,
     )
     return Pause.model_validate(dict(record))
 
