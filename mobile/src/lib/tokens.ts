@@ -108,16 +108,16 @@ export type Fonts = typeof fonts;
 /** Each library topic's colour as `r, g, b` (Phase 2 lookbook, Library Color Palette, the refined palette); keyed by
  * topic id. The topic screen derives its background and capsule shades from it (lib/library-palette.ts). */
 export const topicColors: Record<string, string> = {
-  Boundaries: '36, 75, 53',
-  Anxiety: '40, 86, 82',
-  BuildingHabits: '49, 90, 64',
-  Burnout: '49, 94, 96',
-  LoveRelationships: '60, 101, 75',
-  EmotionalIntelligence: '55, 103, 109',
-  Stress: '71, 114, 87',
-  ManagingWorry: '65, 111, 125',
-  WorkplaceChallenges: '79, 123, 96',
-  Sleep: '74, 120, 140',
+  Boundaries: '35, 66, 45',
+  Anxiety: '19, 30, 52',
+  BuildingHabits: '48, 87, 58',
+  Burnout: '29, 44, 71',
+  LoveRelationships: '62, 108, 72',
+  EmotionalIntelligence: '41, 59, 93',
+  Stress: '77, 128, 87',
+  ManagingWorry: '55, 77, 116',
+  WorkplaceChallenges: '49, 98, 87',
+  Sleep: '71, 94, 137',
 };
 
 /** A topic's colour, or the brand's light green for a topic without one. */
