@@ -1,6 +1,9 @@
 // ABOUTME: The single underlined line where a person types the name mani should use: no box, a thin pearl rule
-// ABOUTME: beneath text in the body face, focused as soon as the screen opens.
+// ABOUTME: beneath text in the body face, focused with the keyboard up once the screen has finished arriving.
 
+import { useNavigation, type NativeStackNavigationProp } from 'expo-router';
+import { useEffect, useRef } from 'react';
+import type { TextInputInstance } from 'react-native';
 import { TextInput } from '@/components/shared';
 import en from '@/dictionaries/en.json';
 
@@ -14,8 +17,21 @@ export interface NameFieldProps {
 const NICKNAME_MAX_LENGTH = 40;
 
 export function NameField({ value, onChangeText, onSubmitEditing }: NameFieldProps) {
+  const field = useRef<TextInputInstance>(null);
+  const navigation = useNavigation<NativeStackNavigationProp<Record<string, undefined>>>();
+
+  // iOS ignores a focus asked for while the screen is still fading in, so the keyboard is raised once it has arrived.
+  useEffect(
+    () =>
+      navigation.addListener('transitionEnd', (event) => {
+        if (!event?.data?.closing) field.current?.focus();
+      }),
+    [navigation],
+  );
+
   return (
     <TextInput
+      ref={field}
       className="mt-10 min-h-[52px] border-b border-pearl/60 py-2 font-body text-[20px] text-pearl"
       value={value}
       onChangeText={onChangeText}
