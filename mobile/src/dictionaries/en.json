@@ -462,5 +462,11 @@
   },
   "disclosure": {
     "aiCompanion": "MANI is an AI companion, not a therapist."
+  },
+  "nav": {
+    "home": "Home",
+    "chat": "Chat",
+    "library": "Library",
+    "getHelp": "Get Help"
   }
 }

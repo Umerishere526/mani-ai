@@ -9,3 +9,4 @@ export { PlayerBackButton, type PlayerBackButtonProps } from './player-back-butt
 export { PlayerControls, type PlayerControlsProps } from './player-controls';
 export { Spirit, type SpiritProps } from './spirit';
 export { TopicCard, type TopicCardProps } from './topic-card';
+export { DotFormation, type DotFormationProps, type FormationType } from './dot-formation';

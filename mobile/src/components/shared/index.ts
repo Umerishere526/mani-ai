@@ -12,3 +12,4 @@ export { GradientSphere, type GradientSphereProps } from './gradient-sphere';
 export { AppHeader, type AppHeaderProps } from './app-header';
 export { AiDisclosure, type AiDisclosureProps } from './ai-disclosure';
 export { NoiseOverlay } from './noise-overlay';
+export { BottomNav, type BottomNavProps, type MainTab } from './bottom-nav';
