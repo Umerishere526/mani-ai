@@ -18,7 +18,8 @@ The `runtime-version=1.0.0` part is required. Asked with Expo Go's own runtime (
 an old update that was published under that runtime, not the latest. Checked against the update server with curl:
 with `runtime-version=1.0.0` it returned the newest group (`0df5d37a…`, app name "mani™").
 
-If the app's `runtimeVersion` in app.json changes, the link must change with it.
+mobile/app.json sets `runtimeVersion` by the `appVersion` policy, so the runtime is the app's `version` (1.0.0). Bumping
+that version changes the runtime, and the link's `runtime-version` must change with it.
 
 QR: `~/Downloads/MANI Expo Go QR - always latest.png`. Expo Go may keep showing the last loaded version until it is
 swiped closed and reopened.
