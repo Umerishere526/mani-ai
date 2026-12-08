@@ -3,7 +3,6 @@
 
 import { router } from 'expo-router';
 import { useWindowDimensions, View } from 'react-native';
-import { useSharedValue } from 'react-native-reanimated';
 import { Spirit } from '@/components/exercises';
 import { CapsuleButton, Heading, OnboardingShell } from '@/components/onboarding';
 import en from '@/dictionaries/en.json';
@@ -15,7 +14,6 @@ const SPIRIT_OF_WIDTH = 0.6;
 
 export default function WelcomeScreen() {
   const { width } = useWindowDimensions();
-  const voice = useSharedValue(0);
   const { nickname, finishWelcome } = useOnboarding();
   const title = nickname ? fillTemplate(en.welcome.titleNamed, { name: nickname }) : en.welcome.title;
 
@@ -32,7 +30,7 @@ export default function WelcomeScreen() {
       footer={<CapsuleButton label={en.welcome.letsChat} className="w-1/2 self-center" onPress={letsChat} />}
     >
       <View className="flex-1 items-center justify-center">
-        <Spirit size={width * SPIRIT_OF_WIDTH} voice={voice} accessibilityLabel={en.onboarding.meet.spiritLabel} />
+        <Spirit size={width * SPIRIT_OF_WIDTH} accessibilityLabel={en.onboarding.meet.spiritLabel} />
         <Heading className="mt-2 text-center">{title}</Heading>
       </View>
     </OnboardingShell>
