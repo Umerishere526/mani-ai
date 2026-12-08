@@ -37,7 +37,7 @@ const FULL = 0.36;
 const OUTER = { at: 0.58, width: 0.2, weight: 1 };
 const FOLLOWERS = [0, 1, 2, 3, 4].map((i) => ({ gap: 0.07 + i * 0.045, width: 0.1 + i * 0.025, weight: 0.45, lag: 0.15 * i }));
 /** The halo's brightest point, held through the whole breath so the spirit's brightness never pulses. */
-export const GLOW_PEAK = 0.36;
+export const GLOW_PEAK = 0.42;
 /** How many evenly spaced points, centre to edge, the glow is described at. */
 export const GLOW_STOPS = 48;
 
