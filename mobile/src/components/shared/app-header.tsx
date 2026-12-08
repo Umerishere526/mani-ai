@@ -11,6 +11,7 @@ import { colors } from '@/lib/tokens';
 import { cn } from '@/lib/utils';
 import en from '@/dictionaries/en.json';
 import { useDrawer } from '@/providers/drawer-provider';
+import { GetHelpIcon } from './get-help-icon';
 import { ScreenBackground } from './screen-background';
 import { Text } from './text';
 import { Wordmark } from './wordmark';
@@ -20,6 +21,8 @@ const GET_HELP_ROUTE = '/get-help' as Href;
 export interface AppHeaderProps {
   /** Optional title to display in center, in place of the wordmark */
   title?: string;
+  /** Content between the left and right buttons, in place of the wordmark, such as the player's progress bar */
+  center?: ReactNode;
   /** Show a back button instead of hamburger menu */
   showBack?: boolean;
   /** Icon to use for back button (default: chevron-left) */
@@ -42,10 +45,13 @@ export interface AppHeaderProps {
   hideBorder?: boolean;
   /** Position header absolutely over content */
   absolute?: boolean;
+  /** Show Get Help (default: true); the Get Help screen leaves it out */
+  showGetHelp?: boolean;
 }
 
 export function AppHeader({
   title,
+  center,
   showBack = false,
   backIcon = 'chevron-left',
   onBack,
@@ -57,6 +63,7 @@ export function AppHeader({
   showBorder = false,
   hideBorder = false,
   absolute = false,
+  showGetHelp = true,
 }: AppHeaderProps) {
   const insets = useSafeAreaInsets();
   const { openDrawer } = useDrawer();
@@ -65,9 +72,9 @@ export function AppHeader({
     <View
       style={{ paddingTop: insets.top }}
       className={cn(
-        'overflow-hidden border-b border-pearl/10',
+        'overflow-hidden border-b border-moss',
         transparent && 'border-b-0',
-        showBorder && 'border-b border-pearl/10',
+        showBorder && 'border-b border-moss',
         hideBorder && 'border-b-0',
         absolute && 'absolute left-0 right-0 top-0 z-10',
       )}
@@ -84,22 +91,25 @@ export function AppHeader({
               <Feather name="menu" size={22} color={iconColor} />
             </Pressable>
           )}
-          {title ? null : <Wordmark className="ml-1" />}
+          {title || center ? null : <Wordmark className="ml-1" />}
         </View>
 
         {title ? <Text className="mx-2 flex-1 text-center font-serif text-[17px] text-pearl">{title}</Text> : null}
+        {center ? <View className="mx-2 flex-1">{center}</View> : null}
 
         {rightContent ?? (
           <View className="flex-row items-center">
-            <Pressable
-              onPress={() => router.push(GET_HELP_ROUTE)}
-              className="min-h-11 flex-row items-center gap-1.5 px-2 active:opacity-60"
-              accessibilityLabel={en.chat.getHelpLabel}
-              accessibilityRole="button"
-            >
-              <Text className="font-body text-[12px] text-pearl">{en.chat.getHelp}</Text>
-              <Ionicons name="shield-checkmark-outline" size={16} color={colors.pearl} />
-            </Pressable>
+            {showGetHelp ? (
+              <Pressable
+                onPress={() => router.push(GET_HELP_ROUTE)}
+                className="min-h-11 flex-row items-center gap-2 px-2 active:opacity-60"
+                accessibilityLabel={en.chat.getHelpLabel}
+                accessibilityRole="button"
+              >
+                <GetHelpIcon size={20} color={iconColor} />
+                <Text className="font-body text-[12px]" style={{ color: iconColor }}>{en.chat.getHelp}</Text>
+              </Pressable>
+            ) : null}
 
             {showNewChat && (
               <Pressable

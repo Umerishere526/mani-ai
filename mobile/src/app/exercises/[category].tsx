@@ -1,5 +1,5 @@
 // ABOUTME: A Library topic screen on its monochromatic palette: the topic's own exercises, then those it lists from
-// ABOUTME: other topics under each subcategory, two square capsules to a row, each in its own shade of the topic colour.
+// ABOUTME: other topics under each subcategory, two square capsules to a row, each in its exercise type's colour.
 
 import { router, useLocalSearchParams } from "expo-router";
 import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
@@ -10,8 +10,7 @@ import { ExerciseCapsule, LibraryLoading } from "@/components/exercises";
 import { useLoad } from "@/hooks/useLoad";
 import { getTopicExercises } from "@/lib/api/exercises";
 import { groupBySubcategory, pairs } from "@/lib/library";
-import { topicPalette } from "@/lib/library-palette";
-import { colors, topicColor } from "@/lib/tokens";
+import { LIBRARY_TEXT, topicPalette } from "@/lib/library-palette";
 import en from "@/dictionaries/en.json";
 
 const SCREEN_PADDING = 16;
@@ -28,18 +27,16 @@ export default function ExerciseCategoryScreen() {
   const { width } = useWindowDimensions();
   const exercises = useLoad(category ?? null, () => getTopicExercises(category ?? ""));
   const groups = groupBySubcategory(exercises.data ?? []);
-  const rgb = topicColor(category ?? "");
-  const palette = topicPalette(category ?? "", rgb, exercises.data?.length ?? 1);
-  const shadeOf = new Map((exercises.data ?? []).map((exercise, index) => [exercise.id, palette.capsules[index] ?? palette.background]));
+  const palette = topicPalette(category ?? "");
   const capsuleSize = (width - SCREEN_PADDING * 2 - GAP) / 2;
 
   return (
     <View className="flex-1" style={{ backgroundColor: palette.background }}>
       <View style={{ paddingTop: insets.top + 4, paddingHorizontal: SCREEN_PADDING }}>
         <Pressable onPress={() => router.back()} className="-ml-2 size-11 justify-center" hitSlop={8} accessibilityRole="button" accessibilityLabel={en.exercises.backToLibraryLabel}>
-          <Feather name="chevron-left" size={26} color={colors.pearl} />
+          <Feather name="chevron-left" size={26} color={LIBRARY_TEXT.title} />
         </Pressable>
-        <Text className="mb-4 font-serif text-[26px] leading-[34px] text-pearl" accessibilityRole="header">
+        <Text className="mb-4 font-serif text-[20px] leading-[28px]" style={{ color: LIBRARY_TEXT.title }} accessibilityRole="header">
           {title ?? spaced(category ?? "")}
         </Text>
       </View>
@@ -61,7 +58,7 @@ export default function ExerciseCategoryScreen() {
               {pairs(group.exercises).map((row) => (
                 <View key={row[0]?.id ?? ""} className="flex-row" style={{ gap: GAP }}>
                   {row.map((exercise) => (
-                    <ExerciseCapsule key={exercise.id} exercise={exercise} color={shadeOf.get(exercise.id) ?? palette.background} rgb={rgb} size={capsuleSize} />
+                    <ExerciseCapsule key={exercise.id} exercise={exercise} palette={palette} size={capsuleSize} />
                   ))}
                 </View>
               ))}
@@ -69,7 +66,7 @@ export default function ExerciseCategoryScreen() {
           ))
         )}
       </ScrollView>
-      <BottomNav active="library" />
+      <BottomNav active="library" topic={{ underline: palette.accent, inactive: LIBRARY_TEXT.muted }} />
     </View>
   );
 }

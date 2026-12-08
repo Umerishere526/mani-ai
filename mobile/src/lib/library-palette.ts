@@ -1,70 +1,180 @@
-// ABOUTME: A topic screen's monochromatic palette from its Library Home colour: a darker background and one distinct,
-// ABOUTME: progressively lighter capsule shade per exercise (Phase 2 lookbook, Individual Library Topic Screens).
+// ABOUTME: The Library's colours exactly as the Phase 2 lookbook specifies them per topic: the Library Home colour,
+// ABOUTME: the topic background, each exercise type's capsule (also its player's background), dot and completion colours.
 
-const BACKGROUND_DROP = 0.06;
-const CAPSULE_SPAN = 0.14;
-const CAPSULE_STEP_MIN = 0.02;
+import type { FormationType } from './dot-formations';
 
-/** Topics whose capsules leave the topic's hue: Stress reads olive, so the list stands apart from the other greens. */
-const HUE_SHIFT: Record<string, { hue: number; saturation: number }> = { Stress: { hue: -22, saturation: 0.8 } };
+/** Four monochromatic shades, lightest first. */
+export type Shades = [string, string, string, string];
 
 export interface TopicPalette {
+  /** The topic's capsule on the Library Home. */
+  home: string;
+  /** The topic screen's background. */
   background: string;
-  capsules: string[];
+  /** Each exercise type's capsule on the topic screen, and the player's full-screen background for that type. */
+  capsules: Record<FormationType, string>;
+  /** Each exercise type's dot colour while its formation moves. */
+  dots: Record<FormationType, string>;
+  /** The topic's one colour for the player's progress bar fills and indicator and the active navigation underline. */
+  accent: string;
+  /** The player's playback timer and inactive bottom navigation. */
+  timer: string;
+  /** The exercise description on the player. */
+  description: string;
+  /** The play/pause button's background. */
+  playButton: string;
+  /** Each exercise type's four shades its formation settles into at the end of an exercise. */
+  completion: Record<FormationType, Shades>;
 }
 
-type Hsl = { h: number; s: number; l: number };
+/** Colours every topic shares (lookbook, "Shared Screen Colors" and the topic screens' "Additional color specifications"). */
+export const LIBRARY_TEXT = {
+  title: '#F5F5EF',
+  /** The topic screen's durations and inactive navigation. */
+  muted: '#D0DDD3',
+  track: '#FFFFFF30',
+  divider: '#FFFFFF22',
+} as const;
 
-/** "r, g, b" as the tokens hold a topic's colour, to hue, saturation and lightness in 0..1 (hue in degrees). */
-export function parseRgb(rgb: string): Hsl {
-  const [r = 0, g = 0, b = 0] = rgb.split(',').map((part) => Number(part.trim()) / 255);
-  const max = Math.max(r, g, b);
-  const min = Math.min(r, g, b);
-  const l = (max + min) / 2;
-  if (max === min) return { h: 0, s: 0, l };
-  const d = max - min;
-  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-  let h: number;
-  if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
-  else if (max === g) h = ((b - r) / d + 2) * 60;
-  else h = ((r - g) / d + 4) * 60;
-  return { h, s, l };
+const GREEN_DESCRIPTION = '#B3C8B9';
+const BLUE_DESCRIPTION = '#B3C2D5';
+const GREEN_TIMER = '#D0DDD3';
+const BLUE_TIMER = '#D0DBE8';
+
+function byType<T>(values: [T, T, T, T, T, T]): Record<FormationType, T> {
+  const [breathing, meditation, visualization, insight, stories, movement] = values;
+  return { breathing, meditation, visualization, insight, stories, movement };
 }
 
-function channel(p: number, q: number, t: number): number {
-  const u = ((t % 1) + 1) % 1;
-  if (u < 1 / 6) return p + (q - p) * 6 * u;
-  if (u < 1 / 2) return q;
-  if (u < 2 / 3) return p + (q - p) * (2 / 3 - u) * 6;
-  return p;
+function same<T>(value: T): Record<FormationType, T> {
+  return byType([value, value, value, value, value, value]);
 }
 
-export function toHex({ h, s, l }: Hsl): string {
-  const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
-  const p = 2 * l - q;
-  const hue = (((h % 360) + 360) % 360) / 360;
-  return (
-    '#' +
-    [channel(p, q, hue + 1 / 3), channel(p, q, hue), channel(p, q, hue - 1 / 3)]
-      .map((value) => Math.round(Math.max(0, Math.min(1, value)) * 255).toString(16).padStart(2, '0'))
-      .join('')
-      .toUpperCase()
-  );
+/** One value for Breathing, Meditation and Visualization, another for Insight, Stories and Movement. */
+function split<T>(first: T, second: T): Record<FormationType, T> {
+  return byType([first, first, first, second, second, second]);
 }
 
-/** `count` distinct colours, the first the base, each one a little lighter than the last. */
-export function shades(rgb: string, count: number, shift = { hue: 0, saturation: 1 }): string[] {
-  const base = parseRgb(rgb);
-  const step = count > 1 ? Math.max(CAPSULE_STEP_MIN, CAPSULE_SPAN / (count - 1)) : 0;
-  return Array.from({ length: count }, (_, index) =>
-    toHex({ h: base.h + shift.hue, s: base.s * shift.saturation, l: Math.min(1, base.l + index * step) }),
-  );
-}
+/** Love & Relationships: the lookbook's second completion row (Insight, Stories, Movement) is cut off at the foot of
+ * its table, so those four shades follow Stress's second row: two lighter steps of the type's dot colour, the dot
+ * colour, then Breathing's dot colour. */
+const LOVE_COMPLETION = split<Shades>(['#B9CCAD', '#9BB88E', '#83A27A', '#64865B'], ['#DAE4D4', '#C3D2B8', '#ABC19D', '#83A27A']);
+const STRESS_COMPLETION = split<Shades>(['#C2D0B2', '#A0B38A', '#849B70', '#687F55'], ['#D5DFC8', '#BACBA7', '#A0B38A', '#849B70']);
 
-export function topicPalette(topicId: string, rgb: string, count: number): TopicPalette {
-  const base = parseRgb(rgb);
-  return {
-    background: toHex({ ...base, l: Math.max(0, base.l - BACKGROUND_DROP) }),
-    capsules: shades(rgb, count, HUE_SHIFT[topicId] ?? { hue: 0, saturation: 1 }),
-  };
+export const TOPIC_PALETTES: Record<string, TopicPalette> = {
+  Boundaries: {
+    home: '#16432B',
+    background: '#16432B',
+    capsules: byType(['#10351F', '#123A23', '#19482D', '#1D4D30', '#215335', '#255A39']),
+    dots: same('#99CFAA'),
+    accent: '#99CFAA',
+    timer: GREEN_TIMER,
+    description: GREEN_DESCRIPTION,
+    playButton: '#16432B',
+    completion: same<Shades>(['#BCE1C7', '#99CFAA', '#78BD90', '#5DAA77']),
+  },
+  Anxiety: {
+    home: '#101E36',
+    background: '#101E36',
+    capsules: byType(['#0B1528', '#0D192F', '#14243E', '#172944', '#1B2E4B', '#203552']),
+    dots: same('#A4BFDF'),
+    accent: '#A4BFDF',
+    timer: BLUE_TIMER,
+    description: BLUE_DESCRIPTION,
+    playButton: '#101E36',
+    completion: same<Shades>(['#D1E1F3', '#A4BFDF', '#7C9FC9', '#567EAD']),
+  },
+  BuildingHabits: {
+    home: '#205837',
+    background: '#205837',
+    capsules: byType(['#133521', '#163E27', '#19462C', '#1C4D30', '#286E45', '#25643F']),
+    dots: same('#639474'),
+    accent: '#639474',
+    timer: GREEN_TIMER,
+    description: GREEN_DESCRIPTION,
+    playButton: '#205837',
+    completion: same<Shades>(['#99CFAA', '#78BD90', '#639474', '#487B59']),
+  },
+  Burnout: {
+    home: '#192C49',
+    background: '#192C49',
+    capsules: byType(['#112138', '#15263F', '#1D304D', '#203653', '#263C5B', '#2B4263']),
+    dots: same('#ADC5E5'),
+    accent: '#ADC5E5',
+    timer: BLUE_TIMER,
+    description: BLUE_DESCRIPTION,
+    playButton: '#192C49',
+    completion: same<Shades>(['#D6E4F5', '#ADC5E5', '#85A5D0', '#6086B8']),
+  },
+  LoveRelationships: {
+    home: '#2C6D45',
+    background: '#2C6D45',
+    capsules: byType(['#194A2C', '#205B35', '#27683D', '#32794A', '#388650', '#40935A']),
+    dots: split('#83A27A', '#ABC19D'),
+    accent: '#83A27A',
+    timer: GREEN_TIMER,
+    description: GREEN_DESCRIPTION,
+    playButton: '#2C6D45',
+    completion: LOVE_COMPLETION,
+  },
+  EmotionalIntelligence: {
+    home: '#233C60',
+    background: '#233C60',
+    capsules: byType(['#182B48', '#1D3253', '#273F64', '#2B466D', '#304D75', '#35547D']),
+    dots: same('#C1D4ED'),
+    accent: '#C1D4ED',
+    timer: BLUE_TIMER,
+    description: BLUE_DESCRIPTION,
+    playButton: '#233C60',
+    completion: same<Shades>(['#E0EAF7', '#C1D4ED', '#98B5DA', '#7396C4']),
+  },
+  Stress: {
+    home: '#398253',
+    background: '#2C5F3F',
+    capsules: byType(['#243E28', '#2C4C30', '#355A38', '#3E6840', '#487648', '#52844F']),
+    dots: split('#849B70', '#A0B38A'),
+    accent: '#A0B38A',
+    timer: GREEN_TIMER,
+    description: GREEN_DESCRIPTION,
+    playButton: '#2C5F3F',
+    completion: STRESS_COMPLETION,
+  },
+  ManagingWorry: {
+    home: '#304E77',
+    background: '#304E77',
+    capsules: byType(['#203957', '#264166', '#2B486E', '#34537D', '#395B86', '#40638F']),
+    dots: same('#BCD1ED'),
+    accent: '#BCD1ED',
+    timer: BLUE_TIMER,
+    description: BLUE_DESCRIPTION,
+    playButton: '#304E77',
+    completion: same<Shades>(['#DFEAF8', '#BCD1ED', '#94B2D9', '#7094C2']),
+  },
+  WorkplaceChallenges: {
+    home: '#196457',
+    background: '#196457',
+    capsules: byType(['#103D35', '#145044', '#175B4E', '#1B695A', '#207363', '#247C6B']),
+    dots: same('#B0DED5'),
+    accent: '#B0DED5',
+    timer: GREEN_TIMER,
+    description: '#B3C8C4',
+    playButton: '#196457',
+    completion: same<Shades>(['#D4EEE8', '#B0DED5', '#85C6B9', '#5DAA9B']),
+  },
+  Sleep: {
+    home: '#405F8D',
+    background: '#405F8D',
+    capsules: byType(['#2D486F', '#34527B', '#3A5985', '#446493', '#496C9D', '#5073A5']),
+    dots: same('#CADCF2'),
+    accent: '#CADCF2',
+    timer: BLUE_TIMER,
+    description: BLUE_DESCRIPTION,
+    playButton: '#405F8D',
+    completion: same<Shades>(['#E5EDF9', '#CADCF2', '#A9C4E6', '#88A9D4']),
+  },
+};
+
+/** A topic's palette; an unknown topic gets Boundaries', the first in the client's order. */
+export function topicPalette(topicId: string): TopicPalette {
+  return TOPIC_PALETTES[topicId] ?? TOPIC_PALETTES.Boundaries;
 }

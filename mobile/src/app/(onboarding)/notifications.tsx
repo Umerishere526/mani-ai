@@ -22,7 +22,7 @@ export default function NotificationsScreen() {
     <OnboardingShell route={ROUTE}>
       <Heading>{en.onboarding.notifications.title}</Heading>
       <BodyText className="mt-3">{en.onboarding.notifications.body}</BodyText>
-      <View className="mt-8 gap-3">
+      <View className="mt-8 w-3/4 gap-3 self-center">
         <CapsuleButton label={en.onboarding.notifications.enable} onPress={() => choose('enabled')} />
         <CapsuleButton label={en.onboarding.notifications.notNow} onPress={() => choose('notNow')} />
       </View>

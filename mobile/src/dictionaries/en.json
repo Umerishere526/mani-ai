@@ -5,8 +5,8 @@
     "retry": "Try again"
   },
   "welcome": {
-    "title": "Welcome,",
-    "titleNamed": "Welcome {name},",
+    "title": "Welcome",
+    "titleNamed": "Welcome {name}",
     "letsChat": "Let's Chat"
   },
   "auth": {
@@ -40,9 +40,9 @@
       "ringLabel": "Breathing timer"
     },
     "meet": {
-      "title": "Meet mani",
+      "title": "Meet mani™",
       "taglineLine1": "Emotional Support",
-      "taglineLine2": "Made Simple™",
+      "taglineLine2": "Made Simple",
       "spiritLabel": "mani's spirit"
     },
     "age": {
@@ -60,7 +60,7 @@
     },
     "weCare": {
       "title": "We Care",
-      "body": "MANI is for adults 18 and older.",
+      "body": "mani is for adults 18 and older.",
       "wrongAge": "I Selected the Wrong Age"
     },
     "terms": {

@@ -1,4 +1,4 @@
-// ABOUTME: A single chat message: the person's in a rounded bubble of the tonal green on the right, Mani's as
+// ABOUTME: A single chat message: the person's in a rounded bubble of the accent green on the right, Mani's as
 // ABOUTME: plain markdown on the background. Both animate in with a fade + slide on mount (skippable via `animate`).
 
 import { useEffect, useMemo } from 'react';
@@ -51,7 +51,7 @@ export function MessageBubble({ message, animate = true }: MessageBubbleProps) {
     return (
       <View className="my-1 items-end px-4">
         <Animated.View
-          className="max-w-[78%] rounded-2xl bg-tonal px-4 py-2.5"
+          className="max-w-[78%] rounded-2xl bg-moss px-4 py-2.5"
           style={animatedStyle}
           accessible
           accessibilityRole="text"

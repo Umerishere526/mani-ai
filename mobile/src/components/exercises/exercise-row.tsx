@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import { Feather } from '@react-native-vector-icons/feather';
 import { Text } from '@/components/shared';
+import { playerRoute } from '@/lib/library';
 import { colors } from '@/lib/tokens';
 import { exerciseAccessibilityLabel, exerciseMeta } from '@/lib/utils';
 import en from '@/dictionaries/en.json';
@@ -18,7 +19,7 @@ export function ExerciseRow({ exercise }: ExerciseRowProps) {
   return (
     <View>
       <Pressable
-        onPress={() => router.push(`/exercises/player/${exercise.id}`)}
+        onPress={() => router.push(playerRoute(exercise))}
         disabled={!exercise.recorded}
         className="flex-row items-center py-3.5 active:opacity-70"
         accessibilityRole="button"

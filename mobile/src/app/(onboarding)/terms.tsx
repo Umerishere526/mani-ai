@@ -23,7 +23,7 @@ export default function TermsScreen() {
       route={ROUTE}
       footer={
         <View>
-          <CapsuleButton label={en.onboarding.terms.accept} onPress={accept} />
+          <CapsuleButton label={en.onboarding.terms.accept} className="w-3/4 self-center" onPress={accept} />
           <TermsAgreement className="mt-4" />
         </View>
       }

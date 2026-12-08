@@ -4,7 +4,7 @@
 import { Link } from 'expo-router';
 import { Pressable } from 'react-native';
 import { Text } from '@/components/shared';
-import { topicColor } from '@/lib/tokens';
+import { topicPalette } from '@/lib/library-palette';
 import { fillTemplate } from '@/lib/utils';
 import en from '@/dictionaries/en.json';
 import type { Topic } from '@/types/exercise';
@@ -20,7 +20,7 @@ export function TopicCapsule({ topic, count }: TopicCapsuleProps) {
     <Link href={{ pathname: '/exercises/[category]', params: { category: topic.id, title: topic.title } }} push asChild>
       <Pressable
         className="aspect-square flex-1 items-center justify-center rounded-[22px] px-3 active:opacity-85"
-        style={{ backgroundColor: `rgb(${topicColor(topic.id)})` }}
+        style={{ backgroundColor: topicPalette(topic.id).home }}
         accessibilityRole="button"
         accessibilityLabel={`${topic.title}, ${countLabel}`}
         accessibilityHint={en.exercises.topicHint}

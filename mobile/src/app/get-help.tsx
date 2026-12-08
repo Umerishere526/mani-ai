@@ -2,7 +2,7 @@
 // ABOUTME: backend, the three other US lines from the dictionary — with Get Help as the active fourth tab.
 
 import { ScrollView, View } from "react-native";
-import { AppHeader, BottomNav, ScreenBackground, Text } from "@/components/shared";
+import { AppHeader, BottomNav, NoiseOverlay, ScreenBackground, Text } from "@/components/shared";
 import { HelpResourceRow } from "@/components/crisis";
 import { useCrisisResources } from "@/hooks/useCrisisResources";
 import en from "@/dictionaries/en.json";
@@ -14,7 +14,7 @@ export default function GetHelpScreen() {
   return (
     <View className="flex-1 bg-primary-900">
       <ScreenBackground />
-      <AppHeader hideBorder />
+      <AppHeader hideBorder showGetHelp={false} />
       <ScrollView className="flex-1 px-5 pt-2" contentContainerStyle={{ paddingBottom: 28 }}>
         <Text className="font-serif text-[26px] leading-[34px] text-pearl" accessibilityRole="header">
           {copy.title}
@@ -27,6 +27,7 @@ export default function GetHelpScreen() {
         ))}
       </ScrollView>
       <BottomNav active="help" />
+      <NoiseOverlay />
     </View>
   );
 }

@@ -3,6 +3,7 @@
 
 import { Pressable, View } from 'react-native';
 import { Text } from '@/components/shared';
+import { LIBRARY_TEXT } from '@/lib/library-palette';
 import { SkipButton } from './skip-button';
 import en from '@/dictionaries/en.json';
 
@@ -15,9 +16,11 @@ export interface PlayerControlsProps {
   onToggle: () => void;
   onRewind: () => void;
   onForward: () => void;
+  /** The play/pause button's background: the topic's play-button colour. */
+  buttonColor: string;
 }
 
-export function PlayerControls({ isPlaying, onToggle, onRewind, onForward }: PlayerControlsProps) {
+export function PlayerControls({ isPlaying, onToggle, onRewind, onForward, buttonColor }: PlayerControlsProps) {
   return (
     <View className="flex-row items-center justify-center gap-9">
       <SkipButton direction="back" onPress={onRewind} />
@@ -25,9 +28,10 @@ export function PlayerControls({ isPlaying, onToggle, onRewind, onForward }: Pla
         onPress={onToggle}
         accessibilityRole="button"
         accessibilityLabel={isPlaying ? en.exercises.pauseLabel : en.exercises.playLabel}
-        className="size-[52px] items-center justify-center rounded-full bg-support active:opacity-90"
+        className="size-[52px] items-center justify-center rounded-full active:opacity-90"
+        style={{ backgroundColor: buttonColor }}
       >
-        <Text className="text-[18px] text-pearl" importantForAccessibility="no">
+        <Text className="text-[18px]" style={{ color: LIBRARY_TEXT.title }} importantForAccessibility="no">
           {isPlaying ? PAUSE_GLYPH : PLAY_GLYPH}
         </Text>
       </Pressable>

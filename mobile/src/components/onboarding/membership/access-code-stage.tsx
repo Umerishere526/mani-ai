@@ -30,7 +30,7 @@ export function AccessCodeStage({ onBack }: AccessCodeStageProps) {
       <Heading className="mt-6 text-center">{en.onboarding.membership.activateTitle}</Heading>
       <BodyText className="mt-3 text-center">{en.onboarding.membership.activateIntro}</BodyText>
       <TextInput
-        className="mt-10 rounded-full border border-pearl/50 bg-tonal px-5 py-4 font-body text-[15px] text-pearl"
+        className="mt-10 rounded-2xl border border-pearl/50 bg-tonal px-5 py-4 font-body text-[15px] text-pearl"
         value={code}
         onChangeText={setCode}
         placeholder={en.onboarding.membership.codePlaceholder}

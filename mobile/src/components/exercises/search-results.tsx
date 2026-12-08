@@ -5,7 +5,8 @@ import { Link } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import { Feather } from '@react-native-vector-icons/feather';
 import { Text } from '@/components/shared';
-import { colors, topicColor } from '@/lib/tokens';
+import { topicPalette } from '@/lib/library-palette';
+import { colors } from '@/lib/tokens';
 import type { LibrarySearch } from '@/lib/library';
 import en from '@/dictionaries/en.json';
 import { ExerciseRow } from './exercise-row';
@@ -33,7 +34,7 @@ export function SearchResults({ results }: SearchResultsProps) {
       {results.topics.map((topic) => (
         <Link key={topic.id} href={{ pathname: '/exercises/[category]', params: { category: topic.id, title: topic.title } }} push asChild>
           <Pressable className="flex-row items-center gap-3 py-3 active:opacity-70" accessibilityRole="button" accessibilityLabel={topic.title} accessibilityHint={en.exercises.topicHint}>
-            <View className="size-3 rounded-full" style={{ backgroundColor: `rgb(${topicColor(topic.id)})` }} />
+            <View className="size-3 rounded-full" style={{ backgroundColor: topicPalette(topic.id).home }} />
             <Text className="flex-1 font-serif text-[16px] text-pearl">{topic.title}</Text>
             <Feather name="chevron-right" size={18} color={colors.sage} />
           </Pressable>

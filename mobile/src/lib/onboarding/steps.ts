@@ -20,8 +20,9 @@ export const ONBOARDING_ROUTES = [
 
 export type OnboardingRoute = (typeof ONBOARDING_ROUTES)[number];
 
-/** Screens outside the onboarding stack that wear its frame: the sign-in and sign-up forms and Welcome. */
-export type FramedRoute = OnboardingRoute | '/sign-in' | '/sign-up' | '/welcome';
+/** Screens outside the onboarding stack that wear its frame: the sign-in and sign-up forms, Welcome and the
+ * returning person's breath. */
+export type FramedRoute = OnboardingRoute | '/sign-in' | '/sign-up' | '/welcome' | '/breathe';
 
 // The step each screen counts as. We Care and Terms stay at Verify Your Age's level, as the lookbook asks:
 // the person has not advanced beyond age verification on either. Signing in or up is an alternative to Create an
@@ -44,6 +45,7 @@ const STEP_OF: Record<FramedRoute, number | null> = {
   '/sign-in': 10,
   '/sign-up': 10,
   '/welcome': 10,
+  '/breathe': null,
 };
 
 const LAST_STEP = 10;

@@ -21,6 +21,9 @@ export interface SelectionGridProps<T extends string> {
   shading?: 'outline' | 'ladder';
 }
 
+/** The space between options and rows: circles get more, as the lookbook asks for breathing room between them. */
+const GAP: Record<SelectionGridProps<string>['shape'], number> = { circle: 16, tile: 12 };
+
 function rowsOf<T>(items: readonly T[], size: number): T[][] {
   const rows: T[][] = [];
   for (let start = 0; start < items.length; start += size) rows.push(items.slice(start, start + size));
@@ -30,17 +33,19 @@ function rowsOf<T>(items: readonly T[], size: number): T[][] {
 export function SelectionGrid<T extends string>({ options, selected, onPress, shape, columns, shading = 'outline' }: SelectionGridProps<T>) {
   const Option = shape === 'circle' ? SelectionCircle : SelectionTile;
   const rows = rowsOf(options, columns);
+  const gap = GAP[shape];
 
   return (
-    <View className="gap-3">
+    <View style={{ gap }}>
       {rows.map((row, rowIndex) => (
-        <View key={row[0]?.value} className="flex-row gap-3">
+        <View key={row[0]?.value} className="flex-row" style={{ gap }}>
           {row.map((option) => (
             <Option
               key={option.value}
               label={option.label}
               selected={selected.includes(option.value)}
               columns={columns}
+              gap={gap}
               shade={shading === 'ladder' ? ladderShade(rowIndex, rows.length) : undefined}
               onPress={() => onPress(option.value)}
             />

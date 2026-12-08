@@ -1,0 +1,50 @@
+// ABOUTME: Home with its data: the greeting by name (a first greeting until any conversation exists), today's exercise
+// ABOUTME: (GET /v1/exercises/home), and the latest favourite and most recent exercise named under their capsules.
+
+import { router } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { useFavorites } from '@/hooks/useFavorites';
+import { useLoad } from '@/hooks/useLoad';
+import { useRecentExercises } from '@/hooks/useRecentExercises';
+import { getExercises, getHomeExercises } from '@/lib/api/exercises';
+import { listThreads } from '@/lib/api/threads';
+import { greeting } from '@/lib/home/greeting';
+import { inOrder } from '@/lib/library-lists';
+import { useOnboarding } from '@/providers';
+import { HomeScreenContent } from './home-screen-content';
+
+export function HomeScreen() {
+  const { nickname } = useOnboarding();
+  const home = useLoad('home', getHomeExercises);
+  const threads = useLoad('threads', listThreads);
+  const catalog = useLoad('catalog', getExercises);
+  const favorites = useFavorites();
+  const recent = useRecentExercises();
+  const hasChatted = (threads.data?.threads?.length ?? 0) > 0;
+  const daily = home.data?.[0] ?? null;
+  // Favourites are kept in the order they were added and recent ones newest first.
+  const latestFavorite = inOrder(favorites.ids, catalog.data ?? []).at(-1);
+  const latestRecent = inOrder(recent.ids, catalog.data ?? [])[0];
+
+  const startChat = (opener?: string) =>
+    router.push({ pathname: '/chat', params: opener ? { requestNewThread: 'true', opener } : { requestNewThread: 'true' } });
+
+  return (
+    <>
+      <HomeScreenContent
+        greeting={greeting(nickname, hasChatted)}
+        greetingKnown={threads.data !== null || threads.failed}
+        dailyPracticeTitle={daily?.title}
+        favoriteTitle={latestFavorite?.title}
+        recentTitle={latestRecent?.title}
+        onThemePress={startChat}
+        onStartChatting={() => startChat()}
+        onExploreLibrary={() => router.push('/exercises')}
+        onDailyPractice={() => (daily ? router.push(`/exercises/player/${daily.id}`) : router.push('/exercises'))}
+        onFavorites={() => router.push({ pathname: '/exercises', params: { favorites: '1' } })}
+        onRecentlyUsed={() => router.push({ pathname: '/exercises', params: { recent: '1' } })}
+      />
+      <StatusBar style="light" />
+    </>
+  );
+}

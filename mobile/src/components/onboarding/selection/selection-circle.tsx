@@ -7,11 +7,13 @@ import { SelectionOption, type SelectionOptionProps } from './selection-option';
 export interface SelectionCircleProps extends Omit<SelectionOptionProps, 'className' | 'style'> {
   /** How many circles share a row. */
   columns: number;
+  /** The space between options in a row. */
+  gap: number;
 }
 
-export function SelectionCircle({ columns, ...props }: SelectionCircleProps) {
+export function SelectionCircle({ columns, gap, ...props }: SelectionCircleProps) {
   const { width } = useWindowDimensions();
-  const diameter = optionWidth(width, columns);
+  const diameter = optionWidth(width, columns, gap);
 
   return <SelectionOption {...props} className="rounded-full" style={{ width: diameter, height: diameter }} />;
 }

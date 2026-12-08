@@ -10,7 +10,7 @@ const ROUTE = '/(onboarding)/how-helps';
 
 export default function HowHelpsScreen() {
   return (
-    <OnboardingShell route={ROUTE} footer={<CapsuleButton label={en.onboarding.continue} onPress={() => pushNextRoute(ROUTE)} />}>
+    <OnboardingShell route={ROUTE} footer={<CapsuleButton label={en.onboarding.continue} className="w-1/2 self-center" onPress={() => pushNextRoute(ROUTE)} />}>
       <View className="gap-8">
         <Heading>{en.onboarding.howHelps.title}</Heading>
         <View className="gap-6">

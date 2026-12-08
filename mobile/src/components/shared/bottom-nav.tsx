@@ -5,6 +5,7 @@ import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, type Href } from 'expo-router';
 import en from '@/dictionaries/en.json';
+import { LIBRARY_TEXT } from '@/lib/library-palette';
 import { cn } from '@/lib/utils';
 import { Text } from './text';
 
@@ -18,16 +19,20 @@ const TABS: { tab: MainTab; href: Href; label: string }[] = [
 
 export interface BottomNavProps {
   active: MainTab;
+  /** On a Library topic or player screen, the topic's colours for the active underline and the inactive labels; the
+   * bar then turns transparent over the topic's background, with the Library's active label and divider colours. */
+  topic?: { underline: string; inactive: string };
 }
 
-export function BottomNav({ active }: BottomNavProps) {
+export function BottomNav({ active, topic }: BottomNavProps) {
   const insets = useSafeAreaInsets();
   const tabs = active === 'help' ? [...TABS, { tab: 'help' as const, href: '/get-help' as Href, label: en.nav.getHelp }] : TABS;
+  const onTopic = topic !== undefined;
 
   return (
     <View
-      className="flex-row justify-around border-t border-pearl/10 bg-primary-900 px-6 pt-3"
-      style={{ paddingBottom: insets.bottom + 8 }}
+      className={cn('flex-row justify-around border-t px-6 pt-3', onTopic ? 'bg-transparent' : 'border-moss bg-primary-900')}
+      style={{ paddingBottom: insets.bottom + 8, ...(onTopic ? { borderTopColor: LIBRARY_TEXT.divider } : null) }}
       accessibilityRole="tablist"
     >
       {tabs.map(({ tab, href, label }) => {
@@ -44,8 +49,16 @@ export function BottomNav({ active }: BottomNavProps) {
             accessibilityLabel={label}
             hitSlop={8}
           >
-            <Text className={cn('font-body text-[12px]', isActive ? 'text-pearl' : 'text-sage')}>{label}</Text>
-            <View className={cn('mt-1 h-px w-full', isActive ? 'bg-pearl' : 'bg-transparent')} />
+            <Text
+              className={cn('font-body text-[12px]', isActive ? 'text-pearl' : 'text-sage')}
+              style={topic ? { color: isActive ? LIBRARY_TEXT.title : topic.inactive } : undefined}
+            >
+              {label}
+            </Text>
+            <View
+              className={cn('mt-1 h-px w-full', isActive ? 'bg-pearl' : 'bg-transparent')}
+              style={topic && isActive ? { backgroundColor: topic.underline } : undefined}
+            />
           </Pressable>
         );
       })}

@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import { ScrollView, View } from "react-native";
-import { AppHeader, BottomNav, ScreenBackground, Text } from "@/components/shared";
+import { AppHeader, BottomNav, Text } from "@/components/shared";
 import { LibraryList, LibraryLoading, LibrarySearch, QuickAccess, SearchCapsules, SearchResults, TopicGrid } from "@/components/exercises";
 import { useFavorites } from "@/hooks/useFavorites";
 import { useLoad } from "@/hooks/useLoad";
@@ -25,8 +25,7 @@ export default function LibraryHomeScreen() {
 
   return (
     <View className="flex-1 bg-primary-900">
-      <ScreenBackground />
-      <AppHeader showBack={list !== null} onBack={() => router.back()} hideBorder />
+      <AppHeader showBack={list !== null} onBack={() => router.back()} transparent />
       <ScrollView className="flex-1 px-5 pt-2" contentContainerStyle={{ paddingBottom: 28 }} keyboardShouldPersistTaps="handled">
         {list !== null ? (
           catalog.data === null ? (

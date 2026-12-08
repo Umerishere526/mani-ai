@@ -3,7 +3,7 @@
 
 import * as Haptics from 'expo-haptics';
 import type { ReactNode } from 'react';
-import { Pressable, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import { colors } from '@/lib/tokens';
 import { cn } from '@/lib/utils';
 import { Text } from '@/components/shared';
@@ -24,8 +24,12 @@ export interface CapsuleButtonProps extends Omit<PressableProps, 'style'> {
   style?: StyleProp<ViewStyle>;
 }
 
-// The glow is a shadow, which has no className on native.
-const GLOW = { boxShadow: [{ offsetX: 0, offsetY: 0, blurRadius: 10, color: `${colors.pearl}2E` }] } as const;
+// The glow is a shadow, which has no className on native. The outline is a hairline, almost invisible, as the
+// lookbook asks of every white outline (screen 12).
+const GLOW = {
+  borderWidth: StyleSheet.hairlineWidth,
+  boxShadow: [{ offsetX: 0, offsetY: 0, blurRadius: 10, color: `${colors.pearl}2E` }],
+} as const;
 
 export function CapsuleButton({
   label,
@@ -56,7 +60,7 @@ export function CapsuleButton({
       className={cn(
         'items-center justify-center border px-6',
         isCard ? 'rounded-2xl py-5' : 'rounded-full py-3.5',
-        selected ? 'border-pearl bg-pearl' : isCard ? 'border-pearl/20 bg-support active:bg-tonal' : 'border-pearl/60 bg-transparent active:bg-pressed',
+        selected ? 'border-pearl bg-pearl' : isCard ? 'border-pearl/20 bg-support active:bg-tonal' : 'border-pearl/40 bg-transparent active:bg-pressed',
         disabled && 'opacity-40',
         className,
       )}

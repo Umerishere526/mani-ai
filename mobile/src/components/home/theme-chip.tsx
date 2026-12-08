@@ -1,5 +1,5 @@
 // ABOUTME: One small capsule in the Home screen's "What's on your mind?" row: a theme the person can open a chat
-// ABOUTME: about, a faint ivory pill with the theme's name in Avenir.
+// ABOUTME: about, a faint ivory pill with the theme's name in Avenir Bold.
 
 import * as Haptics from 'expo-haptics';
 import { Pressable } from 'react-native';
@@ -23,7 +23,7 @@ export function ThemeChip({ theme, onPress }: ThemeChipProps) {
       accessibilityHint={en.home.themeHint}
       className="min-h-11 justify-center rounded-full border border-pearl/15 bg-pearl/10 px-3.5 active:bg-pressed"
     >
-      <Text className="font-body text-[12px] text-pearl">{theme}</Text>
+      <Text className="font-body text-[12px] font-bold text-pearl">{theme}</Text>
     </Pressable>
   );
 }

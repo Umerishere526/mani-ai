@@ -12,7 +12,7 @@ type IconName = ComponentProps<typeof Ionicons>['name'];
 
 export type Provider = 'apple' | 'google' | 'facebook';
 
-const ICON_SIZE = 18;
+const ICON_SIZE = 14;
 
 const ICON_OF: Record<Provider, IconName> = { apple: 'logo-apple', google: 'logo-google', facebook: 'logo-facebook' };
 

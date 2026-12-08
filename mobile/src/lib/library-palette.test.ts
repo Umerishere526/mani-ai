@@ -1,43 +1,32 @@
-// ABOUTME: Tests a topic screen's palette: capsule shades distinct and lightening from the topic colour, the
-// ABOUTME: background darker than it, and Stress alone leaving its hue for olive.
+// ABOUTME: Holds the Library palette to the lookbook's per-topic tables: every topic colours all six exercise types and
+// ABOUTME: settles each into shades of its own dot colour, Stress sits apart from its Home colour, unknown topics still have colours.
 
-import { parseRgb, shades, topicPalette } from './library-palette';
-
-const BOUNDARIES = '36, 75, 53';
-
-describe('shades', () => {
-  it('returns the asked number of distinct colours, each lighter than the last', () => {
-    const list = shades(BOUNDARIES, 6);
-    expect(list).toHaveLength(6);
-    expect(new Set(list).size).toBe(6);
-    const lightness = list.map((hex) => parseRgb(hexToRgb(hex)).l);
-    for (let i = 1; i < lightness.length; i += 1) expect(lightness[i]).toBeGreaterThan(lightness[i - 1] ?? 0);
-  });
-
-  it('starts from the topic colour itself', () => {
-    expect(shades(BOUNDARIES, 3)[0]).toBe('#244B35');
-  });
-
-  it('keeps the hue of the topic colour', () => {
-    const base = parseRgb(BOUNDARIES).h;
-    for (const hex of shades(BOUNDARIES, 6)) expect(Math.abs(parseRgb(hexToRgb(hex)).h - base)).toBeLessThan(2);
-  });
-});
+import { FORMATION_TYPES } from './dot-formations';
+import { TOPIC_PALETTES, topicPalette } from './library-palette';
 
 describe('topicPalette', () => {
-  it('sets the background darker than the topic colour', () => {
-    const { background } = topicPalette('Boundaries', BOUNDARIES, 6);
-    expect(parseRgb(hexToRgb(background)).l).toBeLessThan(parseRgb(BOUNDARIES).l);
+  it.each(Object.keys(TOPIC_PALETTES))('%s gives every exercise type a capsule, a dot colour and its completion shades', (topic) => {
+    const palette = topicPalette(topic);
+    for (const type of FORMATION_TYPES) {
+      expect(palette.capsules[type]).toMatch(/^#[0-9A-F]{6}$/);
+      expect(palette.dots[type]).toMatch(/^#[0-9A-F]{6}$/);
+      expect(palette.completion[type]).toHaveLength(4);
+      expect(palette.completion[type]).toContain(palette.dots[type]);
+    }
   });
 
-  it('turns Stress’s capsules olive while leaving every other topic on its own hue', () => {
-    const stress = '71, 114, 87';
-    const olive = topicPalette('Stress', stress, 2).capsules[0] ?? '';
-    const plain = topicPalette('Sleep', stress, 2).capsules[0] ?? '';
-    expect(parseRgb(hexToRgb(olive)).h).toBeLessThan(parseRgb(hexToRgb(plain)).h - 15);
+  it('gives Stress a second completion row for Insight, Stories and Movement', () => {
+    const stress = topicPalette('Stress');
+    expect(stress.completion.breathing).toEqual(['#C2D0B2', '#A0B38A', '#849B70', '#687F55']);
+    expect(stress.completion.movement).toEqual(['#D5DFC8', '#BACBA7', '#A0B38A', '#849B70']);
+  });
+
+  it('sets the Stress screen on a background apart from its Library Home colour', () => {
+    const stress = topicPalette('Stress');
+    expect(stress.background).not.toBe(stress.home);
+  });
+
+  it('falls back to the first topic for one it does not know', () => {
+    expect(topicPalette('NotATopic')).toBe(TOPIC_PALETTES.Boundaries);
   });
 });
-
-function hexToRgb(hex: string): string {
-  return [1, 3, 5].map((start) => parseInt(hex.slice(start, start + 2), 16)).join(', ');
-}

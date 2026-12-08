@@ -10,7 +10,7 @@ export interface CrisisHelpLinkProps {
   label: string;
   url: string;
   prominent?: boolean;
-  /** The Get Help screen's small outlined capsule, sized to its word rather than filling the row. */
+  /** The Get Help screen's small filled capsule, sized to its word rather than filling the row. */
   compact?: boolean;
   /** What a screen reader says when the label alone (Call, Text) does not say whom. */
   accessibilityLabel?: string;
@@ -25,7 +25,7 @@ export function CrisisHelpLink({ label, url, prominent = false, compact = false,
       onPress={open}
       className={cn(
         'items-center justify-center rounded-full active:opacity-80',
-        compact ? 'h-8 min-w-[72px] border border-pearl/70 px-4' : 'min-h-11 flex-1 px-4 py-3',
+        compact ? 'h-8 min-w-[72px] bg-tonal px-4' : 'min-h-11 flex-1 px-4 py-3',
         !compact && (prominent ? 'bg-secondary-500' : 'border border-secondary-500/60'),
       )}
       accessibilityRole="link"

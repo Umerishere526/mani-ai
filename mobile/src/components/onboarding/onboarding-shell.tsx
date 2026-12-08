@@ -13,6 +13,8 @@ import { NoiseOverlay, ScreenBackground, Wordmark, type GlowPosition } from '@/c
 import { ProgressBar } from '@/components/shared';
 
 const CONTENT = { flexGrow: 1, paddingHorizontal: 24, paddingTop: 32 } as const;
+/** The room under the footer's capsule, above the home indicator: the lookbook asks for more space under Continue. */
+const FOOTER_BOTTOM_SPACE = 36;
 
 export interface OnboardingShellProps {
   route: FramedRoute;
@@ -23,8 +25,8 @@ export interface OnboardingShellProps {
   children: ReactNode;
   /** Pinned under the content: usually the Continue capsule. */
   footer?: ReactNode;
-  /** Where the background's tonal glow sits; central unless the screen's focus is high or low. */
-  glow?: GlowPosition;
+  /** Where the background's tonal glow sits; central unless the screen's focus is high or low. Null keeps it flat. */
+  glow?: GlowPosition | null;
 }
 
 export function OnboardingShell({ route, canGoBack = true, onBack, children, footer, glow }: OnboardingShellProps) {
@@ -36,7 +38,7 @@ export function OnboardingShell({ route, canGoBack = true, onBack, children, foo
       <ScreenBackground glow={glow} />
       <NoiseOverlay />
       <View className="px-6" style={{ paddingTop: insets.top + 8 }}>
-        {progress === null ? <View className="h-[3px]" /> : <ProgressBar progress={progress} accessibilityLabel={en.onboarding.progressLabel} />}
+        {progress === null ? <View className="h-[3px]" /> : <ProgressBar progress={progress} accessibilityLabel={en.onboarding.progressLabel} className="bg-pearl/40" />}
         <View className="mt-2 h-11 flex-row items-center justify-between">
           <Wordmark />
           {canGoBack ? (
@@ -62,7 +64,7 @@ export function OnboardingShell({ route, canGoBack = true, onBack, children, foo
           {children}
         </ScrollView>
         {footer ? (
-          <View className="px-6 pt-4" style={{ paddingBottom: insets.bottom + 20 }}>
+          <View className="px-6 pt-4" style={{ paddingBottom: insets.bottom + FOOTER_BOTTOM_SPACE }}>
             {footer}
           </View>
         ) : null}

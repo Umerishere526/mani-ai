@@ -13,7 +13,7 @@ export interface HomeThemeRowProps {
 export function HomeThemeRow({ onThemePress }: HomeThemeRowProps) {
   return (
     <View>
-      <BodyText className="mb-3 text-[13px]">{en.home.prompt}</BodyText>
+      <BodyText className="mb-3 text-[13px] font-bold">{en.home.prompt}</BodyText>
       <FlatList
         horizontal
         data={en.home.themes}

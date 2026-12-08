@@ -1,13 +1,24 @@
-// ABOUTME: The Home screen's capsules: Start Chatting, Explore Library, Daily Practice naming today's exercise,
-// ABOUTME: then My Favorites and Recently Used side by side.
+// ABOUTME: The Home screen's cards, named in the heading serif and shading down the tonal greens row by row: Start
+// ABOUTME: Chatting, Explore Library, Daily Practice naming today's exercise, then My Favorites and Recently Used.
 
 import { View } from 'react-native';
 import en from '@/dictionaries/en.json';
 import { CapsuleButton } from '@/components/onboarding';
+import { ladderShade } from '@/lib/onboarding/grid';
+
+const ROWS = 4;
+/** A card's fill comes from the ladder, so its press shows as a dimming instead of a change of green. */
+const PRESSED = 'active:opacity-80';
+
+const shade = (row: number) => ({ backgroundColor: ladderShade(row, ROWS) });
 
 export interface HomeActionsProps {
   /** Today's exercise's title, once the home exercises have loaded. */
   dailyPracticeTitle?: string | null;
+  /** The exercise most recently marked favourite, once the library has loaded. */
+  favoriteTitle?: string;
+  /** The exercise opened most recently, once the library has loaded. */
+  recentTitle?: string;
   onStartChatting: () => void;
   onExploreLibrary: () => void;
   onDailyPractice: () => void;
@@ -17,6 +28,8 @@ export interface HomeActionsProps {
 
 export function HomeActions({
   dailyPracticeTitle,
+  favoriteTitle,
+  recentTitle,
   onStartChatting,
   onExploreLibrary,
   onDailyPractice,
@@ -25,12 +38,36 @@ export function HomeActions({
 }: HomeActionsProps) {
   return (
     <View className="gap-3">
-      <CapsuleButton shape="card" label={en.home.startChatting} onPress={onStartChatting} />
-      <CapsuleButton shape="card" label={en.home.exploreLibrary} onPress={onExploreLibrary} />
-      <CapsuleButton shape="card" label={en.home.dailyPractice} detail={dailyPracticeTitle ?? undefined} onPress={onDailyPractice} />
+      <CapsuleButton shape="card" serifLabel className={PRESSED} style={shade(0)} label={en.home.startChatting} onPress={onStartChatting} />
+      <CapsuleButton shape="card" serifLabel className={PRESSED} style={shade(1)} label={en.home.exploreLibrary} onPress={onExploreLibrary} />
+      <CapsuleButton
+        shape="card"
+        serifLabel
+        className={PRESSED}
+        style={shade(2)}
+        label={en.home.dailyPractice}
+        detail={dailyPracticeTitle ?? undefined}
+        onPress={onDailyPractice}
+      />
       <View className="flex-row gap-3">
-        <CapsuleButton shape="card" label={en.home.myFavorites} onPress={onFavorites} className="flex-1 px-3" />
-        <CapsuleButton shape="card" label={en.home.recentlyUsed} onPress={onRecentlyUsed} className="flex-1 px-3" />
+        <CapsuleButton
+          shape="card"
+          serifLabel
+          className={`flex-1 px-3 ${PRESSED}`}
+          style={shade(3)}
+          label={en.home.myFavorites}
+          detail={favoriteTitle}
+          onPress={onFavorites}
+        />
+        <CapsuleButton
+          shape="card"
+          serifLabel
+          className={`flex-1 px-3 ${PRESSED}`}
+          style={shade(3)}
+          label={en.home.recentlyUsed}
+          detail={recentTitle}
+          onPress={onRecentlyUsed}
+        />
       </View>
     </View>
   );

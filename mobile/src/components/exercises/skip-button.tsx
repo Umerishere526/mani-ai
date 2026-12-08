@@ -4,7 +4,7 @@
 import { Pressable, View } from 'react-native';
 import { Feather } from '@react-native-vector-icons/feather';
 import { Text } from '@/components/shared';
-import { colors } from '@/lib/tokens';
+import { LIBRARY_TEXT } from '@/lib/library-palette';
 import en from '@/dictionaries/en.json';
 
 export interface SkipButtonProps {
@@ -22,9 +22,9 @@ export function SkipButton({ direction, onPress }: SkipButtonProps) {
       hitSlop={8}
       className="size-11 items-center justify-center active:opacity-70"
     >
-      <Feather name={back ? 'rotate-ccw' : 'rotate-cw'} size={30} color={colors.pearl} />
+      <Feather name={back ? 'rotate-ccw' : 'rotate-cw'} size={30} color={LIBRARY_TEXT.title} />
       <View className="absolute inset-0 items-center justify-center" pointerEvents="none">
-        <Text className="font-body text-[9px] text-pearl" importantForAccessibility="no">{en.exercises.skipSeconds}</Text>
+        <Text className="font-body text-[9px]" style={{ color: LIBRARY_TEXT.title }} importantForAccessibility="no">{en.exercises.skipSeconds}</Text>
       </View>
     </Pressable>
   );

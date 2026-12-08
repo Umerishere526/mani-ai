@@ -26,8 +26,9 @@ export default function BreathingRing({ size, progress, children }: BreathingRin
   const calm = useReducedMotion();
   const stroke = size * STROKE_OF_SIZE;
   const centre = size / 2;
-  const radius = centre - stroke / 2;
-  const bounds = { x: stroke / 2, y: stroke / 2, width: radius * 2, height: radius * 2 };
+  // The ring's outer edge at the top of its breath stays inside the canvas, so the canvas never crops it.
+  const radius = centre / (1 + BREATH_SCALE) - stroke / 2;
+  const bounds = { x: centre - radius, y: centre - radius, width: radius * 2, height: radius * 2 };
 
   const arc = useDerivedValue(() => Skia.PathBuilder.Make().addArc(bounds, -90, 360 * progress.get()).detach());
 

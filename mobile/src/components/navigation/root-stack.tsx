@@ -1,5 +1,5 @@
-// ABOUTME: The app's route guard: signed out reaches only onboarding, sign-in and sign-up, signed in but
-// ABOUTME: not onboarded reaches only onboarding, and everyone else reaches the app itself.
+// ABOUTME: The app's route guard: signed out reaches only onboarding, sign-in and sign-up, signed in but not onboarded
+// ABOUTME: only onboarding, everyone else the app itself; it also notes whether the launch began signed in, for Home.
 
 import { useEffect } from 'react';
 import { ActivityIndicator, View } from 'react-native';
@@ -9,6 +9,7 @@ import { ProfileLoadError } from '@/components/onboarding';
 import en from '@/dictionaries/en.json';
 import { useSession } from '@/hooks/useSession';
 import { sessionManager } from '@/lib/api';
+import { launchBreath } from '@/lib/home/launch-breath';
 import { colors } from '@/lib/tokens';
 import { useOnboarding } from '@/providers';
 import { ScreenBackground } from '@/components/shared';
@@ -36,6 +37,9 @@ export function RootStack() {
     );
   }
 
+  // Settled once, so this runs during render, before Home first reads it; only the launch's first answer counts.
+  if (onboarding.status !== 'error') launchBreath.noteLaunch(isSignedIn && onboarding.status === 'done');
+
   if (isSignedIn && onboarding.status === 'error') {
     return <ProfileLoadError onRetry={onboarding.retry} onSignOut={() => sessionManager.signOut()} />;
   }
@@ -52,6 +56,7 @@ export function RootStack() {
       <Stack.Protected guard={isSignedIn && onboarding.status === 'done'}>
         <Stack.Screen name="index" />
         <Stack.Screen name="welcome" />
+        <Stack.Screen name="breathe" />
         <Stack.Screen name="chat" />
         <Stack.Screen name="settings" />
         <Stack.Screen name="exercises" />

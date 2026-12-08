@@ -1,4 +1,4 @@
-// ABOUTME: One line of the navigation drawer: an Avenir label in sage, indented when it is a sub-item, with room
+// ABOUTME: One line of the navigation drawer: an Avenir label in ivory (sage when indented as a sub-item), with room
 // ABOUTME: for a trailing chevron. A row without a destination renders the same and does nothing when pressed.
 
 import type { ReactNode } from 'react';
@@ -26,7 +26,7 @@ export function DrawerItem({ label, onPress, indent = false, trailing, accessibi
       accessibilityState={accessibilityState}
       className={cn('min-h-11 flex-row items-center justify-between py-2 active:opacity-60', indent && 'pl-5')}
     >
-      <Text className={cn('font-body text-[15px]', indent ? 'text-stone' : 'text-sage')}>{label}</Text>
+      <Text className={cn('font-body text-[15px]', indent ? 'text-sage' : 'text-pearl')}>{label}</Text>
       {trailing}
     </Pressable>
   );

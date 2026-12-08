@@ -34,10 +34,12 @@ export function AccessStage({ onContinue }: AccessStageProps) {
       <Heading>{en.onboarding.membership.title}</Heading>
       <BodyText className="mt-3">{en.onboarding.membership.intro}</BodyText>
       <View className="mt-8 gap-3">
-        {OPTIONS.map((option) => (
+        {OPTIONS.map((option, index) => (
           <CapsuleButton
             key={option}
             shape="card"
+            // The second card a shade lighter than the first, as screen 14a draws them.
+            className={index > 0 && access !== option ? 'bg-tonal active:bg-moss' : undefined}
             label={en.onboarding.membership[option].label}
             detail={en.onboarding.membership[option].description}
             selected={access === option}

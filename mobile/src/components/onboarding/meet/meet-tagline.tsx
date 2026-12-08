@@ -1,4 +1,4 @@
-// ABOUTME: The Meet mani tagline, "Emotional Support" over "Made Simple™", centred under the heading in the
+// ABOUTME: The Meet mani tagline, "Emotional Support" over "Made Simple", centred under the heading in the
 // ABOUTME: lookbook's body face.
 
 import { View } from 'react-native';

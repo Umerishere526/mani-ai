@@ -1,7 +1,12 @@
 // ABOUTME: How the library is laid out: topics two to a row with how many exercises each holds, a search over topic
-// ABOUTME: and exercise titles, and a topic's own exercises first, then those it lists under each subcategory.
+// ABOUTME: and exercise titles, a topic's own exercises before those under each subcategory, and the way to the player.
 
 import type { Exercise, ExerciseGroup, Topic } from '@/types/exercise';
+
+/** The player for an exercise, carrying its topic and type so the player takes their colours before it loads. */
+export function playerRoute(exercise: Exercise) {
+  return { pathname: '/exercises/player/[id]' as const, params: { id: exercise.id, topic: exercise.category, type: exercise.type ?? '' } };
+}
 
 /** Items two to a row, in order; an odd count leaves the last row with one. */
 export function pairs<T>(items: T[]): T[][] {

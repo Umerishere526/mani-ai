@@ -18,7 +18,7 @@ export function formationType(type: string | null): FormationType {
 export interface Dot {
   x: number;
   y: number;
-  /** 0 is the lightest shade of the ombré, 1 the darkest. */
+  /** Which completion shade the dot settles into at rest: 0 the lightest, 1 the darkest. */
   shade: number;
   /** Against the standard dot radius. */
   scale: number;
@@ -45,20 +45,23 @@ function endsFade(progress: number): number {
   return Math.min(1, progress / 0.08, (1 - progress) / 0.08);
 }
 
+/** Breathing's circles from the centre out, against the reach, and how many dots each holds: a close-set centre
+ * ring, a dotted ring round it, then sparser circles out to the edge. */
+const BREATHING_RINGS: [number, number][] = [[0.11, 20], [0.24, 24], [0.4, 16], [0.55, 20], [0.7, 24], [0.85, 28], [1, 32]];
+
 /** Concentric circles that expand and contract with an eight-second breath. */
 function breathing(c: number, R: number, seconds: number): Dot[] {
   'worklet';
   const spread = 0.86 + 0.14 * breathPhase(seconds);
   const dots: Dot[] = [];
-  for (let ring = 0; ring <= 6; ring++) {
-    const count = ring === 0 ? 6 : 8 * ring;
-    const r = R * (ring === 0 ? 0.08 : ring / 6) * spread;
+  BREATHING_RINGS.forEach(([reach, count], ring) => {
+    const r = R * reach * spread;
     const offset = ring % 2 === 1 ? Math.PI / count : 0;
     for (let i = 0; i < count; i++) {
       const a = (TAU * i) / count + offset;
-      dots.push({ x: c + r * Math.cos(a), y: c + r * Math.sin(a), shade: ring / 6, scale: 1 });
+      dots.push({ x: c + r * Math.cos(a), y: c + r * Math.sin(a), shade: ring / (BREATHING_RINGS.length - 1), scale: 1 });
     }
-  }
+  });
   return dots;
 }
 
@@ -111,15 +114,16 @@ function visualization(c: number, R: number, seconds: number): Dot[] {
 function insight(c: number, R: number, seconds: number): Dot[] {
   'worklet';
   const spokes = 24;
-  const rings = 6;
+  const rings = 5;
+  const centre = 28;
   const dots: Dot[] = [];
-  for (let i = 0; i < 12; i++) {
-    const a = (TAU * i) / 12;
-    dots.push({ x: c + R * 0.14 * Math.cos(a), y: c + R * 0.14 * Math.sin(a), shade: 0, scale: 1 });
+  for (let i = 0; i < centre; i++) {
+    const a = (TAU * i) / centre;
+    dots.push({ x: c + R * 0.27 * Math.cos(a), y: c + R * 0.27 * Math.sin(a), shade: 0, scale: 1 });
   }
   for (let ring = 0; ring < rings; ring++) {
     const progress = fraction((ring + 0.5) / rings - seconds / 12);
-    const r = R * (0.24 + 0.76 * progress);
+    const r = R * (0.4 + 0.6 * progress);
     const offset = ring % 2 === 1 ? Math.PI / spokes : 0;
     for (let s = 0; s < spokes; s++) {
       const a = (TAU * s) / spokes + offset;
@@ -129,40 +133,63 @@ function insight(c: number, R: number, seconds: number): Dot[] {
   return dots;
 }
 
-/** A spiral whose dots travel outward along it, each coming round again from the centre; the spiral itself holds. */
-function stories(c: number, R: number, seconds: number): Dot[] {
+/** How long after it starts building every formation is fully formed; one shown already formed is built this long. */
+export const FORMED_SECONDS = 8;
+/** Stories: how long the spiral takes to draw itself from the centre out, and the share of it there from the start. */
+const SPIRAL_DRAW_SECONDS = 6;
+const SPIRAL_SEED = 0.04;
+/** Stories: the spiral's turns, and where its outer end lies (just past the bottom, towards the left). */
+const SPIRAL_TURNS = 2.6;
+const SPIRAL_END = Math.PI * 0.6;
+/** Movement: the pause before each further line of the wave comes in. */
+const LINE_SECONDS = 1;
+/** Movement: its parallel lines, the dots along each, and the gap between lines against the reach. */
+const WAVE_LINES = 6;
+const WAVE_DOTS = 22;
+const WAVE_GAP = 0.15;
+
+/** `value` held between 0 and 1. */
+function clamp01(value: number): number {
+  'worklet';
+  return Math.min(1, Math.max(0, value));
+}
+
+/** A fixed spiral, evenly dotted along its length, that draws itself from the centre outward as it is built, then
+ * turns slowly against its winding so its dots seem to unfold outward; it never grows, shrinks or moves in and out. */
+function stories(c: number, R: number, seconds: number, built: number): Dot[] {
   'worklet';
   const n = 120;
-  const turns = 3;
+  const drawn = Math.min(1, SPIRAL_SEED + built / SPIRAL_DRAW_SECONDS) * n;
+  const turn = -(TAU * seconds) / 60;
   const dots: Dot[] = [];
   for (let i = 0; i < n; i++) {
-    const progress = fraction(i / n + seconds / 30);
-    const s = Math.sqrt(progress);
-    const a = TAU * turns * s - Math.PI / 2;
-    dots.push({ x: c + R * s * Math.cos(a), y: c + R * s * Math.sin(a), shade: s, scale: endsFade(progress) });
+    const s = Math.sqrt((i + 1) / n);
+    const a = SPIRAL_END - TAU * SPIRAL_TURNS * (1 - s) + turn;
+    dots.push({ x: c + R * s * Math.cos(a), y: c + R * s * Math.sin(a), shade: s, scale: clamp01((drawn - i) / 3) });
   }
   return dots;
 }
 
-/** Lines of dots twisting across the square as a ribbon, with a wave running along them. */
-function movement(c: number, R: number, seconds: number): Dot[] {
+/** Parallel lines of dots across the square, coming in one after another as it is built, with a wave rolling along
+ * them that carries every dot well up and down. */
+function movement(c: number, R: number, seconds: number, built: number): Dot[] {
   'worklet';
-  const rows = 7;
-  const cols = 26;
   const dots: Dot[] = [];
-  for (let row = 0; row < rows; row++) {
-    const offset = ((row - 3) / 3) * R * 0.5;
-    for (let i = 0; i < cols; i++) {
-      const across = i / (cols - 1);
-      const wave = R * 0.2 * Math.sin(TAU * across - (TAU * seconds) / 6 - row * 0.25);
-      dots.push({ x: c - R + 2 * R * across, y: c + offset * Math.cos(Math.PI * across) + wave, shade: row / (rows - 1), scale: 1 });
+  for (let line = 0; line < WAVE_LINES; line++) {
+    const offset = (line - (WAVE_LINES - 1) / 2) * R * WAVE_GAP;
+    const scale = clamp01((built - (line - 1) * LINE_SECONDS) / LINE_SECONDS);
+    for (let i = 0; i < WAVE_DOTS; i++) {
+      const across = i / (WAVE_DOTS - 1);
+      const wave = R * 0.4 * Math.cos(Math.PI * across - (TAU * seconds) / 7);
+      dots.push({ x: c - R + 2 * R * across, y: c + offset + wave, shade: line / (WAVE_LINES - 1), scale });
     }
   }
   return dots;
 }
 
-/** Every dot of the formation, `seconds` into its motion, inside a `size` square. */
-export function formationDots(type: FormationType, size: number, seconds: number): Dot[] {
+/** Every dot of the formation, `seconds` into its motion and `built` seconds after it started building (fully formed
+ * from FORMED_SECONDS on), inside a `size` square. */
+export function formationDots(type: FormationType, size: number, seconds: number, built = FORMED_SECONDS): Dot[] {
   'worklet';
   const c = size / 2;
   const R = size * REACH;
@@ -176,8 +203,8 @@ export function formationDots(type: FormationType, size: number, seconds: number
     case 'insight':
       return insight(c, R, seconds);
     case 'stories':
-      return stories(c, R, seconds);
+      return stories(c, R, seconds, built);
     case 'movement':
-      return movement(c, R, seconds);
+      return movement(c, R, seconds, built);
   }
 }

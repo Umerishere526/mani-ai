@@ -1,11 +1,10 @@
-// ABOUTME: Thumbs up or down, taking the controls' place once a recording ends; the chosen thumb fills
-// ABOUTME: pearl and both lock, as the person has answered.
+// ABOUTME: Thumbs up or down, taking the controls' place once a recording ends: outlined thumbs in the Library's light
+// ABOUTME: text colour, the chosen one filled, and both lock once the person has answered.
 
 import { Pressable } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
-import { Feather } from '@react-native-vector-icons/feather';
-import { colors } from '@/lib/tokens';
-import { cn } from '@/lib/utils';
+import { Ionicons } from '@react-native-vector-icons/ionicons';
+import { LIBRARY_TEXT } from '@/lib/library-palette';
 import type { ExerciseRating } from '@/types/exercise';
 import en from '@/dictionaries/en.json';
 
@@ -21,7 +20,7 @@ export interface ExerciseFeedbackProps {
 
 export function ExerciseFeedback({ rating, onRate }: ExerciseFeedbackProps) {
   return (
-    <Animated.View entering={FadeInDown.duration(500)} className="flex-row justify-center gap-3.5">
+    <Animated.View entering={FadeInDown.duration(500)} className="flex-row justify-center gap-8">
       {THUMBS.map((thumb) => {
         const chosen = rating === thumb.rating;
         return (
@@ -32,12 +31,10 @@ export function ExerciseFeedback({ rating, onRate }: ExerciseFeedbackProps) {
             accessibilityRole="button"
             accessibilityLabel={thumb.label}
             accessibilityState={{ selected: chosen, disabled: rating !== null }}
-            className={cn(
-              'size-14 items-center justify-center rounded-full border border-pearl/30 active:scale-95',
-              chosen ? 'bg-pearl' : 'bg-pearl/10',
-            )}
+            hitSlop={8}
+            className="size-11 items-center justify-center active:opacity-70"
           >
-            <Feather name={thumb.icon} size={24} color={chosen ? colors.primary[900] : colors.pearl} />
+            <Ionicons name={chosen ? thumb.icon : `${thumb.icon}-outline`} size={26} color={LIBRARY_TEXT.title} />
           </Pressable>
         );
       })}

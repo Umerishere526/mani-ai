@@ -1,8 +1,8 @@
 // ABOUTME: Holds each formation to the lookbook: every type is a set of dots inside its square, the breathing circles
-// ABOUTME: expand and contract with the breath, recycling dots never pop, and an exercise's type picks its formation.
+// ABOUTME: expand and contract with the breath, Stories and Movement build over time yet show formed by default, dots never pop.
 
 import { BREATH_SECONDS } from './spirit-breath';
-import { FORMATION_TYPES, dotRadius, formationDots, formationType } from './dot-formations';
+import { FORMATION_TYPES, FORMED_SECONDS, dotRadius, formationDots, formationType } from './dot-formations';
 
 const SIZE = 200;
 
@@ -34,6 +34,36 @@ describe('formationDots', () => {
     const reach = (seconds: number) => Math.max(...formationDots('breathing', SIZE, seconds).map((dot) => dot.x - SIZE / 2));
     expect(reach(BREATH_SECONDS / 2)).toBeGreaterThan(reach(0));
     expect(reach(BREATH_SECONDS)).toBeCloseTo(reach(0));
+  });
+
+  it('draws the Stories spiral along its length as it is built, without the spiral growing', () => {
+    const early = formationDots('stories', SIZE, 0, 1);
+    const late = formationDots('stories', SIZE, 0, FORMED_SECONDS);
+    const shown = (dots: typeof early) => dots.filter((dot) => dot.scale > 0).length;
+    expect(shown(early)).toBeLessThan(shown(late));
+    expect(shown(late)).toBe(late.length);
+    early.forEach((dot, i) => {
+      expect(dot.x).toBeCloseTo(late[i].x);
+      expect(dot.y).toBeCloseTo(late[i].y);
+    });
+  });
+
+  it('brings the Movement lines in one after another as it is built until all six show', () => {
+    const lines = (built: number) => new Set(formationDots('movement', SIZE, 0, built).filter((dot) => dot.scale > 0).map((dot) => dot.shade)).size;
+    expect(lines(0)).toBe(1);
+    expect(lines(1.5)).toBeLessThan(lines(4));
+    expect(lines(FORMED_SECONDS)).toBe(6);
+  });
+
+  it.each(FORMATION_TYPES)('shows %s fully formed when it is not being built', (type) => {
+    for (const seconds of [0, 2, 13]) {
+      expect(formationDots(type, SIZE, seconds).every((dot) => dot.scale > 0)).toBe(true);
+    }
+  });
+
+  it('moves every Movement dot well up and down as the wave rolls', () => {
+    const heights = Array.from({ length: 40 }, (_, step) => formationDots('movement', SIZE, step * 0.2)[0].y);
+    expect(Math.max(...heights) - Math.min(...heights)).toBeGreaterThan(SIZE * 0.3);
   });
 
   it.each(FORMATION_TYPES)('%s never lets a visible dot jump between one frame and the next', (type) => {

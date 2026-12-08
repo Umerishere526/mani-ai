@@ -4,6 +4,7 @@
 import { useEffect } from 'react';
 import { View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { colors } from '@/lib/tokens';
 import { cn } from '@/lib/utils';
 
 export interface ProgressBarProps {
@@ -12,12 +13,14 @@ export interface ProgressBarProps {
   accessibilityLabel: string;
   /** A round marker at the end of the fill, as the player's playback bar has. */
   indicator?: boolean;
-  /** The fill's colour class; pearl unless given. */
-  fillClassName?: string;
+  /** The fill's and the marker's colour; pearl unless given. */
+  fillColor?: string;
+  /** The unfilled line's colour; a faint pearl unless given. */
+  trackColor?: string;
   className?: string;
 }
 
-export function ProgressBar({ progress, accessibilityLabel, indicator = false, fillClassName = 'bg-pearl', className }: ProgressBarProps) {
+export function ProgressBar({ progress, accessibilityLabel, indicator = false, fillColor = colors.pearl, trackColor, className }: ProgressBarProps) {
   const width = useSharedValue(progress);
 
   useEffect(() => {
@@ -29,12 +32,13 @@ export function ProgressBar({ progress, accessibilityLabel, indicator = false, f
   return (
     <View
       className={cn('h-[3px] w-full rounded-full bg-pearl/20', indicator ? 'justify-center' : 'overflow-hidden', className)}
+      style={trackColor === undefined ? undefined : { backgroundColor: trackColor }}
       accessibilityRole="progressbar"
       accessibilityLabel={accessibilityLabel}
       accessibilityValue={{ min: 0, max: 100, now: Math.round(progress * 100) }}
     >
-      <Animated.View className={cn('h-full items-end justify-center rounded-full', fillClassName)} style={fill}>
-        {indicator ? <View className={cn('size-2.5 translate-x-[5px] rounded-full', fillClassName)} /> : null}
+      <Animated.View className="h-full items-end justify-center rounded-full" style={[{ backgroundColor: fillColor }, fill]}>
+        {indicator ? <View className="size-2.5 translate-x-[5px] rounded-full" style={{ backgroundColor: fillColor }} /> : null}
       </Animated.View>
     </View>
   );

@@ -29,7 +29,7 @@ export function GlowHeading() {
       >
         <Spirit size={size} voice={voice} />
       </Animated.View>
-      <Heading className="text-[32px] leading-[40px]" style={{ marginTop: -size * HEADING_OVERLAP }}>
+      <Heading style={{ marginTop: -size * HEADING_OVERLAP }}>
         {en.onboarding.name.title}
       </Heading>
     </View>
