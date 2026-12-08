@@ -53,6 +53,8 @@ class Profile(Row):
     topics: list[str] = Field(default_factory=list)
     support_style: SupportStyle | None = None
     age_bracket: str | None = None
+    feeling: str | None = None
+    membership_access: str | None = None
 
 
 class Thread(Row):

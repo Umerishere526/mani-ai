@@ -6,6 +6,11 @@ the same change as the work.**
 
 ## Status, 2026-11-25
 
+- 2026-12-08: the profile keeps two answers from the client's Phase 2 lookbook onboarding, the screens "How are you
+  feeling now?" (`feeling`: calm, hopeful, stressed, worried, overwhelmed, frustrated, drained, unsure) and "Membership /
+  Access" (`membership_access`: individual, employer), both nullable and held to those values by the database and
+  `ProfileIn`; `PUT /v1/profile` writes them partially like the other fields, and no prompt reads them (migration
+  20261208100000); `pytest` runs 804 tests, all passing.
 - 2026-12-07: the review of PR 66 found four faults in the safety path, all fixed with a test each (911 kept for a
   restriction begun with her words for returning in danger; a message no model read during a restriction is read on
   retry; alerts weigh every earlier danger of their kind, the restriction returned from included; after a threat to

@@ -160,6 +160,12 @@ class CurrentOut(BaseModel):
     messages: list[MessageOut] = Field(default_factory=list)
 
 
+# Two onboarding answers kept on the profile and read by no prompt: "How are you feeling now?" and how the person
+# comes to MANI. The database holds the same lists (profiles_feeling_known, profiles_membership_access_known).
+Feeling = Literal["calm", "hopeful", "stressed", "worried", "overwhelmed", "frustrated", "drained", "unsure"]
+MembershipAccess = Literal["individual", "employer"]
+
+
 class ProfileIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -171,6 +177,8 @@ class ProfileIn(BaseModel):
     )
     support_style: SupportStyle | None = None
     age_bracket: str | None = None
+    feeling: Feeling | None = None
+    membership_access: MembershipAccess | None = None
 
 
 class ProfileOut(BaseModel):
@@ -178,6 +186,8 @@ class ProfileOut(BaseModel):
     topics: list[str] = Field(default_factory=list)
     support_style: SupportStyle | None = None
     age_bracket: str | None = None
+    feeling: Feeling | None = None
+    membership_access: MembershipAccess | None = None
     # When the pause running now began and ends; null when chat is open.
     chat_paused_from: dt.datetime | None = None
     chat_paused_until: dt.datetime | None = None

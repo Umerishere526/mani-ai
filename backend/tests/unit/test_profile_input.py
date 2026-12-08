@@ -22,3 +22,14 @@ def test_a_normal_set_of_topics_is_accepted():
 def test_topics_that_could_carry_instructions_are_refused(topics):
     with pytest.raises(ValidationError):
         ProfileIn(topics=topics)
+
+
+def test_the_onboarding_answers_are_kept_as_given():
+    body = ProfileIn(feeling="overwhelmed", membership_access="employer")
+    assert (body.feeling, body.membership_access) == ("overwhelmed", "employer")
+
+
+@pytest.mark.parametrize("field, value", [("feeling", "fine"), ("feeling", ""), ("membership_access", "company")])
+def test_an_answer_outside_the_onboarding_choices_is_refused(field, value):
+    with pytest.raises(ValidationError):
+        ProfileIn(**{field: value})

@@ -119,6 +119,8 @@ def to_profile(profile: Profile | None, pause: Pause | None = None) -> ProfileOu
         topics=profile.topics,
         support_style=profile.support_style,
         age_bracket=profile.age_bracket,
+        feeling=profile.feeling,
+        membership_access=profile.membership_access,
     )
 
 
