@@ -464,8 +464,8 @@ USER:
 Yes. I feel like I have something I can do now instead of just continuing to be frustrated.
 Phase 5: Measure the effectiveness of the conversation
 MANI:
-response.
 You've found two manageable ways to address a difficult situation and feel more confident in your
+response.
 How do you feel now about handling the next last-minute request?
 Feel better | Feel the same | I'm not sure yet
 

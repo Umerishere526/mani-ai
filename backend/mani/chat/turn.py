@@ -15,8 +15,8 @@ import asyncpg
 
 from mani.auth.jwt import Claims
 from mani.chat import (
-    crisis, danger, decide as decide_mod, enforce, facts, pause, phase, questions, record as rec, rewind, safety, taps,
-    worry,
+    crisis, danger, decide as decide_mod, enforce, facts, judge, pause, phase, questions, record as rec, rewind, safety,
+    taps, worry,
 )
 from mani.chat.greeting import (
     COPIED_BACK, OPENERS, OPENING_MESSAGES, OWN_WORDS, STYLE_OPTIONS, WHAT_HELPED, explanation, greeting,
@@ -240,6 +240,16 @@ async def _respond(
     wants_title = ctx.thread.message_count >= TITLE_AFTER_MESSAGES and not ctx.thread.title
     held = holding
     told_running = running if held or not tap.starting else None
+    now = facts.prompt_phase(record, told_running, open_offer, held=held, starting=tap.starting is not None)
+    # The judge reads the conversation before the reply is written, so the reply is written once, under the rules of
+    # what it decided; a turn that does not ask it, or a judge that failed, leaves the reply's own signals to decide.
+    verdict = None
+    if judge.wanted(settings, config, ask, now=now, tapped=tapped is not None):
+        verdict = await ask.judge(
+            judge.messages(config, conversation(history), content, now=now, running=told_running,
+                           offered=open_offer is not None),
+            judge.Verdict, **judge.call_settings(config, user_id=claims.user_id, thread_id=ctx.thread.id))
+    helping = verdict is not None and verdict.asks_for_help
     # On a held turn the tap's fact is not said.
     told = facts.facts(
         ctx, config, record=record, style=style_name, running=told_running,
@@ -251,17 +261,26 @@ async def _respond(
         holding=held, state=before,
         edited_from=edited_from,
         person_messages=messages_sent,
+        starting=tap.starting is not None and not held, verdict=verdict,
     )
     # The schema offers only what the facts allow, so a reply code already knows it would refuse is never written.
-    offers = facts.offerable(config, record=record, running=told_running, open_offer=open_offer, holding=held,
-                             person_messages=messages_sent, state=before)
+    offers = () if verdict is not None and (helping or verdict.no_offer) else facts.offerable(
+        config, record=record, running=told_running, open_offer=open_offer, holding=held,
+        person_messages=messages_sent, state=before)
     shape = shaped(offers)
     model, parameters, routing = composer.model_settings(config, "mani")
-    now = facts.prompt_phase(record, told_running, open_offer, held=held, starting=tap.starting is not None)
+    in_stage = now == phase.ABCDE and told_running is not None
     opens = (phase.PRACTICAL if not held and now != phase.PRACTICAL
-             and facts.opens_practical(config.registry, told_running) else None)
-    system = facts.system_prompt(config, ctx, summary_due=bool(window.dropped), style=style_name, phase=now,
+             and (facts.opens_practical(config.registry, told_running) or (helping and in_stage)) else None)
+    # Help the judge found they asked for, before any framework runs, is written with the practical phase's rules.
+    written_in = phase.PRACTICAL if helping and not in_stage else now
+    system = facts.system_prompt(config, ctx, summary_due=bool(window.dropped), style=style_name, phase=written_in,
                                  may_offer=bool(offers), opens=opens)
+    # A stage before the last carries no practical rules. With no judge, when its reply leaves the framework for the
+    # help they asked for, it is written again with them (runner.run).
+    leaving = (facts.system_prompt(config, ctx, summary_due=bool(window.dropped), style=style_name, phase=now,
+                                   may_offer=bool(offers), opens=phase.PRACTICAL)
+               if verdict is None and in_stage and opens is None else None)
     call = await ask(
         [{"role": "system", "content": system}]
         + conversation(history)
@@ -273,7 +292,8 @@ async def _respond(
         thread_id=ctx.thread.id, prompt_version_id=None,
         owes_question=style_name == "directive" or phase.turning_back(record, now),
         drops_question=functools.partial(_drops_question, record, now, content, holding=holding),
-        too_early=now == phase.UNDERSTAND and not record.get(rec.PENDING_REQUEST),
+        too_early=now == phase.UNDERSTAND and not record.get(rec.PENDING_REQUEST) and not helping,
+        leaving_system=leaving,
     )
     if call is None:
         return await _unanswered(conn, ctx, content, crisis.FAILED[urgency], before=before, tapped=tapped, client_message_id=client_message_id,
@@ -284,7 +304,7 @@ async def _respond(
                         holding=holding,
                         wants_title=wants_title, window=window, config=config,
                         client_message_id=client_message_id, settings=settings, answer_failure=answer_failure,
-                        person_messages=messages_sent, retired=stale or lapsed)
+                        person_messages=messages_sent, retired=stale or lapsed, verdict=verdict)
 
 
 async def _restricted(
@@ -416,12 +436,15 @@ async def _restricted_pair(conn, ctx, content: str, text: str, active, lead: str
 async def _apply(
     conn, ctx: threads.TurnContext, call: client.Call, *, content, tapped, tap, record, running, open_offer, check,
     answering, stood, holding, wants_title, window, config, client_message_id, settings,
-    answer_failure, person_messages, retired,
+    answer_failure, person_messages, retired, verdict=None,
 ) -> Turn:
     """What the reply decides, written in this transaction. `answering`: the pause whose re-entry question Mani's last
     reply asked. `retired`: the thread's framework row is of a framework no longer active, or an offer no longer open,
-    and is retired unless this reply starts or offers one in its place."""
+    and is retired unless this reply starts or offers one in its place. `verdict`: what the judge decided before the
+    reply was written, which stands in place of the reply's own signals for the same things."""
     reply: TurnReply = call.value
+    if verdict is not None:
+        reply = judge.ruled(reply, verdict, in_stage=running is not None and running.phase != FEELINGS)
     judgment = worry.step(stood, reply.safety, answered=reply.question.latest.strip().lower() == "answer")
     response = danger.RESPONSES[judgment.row]
     if response.bars_framework:
@@ -429,8 +452,7 @@ async def _apply(
         record = {**record, rec.OFFER_BARRED: True}
     # A worry open on the thread or found in this message comes before anything the reply asks for.
     guarded = holding or judgment.state is not safety.State.CLEAR
-    # A typed wish to stop is read as one, so the close follows with no question (R95).
-    reply, enforced = enforce.read_stop(reply, content, guarded=guarded)
+    enforced: list[str] = []
     decision = decide_mod.decide(
         reply, config.registry, thread_id=ctx.thread.id, running=running, open_offer=open_offer, tap=tap,
         record=record, guarded=guarded,
@@ -557,7 +579,8 @@ async def _apply(
         "danger": None if judgment.row is danger.Row.NONE else judgment.row.value,
         "buttons": [p.label for p in prompts], "latency_ms": call.latency_ms, "first_token_ms": call.first_token_ms,
         "refused": decision.refused, "offer_kept": decision.kept_open or None,
-        "question_cut": cut, "enforced": enforced, "reply_checked": list(call.checked) or None, "question": reply.question.model_dump() if open_chat and settings.ai_debug_mode else None,
+        "question_cut": cut, "enforced": enforced,
+        "judge": verdict.model_dump() if verdict is not None else None, "reply_checked": list(call.checked) or None, "question": reply.question.model_dump() if open_chat and settings.ai_debug_mode else None,
         "notes": reply.notes if settings.ai_debug_mode else None,
     }.items() if value not in (None, "", [], {})}
     return Turn(
@@ -598,14 +621,14 @@ def _framework_names(config) -> tuple[str, ...]:
 
 def _drops_question(record: dict, now: str, content: str, reply: TurnReply, *, holding: bool) -> bool:
     """Whether code will drop the reply's question: on a turn not held for safety, the conclusion asks nothing, and
-    neither does a reply to a wish to stop, as the reply reads their message or as they typed it (enforce.read_stop);
+    neither does a reply to a wish to stop, as the reply reads their message;
     after Feel better at the framework's feelings check, her question on what helped takes its place.
     A held turn keeps its question."""
     if holding:
         return False
     if phase.felt_better(now, reply.signals, content.strip().lower() == taps.FEEL_BETTER):
         return True
-    return (phase.concludes(record, now, reply.signals) or enforce.typed_stop(content)
+    return (phase.concludes(record, now, reply.signals)
             or reply.question.latest.strip().lower() == questions.WANTS_TO_STOP)
 
 
@@ -668,12 +691,15 @@ def _updates(ctx, reply: TurnReply, decision, judgment, *, record, check, answer
 
 def _offer_outcome(record: dict, decision) -> dict:
     """The record with what this turn did to an offer: one made, with its purpose; an open one kept open once, which
-    only this turn marks; or an open one set aside, after which the conversation is back in understand."""
+    only this turn marks; or an open one set aside, after which the conversation is back in understand, or, when they
+    chose to keep talking or said no, in the practical possibilities."""
     record = {**rec.offer_unkept(record), rec.OFFER_KEPT: True} if decision.kept_open else rec.offer_unkept(record)
     if decision.offer_purpose is not None:
         record = {**record, rec.OFFER_PURPOSE: decision.offer_purpose, rec.OFFER_MADE: True}
     if decision.set_aside:
         record = _set_aside(record)
+    if decision.skips_framework:
+        record = {**record, rec.PHASE: phase.PRACTICAL}
     return record
 
 

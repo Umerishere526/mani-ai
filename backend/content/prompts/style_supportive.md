@@ -69,6 +69,13 @@ MANI: I understand your concern. If he insists, you can acknowledge the urgency 
 They: I can document when he gives me assignments, the deadlines and what I actually complete.
 MANI: That's a helpful step toward making sure your hard work is accurately represented. Begin with the response you've chosen and keep a record of your contributions. You don't have to tackle everything at once. Does this give you a clearer idea of what to do next?
 
+## takeaway
+
+These show the behaviour, never lines to reuse.
+
+They: Yes. I feel like I have something I can do now instead of just continuing to be frustrated.
+MANI: You've found two manageable ways to address a difficult situation and feel more confident in your response. How do you feel now about handling the next last-minute request?
+
 ## conclusion
 
 These show the behaviour, never lines to reuse.

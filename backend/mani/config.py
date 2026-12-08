@@ -97,6 +97,11 @@ class Settings(BaseSettings):
     # speech and the like before a reply is sent. It adds a second or two to a turn; off sends replies as written.
     reply_check_enabled: bool = True
     reply_check_seconds: float = 8.0
+    # The judge: a short call before the reply is written that decides whether they ask outright for practical help
+    # and whether the framework may be offered now (mani/chat/judge.py). Off until it is measured by hand. A judge
+    # that fails or takes longer than judge_seconds is left out, and the reply's own signals decide.
+    judge_enabled: bool = False
+    judge_seconds: float = 8.0
 
     # How much of a thread the model is shown, in characters of message content. Within it the
     # whole thread is sent, so nothing said earlier has to be guessed into a store ahead of time

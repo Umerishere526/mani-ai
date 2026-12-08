@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import time
 import uuid
@@ -13,7 +14,7 @@ from typing import Any
 import asyncpg
 
 from mani.auth.jwt import Claims
-from mani.chat import check, rewind, turn as chat_turn
+from mani.chat import check, facts, judge, rewind, turn as chat_turn
 from mani.chat.greeting import style_label
 from mani.chat.reply import TurnReply
 from mani.config import get_settings
@@ -46,6 +47,22 @@ class _Request:
     too_early: bool = False
     # The restriction the turn was read under, so the write answers under the same one; None for an ordinary turn.
     during_pause: uuid.UUID | None = None
+    # The system prompt with the practical phase's rules, for a framework stage whose prompt does not carry them: a
+    # reply that leaves the stage for the help they asked for is written again with it. None on any other turn.
+    leaving_system: str | None = None
+
+
+class _JudgeNeeded(Exception):
+    """Ends the read: the turn asks the judge before it can say what the reply is written under. Raised inside the
+    transaction, so it rolls back."""
+
+    def __init__(self, messages: list[dict[str, str]], schema: type, kwargs: dict[str, Any], version: tuple) -> None:
+        super().__init__("the turn needs the judge")
+        self.messages, self.schema, self.kwargs, self.version = messages, schema, kwargs, version
+
+
+# The judge has not been asked on this turn; None is a judge that failed.
+_NOT_JUDGED: Any = object()
 
 
 class _ModelNeeded(Exception):
@@ -66,7 +83,25 @@ class Model:
     thread_id: uuid.UUID | str
     request: _Request | None = None
     call: client.Call | None = None
+    # What the judge decided, once the turn asked it; None when it failed. `judged_at`: the thread as it stood then.
+    verdict: Any = _NOT_JUDGED
+    judged_at: tuple | None = None
     _answered: bool = field(default=False, init=False)
+
+    async def judge(self, messages, schema, **kwargs) -> judge.Verdict | None:
+        """The judge's verdict for this turn. The first read records what to ask and stops the pass; every later pass
+        is handed the verdict, once the thread is as it was when the judge read it."""
+        version = await thread_version(self.conn, self.thread_id)
+        if self.verdict is _NOT_JUDGED:
+            raise _JudgeNeeded(messages, schema, kwargs, version)
+        if version != self.judged_at:
+            raise ServiceError(
+                f"thread {self.thread_id} changed while the judge read it",
+                ErrorCategory.CONFLICT,
+                retryable=True,
+                user_message="Mani is still answering your last message. Please try again.",
+            )
+        return self.verdict
 
     async def __call__(self, messages, schema, **kwargs) -> client.Call | None:
         version = await thread_version(self.conn, self.thread_id)
@@ -74,9 +109,10 @@ class Model:
         drops_question = kwargs.pop("drops_question", None)
         too_early = bool(kwargs.pop("too_early", False))
         during_pause = kwargs.pop("during_pause", None)
+        leaving_system = kwargs.pop("leaving_system", None)
         if self.request is None:
             raise _ModelNeeded(_Request(messages, schema, kwargs, version, owes_question, drops_question, too_early,
-                                        during_pause))
+                                        during_pause, leaving_system))
         if self._answered:
             raise RuntimeError("a turn asked the model twice")
         self._answered = True
@@ -118,12 +154,46 @@ def _timed(turn: chat_turn.Turn, **timings: int) -> chat_turn.Turn:
     return replace(turn, trace={**turn.trace, **timings}) if turn.trace else turn
 
 
+def _leaves_for_help(reply: TurnReply) -> bool:
+    """Whether a stage's reply ends the framework for the practical options (decide._moved)."""
+    return reply.action == "finish" and reply.signals.asks_for_help
+
+
+async def _with_practical_rules(request: _Request, call: client.Call) -> client.Call:
+    """The reply that leaves a stage for the help they asked for, written again with the practical phase's rules. Any
+    other reply, and a second call that fails or no longer leaves, keeps the reply as first written."""
+    if request.leaving_system is None or not _leaves_for_help(call.value):
+        return call
+    told = request.messages[-1]
+    messages = [{"role": "system", "content": request.leaving_system}, *request.messages[1:-1],
+                {**told, "content": f"{told['content']}\n- {facts.LEAVING_FOR_HELP}"}]
+    try:
+        again = await client.complete(messages, request.schema, **request.kwargs)
+    except ServiceError:
+        logger.warning("the reply that begins the options was not written again; it goes out as first written",
+                       exc_info=True)
+        return call
+    return again if isinstance(again.value, TurnReply) and _leaves_for_help(again.value) else call
+
+
+async def _verdict(needed: _JudgeNeeded) -> judge.Verdict | None:
+    """What the judge decided, or None when it failed or was slow: the turn then goes on without it."""
+    try:
+        call = await asyncio.wait_for(client.complete(needed.messages, needed.schema, **needed.kwargs),
+                                      timeout=get_settings().judge_seconds)
+    except Exception:
+        logger.warning("the judge failed; the reply's own signals decide this turn", exc_info=True)
+        return None
+    return call.value if isinstance(call.value, judge.Verdict) else None
+
+
 async def run(
     claims: Claims, thread_id: uuid.UUID | str, steps: Steps, *, answer_failure: bool,
 ) -> chat_turn.Turn:
     """Run a turn's steps with no connection held while the model thinks.
 
-    Read: the steps run in a transaction up to the model call, which records what they ask and rolls back.
+    Read: the steps run in a transaction up to the model call, which records what they ask and rolls back. A turn
+    that asks the judge first stops there the same way, and the read runs once more with the verdict.
     A turn that never asks (a style button, a lead-in button or the example, a duplicate) commits right there. Think: the model is
     called holding nothing. Write: the steps run again in a fresh transaction under the thread's lock, and
     are answered with that reply when the thread is unchanged; otherwise the turn is refused as a conflict.
@@ -132,15 +202,23 @@ async def run(
     The trace gets each pass's milliseconds, connection wait included, and `total_ms` from the read's start to the
     write's commit."""
     began = time.perf_counter()
-    try:
-        async with pool.as_user(claims) as conn:
-            turn = await steps(conn, Model(conn, thread_id))
-    except _ModelNeeded as needed:
-        request = needed.request
-    else:
+    judged: dict[str, Any] = {}
+    timings: dict[str, int] = {}
+    while True:
+        try:
+            async with pool.as_user(claims) as conn:
+                turn = await steps(conn, Model(conn, thread_id, **judged))
+        except _JudgeNeeded as needed:
+            asked = time.perf_counter()
+            judged = {"verdict": await _verdict(needed), "judged_at": needed.version}
+            timings["judge_ms"] = _ms_since(asked)
+            continue
+        except _ModelNeeded as needed:
+            request = needed.request
+            break
         took = _ms_since(began)
-        return _timed(turn, read_ms=took, total_ms=took)
-    read_ms = _ms_since(began)
+        return _timed(turn, read_ms=took, total_ms=took, **timings)
+    read_ms = _ms_since(began) - timings.get("judge_ms", 0)
     try:
         call = await client.complete(request.messages, request.schema, **request.kwargs)
     except ServiceError:
@@ -149,6 +227,7 @@ async def run(
         logger.exception("model failed for thread %s; the turn sends its fixed words", thread_id)
         call = None
     if call is not None and isinstance(call.value, TurnReply):
+        call = await _with_practical_rules(request, call)
         theirs = [m["content"] for m in request.messages if m.get("role") == "user"]
         call, changed = await check.checked(call, said=theirs[-1] if theirs else "", everything="\n".join(theirs),
                                             kwargs=request.kwargs, settings=get_settings(),
@@ -160,8 +239,8 @@ async def run(
         call = replace(call, checked=tuple(changed))
     writing = time.perf_counter()
     async with pool.as_user(claims) as conn:
-        turn = await steps(conn, Model(conn, thread_id, request=request, call=call))
-    return _timed(turn, read_ms=read_ms, write_ms=_ms_since(writing), total_ms=_ms_since(began))
+        turn = await steps(conn, Model(conn, thread_id, request=request, call=call, **judged))
+    return _timed(turn, read_ms=read_ms, write_ms=_ms_since(writing), total_ms=_ms_since(began), **timings)
 
 
 async def send(

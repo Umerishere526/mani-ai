@@ -212,13 +212,17 @@ def test_a_barred_framework_lets_understand_move_on_without_an_offer():
     assert after({}, "understand", guarded=True, framework_barred=True) == {}
 
 
-def test_a_framework_that_would_not_help_lets_understand_move_on_and_is_not_kept():
-    """Lolly, 2026-12-02 (R220): the framework is offered when it would help; a practical problem with nothing to
-    examine moves on to practical steps without an offer, and a later belief can still bring it."""
+def test_a_framework_that_would_not_help_keeps_mani_with_them_until_they_ask_for_help():
+    """muhammad, 2026-12-08, after a Reflective chat moved to advice on the person's answer to MANI's own question:
+    not a fit settles nothing, so understand holds and a later belief can still bring the offer; an outright ask for
+    practical help begins the practical possibilities, and the framework then comes back only if they ask for it."""
     assert after({"phase": "understand"}, "understand", framework_unfit=True, ready_for_steps=True) == {
-        "phase": "practical"}
-    assert not phase.steps_refused({}, phase.UNDERSTAND, Signals(framework_unfit=True, ready_for_steps=True))
-    assert after({"phase": "understand"}, "understand", framework_unfit=True) == {"phase": "understand"}
+        "phase": "understand"}
+    assert phase.steps_refused({}, phase.UNDERSTAND, Signals(framework_unfit=True, ready_for_steps=True))
+    asked = after({"phase": "understand"}, "understand", asks_for_help=True, ready_for_steps=True)
+    assert asked == {"phase": "practical", "set_aside": True}
+    assert not phase.steps_refused({}, phase.UNDERSTAND, Signals(asks_for_help=True, ready_for_steps=True))
+    assert after({}, "understand", guarded=True, asks_for_help=True) == {}
 
 
 def test_not_helped_while_a_set_runs_steps_back_as_the_feelings_answer_does():

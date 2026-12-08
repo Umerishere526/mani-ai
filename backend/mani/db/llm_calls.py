@@ -20,6 +20,7 @@ class Purpose(StrEnum):
     CHAT = "chat"
     SUMMARIZE = "summarize"
     REPLY_CHECK = "reply_check"
+    JUDGE = "judge"
 
 
 @dataclass(frozen=True)

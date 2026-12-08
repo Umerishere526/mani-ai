@@ -122,7 +122,7 @@ async def test_a_conclusion_is_repaired_for_its_text_and_never_for_the_question_
 async def test_an_odd_question_under_a_typed_stop_is_not_repaired_unless_the_turn_is_held(alice, checking):
     """A stop drops the question, so no repair is paid for it; a turn held for safety keeps its question, so it is
     repaired as before."""
-    odd = said("Okay.", question={"latest": "answer", "ask": "When a stretch goes by and she hasn't reached out, what "
+    odd = said("Okay.", question={"latest": "wants_to_stop", "ask": "When a stretch goes by and she hasn't reached out, what "
                                                             "happens in you?"})
     model = checking(odd, ("Okay.", "What happened with her?"))
     thread = await start(alice)

@@ -132,8 +132,8 @@ class Signals(BaseModel):
         "You understand their situation, its emotional impact and the problem underneath, and they want to move on "
         "it." + THEIR_WORDS))
     framework_barred: bool = Field(default=False, description=(
-        "The only thing left to examine would be whether abuse, threats, or a medical, legal or financial danger was "
-        "real." + THEIR_WORDS))
+        "The only thing left to examine would be whether abuse, threats, or a medical, legal or financial danger to "
+        "the person themselves was real. A worry about an employer's or a business's future is not this." + THEIR_WORDS))
     framework_unfit: bool = Field(default=False, description=(
         "ABCDE would not help them now: nothing they have said is a conclusion about themselves, about what others "
         "think of them or about what will happen, and practical help is all they need; or their distress is rising "
@@ -146,6 +146,9 @@ class Signals(BaseModel):
     ready_to_conclude: bool = Field(default=False, description=(
         "They are settled and nothing they raised is left open." + THEIR_WORDS))
     asks_for_framework: bool = Field(default=False, description="They ask for the framework." + THEIR_WORDS)
+    asks_for_help: bool = Field(default=False, description=(
+        "Their latest message asks outright for practical help: the words to say, what to do, options or a step. Not "
+        "knowing what to do, said as part of what happened or how they feel, is not asking. About this message only."))
     keeps_chatting: bool = Field(default=False, description=(
         "They would rather keep talking than try the framework you offered." + THEIR_WORDS))
     offer_purpose: str = Field(default="", description=(

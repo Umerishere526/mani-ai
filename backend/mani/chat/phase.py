@@ -41,18 +41,17 @@ def turning_back(record: dict, now: str) -> bool:
 
 
 def _offer_settled(record: dict, signals: Signals, none_active: bool) -> bool:
-    """The offer was made, or the framework is barred, on the record or by this reply, or this reply says it would not
-    help them (kept for this reply only, so it can still be offered if a belief comes up), or no framework is active
-    so none can ever be offered: understand may move on."""
-    return (rec.offer_made(record) or rec.offer_barred(record) or signals.framework_barred or signals.framework_unfit
-            or none_active)
+    """The offer was made, or the framework is barred, on the record or by this reply, or no framework is active so
+    none can ever be offered: understand may move on. A reply that says the framework would not help them now settles
+    nothing: Mani stays with them, and practical help comes when they ask (muhammad, 2026-12-08)."""
+    return rec.offer_made(record) or rec.offer_barred(record) or signals.framework_barred or none_active
 
 
 def steps_refused(record: dict, now: str, signals: Signals, *, gathers: bool = False,
                   none_active: bool = False) -> bool:
     """Whether this reply, in understand, asks to move on to practical steps or gathers a plan (`gathers`) before the
     offer was made and with the framework not barred: the phase holds, and the trace records the refusal."""
-    return (now == UNDERSTAND and (signals.ready_for_steps or gathers)
+    return (now == UNDERSTAND and (signals.ready_for_steps or gathers) and not signals.asks_for_help
             and not _offer_settled(record, signals, none_active))
 
 
@@ -95,6 +94,10 @@ def after_turn(record: dict, *, now: str, signals: Signals, finished_set: bool, 
             # this reply, and their answer brings the conclusion. How they feel is not asked again (her appendix).
             return {**record, rec.PHASE: EFFECTIVENESS, rec.FELT_BETTER: True}
         return {**record, rec.PHASE: PRACTICAL}
+    if now == UNDERSTAND and signals.asks_for_help:
+        # Help they ask for outright is given at once: the framework is skipped, comes back only if they ask for it,
+        # and the practical possibilities begin (muhammad, 2026-12-08).
+        return {**record, rec.PHASE: PRACTICAL, rec.SET_ASIDE: True}
     if turning_back(record, now) and not rec.unresolved_heard(record):
         return {**record, rec.UNRESOLVED_HEARD: True}
     agreed = gathers or (rec.plan_agreed(record) and not offers_or_starts)

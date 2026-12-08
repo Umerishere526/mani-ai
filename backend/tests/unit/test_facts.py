@@ -81,6 +81,39 @@ def test_a_held_turn_never_invites_a_move_a_start_or_an_offer_that_code_would_re
     assert "You cannot offer" in owed, "a clear thread still owes the question about a pause"
 
 
+REQUEST = {"pending_request": "how to say it without being that person"}
+
+
+def test_a_request_not_yet_given_is_given_in_this_reply_outside_the_framework():
+    for told in (facts_for(ctx(), record=REQUEST), facts_for(ctx(), record={**REQUEST, "phase": "practical"})):
+        assert "not fully given yet: how to say it without being that person. Give it in this reply" in told
+        assert "waits" not in told
+
+
+def test_practical_help_they_asked_for_waits_while_the_framework_runs_and_comes_first_when_the_options_begin():
+    """The rent chat of 2026-12-08: asked for the words to say before the offer, Mani wrote a script at A, C and E,
+    because the facts said to give it "wherever the conversation is". Practical steps belong to the practical phase
+    (muhammad, 2026-12-08)."""
+    tapped = facts_for(ctx(), record=REQUEST, open_offer=offered("abcde"), starting=True)
+    for told in (tapped, *(facts_for(ctx(), record=REQUEST, running=running("abcde", stage))
+                           for stage in ("activate", "belief", "consequence", "dispute", "effective", "feelings"))):
+        assert "not fully given yet: how to say it without being that person." in told
+        assert "Give it in this reply" not in told and "wherever the conversation is" not in told
+        assert "never give it inside the framework" in told and "keep it in request_open" in told
+        assert "in the reply that begins the practical options, first" in told
+        assert "Anything else they asked for" in told and "is given in this reply" in told
+
+
+def test_a_typed_yes_to_the_offer_makes_practical_help_wait_too():
+    typed = facts_for(ctx(), record=REQUEST, open_offer=offered("abcde"))
+    assert "Give it in this reply" in typed and "If this reply starts the framework" in typed
+    assert "keep it in request_open" in typed
+
+
+def test_a_turn_held_for_safety_is_told_of_no_request():
+    assert "not fully given yet" not in facts_for(ctx(safety="unsure"), record=REQUEST, holding=True)
+
+
 def test_the_notes_from_the_last_turn_are_handed_back():
     assert "Your notes from your last turn: boss, pushover" in facts_for(ctx(), record={"notes": "boss, pushover"})
 
@@ -117,6 +150,8 @@ def test_after_the_conclusion_three_replies_in_a_row_that_asked_tell_the_next_to
     after = {"phase": "after", "concluded": True}
     assert "Your last 3 replies each ended on a question" in facts_for(ctx(), record={**after, "replies": [asked] * 3})
     assert "ended on a question" not in facts_for(ctx(), record={**after, "replies": [asked, reply(), asked]})
+    # Directive always asks (muhammad, 2026-12-08), so a run of questions is never held against it.
+    assert "ended on a question" not in facts_for(ctx(), style="directive", record={**after, "replies": [asked] * 3})
 
 
 def test_while_the_conversation_works_through_her_phases_a_run_of_questions_is_never_held_against_the_next():
@@ -253,10 +288,11 @@ LONGEST_SUMMARY = ("The user is dealing with a manager who hands out work at the
                    "concerns. " * 20)[:2000]
 
 
-PROMPT_BUDGET = 24_000
+# Raised from 24,000 for the rules of 2026-12-08; the repetition found that day was about 340 characters (muhammad).
+PROMPT_BUDGET = 26_400
 # The reply that ends the framework and begins the options is written with the framework's rules and the practical
 # phase's together: one reply in a conversation (muhammad agreed the ceiling, 2026-12-04).
-ENDING_REPLY_BUDGET = 26_500
+ENDING_REPLY_BUDGET = 28_700
 
 
 def test_no_system_prompt_outgrows_its_budget():
@@ -305,7 +341,9 @@ def test_understand_is_her_phase_one_with_nothing_to_tick_off_and_cost_never_a_t
     assert all("never" in sentence.lower() for sentence in sentences(understand) if "cost" in sentence.lower())
     assert 'never ask "what does it cost you"' in understand
     assert CONDITIONAL_CHOICE in understand
-    assert "stay with it rather than look for a cause." in understand and "sleep and eat" not in understand
+    assert "then stay with it, as with numbness, rather than look for one." in understand
+    assert "A first message that names only a feeling is asked what has been happening." in understand
+    assert "sleep and eat" not in understand
 
 
 TURNS_BACK = "the one question that turns back to what is still unresolved"
@@ -314,8 +352,11 @@ TURNS_BACK = "the one question that turns back to what is still unresolved"
 def test_after_frustration_a_feelings_answer_or_a_step_back_the_reply_asks_the_question_that_turns_back():
     """The arc design, 5.5: her reply after "this isn't helping" asks the question that opens what is unresolved."""
     phases, core = seeded().require("phases").content, seeded().require("mani").content
-    for told in (core, composer.section(phases, "feelings"), STEPPED_BACK):
+    for told in (composer.section(phases, "feelings"), STEPPED_BACK):
         assert TURNS_BACK in told, told[:60]
+    # Frustrated with Mani, they are asked from a new angle, never the question that frustrated them (muhammad,
+    # 2026-12-08).
+    assert "what is still unresolved from a new angle, never the one that frustrated them" in core
     assert "Leave it out when they are frustrated" not in core
 
 
@@ -599,10 +640,11 @@ def test_a_bare_choice_between_options_is_not_a_reason_to_gather_the_plan():
     assert "after at least one option or step has been worked through with them, their message says what they will do" in practical
 
 
-def test_a_goodbye_to_someone_still_unsettled_names_what_they_take_with_them():
+def test_a_goodbye_after_working_something_through_names_what_they_take_with_them():
     """The same chat: "Feel the same", then "i think it's ok", got "Okay, we can leave it there. Take care." """
     core = seeded().require("mani").content
-    assert "still unsettled after you asked how they feel" in core and "what they take with them" in core
+    assert "When they leave after working something through" in core and "what they take with them" in core
+    assert "A no to the question you just asked answers that question" in core
 
 
 def test_inside_the_framework_no_practical_step_or_recommendation_is_given_and_e_offers_only_the_belief():
@@ -610,4 +652,5 @@ def test_inside_the_framework_no_practical_step_or_recommendation_is_given_and_e
     of things to check, and the belief last; C carried "I recommend…" as well."""
     section = composer.section(seeded().require(cache.PHASES_PROMPT).content, "abcde")
     assert "wait for the practical phase" in section and "never say which choice you would make" in section
-    assert "At E, the reply offers the new belief and asks whether it fits, and nothing else." in section
+    # Her D asks about something untried ("Have you tried telling him what you can realistically deliver…?").
+    assert "At D, something they have not tried may be put to them as a question, never as a step to take." in section
