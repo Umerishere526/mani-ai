@@ -1,5 +1,5 @@
-// ABOUTME: The individual plans: monthly, annual (chosen by default) and the 7-day trial. There is no payment
-// ABOUTME: integration yet: the choice is kept on the device with the answers and nothing is charged or subscribed.
+// ABOUTME: The individual plans: monthly, annual (chosen by default, in the middle, the ombre's lightest green and larger)
+// ABOUTME: and the 7-day trial. No payment yet: the choice is kept on the device and nothing is charged or subscribed.
 
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -9,10 +9,14 @@ import en from '@/dictionaries/en.json';
 import { MEMBERSHIP_ROUTE } from '@/lib/onboarding/membership';
 import { pushNextRoute } from '@/lib/onboarding/navigation';
 import { useOnboardingAnswers } from '@/providers';
+import { colors } from '@/lib/tokens';
 import { PlanCard } from './plan-card';
 import type { MembershipPlan } from '@/types/onboarding';
 
 const PLANS: MembershipPlan[] = ['monthly', 'annual', 'trial'];
+/** The ombre's last, lightest green goes to the annual plan in the middle, the one the screen puts forward. */
+const SHADES: Record<MembershipPlan, string> = { monthly: colors.support, annual: colors.moss, trial: colors.tonal };
+const FEATURED: MembershipPlan = 'annual';
 const LINKS = [en.onboarding.membership.termsLink, en.onboarding.membership.privacyLink, en.onboarding.membership.restoreLink];
 
 export interface PlansStageProps {
@@ -43,7 +47,7 @@ export function PlansStage({ onBack }: PlansStageProps) {
     >
       <View className="mt-8 gap-3" accessibilityRole="radiogroup">
         {PLANS.map((option) => (
-          <PlanCard key={option} plan={option} selected={plan === option} onPress={setPlan} />
+          <PlanCard key={option} plan={option} shade={SHADES[option]} featured={option === FEATURED} selected={plan === option} onPress={setPlan} />
         ))}
       </View>
     </OnboardingShell>

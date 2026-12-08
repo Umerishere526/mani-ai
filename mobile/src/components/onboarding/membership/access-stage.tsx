@@ -4,6 +4,7 @@
 import { View } from 'react-native';
 import { BodyText, CapsuleButton, Heading, OnboardingShell } from '@/components/onboarding';
 import en from '@/dictionaries/en.json';
+import { ladderShade } from '@/lib/onboarding/grid';
 import { MEMBERSHIP_ROUTE } from '@/lib/onboarding/membership';
 import { useOnboardingAnswers } from '@/providers';
 import type { MembershipAccess } from '@/types/onboarding';
@@ -38,8 +39,7 @@ export function AccessStage({ onContinue }: AccessStageProps) {
           <CapsuleButton
             key={option}
             shape="card"
-            // The second card a shade lighter than the first, as screen 14a draws them.
-            className={index > 0 && access !== option ? 'bg-tonal active:bg-moss' : undefined}
+            shade={ladderShade(index, OPTIONS.length)}
             label={en.onboarding.membership[option].label}
             detail={en.onboarding.membership[option].description}
             selected={access === option}

@@ -4,6 +4,7 @@
 import { View } from 'react-native';
 import { BodyText, CapsuleButton, Heading, OnboardingShell } from '@/components/onboarding';
 import en from '@/dictionaries/en.json';
+import { ladderShade } from '@/lib/onboarding/grid';
 import { pushNextRoute } from '@/lib/onboarding/navigation';
 import { useOnboardingAnswers } from '@/providers';
 import type { ConversationStyle } from '@/types/chat';
@@ -22,11 +23,12 @@ export default function StyleScreen() {
     >
       <Heading>{en.onboarding.style.title}</Heading>
       <BodyText className="mt-3">{en.onboarding.style.intro}</BodyText>
-      <View className="mt-8 gap-3">
-        {STYLES.map((option) => (
+      <View className="mt-8 gap-4">
+        {STYLES.map((option, index) => (
           <CapsuleButton
             key={option}
             className="py-4"
+            shade={ladderShade(index, STYLES.length)}
             serifLabel
             label={en.onboarding.style.options[option].label}
             detail={en.onboarding.style.options[option].description}
