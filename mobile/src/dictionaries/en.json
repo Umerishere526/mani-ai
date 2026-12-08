@@ -78,7 +78,7 @@
       "accept": "I Accept"
     },
     "name": {
-      "title": "What should mani call you?",
+      "title": "What should we call you?",
       "placeholder": "Your name",
       "inputLabel": "Your name or nickname"
     },
@@ -170,7 +170,7 @@
       "note": "You can change this at any time."
     },
     "notifications": {
-      "title": "MANI Helps You Stay Focused",
+      "title": "mani Helps You Stay Focused",
       "body": "Receive daily insights and practical guidance to think clearly, make better decisions, and stay focused on your goals.",
       "enable": "Enable Notifications",
       "notNow": "Not Now"
@@ -236,7 +236,7 @@
     "userAlreadyExists": "An account with this email already exists. Try signing in.",
     "weakPassword": "Please choose a stronger password.",
     "rateLimited": "Too many attempts. Please wait a moment and try again.",
-    "network": "Can't reach MANI right now. Check your connection and try again.",
+    "network": "Can't reach mani right now. Check your connection and try again.",
     "timeout": "This is taking longer than it should. Please try again."
   },
   "home": {
@@ -297,7 +297,7 @@
     "noChats": "No conversations yet",
     "library": "Library",
     "safety": "Safety",
-    "getInTouch": "Get in Touch with Mani",
+    "getInTouch": "Get in Touch with mani",
     "faq": "FAQ",
     "privacyPolicy": "Privacy Policy",
     "terms": "Terms and Conditions",
@@ -379,7 +379,7 @@
   },
   "deleteAccount": {
     "title": "Delete Account",
-    "explanation": "Deleting your account permanently removes your conversations, your profile and your exercise history. MANI can't recover any of it afterwards.",
+    "explanation": "Deleting your account permanently removes your conversations, your profile and your exercise history. mani can't recover any of it afterwards.",
     "continue": "Continue",
     "confirmWarning": "Are you sure? This can't be undone.",
     "confirm": "Delete My Account",
@@ -422,7 +422,7 @@
     "lengthSeconds": "{count} seconds",
     "lengthMinute": "{count} minute",
     "lengthMinutes": "{count} minutes",
-    "spiritLabel": "MANI's spirit",
+    "spiritLabel": "mani's spirit",
     "backToLibraryLabel": "Back to Library",
     "elapsedOfTotalLabel": "{elapsed} of {total}",
     "rewindLabel": "Back 15 seconds",
@@ -462,15 +462,15 @@
     "styles": {
       "directive": {
         "label": "Directive",
-        "description": "Mani leads you toward clarity, action, and next steps"
+        "description": "mani leads you toward clarity, action, and next steps"
       },
       "supportive": {
         "label": "Supportive",
-        "description": "Mani validates your experience with warmth and encouragement"
+        "description": "mani validates your experience with warmth and encouragement"
       },
       "reflective": {
         "label": "Reflective",
-        "description": "Mani reflects back what you share to help you explore it more deeply"
+        "description": "mani reflects back what you share to help you explore it more deeply"
       }
     },
     "messagesListLabel": "Chat messages",
@@ -540,7 +540,7 @@
     }
   },
   "disclosure": {
-    "aiCompanion": "MANI is an AI companion, not a therapist."
+    "aiCompanion": "mani is an AI companion, not a therapist."
   },
   "nav": {
     "home": "Home",

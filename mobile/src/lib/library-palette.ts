@@ -2,6 +2,7 @@
 // ABOUTME: the topic background, each exercise type's capsule (also its player's background), dot and completion colours.
 
 import type { FormationType } from './dot-formations';
+import { colors } from './tokens';
 
 /** Four monochromatic shades, lightest first. */
 export type Shades = [string, string, string, string];
@@ -31,7 +32,7 @@ export interface TopicPalette {
 export const LIBRARY_TEXT = {
   title: '#F5F5EF',
   /** The topic screen's durations and inactive navigation. */
-  muted: '#D0DDD3',
+  muted: colors.muted,
   track: '#FFFFFF30',
   divider: '#FFFFFF22',
 } as const;

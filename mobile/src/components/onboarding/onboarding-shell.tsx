@@ -27,15 +27,17 @@ export interface OnboardingShellProps {
   footer?: ReactNode;
   /** Where the background's tonal glow sits; central unless the screen's focus is high or low. Null keeps it flat. */
   glow?: GlowPosition | null;
+  /** Drawn in place of the tonal glow, for a screen with a background of its own. */
+  background?: ReactNode;
 }
 
-export function OnboardingShell({ route, canGoBack = true, onBack, children, footer, glow }: OnboardingShellProps) {
+export function OnboardingShell({ route, canGoBack = true, onBack, children, footer, glow, background }: OnboardingShellProps) {
   const insets = useSafeAreaInsets();
   const progress = progressOf(route);
 
   return (
     <View className="flex-1 bg-primary-900">
-      <ScreenBackground glow={glow} />
+      {background ?? <ScreenBackground glow={glow} />}
       <NoiseOverlay />
       <View className="px-6" style={{ paddingTop: insets.top + 8 }}>
         {progress === null ? <View className="h-[3px]" /> : <ProgressBar progress={progress} accessibilityLabel={en.onboarding.progressLabel} className="bg-pearl/40" />}

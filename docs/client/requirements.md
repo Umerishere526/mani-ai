@@ -322,12 +322,20 @@ R1 to R55 were superseded on 2026-11-03 by muhammad ([friendship review](message
 | R296 | Breathing ring in the mockup's colours: #0E2E1E inside, #203D2C unfilled ring (sampled from the mockup), #47664E arc. | [Design direction call](messages/2026-12-08-design-direction-call.md), item 8 | built | 2026-12-08: `colors.shadow` in `mobile/src/lib/tokens.ts`. |
 | R297 | When the ring is full, "How are you feeling now?" and the fill fade in; three seconds later Meet mani fades in by itself. | [Design direction call](messages/2026-12-08-design-direction-call.md), item 8 | built | 2026-12-08: `breath-session.tsx`, `(onboarding)/_layout.tsx`. |
 | R298 | Every outlined capsule is a hairline with a slowly breathing glow, #1B3D2B when pressed. | [Design direction call](messages/2026-12-08-design-direction-call.md), item 10 | built | 2026-12-08: `mobile/src/components/onboarding/capsule-glow.tsx`. One option built; she asked whether two are feasible. |
+| R299 | Every capsule's outline is a hairline in a light green (not white, not neon); a chosen capsule turns #1B3D2B. | [Design direction call](messages/2026-12-08-design-direction-call.md), item 11 | built | 2026-12-08: `capsule-button.tsx` uses `sage` #B9C9BF, picked from the tokens' light greens because the tonal family's lightest (#47664E) barely shows as a hairline on the brand green. |
+| R300 | No back button on Verify Your Age or We Care; We Care's only way on is I Selected the Wrong Age. | [Design direction call](messages/2026-12-08-design-direction-call.md), items 12 and 13 | built | 2026-12-08. |
+| R301 | "mani" lowercase in all app copy; "Mani" only in chat. | [Design direction call](messages/2026-12-08-design-direction-call.md), item 14 | built | 2026-12-08: `en.json`. The crisis copy (`crisis.intro`, `crisis.disclaimer`) still says "Mani": crisis code is locked. |
+| R302 | Body copy is grey-green (#D0DDD3, matched to the Terms mockup), never white. | [Design direction call](messages/2026-12-08-design-direction-call.md), item 15 | built | 2026-12-08: `BodyText`, `colors.muted`. |
+| R303 | Terms & Privacy title in bold Baskerville; Terms of Service and Privacy Policy open when tapped. | [Design direction call](messages/2026-12-08-design-direction-call.md), item 16 | in-progress | 2026-12-08: bold title built. The links wait for the documents' addresses. |
+| R304 | What should we call you?: the Spirit fills the screen as a gradient, the name typed in its lighter part. | [Design direction call](messages/2026-12-08-design-direction-call.md), item 17 | built | 2026-12-08: `components/onboarding/name/spirit-backdrop-canvas.tsx`; it opens out over 1.6 s, then holds still until her answer on motion. |
 
 ## Open questions for the client
 
 Phase 2 onboarding, raised 2026-12-08 for the 2:30 call with Manasa:
 
 - "mani" lowercase everywhere (the rule) versus "MANI" in her own copy for We Care, screen 13 and the Terms text: which stands? Built lowercase.
+- Terms of Service and Privacy Policy: where do the documents live (URLs)? (2026-12-08 call.)
+- The name screen's Spirit: does it move once open? Her answer was cut off. (2026-12-08 call.)
 - Flat background on the breathing screens and We Care (mockups) or the tonal glow everywhere (built)?
 - Type sizes: answered on the 2026-12-08 call (R295): a consistent hierarchy, not exact numbers.
 - Wordmark and back chevron on every screen (built) or only where the mockups show them?

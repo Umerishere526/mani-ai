@@ -18,7 +18,7 @@ export default function AgeScreen() {
   };
 
   return (
-    <OnboardingShell route="/(onboarding)/age">
+    <OnboardingShell route="/(onboarding)/age" canGoBack={false}>
       <Heading className="text-center">{en.onboarding.age.title}</Heading>
       <BodyText className="mt-3 mb-8 text-center">{en.onboarding.age.intro}</BodyText>
       <AgeBracketList selected={answers?.ageBracket ?? null} onSelect={select} />

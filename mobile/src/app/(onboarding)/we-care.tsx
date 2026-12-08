@@ -15,7 +15,7 @@ export default function WeCareScreen() {
   };
 
   return (
-    <OnboardingShell route="/(onboarding)/we-care" footer={<CapsuleButton label={en.onboarding.weCare.wrongAge} className="w-3/4 self-center" onPress={wrongAge} />}>
+    <OnboardingShell route="/(onboarding)/we-care" canGoBack={false} footer={<CapsuleButton label={en.onboarding.weCare.wrongAge} className="w-3/4 self-center" onPress={wrongAge} />}>
       <Heading>{en.onboarding.weCare.title}</Heading>
       <BodyText className="mt-3">{en.onboarding.weCare.body}</BodyText>
     </OnboardingShell>

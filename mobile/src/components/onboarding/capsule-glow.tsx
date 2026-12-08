@@ -14,7 +14,7 @@ import { colors } from '@/lib/tokens';
 
 const PULSE_MS = 2400;
 const DIMMEST = 0.35;
-const GLOW = { boxShadow: [{ offsetX: 0, offsetY: 0, blurRadius: 12, color: `${colors.pearl}40` }] } as const;
+const GLOW = { boxShadow: [{ offsetX: 0, offsetY: 0, blurRadius: 12, color: `${colors.sage}40` }] } as const;
 
 export function CapsuleGlow() {
   const calm = useReducedMotion();

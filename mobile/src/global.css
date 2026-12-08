@@ -57,6 +57,7 @@
   --color-tonal: #2c503b;
   --color-moss: #47664e;
   --color-pressed: #1b3d2b;
+  --color-muted: #d0ddd3;
   /* Library Home: the search bar and the two quick-access capsules */
   --color-library-search: #16432b;
   --color-library-recent: #205837;
@@ -102,6 +103,7 @@
      only; Android has no Avenir, so it falls back to the system sans. Avenir's weights are separate faces on iOS,
      and native ignores font-weight when choosing a face, so each weight is its own family utility. */
   --font-serif: "LibreBaskerville-Regular";
+  --font-serif-bold: "LibreBaskerville-Bold";
   --font-body: "Avenir-Book";
   --font-body-medium: "Avenir-Medium";
   --font-body-semibold: "Avenir-Heavy";

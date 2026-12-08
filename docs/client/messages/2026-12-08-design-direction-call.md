@@ -30,3 +30,23 @@
 10. Meet mani: the Spirit must be the approved one (she had not yet seen the latest). No ™ under the tagline; the ™ is
     on mani. The Continue capsule is a really thin line that very subtly glows, so the eye is drawn to it, and turns
     #1B3D2B when pressed. She asked whether two options of it are feasible or whether to go with one.
+
+## Screens 04 to 07 (the call continued)
+
+11. Every capsule, everywhere, has a thin outline that is neither white nor the mockups' neon green: a light shade of
+    green (the tonal family may serve). A chosen capsule turns the pressed colour from Meet mani (#1B3D2B).
+12. Verify Your Age: Baskerville heading, Avenir copy, the progress bar as drawn, no back button (it would lead back
+    into the splash and the breath), no Spirit. Under 18 goes to We Care; every other bracket skips it. The mockup's
+    background colour is wrong: use the brand green.
+13. We Care: the progress bar stays; the copy is only "mani is for adults 18 and older." with no further resources.
+    No back button; "I Selected the Wrong Age" returns to Verify Your Age. No Spirit.
+14. "mani" is lowercase everywhere in the app, even its first letter; only in chat messages is it "Mani", for grammar.
+15. Body copy is never white: a white header always sits on grey-green body text, everywhere from here on.
+16. Terms & Privacy: exactly as the mockup. "Terms & Privacy" in bold Baskerville, "Your Data Is Yours" and "What to
+    Know About mani" not bold; mani's wordmark at the top in Roca Two, the back button on the right; the line under I
+    Accept smaller than the body copy and grey-green. Terms of Service and Privacy Policy must open when tapped.
+17. What should we call you? (not "I", no "Hello, I'm mani"): the progress bar, the thin Continue capsule, and the
+    Spirit back, not as a circle at the top but expanded and big as the screen's background, a gradient in mani's
+    greens with the name typed into its lighter part, like the third inspiration screenshot: "you're not just seeing
+    the spirit, you're with the spirit." Asked whether it keeps the in-and-out motion, she began "No. So on..." and the
+    transcript ends there.

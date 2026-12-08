@@ -1,5 +1,5 @@
-// ABOUTME: The lookbook's capsule: a hairline pearl outline with a slowly breathing glow, darkening to the pressed green while
-// ABOUTME: held, or filled ivory when it marks a chosen option. The one button shape every onboarding screen uses.
+// ABOUTME: The lookbook's capsule: a hairline light green outline with a slowly breathing glow, turning the pressed green
+// ABOUTME: while held and when it marks a chosen option. The one button shape every onboarding screen uses.
 
 import * as Haptics from 'expo-haptics';
 import type { ReactNode } from 'react';
@@ -14,7 +14,7 @@ export interface CapsuleButtonProps extends Omit<PressableProps, 'style'> {
   detail?: string;
   /** Pinned at the capsule's left edge, with the label still centred; the sign-in providers' logos. */
   icon?: ReactNode;
-  /** Filled ivory, for an option the person has chosen. */
+  /** In the pressed green, for an option the person has chosen. */
   selected?: boolean;
   /** A capsule by default; a card is a rounded rectangle filled with the supporting green, for options with a description. */
   shape?: 'capsule' | 'card';
@@ -41,7 +41,7 @@ export function CapsuleButton({
   ...props
 }: CapsuleButtonProps) {
   const isCard = shape === 'card';
-  const isOutlined = !selected && !isCard;
+  const glows = !selected && !isCard;
   const handlePress: PressableProps['onPress'] = (event) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     onPress?.(event);
@@ -55,27 +55,29 @@ export function CapsuleButton({
       accessibilityLabel={detail ? `${label}. ${detail}` : label}
       accessibilityState={{ disabled: disabled ?? false, selected }}
       className={cn(
-        'items-center justify-center border px-6',
+        'items-center justify-center px-6',
         isCard ? 'rounded-2xl py-5' : 'rounded-full py-3.5',
-        selected ? 'border-pearl bg-pearl' : isCard ? 'border-pearl/20 bg-support active:bg-tonal' : 'border-pearl/40 bg-transparent active:bg-pressed',
+        isCard
+          ? cn('bg-support active:bg-tonal', selected ? 'border-sage bg-tonal' : 'border-sage/30')
+          : cn('border-sage active:bg-pressed', selected ? 'bg-pressed' : 'bg-transparent'),
         disabled && 'opacity-40',
         className,
       )}
-      style={[isOutlined ? HAIRLINE : null, style]}
+      style={[HAIRLINE, style]}
       {...props}
     >
-      {isOutlined ? <CapsuleGlow /> : null}
+      {glows ? <CapsuleGlow /> : null}
       {icon ? <View className="absolute left-5">{icon}</View> : null}
       <Text
         className={cn(
           serifLabel ? 'font-serif text-[20px]' : isCard ? 'font-body text-[17px] font-semibold' : 'font-body text-[15px]',
-          selected ? 'text-primary-900' : 'text-pearl',
+          'text-pearl',
         )}
       >
         {label}
       </Text>
       {detail ? (
-        <Text className={cn('mt-1 text-center font-body', isCard ? 'text-[15px]' : 'text-[12px]', selected ? 'text-primary-700' : 'text-sage')}>
+        <Text className={cn('mt-1 text-center font-body', isCard ? 'text-[15px]' : 'text-[12px]', 'text-muted')}>
           {detail}
         </Text>
       ) : null}

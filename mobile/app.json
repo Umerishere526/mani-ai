@@ -42,7 +42,8 @@
         {
           "ios": {
             "fonts": [
-              "./node_modules/@expo-google-fonts/libre-baskerville/400Regular/LibreBaskerville_400Regular.ttf"
+              "./node_modules/@expo-google-fonts/libre-baskerville/400Regular/LibreBaskerville_400Regular.ttf",
+              "./node_modules/@expo-google-fonts/libre-baskerville/700Bold/LibreBaskerville_700Bold.ttf"
             ]
           },
           "android": {
@@ -53,6 +54,15 @@
                   {
                     "path": "./node_modules/@expo-google-fonts/libre-baskerville/400Regular/LibreBaskerville_400Regular.ttf",
                     "weight": 400
+                  }
+                ]
+              },
+              {
+                "fontFamily": "LibreBaskerville-Bold",
+                "fontDefinitions": [
+                  {
+                    "path": "./node_modules/@expo-google-fonts/libre-baskerville/700Bold/LibreBaskerville_700Bold.ttf",
+                    "weight": 700
                   }
                 ]
               }

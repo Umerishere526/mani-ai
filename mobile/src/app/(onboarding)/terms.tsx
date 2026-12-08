@@ -28,7 +28,7 @@ export default function TermsScreen() {
         </View>
       }
     >
-      <Heading>{en.onboarding.terms.title}</Heading>
+      <Heading bold>{en.onboarding.terms.title}</Heading>
       <Heading level={2} className="mt-8">
         {en.onboarding.terms.dataTitle}
       </Heading>
