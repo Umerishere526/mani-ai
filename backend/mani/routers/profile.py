@@ -28,5 +28,7 @@ async def put_profile(user: CurrentUser, conn: UserConn, body: ProfileIn) -> Pro
         topics=body.topics,
         support_style=body.support_style.value if body.support_style else None,
         age_bracket=body.age_bracket,
+        feeling=body.feeling,
+        membership_access=body.membership_access,
     )
     return to_profile(profile, await pauses.active(conn, user.user_id))

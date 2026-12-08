@@ -193,8 +193,32 @@ class Settings(BaseSettings):
     # every request - there is no host where an unset secret should mean "open".
     cron_secret: str = Field(default="", repr=False)
 
-    # Seconds the chat stays paused once someone in danger continues with nothing in place.
+    # Seconds ordinary chatting stays restricted after an identified danger: 30 for testing, 86400 (24 hours) in
+    # production (the client's V2 safety protocol, Part Two 1).
     crisis_pause_seconds: int = Field(default=30, ge=1)
+    # Whether a danger to their own life or body more serious than the one a restriction rests on, told during it
+    # (an act during a restriction for a plan, or "I'm going to do it tonight"), starts the restriction over for its
+    # full length. The emergency words go out either way; a danger from outside, distress, or the same danger said
+    # again never restarts it (V2, Part Two 1, which asks for this to be a setting until clinical review settles it).
+    crisis_pause_restarts_on_emergency: bool = False
+    # Whether a message during a restriction that explains a genuine misreading of what they said lifts it at once.
+    # "I'm fine now" never does. Off until the client's clinical review sets the criteria (Lolly, 2026-12-04).
+    crisis_pause_lifts_on_clarification: bool = False
+    # The dangers that suspend ordinary chatting only while they are unresolved, with no fixed period (chat/danger.Row
+    # values, comma-separated): a danger from outside the person. Every other restriction runs crisis_pause_seconds.
+    # A setting because the client's clinical review may change which danger gets which (Lolly, 2026-12-04).
+    crisis_until_resolved: str = "medical,from_someone,to_someone,physical"
+
+    @field_validator("crisis_until_resolved")
+    @classmethod
+    def _known_dangers(cls, value: str) -> str:
+        """Every name is a danger the app knows, so a typing mistake stops the app at startup, not every chat turn."""
+        from mani.chat.danger import Row
+
+        unknown = [name.strip() for name in value.split(",") if name.strip() and name.strip() not in set(Row)]
+        if unknown:
+            raise ValueError(f"crisis_until_resolved names no known danger: {', '.join(unknown)}")
+        return value
 
     # Paid replies one person may get in 24 hours (muhammad's number). 0 turns it off. Only turns that call the
     # model count, and it never applies while a safety worry is open or a return check is owed.

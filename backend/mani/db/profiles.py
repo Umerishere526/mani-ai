@@ -7,7 +7,7 @@ import asyncpg
 
 from mani.models.rows import Profile
 
-COLUMNS = "user_id, nickname, topics, support_style, age_bracket"
+COLUMNS = "user_id, nickname, topics, support_style, age_bracket, feeling, membership_access"
 
 
 async def get(conn: asyncpg.Connection, user_id: uuid.UUID | str) -> Profile | None:
@@ -25,6 +25,8 @@ async def upsert(
     topics: list[str] | None = None,
     support_style: str | None = None,
     age_bracket: str | None = None,
+    feeling: str | None = None,
+    membership_access: str | None = None,
 ) -> Profile:
     """Create or update a profile, leaving unspecified fields untouched.
 
@@ -33,15 +35,17 @@ async def upsert(
     """
     row = await conn.fetchrow(
         f"""
-        insert into public.profiles (user_id, nickname, topics, support_style, age_bracket)
-        values ($1, $2, coalesce($3::text[], '{{}}'), $4, $5)
+        insert into public.profiles (user_id, nickname, topics, support_style, age_bracket, feeling, membership_access)
+        values ($1, $2, coalesce($3::text[], '{{}}'), $4, $5, $6, $7)
         on conflict (user_id) do update set
             nickname      = coalesce(excluded.nickname, public.profiles.nickname),
             topics        = coalesce($3::text[], public.profiles.topics),
             support_style = coalesce(excluded.support_style, public.profiles.support_style),
-            age_bracket   = coalesce(excluded.age_bracket, public.profiles.age_bracket)
+            age_bracket   = coalesce(excluded.age_bracket, public.profiles.age_bracket),
+            feeling       = coalesce(excluded.feeling, public.profiles.feeling),
+            membership_access = coalesce(excluded.membership_access, public.profiles.membership_access)
         returning {COLUMNS}
         """,
-        user_id, nickname, topics, support_style, age_bracket,
+        user_id, nickname, topics, support_style, age_bracket, feeling, membership_access,
     )
     return Profile.model_validate(dict(row))

@@ -65,24 +65,12 @@ def test_a_repair_that_also_writes_its_question_into_the_text_keeps_it_only_as_t
         "It happens again and again."
 
 
-def test_a_sentence_that_hands_them_their_own_message_back_is_named_outside_a_set():
-    """Testers (2026-11-25): replies opened by repeating the person's message."""
-    said = "I'm very sad and angry because she didn't take my side, even though she knew me longer. I feel betrayed."
-    echo = reply("You feel betrayed because she has known you longer and still didn't take your side.",
-                 "What did she say?")
-    named = check.problems(echo, said)
-    assert len(named) == 1 and "repeats what they just said" in named[0]
-    assert check.problems(reply("Being left out by her, of all people, sounds painful.", "What did she say?"), said) == []
-    in_set = echo.model_copy(update={"stage": "activate"})
-    assert check.problems(in_set, said) == []
-
-
 def test_he_or_she_for_someone_whose_gender_they_never_gave_is_named():
     """The 2026-11-25 regression run: "he" for a boss and a landlord in four scenarios."""
     guessed = reply("That keeps happening.", "What does he say when you push back?")
-    assert any('says "he"' in p for p in check.problems(guessed, "my boss adds work", "my boss adds work"))
-    assert not any('says "he"' in p for p in check.problems(guessed, "my dad adds work", "my dad adds work"))
-    assert not any('says "he"' in p for p in check.problems(guessed, "x", "my boss... he never listens"))
+    assert any('says "he"' in p for p in check.problems(guessed, "my boss adds work"))
+    assert not any('says "he"' in p for p in check.problems(guessed, "my dad adds work"))
+    assert not any('says "he"' in p for p in check.problems(guessed, "my boss... he never listens"))
 
 
 def test_a_directive_reply_to_what_they_added_that_asks_nothing_is_named():
@@ -168,6 +156,9 @@ def test_advice_before_the_situation_is_understood_is_named_unless_they_asked_fo
     assert len(named) == 1 and "advice before MANI understands" in named[0]
     assert check.problems(advising(), too_early=False) == []
     assert check.problems(advising(request_open="the words to say to the client"), too_early=True) == []
+    assert "If the question asks about what was removed" in named[0], (
+        "the live replay of manasa's chat (2026-12-04): the suggestion was removed and the question still asked "
+        "\"Would something like that sound natural coming from you?\"")
     assert check.problems(reply(ADVICE, "How did that go?"), too_early=True) == []
 
 
@@ -184,3 +175,21 @@ def test_taking_early_advice_out_never_leaves_only_their_own_words_said_back():
     named = check.problems(advising(), too_early=True)[0]
     assert "only repeats what they said" in named and "adds something" in named
     assert "only repeats what they said" in check.INSTRUCTIONS
+
+
+def test_a_line_that_says_their_message_back_is_never_named_or_rewritten():
+    """Two Reflective chats (2026-12-06): the echo check named interpretations that reused their key words ("Wanting
+    credit for it isn't the same as wanting a fight", "Feeling that you owe your parents seems to make each request
+    feel like a test of whether you're a good daughter"), and its rewrites came back closer to their words than the
+    lines they replaced. How a reply opens is the model's choice (`TurnReply.opening`), and code does not judge it."""
+    said = ("Last weekend, my brother asked me to take our parents to an appointment. I felt awful saying no, but I "
+            "was also frustrated that he didn't even consider what I had going on.")
+    for text in ("You felt awful saying no, even though you were frustrated that your plans weren't considered.",
+                 "Feeling that you owe your parents seems to make each request feel like a test."):
+        assert check.problems(reply(text, "What would help?"), said) == [], text
+    assert "repeating what they said" not in check.INSTRUCTIONS
+
+
+def test_a_sentence_the_repair_removes_leaves_no_link_pointing_at_it():
+    """The same chat: the sentence after the removed one began "At the same time"."""
+    assert "linking words" in check.INSTRUCTIONS and "read on its own" in check.INSTRUCTIONS

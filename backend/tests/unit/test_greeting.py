@@ -12,12 +12,6 @@ def abcde():
     return REGISTRY.get("abcde")
 
 
-def test_a_new_person_is_greeted_and_asked_how_to_be_spoken_to():
-    assert greeting.greeting("Sam", returning=False) == (
-        "Hi Sam. It's MANI. How would you like me to speak with you today?"
-    )
-
-
 def test_a_returning_person_is_welcomed_back():
     assert greeting.greeting("Sam", returning=True) == (
         "Hi Sam, good to see you again. How would you like me to speak with you today?"
@@ -65,3 +59,13 @@ def test_tell_me_more_for_a_style_with_no_steps_gives_the_frameworks_summary(abc
 def test_the_library_section_line_names_the_section_as_her_conclusions_do():
     assert greeting.section_line("Boundaries") == "I recommend the Boundaries section of our Library."
     assert greeting.section_line("BuildingHabits") == "I recommend the Building Habits section of our Library."
+
+
+def test_a_new_person_is_greeted_by_name_in_her_words_and_one_with_no_name_is_still_greeted():
+    """Lolly, 2026-12-04: always by name in the first greeting, for new and returning users."""
+    assert greeting.greeting("Sam", returning=False) == (
+        "Hi there, Sam. It's MANI. How would you like me to speak with you today?")
+    assert greeting.greeting(None, returning=False) == (
+        "Hi there. It's MANI. How would you like me to speak with you today?")
+    assert greeting.greeting("Sam", returning=True).startswith("Hi Sam, good to see you again.")
+    assert greeting.greeting(None, returning=True).startswith("Hi there, good to see you again.")

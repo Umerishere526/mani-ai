@@ -107,6 +107,11 @@ def after_turn(record: dict, *, now: str, signals: Signals, finished_set: bool, 
         return _stepped_back(record)
     if now == PRACTICAL and agreed:
         return _asked_what_helped(record, stopping)
+    if now == PRACTICAL and rec.unsettled(record) and signals.ready_to_conclude:
+        # Asked how they feel, they were not settled, and now they add no step and leave nothing open ("it's too soon
+        # to tell"): the conclusion, without asking how they feel a second time (manasa's test, 2026-12-04).
+        return {**_cleared(record, rec.UNSETTLED), rec.PHASE: AFTER if rec.concluded(record) else CONCLUSION,
+                rec.CONCLUDED: True}
     if now == TAKEAWAY and not_helped:
         return _stepped_back(record)
     if now == TAKEAWAY and not stopping:

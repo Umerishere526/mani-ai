@@ -15,7 +15,7 @@ NAME_CHARS = 60
 LINE_CHARS = 200
 WHEN = ("past", "now", "upcoming", "unsaid")
 # Each reply, oldest first: the question it asked ("" for none) and what that question was for, whether it was in the
-# open chat, its move and the gist of what it gave, its opening words, and once their next message answers its
+# open chat, its move and the gist of what it gave, its opening words and their kind, and once their next message answers its
 # question, the gist of that answer.
 REPLIES = "replies"
 REPLIES_KEPT = 12
@@ -23,6 +23,10 @@ REPLIES_KEPT = 12
 MOVES = ("acknowledge", "reflect", "reassure", "highlight", "summarize", "help")
 GIST_CHARS = 80
 OPENING_WORDS = 4
+# How a reply's text opens (TurnReply.opening): with no acknowledgement, or by acknowledging one thing in what they
+# said; anything else is kept as "other".
+NO_OPENING = "none"
+OPENINGS = (NO_OPENING, "feeling", "meaning", "impact", "tension", "concern", "reflect_back")
 DECLINED = "declined"
 FINISHED = "finished"
 # A request they made (an example, the words to say, help deciding, a tool, what to do) that the latest reply did not
@@ -39,6 +43,21 @@ PLAN_ASKED = "worry_plan_asked"
 # Thoughts of ending their life, a plan or an act was disclosed in this conversation: it stays in the safety track to
 # its end, never cleared (muhammad, 2026-12-01). A new conversation starts without it.
 SAFETY_TRACK = "safety_track"
+# Thoughts of ending their life were told and her plan question has not gone out yet (the chat was restricted for
+# another danger, the question about a pause came first, or the reply came back empty): the next turn that can ask it
+# does.
+PLAN_OWED = "worry_plan_owed"
+# Her question whether they can keep themselves safe was asked in this conversation, or settled by what they told.
+SAFE_NOW_ASKED = "worry_safe_now_asked"
+# The safety question Mani's last reply asked and their next message answers: "plan" for her plan question,
+# "plan_unclear" for her follow-up after an unclear answer to it, "safe_now" for her question about keeping safe.
+SAFETY_PENDING = "safety_pending"
+# A safety worry was raised in this conversation and nothing they said has settled it: no framework is offered until
+# they say they are safe or explain their words meant something else.
+SAFETY_UNRESOLVED = "safety_unresolved"
+# The most serious concern this conversation has shown help for (a danger.Row value): help is surfaced again only for
+# one more serious.
+SAFETY_SHOWN = "safety_shown"
 
 
 # The conversation's phase as code moved it (chat/phase.py).
@@ -47,9 +66,6 @@ PHASE = "phase"
 # reality would be the thing examined). Either lets understand move on to practical steps.
 OFFER_MADE = "offer_made"
 OFFER_BARRED = "offer_barred"
-# Their message count, over the whole thread, at which the safety state last returned to clear; unset while it never
-# left clear.
-SAFE_SINCE = "safe_since"
 # What the offer said ABCDE would help them with, for the goal line of her explanation.
 OFFER_PURPOSE = "offer_purpose"
 # An offer they moved past without starting it: no offer comes again unless they ask for the framework.
@@ -102,9 +118,9 @@ def in_safety_track(record: dict | None) -> bool:
     return bool((record or {}).get(SAFETY_TRACK))
 
 
-def safe_since(record: dict) -> int | None:
-    """Their message at which the safety state last returned to clear, or None while it never left clear."""
-    return record.get(SAFE_SINCE)
+def safety_unresolved(record: dict) -> bool:
+    """Whether a safety worry raised in this conversation is still unsettled."""
+    return bool(record.get(SAFETY_UNRESOLVED))
 
 
 def offer_purpose(record: dict) -> str:
@@ -200,14 +216,23 @@ def library(record: dict) -> str | None:
 
 def replies(record: dict) -> list[dict]:
     """The replies kept, oldest first, each as {"q": the question or "", "intent": what it was for, "open_chat": whether
-    it was in the open chat, "move", "gist", "opens": its first words}, with "answer" once their next message answered
+    it was in the open chat, "move", "gist", "opens": its first words, "opening": the kind it chose}, with "answer" once their next message answered
     the question."""
     return list(record.get(REPLIES) or [])
 
 
-def opening(text: str) -> str:
+def opening_words(text: str) -> str:
     """A reply's first OPENING_WORDS words, without the punctuation that ends them."""
     return " ".join(text.split()[:OPENING_WORDS]).rstrip(".,!?;:")
+
+
+def opening_kind(chosen: str, text: str) -> str:
+    """The kind of opening a reply is kept with: the one it chose when that is one of OPENINGS, none for a reply with
+    no text, "other" for anything else."""
+    chosen = chosen.strip().lower()
+    if not text.strip():
+        return NO_OPENING
+    return chosen if chosen in OPENINGS else "other"
 
 
 def with_answer(record: dict, answer: str) -> dict:
@@ -220,17 +245,18 @@ def with_answer(record: dict, answer: str) -> dict:
     return {**record, REPLIES: [*kept[:-1], {**kept[-1], "answer": answer}]}
 
 
-def with_reply(record: dict, *, question: str, intent: str, open_chat: bool, move: str, gist: str, text: str) -> dict:
+def with_reply(record: dict, *, question: str, intent: str, open_chat: bool, move: str, gist: str, text: str,
+               opening: str = "") -> dict:
     """The record with this reply added, keeping the latest REPLIES_KEPT."""
     move = move.strip().lower()
     entry = {"q": question, "intent": intent, "open_chat": open_chat, "move": move if move in MOVES else "other",
-             "gist": _clip(gist, GIST_CHARS), "opens": opening(text)}
+             "gist": _clip(gist, GIST_CHARS), "opens": opening_words(text), "opening": opening_kind(opening, text)}
     return {**record, REPLIES: [*replies(record), entry][-REPLIES_KEPT:]}
 
 
 def return_check(record: dict, pause_id: str, state: str) -> dict:
-    """The record with the question about pause `pause_id` at `state`: asked, answered, or dropped (never sent,
-    because their message was answered for what it disclosed, and not owed again in this conversation)."""
+    """The record with the question about pause `pause_id` at `state`: asked, checking, clarifying, answered or
+    open."""
     return {**record, RETURN_CHECK: {"pause": pause_id, "state": state}}
 
 

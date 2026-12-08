@@ -100,6 +100,10 @@ class TurnOut(BaseModel):
     # When the chat's pause began and until when it runs, set only on the turn that pauses it.
     paused_from: dt.datetime | None = None
     paused_until: dt.datetime | None = None
+    # The safety pop-up this reply brings: "restricted" when the chat is paused, "support" when help is shown and the
+    # chat goes on; null when it brings none. `safety_lead` is the number the pop-up leads with, "911" or "988".
+    safety_screen: Literal["restricted", "support"] | None = None
+    safety_lead: Literal["911", "988"] | None = None
     was_duplicate: bool = False
     # Null unless AI_DEBUG_MODE is on: the conversation's record after this turn (Mani's notes, the frameworks declined
     # or finished, the safety keys the pause rules read).
@@ -138,6 +142,8 @@ class OpeningOut(BaseModel):
     # When the pause running now began and ends; null when chat is open.
     chat_paused_from: dt.datetime | None = None
     chat_paused_until: dt.datetime | None = None
+    # The number the pause's pop-up leads with, "911" or "988"; null when no pause runs or it kept no kind.
+    chat_paused_lead: Literal["911", "988"] | None = None
 
 
 class ThreadStartedOut(BaseModel):
@@ -154,6 +160,12 @@ class CurrentOut(BaseModel):
     messages: list[MessageOut] = Field(default_factory=list)
 
 
+# Two onboarding answers kept on the profile and read by no prompt: "How are you feeling now?" and how the person
+# comes to MANI. The database holds the same lists (profiles_feeling_known, profiles_membership_access_known).
+Feeling = Literal["calm", "hopeful", "stressed", "worried", "overwhelmed", "frustrated", "drained", "unsure"]
+MembershipAccess = Literal["individual", "employer"]
+
+
 class ProfileIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -165,6 +177,8 @@ class ProfileIn(BaseModel):
     )
     support_style: SupportStyle | None = None
     age_bracket: str | None = None
+    feeling: Feeling | None = None
+    membership_access: MembershipAccess | None = None
 
 
 class ProfileOut(BaseModel):
@@ -172,9 +186,13 @@ class ProfileOut(BaseModel):
     topics: list[str] = Field(default_factory=list)
     support_style: SupportStyle | None = None
     age_bracket: str | None = None
+    feeling: Feeling | None = None
+    membership_access: MembershipAccess | None = None
     # When the pause running now began and ends; null when chat is open.
     chat_paused_from: dt.datetime | None = None
     chat_paused_until: dt.datetime | None = None
+    # The number the pause's pop-up leads with, "911" or "988"; null when no pause runs or it kept no kind.
+    chat_paused_lead: Literal["911", "988"] | None = None
 
 
 FeedbackRating = Literal["up", "down"]

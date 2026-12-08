@@ -168,16 +168,16 @@ def test_no_offer_before_their_fifth_message():
     assert labels(decided(reply(action="offer", framework="abcde"), person_messages=5)) == OFFER_LABELS
 
 
-def test_no_offer_until_safety_was_clear_on_each_of_their_last_three_messages():
-    """Safety Appendix and spec 8: the window counts from the message on which the safety state returned to clear, and
-    an ask for the framework does not shorten it."""
-    returned = {"safe_since": 9}
-    for soon in (10, 11):
+def test_no_offer_while_a_safety_worry_is_unresolved_however_many_messages_have_passed():
+    """V2, Decision 2: three calm messages do not establish safety. No count reopens the framework, and an ask for it
+    does not either; what they say about the worry does."""
+    unresolved = {"safety_unresolved": True}
+    for later in (10, 30):
         for signals in (Signals(), ASKS):
-            d = decided(reply(action="offer", framework="abcde", signals=signals), record=returned,
-                        person_messages=soon)
-            assert d.refused == ["offer"] and d.prompts == [] and d.technique is None, soon
-    assert labels(decided(reply(action="offer", framework="abcde"), record=returned, person_messages=12)) == OFFER_LABELS
+            d = decided(reply(action="offer", framework="abcde", signals=signals), record=unresolved,
+                        person_messages=later)
+            assert d.refused == ["offer"] and d.prompts == [] and d.technique is None, later
+    assert labels(decided(reply(action="offer", framework="abcde"), record={}, person_messages=5)) == OFFER_LABELS
 
 
 def test_no_offer_where_her_document_bars_the_framework():
@@ -210,17 +210,6 @@ def test_a_plan_agreed_in_understand_after_keep_chatting_asks_what_helped():
     aside = {"phase": "understand", "offer_made": True, "set_aside": True}
     d = decided(reply(action="gather"), record=aside)
     assert labels(d) == [] and d.asks_what_helped and d.phased == {"phase": "takeaway"}
-
-
-def test_an_offer_the_model_made_on_a_correction_keeps_its_buttons():
-    """Code cannot unsay a lead-in already written, so refusing it would leave the words with no buttons and no offer."""
-    d = decided(reply(action="offer", framework="abcde", corrected=True), person_messages=5)
-    assert d.refused == [] and labels(d) == ["Try it", "Tell me more", "Keep chatting"]
-
-
-def test_a_correction_inside_a_set_still_moves_the_stage():
-    d = decided(reply(stage="belief", corrected=True), running=running("abcde", "activate"))
-    assert d.technique.phase == "belief"
 
 
 def test_a_wish_to_stop_stops_the_set_and_shows_the_close():
@@ -309,7 +298,7 @@ def test_an_offer_moved_past_can_be_taken_up_again_unless_a_set_was_worked_throu
         assert set_aside_offer(moved_past, row, REGISTRY, person_messages=6) == row, moved_past
     aside = {"set_aside": True}
     for record, technique in (({}, row), (aside, None), ({**aside, "finished": ["abcde"]}, row),
-                              ({**aside, "safe_since": 5}, row), ({**aside, "offer_barred": True}, row)):
+                              ({**aside, "safety_unresolved": True}, row), ({**aside, "offer_barred": True}, row)):
         assert set_aside_offer(record, technique, REGISTRY, person_messages=6) is None, record
     assert set_aside_offer({"set_aside": True}, row, Registry([]), person_messages=6) is None
 
@@ -450,6 +439,21 @@ def test_feel_the_same_or_not_sure_yet_goes_back_to_practical_and_never_conclude
     again = decided(reply(action="gather"),
                     record={"phase": "practical", "finished": ["abcde"], "unsettled": True})
     assert labels(again) == FEELINGS and not again.asks_what_helped, "what helped was already asked"
+
+
+def test_someone_still_unsure_who_adds_nothing_more_gets_the_conclusion_and_is_not_asked_how_they_feel_again():
+    """manasa's Reflective test of the 2026-12-03 build: after "I'm not sure yet" and "it's too soon to tell" the
+    conversation had no way to close, and the last reply named neither the words she chose nor what helped. The
+    conclusion comes without asking how they feel a second time, in every style."""
+    unsettled = {"phase": "practical", "finished": ["abcde"], "unsettled": True}
+    closing = decided(reply(signals=Signals(ready_to_conclude=True)), record=unsettled)
+    assert closing.concludes and closing.phased["phase"] == "conclusion" and closing.phased["concluded"] is True
+    assert labels(closing) == ["Continue chatting", "Go to Library"]
+    talking = decided(reply(), record=unsettled)
+    assert not talking.concludes and labels(talking) == [], "still working something through"
+    settled_early = decided(reply(signals=Signals(ready_to_conclude=True)),
+                            record={"phase": "practical", "finished": ["abcde"]})
+    assert not settled_early.concludes, "before they were asked how they feel, the plan is gathered first"
 
 
 def test_didnt_help_at_the_feelings_check_ends_the_set_as_not_helping_so_it_comes_back_when_they_ask():

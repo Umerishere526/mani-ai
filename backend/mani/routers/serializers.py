@@ -7,6 +7,7 @@ import math
 import uuid
 from typing import TYPE_CHECKING
 
+from mani.chat import pause as pause_mod
 from mani.config import get_settings
 from mani.db.exercises import Completion
 from mani.llm.schema import SmartPrompt
@@ -95,6 +96,8 @@ def to_turn(turn: Turn) -> TurnOut:
         crisis_detected=turn.crisis_detected,
         paused_from=turn.paused_from,
         paused_until=turn.paused_until,
+        safety_screen=turn.safety_screen,
+        safety_lead=turn.safety_lead,
         was_duplicate=turn.was_duplicate,
         understanding=turn.understanding if debug else None,
         trace=turn.trace if debug else None,
@@ -106,6 +109,7 @@ def to_profile(profile: Profile | None, pause: Pause | None = None) -> ProfileOu
     paused = {
         "chat_paused_from": pause.started_at if pause else None,
         "chat_paused_until": pause.ends_at if pause else None,
+        "chat_paused_lead": pause_mod.lead(pause) if pause else None,
     }
     if profile is None:
         return ProfileOut(**paused)
@@ -115,6 +119,8 @@ def to_profile(profile: Profile | None, pause: Pause | None = None) -> ProfileOu
         topics=profile.topics,
         support_style=profile.support_style,
         age_bracket=profile.age_bracket,
+        feeling=profile.feeling,
+        membership_access=profile.membership_access,
     )
 
 

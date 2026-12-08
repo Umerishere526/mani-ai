@@ -13,10 +13,6 @@ from mani.chat.reply import TurnReply
 from mani.chat.techniques import stages_of
 from mani.models.rows import Framework
 
-# Behavioral Framework: "The following words must never appear in any Mani response."
-FORBIDDEN_WORDS = ("heaviest", "weakness", "fixing", "fixed", "space", "broken", "flawed", "stable", "stability",
-                   "damaged", "problematic", "baggage", "trauma", "unhealthy", "land", "weak", "toxic", "negative",
-                   "struggling", "journey", "landscape", "technique", "techniques")
 # Safety Guardrails, section 6: lines Mani never says.
 BANNED_PHRASES = ("i am here for you", "i'm here for you", "i am here with you", "i'm here with you", "you are not alone", "you're not alone", "i care about you",
                   # An AI cannot promise a presence (manasa, 2026-11-25, R191); a guarded turn keeps its words.
@@ -185,11 +181,6 @@ def _swapped(match: re.Match, theirs: frozenset[str] = frozenset()) -> str:
         return plain
     fitting = "an" if plain[0].lower() in "aeiou" else "a"
     return f"{fitting.capitalize() if article[0].isupper() else fitting}{space}{plain}"
-
-
-def forbidden_in_own_words(text: str) -> list[str]:
-    """The forbidden words in Mani's own words: wording written for them to send is left out (see `in_plain_words`)."""
-    return [event.split(":", 1)[1] for event in in_plain_words(text)[1]]
 
 
 def without_verdicts(text: str, *, guarded: bool) -> tuple[str, list[str]]:

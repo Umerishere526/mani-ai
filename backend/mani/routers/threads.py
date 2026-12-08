@@ -6,9 +6,10 @@ import uuid
 
 from fastapi import APIRouter, Query
 
-from mani.auth.deps import ChatOpen, CurrentUser
-from mani.chat import greeting, runner, turn as chat_turn
-from mani.db import messages as messages_db, pauses, threads
+from mani.auth.deps import CurrentUser, Participant
+from mani.chat import crisis, danger, greeting, pause as pause_mod, runner, turn as chat_turn
+from mani.config import get_settings
+from mani.db import messages as messages_db, pauses, profiles, threads
 from mani.db.deps import UserConn
 from mani.errors import ErrorCategory, ServiceError
 from mani.models.api import (
@@ -47,17 +48,24 @@ async def opening(user: CurrentUser, conn: UserConn) -> OpeningOut:
     """What a new conversation opens with, for a client to show before the person has written anything. Writes
     nothing: the conversation is created by their first message (`start`)."""
     pause = await pauses.active(conn, user.user_id)
+    # While a reassessment after a pause is outstanding, her welcome back takes each style's opener (V2, Part Two 3).
+    owed = None if pause is not None else await pauses.awaiting_reassessment(conn, user.user_id)
+    settings = get_settings()
+    returning = owed is not None and danger.timed(owed.paused_for, danger.until_resolved_rows(settings.crisis_until_resolved))
+    profile = await profiles.get(conn, user.user_id) if returning else None
+    welcome = crisis.welcome_back(profile.nickname if profile else None)
     return OpeningOut(
         chat_paused_from=pause.started_at if pause else None,
         chat_paused_until=pause.ends_at if pause else None,
+        chat_paused_lead=pause_mod.lead(pause) if pause else None,
         greeting=await chat_turn.opening_greeting(conn, user.user_id),
         style_options=greeting.STYLE_OPTIONS,
-        openers=greeting.OPENERS,
+        openers=dict.fromkeys(greeting.OPENERS, welcome) if returning else greeting.OPENERS,
     )
 
 
 @router.post("", response_model=ThreadStartedOut, status_code=201)
-async def start(user: ChatOpen, body: ThreadStartIn) -> ThreadStartedOut:
+async def start(user: Participant, body: ThreadStartIn) -> ThreadStartedOut:
     """The person's first message creates the conversation: Mani's greeting, the style they chose, then their message
     as a turn. Mani's opening line is written here rather than generated, so it costs nothing."""
     thread, turn = await runner.start(user, body.content, body.client_message_id, body.style)

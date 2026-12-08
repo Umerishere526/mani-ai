@@ -11,6 +11,7 @@ import pytest
 from main import create_app
 from mani.auth.deps import current_user
 from mani.chat import crisis, turn
+from mani.chat.safety import Urgency
 from mani.chat.greeting import greeting
 from mani.config import get_settings
 from mani.db import pool, profiles
@@ -19,7 +20,7 @@ from mani.errors import ErrorCategory, ServiceError
 from mani.llm import client
 from tests.integration.fixtures import ALICE, ScriptedModel, claims_for, said
 
-OPENING = "Hi Al. It's MANI. How would you like me to speak with you today?"
+OPENING = "Hi there, Al. It's MANI. How would you like me to speak with you today?"
 
 
 @pytest.fixture
@@ -127,7 +128,7 @@ async def test_a_first_turn_no_host_answers_still_gets_the_fixed_reply(api, monk
     response = await api.post("/v1/threads", json={"content": "I've been feeling low", "style": "supportive"})
 
     assert response.status_code == 201
-    assert response.json()["turn"]["content"] == crisis.TROUBLE_REPLY
+    assert response.json()["turn"]["content"] == crisis.FAILED[Urgency.ORDINARY]
 
 
 async def test_a_retried_first_message_returns_the_same_thread(api, model):  # noqa: F811
@@ -165,8 +166,8 @@ async def test_a_retry_arriving_while_the_first_try_waits_on_the_model_gets_that
 async def _paused(thread_id) -> None:
     async with pool.as_admin() as conn:
         await conn.execute(
-            "insert into public.chat_pauses (user_id, thread_id, ends_at, reason) "
-            "values ($1, $2, now() + interval '15 minutes', 'why')",
+            "insert into public.chat_pauses (user_id, thread_id, ends_at, paused_for) "
+            "values ($1, $2, now() + interval '15 minutes', 'plan')",
             ALICE, thread_id,
         )
 
@@ -181,44 +182,50 @@ async def _a_thread() -> uuid.UUID:
         return (await turn.start_thread(conn, claims_for(ALICE))).id
 
 
-async def test_the_opening_after_a_pause_ran_out_is_each_styles_own_opener(api):
-    """Lolly, 2026-11-25: "I do not want my chat's to start this way. Get rid of it." A new conversation never raises
-    a past pause; only the conversation it began in asks."""
+async def test_the_opening_after_a_pause_ran_out_keeps_the_greeting_and_welcomes_them_back(api):
+    """The client's V2 safety protocol, Part Two 3: the normal greeting stays and never reminds them of the pause,
+    and a new conversation does not bypass the reassessment, so her welcome back takes each style's opener."""
     from mani.chat.greeting import OPENERS
 
     thread_id = await _a_thread()
     async with pool.as_admin() as conn:
         await conn.execute(
-            "insert into public.chat_pauses (user_id, thread_id, started_at, ends_at, reason) "
-            "values ($1, $2, now() - interval '20 minutes', now() - interval '5 minutes', 'why')",
+            "insert into public.chat_pauses (user_id, thread_id, started_at, ends_at, paused_for) "
+            "values ($1, $2, now() - interval '20 minutes', now() - interval '5 minutes', 'plan')",
             ALICE, thread_id,
         )
 
     opening = (await api.get("/v1/threads/opening")).json()
-    assert opening["openers"] == OPENERS and opening["chat_paused_until"] is None
+    assert opening["openers"] == dict.fromkeys(OPENERS, crisis.welcome_back("Al")) and opening["chat_paused_until"] is None
+    assert "MANI" in opening["greeting"] or "good to see you" in opening["greeting"]
+    assert "pause" not in opening["greeting"].lower()
 
 
-async def test_every_chat_route_refuses_while_paused(api, model):  # noqa: F811
-    scripted = model(said("Go on."))
+async def test_while_paused_a_message_is_answered_with_the_restriction_and_an_edit_or_follow_up_is_refused(
+        api, model):  # noqa: F811
+    """A message sent or a conversation started during a restriction is read and answered with her fixed words, never
+    an ordinary reply (Lolly, 2026-12-04); an edit and a follow-up are refused, since neither is a new message."""
+    scripted = model(said("Go on."), said("Go on."))
     thread_id = await _a_thread()
     await _paused(thread_id)
     message = f"/v1/threads/{thread_id}/messages"
     asked = uuid.uuid4()
 
-    responses = [
-        await api.post("/v1/threads", json={"content": "hello"}),
-        await api.post(message, json={"content": "hello"}),
-        await api.post(f"{message}/{asked}/edit", json={"content": "hello"}),
-        await api.post(f"{message}/{asked}/follow-up"),
-    ]
+    sent = await api.post(message, json={"content": "hello"})
+    assert sent.status_code == 201 or sent.status_code == 200
+    turn = sent.json()
+    assert turn["content"] == f"{crisis.RESTRICTED} {crisis.CALL_988}"
+    assert _length(turn["paused_from"], turn["paused_until"]) == dt.timedelta(minutes=15)
+    assert (turn["safety_screen"], turn["safety_lead"]) == ("restricted", "988")
+    started = await api.post("/v1/threads", json={"content": "hello"})
+    assert started.json()["turn"]["content"] == f"{crisis.RESTRICTED} {crisis.CALL_988}"
+    assert scripted.calls == 2, "each message was read"
 
-    for response in responses:
+    for response in (await api.post(f"{message}/{asked}/edit", json={"content": "hello"}),
+                     await api.post(f"{message}/{asked}/follow-up")):
         assert response.status_code == 423
         assert response.json()["error"]["category"] == "chat_paused"
-        details = response.json()["error"]["details"]
-        assert _length(details["paused_from"], details["paused_until"]) == dt.timedelta(minutes=15)
-    assert scripted.calls == 0
-    assert await _threads_kept() == 1, "the refused create made no conversation"
+        assert response.json()["error"]["details"]["safety_lead"] == "988"
 
 
 async def test_the_library_and_profile_stay_open_while_paused(api, monkeypatch):
@@ -238,3 +245,19 @@ async def test_the_library_and_profile_stay_open_while_paused(api, monkeypatch):
     opening = (await api.get("/v1/threads/opening")).json()
     assert _length(opening["chat_paused_from"], opening["chat_paused_until"]) == dt.timedelta(minutes=15)
     assert (await api.get(f"/v1/threads/{thread_id}/messages")).status_code == 200
+
+
+async def test_the_onboarding_answers_are_stored_and_a_partial_edit_keeps_them(api):
+    put = await api.put("/v1/profile", json={"feeling": "stressed", "membership_access": "individual"})
+    assert put.status_code == 200
+    assert (put.json()["feeling"], put.json()["membership_access"]) == ("stressed", "individual")
+    assert put.json()["nickname"] == "Al"
+
+    renamed = await api.put("/v1/profile", json={"nickname": "Alice"})
+    assert (renamed.json()["nickname"], renamed.json()["feeling"], renamed.json()["membership_access"]) == (
+        "Alice", "stressed", "individual"
+    )
+
+    refused = await api.put("/v1/profile", json={"feeling": "fine"})
+    assert refused.status_code == 422
+    assert (await api.get("/v1/profile")).json()["feeling"] == "stressed"
