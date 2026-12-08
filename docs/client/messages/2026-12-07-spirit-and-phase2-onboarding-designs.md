@@ -11,7 +11,7 @@
   2026-12-08 (a smooth dark centre that breathes, a soft layered halo, no dots or texture).
 - **What it answers:** nothing; it sets Phase 2's visual direction and the onboarding sequence. The Spirit feedback
   repeats her earlier notes (the ones she says are "previous feedback").
-- **Requirements drawn from it:** R274 to R284 in [requirements.md](../requirements.md); the Library document of 2026-12-08 is R285.
+- **Requirements drawn from it:** R274 to R292 in [requirements.md](../requirements.md).
 - **Left out for privacy:** email addresses; nothing else.
 
 ## Manasa's email
