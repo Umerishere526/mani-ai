@@ -9,9 +9,9 @@ const MOSS = '71,102,78';
 // Each halo ring: where it sits against the centre's radius, its half-width, its strength, and how far behind the
 // centre's breath it runs, so the layers stay apart as the centre grows.
 const RINGS: [number, number, number, number][] = [
-  [1.22, 0.22, 0.5, 0],
-  [1.55, 0.28, 0.26, 0.35],
-  [1.9, 0.32, 0.13, 0.7],
+  [1.25, 0.32, 0.4, 0],
+  [1.6, 0.42, 0.22, 0.35],
+  [1.95, 0.5, 0.11, 0.7],
 ];
 
 function colours(stops: string[]) {
