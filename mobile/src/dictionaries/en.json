@@ -25,14 +25,206 @@
     "passwordHintSignUp": "Choose a password of at least 8 characters"
   },
   "onboarding": {
-    "title": "Welcome to MANI",
-    "intro": "A couple of quick choices so Mani can talk with you the way you like. You can change them later.",
-    "nicknameLabel": "What should Mani call you? (optional)",
-    "nicknamePlaceholder": "Your name or a nickname",
-    "nicknameHint": "Mani uses this name when talking with you",
-    "stylePrompt": "How would you like Mani to speak with you?",
-    "saving": "Saving...",
-    "profileLoadFailed": "We couldn't load your profile. Check your connection and try again."
+    "profileLoadFailed": "We couldn't load your profile. Check your connection and try again.",
+    "wordmark": "mani",
+    "backLabel": "Go back",
+    "progressLabel": "Onboarding progress",
+    "continue": "Continue",
+    "breath": {
+      "title": "Take a\nDeep Breath",
+      "completeTitle": "How are you\nfeeling now?",
+      "percent": "{percent}%",
+      "ringLabel": "Breathing timer"
+    },
+    "meet": {
+      "title": "Meet mani",
+      "taglineLine1": "Emotional Support",
+      "taglineLine2": "Made Simple™",
+      "spiritLabel": "mani's spirit"
+    },
+    "age": {
+      "title": "Verify Your Age",
+      "intro": "Your answers will help us shape the app around your needs.",
+      "brackets": {
+        "under18": "Under 18",
+        "18-24": "18-24",
+        "25-34": "25-34",
+        "35-44": "35-44",
+        "45-54": "45-54",
+        "55-64": "55-64",
+        "65+": "65+"
+      }
+    },
+    "weCare": {
+      "title": "We Care",
+      "body": "MANI is for adults 18 and older.",
+      "wrongAge": "I Selected the Wrong Age"
+    },
+    "terms": {
+      "title": "Terms & Privacy",
+      "dataTitle": "Your Data Is Yours",
+      "dataBody": "We never sell your personal information or use it for advertising. We use what you share to personalize your experience and improve mani.",
+      "knowTitle": "What to Know About mani",
+      "knowBody": "mani offers conversations and practical tools for emotional wellbeing. It is not a substitute for therapy, medical advice, or emergency care.",
+      "agreePrefix": "By continuing, you agree to our ",
+      "termsOfService": "Terms of Service",
+      "agreeMiddle": " and acknowledge our ",
+      "privacyPolicy": "Privacy Policy",
+      "agreeSuffix": ".",
+      "accept": "I Accept"
+    },
+    "name": {
+      "title": "What should mani call you?",
+      "placeholder": "Your name",
+      "inputLabel": "Your name or nickname"
+    },
+    "feeling": {
+      "title": "How are you feeling now?",
+      "options": {
+        "calm": "Calm",
+        "hopeful": "Hopeful",
+        "stressed": "Stressed",
+        "worried": "Worried",
+        "overwhelmed": "Overwhelmed",
+        "frustrated": "Frustrated",
+        "drained": "Drained",
+        "unsure": "Unsure"
+      }
+    },
+    "focus": {
+      "title": "What would you like to focus on?",
+      "intro": "Choose as many areas as you like.",
+      "areas": {
+        "sleep": "Sleep",
+        "stress": "Stress",
+        "relationships": "Love & Relationships",
+        "worry": "Managing Worry",
+        "anxiety": "Anxiety",
+        "boundaries": "Boundaries",
+        "burnout": "Burnout",
+        "emotionalIntelligence": "Emotional Intelligence",
+        "habits": "Building New Habits",
+        "workplace": "Workplace Challenges"
+      }
+    },
+    "personalFocus": {
+      "title": "What would you like to achieve?",
+      "goals": {
+        "clarity": "Think more clearly",
+        "calm": "Feel less overwhelmed",
+        "sleep": "Sleep better",
+        "emotions": "Manage my emotions",
+        "relationships": "Strengthen my relationships",
+        "challenges": "Handle challenges effectively"
+      },
+      "controlTitle": "What Is Within Your Control?",
+      "controlIntro": "Focus on what you can influence right now.",
+      "controls": {
+        "thoughts": "My thoughts",
+        "responses": "My responses",
+        "decisions": "My decisions",
+        "actions": "My actions",
+        "boundaries": "My boundaries",
+        "habits": "My habits"
+      },
+      "controlNote": "Change begins when you focus on what you can control."
+    },
+    "howHelps": {
+      "title": "How mani Helps",
+      "sections": [
+        {
+          "title": "Conversations That Make a Difference:",
+          "body": "Talk through what's on your mind with guidance tailored to you."
+        },
+        {
+          "title": "Practical Tools for Everyday Life:",
+          "body": "Explore guided exercises, breathing techniques, meditations, and resources for the areas you want to work on."
+        },
+        {
+          "title": "Created With Expertise and Care:",
+          "body": "Designed with expert guidance to provide thoughtful, non-clinical emotional support."
+        }
+      ]
+    },
+    "style": {
+      "title": "How would you like mani to speak to you?",
+      "intro": "Choose the style that fits you.",
+      "options": {
+        "directive": {
+          "label": "Directive",
+          "description": "Clear. Concise. Practical."
+        },
+        "reflective": {
+          "label": "Reflective",
+          "description": "Thoughtful. Perspective-building."
+        },
+        "supportive": {
+          "label": "Supportive",
+          "description": "Understanding. Encouraging."
+        }
+      },
+      "note": "You can change this at any time."
+    },
+    "notifications": {
+      "title": "MANI Helps You Stay Focused",
+      "body": "Receive daily insights and practical guidance to think clearly, make better decisions, and stay focused on your goals.",
+      "enable": "Enable Notifications",
+      "notNow": "Not Now"
+    },
+    "membership": {
+      "title": "Choose Your Access",
+      "intro": "How will you be accessing mani?",
+      "individual": {
+        "label": "Individual Membership",
+        "description": "Subscribe to mani for personal use."
+      },
+      "employer": {
+        "label": "Employer-Sponsored Access",
+        "description": "Access mani through your organization."
+      },
+      "plans": {
+        "monthly": {
+          "name": "Monthly Membership",
+          "price": "$12.99",
+          "per": "per month",
+          "detail": "Full access"
+        },
+        "annual": {
+          "name": "Annual Membership",
+          "price": "$139.99",
+          "per": "per year",
+          "detail": "Full access",
+          "badge": "BEST VALUE · SAVE 10%",
+          "equivalent": "Equivalent to $11.67 per month"
+        },
+        "trial": {
+          "name": "7-Day Free Trial",
+          "price": "$0",
+          "detail": "Chat access only during trial",
+          "after": "Then $12.99/month for full access unless canceled."
+        }
+      },
+      "renews": "Automatically renews unless canceled.",
+      "termsLink": "Terms",
+      "privacyLink": "Privacy",
+      "restoreLink": "Restore Purchases",
+      "activateTitle": "Activate Your Access",
+      "activateIntro": "Enter the access code provided by your organization.",
+      "codePlaceholder": "Organization access code",
+      "verify": "Verify Access",
+      "noCode": "Don't have an access code?\nContact your organization's benefits administrator."
+    },
+    "account": {
+      "title": "Create an account",
+      "apple": "Continue with Apple",
+      "google": "Continue with Google",
+      "facebook": "Continue with Facebook",
+      "email": "Continue with Email",
+      "comingSoon": "Coming soon",
+      "agreeMiddle": " and ",
+      "haveAccount": "Already have an account?",
+      "logIn": "Log in"
+    }
   },
   "errors": {
     "invalidCredentials": "That email and password don't match an account.",
@@ -136,19 +328,22 @@
     "loadingExerciseLabel": "Loading exercise",
     "failedToLoadAudio": "Failed to load audio. Please try again.",
     "playbackFailed": "Playback failed. Please try again.",
-    "begin": "Begin",
     "loadingAudio": "Loading...",
     "loadingAudioLabel": "Loading audio",
-    "beginLabel": "Begin exercise",
-    "beginHint": "Starts playing the exercise audio",
     "pauseLabel": "Pause exercise",
     "playLabel": "Play exercise",
-    "remainingTimeLabel": "Time remaining",
-    "completeTitle": "Exercise complete",
-    "continueChatting": "Continue chatting",
-    "visitLibrary": "Visit library",
     "comingSoonItem": "Coming soon",
-    "loadingLabel": "Loading the library"
+    "loadingLabel": "Loading the library",
+    "libraryTitle": "Library",
+    "librarySubtitle": "Choose what you need right now.",
+    "lengthSeconds": "{count} seconds",
+    "lengthMinute": "{count} minute",
+    "lengthMinutes": "{count} minutes",
+    "spiritLabel": "MANI's spirit",
+    "backToLibraryLabel": "Back to Library",
+    "elapsedOfTotalLabel": "{elapsed} of {total}",
+    "helpedLabel": "It helped",
+    "notHelpedLabel": "It did not help"
   },
   "shared": {
     "gradientSphereLabel": "Mani sphere",

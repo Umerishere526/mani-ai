@@ -2,7 +2,7 @@
 // ABOUTME: guarded route stack inside the app-wide providers and the global drawer.
 
 import * as SplashScreen from "expo-splash-screen";
-import { ChatSafetyProvider, DrawerProvider, OnboardingProvider } from "@/providers";
+import { ChatSafetyProvider, DrawerProvider, OnboardingAnswersProvider, OnboardingProvider } from "@/providers";
 import { GlobalDrawer } from "@/components/global-drawer";
 import { RootStack } from "@/components/navigation";
 import "../global.css";
@@ -11,13 +11,15 @@ SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   return (
-    <OnboardingProvider>
-      <DrawerProvider>
-        <ChatSafetyProvider>
-          <RootStack />
-          <GlobalDrawer />
-        </ChatSafetyProvider>
-      </DrawerProvider>
-    </OnboardingProvider>
+    <OnboardingAnswersProvider>
+      <OnboardingProvider>
+        <DrawerProvider>
+          <ChatSafetyProvider>
+            <RootStack />
+            <GlobalDrawer />
+          </ChatSafetyProvider>
+        </DrawerProvider>
+      </OnboardingProvider>
+    </OnboardingAnswersProvider>
   );
 }

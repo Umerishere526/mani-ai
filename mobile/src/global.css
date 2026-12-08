@@ -18,20 +18,20 @@
   interpolation outputs). Keep the two in sync by hand; there is no code generation step.
 */
 @theme {
-  /* Primary - Mani branded green, 500 is the base */
-  --color-primary-50: #f2f6f0;
-  --color-primary-100: #e0e9dc;
-  --color-primary-200: #c5d6bc;
-  --color-primary-300: #a5bb88;
-  --color-primary-325: #8ba872;
-  --color-primary-350: #749a5e;
-  --color-primary-375: #5e874c;
-  --color-primary-400: #4d7640;
-  --color-primary-500: #43653a;
-  --color-primary-600: #395631;
-  --color-primary-700: #2e4628;
-  --color-primary-800: #24371f;
-  --color-primary-900: #1a2816;
+  /* Primary - MANI brand green: 900 (#0E2E1E) is the app background, 800 and 500 the gradient ends */
+  --color-primary-50: #eef5f1;
+  --color-primary-100: #d5e6dc;
+  --color-primary-200: #aecdbb;
+  --color-primary-300: #84b398;
+  --color-primary-325: #70a487;
+  --color-primary-350: #5d9576;
+  --color-primary-375: #4b8566;
+  --color-primary-400: #3a7556;
+  --color-primary-500: #2a6045;
+  --color-primary-600: #22553d;
+  --color-primary-700: #1a4a34;
+  --color-primary-800: #123a29;
+  --color-primary-900: #0e2e1e;
 
   /* Secondary - cream, 500 is the base */
   --color-secondary-50: #fffcf7;
@@ -44,6 +44,19 @@
   --color-secondary-700: #e6d1b3;
   --color-secondary-800: #d4bc99;
   --color-secondary-900: #c2a780;
+
+  /* Pearl - text and controls on the green screens: pearl the brightest, then mist, sage and stone */
+  --color-pearl: #f3efe6;
+  --color-mist: #c9ccc8;
+  --color-sage: #b9c9bf;
+  --color-stone: #9aa39f;
+  --color-ink: #07080a;
+  /* Phase 2 lookbook: the breathing ring and the spirit's own green, and a capsule while pressed */
+  --color-deep: #071b12;
+  --color-support: #1b3d2b;
+  --color-tonal: #2c503b;
+  --color-moss: #47664e;
+  --color-pressed: #1b3d2b;
 
   /* Backgrounds */
   --color-bg-default: #fafaf8;
@@ -94,4 +107,8 @@
   --font-sans-medium: "Montserrat-Medium";
   --font-sans-semibold: "Montserrat-SemiBold";
   --font-sans-bold: "Montserrat-Bold";
+  /* The Phase 2 lookbook's type: Libre Baskerville for headings, Avenir for everything else. Avenir ships with iOS
+     only; Android has no Avenir, so it falls back to the system sans. */
+  --font-serif: "LibreBaskerville-Regular";
+  --font-body: "Avenir";
 }

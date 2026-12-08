@@ -7,7 +7,7 @@ export { PrimaryButton, type PrimaryButtonProps } from './primary-button';
 export { SecondaryButton, type SecondaryButtonProps } from './secondary-button';
 export { SendButton, type SendButtonProps } from './send-button';
 export { CardGradient } from './card-gradient';
-export { CircularProgressButton, type CircularProgressButtonProps } from './circular-progress-button';
+export { ScreenBackground, type ScreenBackgroundProps, type GlowPosition } from './screen-background';
 export { GradientSphere, type GradientSphereProps } from './gradient-sphere';
 export { AppHeader, type AppHeaderProps } from './app-header';
 export { AiDisclosure, type AiDisclosureProps } from './ai-disclosure';

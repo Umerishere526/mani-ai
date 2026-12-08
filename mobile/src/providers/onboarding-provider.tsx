@@ -1,9 +1,11 @@
 // ABOUTME: Knows whether the signed-in person has finished onboarding (chosen a default conversation style) and
-// ABOUTME: their nickname, read from GET /v1/profile, so the route guard can send them there and the menu can greet them.
+// ABOUTME: their nickname, read from GET /v1/profile; sends the answers collected before sign-up to the profile.
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { getProfile } from '@/lib/api/profile';
+import { createContext, useContext, useEffect, useEffectEvent, useState, type ReactNode } from 'react';
+import { getProfile, updateProfile } from '@/lib/api/profile';
+import { profileFromAnswers } from '@/lib/onboarding/profile-from-answers';
 import { useSession } from '@/hooks/useSession';
+import { useOnboardingAnswers } from './onboarding-answers-provider';
 
 export type OnboardingStatus = 'signedOut' | 'checking' | 'needed' | 'done' | 'error';
 
@@ -11,35 +13,59 @@ interface OnboardingContextValue {
   status: OnboardingStatus;
   nickname: string | null;
   retry: () => void;
-  complete: (nickname: string | null) => void;
+  /** PUTs the answers kept on the device to the profile, then marks onboarding done. */
+  submitAnswers: () => Promise<void>;
 }
 
-type CheckedStatus = Extract<OnboardingStatus, 'needed' | 'done' | 'error'>;
+interface Checked {
+  userId: string;
+  status: Extract<OnboardingStatus, 'needed' | 'done' | 'error'>;
+  nickname: string | null;
+}
 
 const OnboardingContext = createContext<OnboardingContextValue | null>(null);
 
 export function OnboardingProvider({ children }: { children: ReactNode }) {
   const { session } = useSession();
+  const { answers, isLoaded, clear } = useOnboardingAnswers();
   const userId = session?.user?.id ?? null;
-  const [checked, setChecked] = useState<{ userId: string; status: CheckedStatus; nickname: string | null } | null>(null);
+  const [checked, setChecked] = useState<Checked | null>(null);
   const [attempt, setAttempt] = useState(0);
 
+  const sendAnswers = async (forUser: string): Promise<Checked> => {
+    try {
+      const saved = await updateProfile(profileFromAnswers(answers));
+      clear();
+      return { userId: forUser, status: 'done', nickname: saved?.nickname ?? null };
+    } catch {
+      return { userId: forUser, status: 'error', nickname: null };
+    }
+  };
+
+  // Answers given before the account existed go to the profile as soon as it is known to lack a style, so the
+  // check waits until they have been read from the device. Only this check sends them unasked: someone walking
+  // the screens while signed in finishes at Create an Account.
+  const check = useEffectEvent(async (forUser: string): Promise<Checked> => {
+    try {
+      const profile = await getProfile();
+      if (profile?.support_style) return { userId: forUser, status: 'done', nickname: profile?.nickname ?? null };
+      if (answers?.style) return sendAnswers(forUser);
+      return { userId: forUser, status: 'needed', nickname: profile?.nickname ?? null };
+    } catch {
+      return { userId: forUser, status: 'error', nickname: null };
+    }
+  });
+
   useEffect(() => {
-    if (!userId) return;
+    if (!userId || !isLoaded) return;
     let isCurrent = true;
-    getProfile()
-      .then((profile) => {
-        if (isCurrent) {
-          setChecked({ userId, status: profile?.support_style ? 'done' : 'needed', nickname: profile?.nickname ?? null });
-        }
-      })
-      .catch(() => {
-        if (isCurrent) setChecked({ userId, status: 'error', nickname: null });
-      });
+    check(userId).then((result) => {
+      if (isCurrent) setChecked(result);
+    });
     return () => {
       isCurrent = false;
     };
-  }, [userId, attempt]);
+  }, [userId, attempt, isLoaded]);
 
   let status: OnboardingStatus = 'signedOut';
   if (userId) status = checked?.userId === userId ? checked.status : 'checking';
@@ -51,8 +77,8 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
       setChecked(null);
       setAttempt((count) => count + 1);
     },
-    complete: (nickname) => {
-      if (userId) setChecked({ userId, status: 'done', nickname });
+    submitAnswers: async () => {
+      if (userId) setChecked(await sendAnswers(userId));
     },
   };
 

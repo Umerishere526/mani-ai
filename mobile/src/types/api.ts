@@ -2,12 +2,15 @@
 // ABOUTME: backend/mani/models/api.py by structure for the routes the app calls.
 
 import type { ConversationStyle } from './chat';
+import type { Feeling, MembershipAccess } from './onboarding';
 
 export interface ProfileOut {
   nickname: string | null;
   topics: string[];
   support_style: ConversationStyle | null;
   age_bracket: string | null;
+  feeling: Feeling | null;
+  membership_access: MembershipAccess | null;
   chat_paused_from: string | null;
   chat_paused_until: string | null;
 }
@@ -15,7 +18,11 @@ export interface ProfileOut {
 // Partial by design: a field left out keeps its stored value.
 export interface ProfileIn {
   nickname?: string;
+  topics?: string[];
   support_style?: ConversationStyle;
+  age_bracket?: string;
+  feeling?: Feeling;
+  membership_access?: MembershipAccess;
 }
 
 export interface ExerciseOut {

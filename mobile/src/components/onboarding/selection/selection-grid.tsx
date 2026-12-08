@@ -1,0 +1,52 @@
+// ABOUTME: Lays out a screen's choices as rows of circles or tiles with the lookbook's breathing room, either
+// ABOUTME: outlined or shaded darker to lighter down the rows, and reports each tap by value.
+
+import { View } from 'react-native';
+import { ladderShade } from '@/lib/onboarding/grid';
+import { SelectionCircle } from './selection-circle';
+import { SelectionTile } from './selection-tile';
+
+export interface SelectionGridOption<T extends string> {
+  value: T;
+  label: string;
+}
+
+export interface SelectionGridProps<T extends string> {
+  options: readonly SelectionGridOption<T>[];
+  selected: readonly T[];
+  onPress: (value: T) => void;
+  shape: 'circle' | 'tile';
+  columns: 2 | 3;
+  /** Outlined translucent options, or the tonal ladder from the supporting green at the top to moss at the bottom. */
+  shading?: 'outline' | 'ladder';
+}
+
+function rowsOf<T>(items: readonly T[], size: number): T[][] {
+  const rows: T[][] = [];
+  for (let start = 0; start < items.length; start += size) rows.push(items.slice(start, start + size));
+  return rows;
+}
+
+export function SelectionGrid<T extends string>({ options, selected, onPress, shape, columns, shading = 'outline' }: SelectionGridProps<T>) {
+  const Option = shape === 'circle' ? SelectionCircle : SelectionTile;
+  const rows = rowsOf(options, columns);
+
+  return (
+    <View className="gap-3">
+      {rows.map((row, rowIndex) => (
+        <View key={row[0]?.value} className="flex-row gap-3">
+          {row.map((option) => (
+            <Option
+              key={option.value}
+              label={option.label}
+              selected={selected.includes(option.value)}
+              columns={columns}
+              shade={shading === 'ladder' ? ladderShade(rowIndex, rows.length) : undefined}
+              onPress={() => onPress(option.value)}
+            />
+          ))}
+        </View>
+      ))}
+    </View>
+  );
+}

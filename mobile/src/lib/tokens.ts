@@ -10,19 +10,19 @@
  */
 export const colors = {
   primary: {
-    50: '#F2F6F0',
-    100: '#E0E9DC',
-    200: '#C5D6BC',
-    300: '#A5BB88',
-    325: '#8BA872',
-    350: '#749A5E',
-    375: '#5E874C',
-    400: '#4D7640',
-    500: '#43653A',
-    600: '#395631',
-    700: '#2E4628',
-    800: '#24371F',
-    900: '#1A2816',
+    50: '#EEF5F1',
+    100: '#D5E6DC',
+    200: '#AECDBB',
+    300: '#84B398',
+    325: '#70A487',
+    350: '#5D9576',
+    375: '#4B8566',
+    400: '#3A7556',
+    500: '#2A6045',
+    600: '#22553D',
+    700: '#1A4A34',
+    800: '#123A29',
+    900: '#0E2E1E',
   },
   secondary: {
     50: '#FFFCF7',
@@ -36,6 +36,18 @@ export const colors = {
     800: '#D4BC99',
     900: '#C2A780',
   },
+  pearl: '#F3EFE6',
+  mist: '#C9CCC8',
+  sage: '#B9C9BF',
+  stone: '#9AA39F',
+  ink: '#07080A',
+  // The lookbook's tonal family around the primary green: deep edges, supporting green, the lighter tonal area
+  // the glow lifts to, and the accent (moss) the spirit and ring are drawn in. A pressed capsule is the supporting green.
+  deep: '#071B12',
+  support: '#1B3D2B',
+  tonal: '#2C503B',
+  moss: '#47664E',
+  pressed: '#1B3D2B',
   bg: {
     default: '#FAFAF8',
     card: '#FFFFFF',
@@ -83,8 +95,30 @@ export const fonts = {
   medium: 'Montserrat-Medium',
   semibold: 'Montserrat-SemiBold',
   bold: 'Montserrat-Bold',
+  serif: 'LibreBaskerville-Regular',
+  body: 'Avenir',
 } as const;
 
 export type Colors = typeof colors;
 export type Radii = typeof radii;
 export type Fonts = typeof fonts;
+
+/** The screen background: left-to-right brand green, darkest at 40% across. */
+/** Each library topic's colour as `r, g, b`, for tints at different strengths; keyed by topic id. */
+export const topicColors: Record<string, string> = {
+  Anxiety: '79, 139, 255',
+  Boundaries: '155, 107, 255',
+  BuildingHabits: '242, 193, 78',
+  EmotionalIntelligence: '46, 196, 182',
+  LoveRelationships: '255, 92, 138',
+  ManagingWorry: '127, 209, 255',
+  Sleep: '120, 128, 220',
+  Burnout: '255, 138, 76',
+  Stress: '235, 87, 87',
+  WorkplaceChallenges: '160, 200, 120',
+};
+
+/** A topic's colour, or the brand's light green for a topic without one. */
+export function topicColor(topicId: string): string {
+  return topicColors[topicId] ?? '132, 179, 152';
+}

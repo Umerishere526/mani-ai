@@ -1,0 +1,37 @@
+// ABOUTME: Onboarding's "How are you feeling now?": one of eight circles, ivory once chosen, saved to the
+// ABOUTME: answers on Continue (Phase 2 lookbook, Part One).
+
+import { useState } from 'react';
+import { View } from 'react-native';
+import { CapsuleButton, Heading, OnboardingShell } from '@/components/onboarding';
+import { SelectionGrid, type SelectionGridOption } from '@/components/onboarding/selection';
+import en from '@/dictionaries/en.json';
+import { pushNextRoute } from '@/lib/onboarding/navigation';
+import { useOnboardingAnswers } from '@/providers';
+import type { Feeling } from '@/types/onboarding';
+
+const ROUTE = '/(onboarding)/feeling';
+
+const FEELINGS: readonly Feeling[] = ['calm', 'hopeful', 'stressed', 'worried', 'overwhelmed', 'frustrated', 'drained', 'unsure'];
+const OPTIONS: SelectionGridOption<Feeling>[] = FEELINGS.map((value) => ({ value, label: en.onboarding.feeling.options[value] }));
+
+export default function FeelingScreen() {
+  const { answers, update } = useOnboardingAnswers();
+  const [choice, setChoice] = useState<Feeling | null>(null);
+  const feeling = choice ?? answers?.feeling ?? null;
+
+  const handleContinue = () => {
+    if (!feeling) return;
+    update({ feeling });
+    pushNextRoute(ROUTE);
+  };
+
+  return (
+    <OnboardingShell route={ROUTE} footer={<CapsuleButton label={en.onboarding.continue} onPress={handleContinue} disabled={!feeling} />}>
+      <View className="gap-8">
+        <Heading className="text-center">{en.onboarding.feeling.title}</Heading>
+        <SelectionGrid options={OPTIONS} selected={feeling ? [feeling] : []} onPress={setChoice} shape="circle" columns={2} shading="ladder" />
+      </View>
+    </OnboardingShell>
+  );
+}

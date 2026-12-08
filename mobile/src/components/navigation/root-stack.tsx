@@ -1,4 +1,4 @@
-// ABOUTME: The app's route guard: signed out reaches only sign-in and sign-up, signed in but
+// ABOUTME: The app's route guard: signed out reaches only onboarding, sign-in and sign-up, signed in but
 // ABOUTME: not onboarded reaches only onboarding, and everyone else reaches the app itself.
 
 import { useEffect } from 'react';
@@ -11,6 +11,7 @@ import { useSession } from '@/hooks/useSession';
 import { sessionManager } from '@/lib/api';
 import { colors } from '@/lib/tokens';
 import { useOnboarding } from '@/providers';
+import { ScreenBackground } from '@/components/shared';
 
 export function RootStack() {
   const { status } = useSession();
@@ -29,6 +30,7 @@ export function RootStack() {
   if (!isSettled) {
     return (
       <View className="flex-1 items-center justify-center bg-primary-900">
+        <ScreenBackground />
         <ActivityIndicator color={colors.secondary[500]} accessibilityLabel={en.common.loading} />
       </View>
     );
@@ -39,13 +41,13 @@ export function RootStack() {
   }
 
   return (
-    <Stack screenOptions={{ headerShown: false }}>
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.primary[900] } }}>
+      <Stack.Protected guard={!isSignedIn || onboarding.status === 'needed'}>
+        <Stack.Screen name="(onboarding)" />
+      </Stack.Protected>
       <Stack.Protected guard={!isSignedIn}>
         <Stack.Screen name="sign-in" />
         <Stack.Screen name="sign-up" />
-      </Stack.Protected>
-      <Stack.Protected guard={isSignedIn && onboarding.status === 'needed'}>
-        <Stack.Screen name="onboarding" />
       </Stack.Protected>
       <Stack.Protected guard={isSignedIn && onboarding.status === 'done'}>
         <Stack.Screen name="index" />
