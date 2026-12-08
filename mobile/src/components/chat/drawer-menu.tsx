@@ -1,5 +1,5 @@
 // ABOUTME: The drawer's menu: Home with the settings folded beneath it, Start New Chat, Previous Chats folding the
-// ABOUTME: thread list, Library and Safety; Log out sits with the settings. Settings without a screen yet do nothing.
+// ABOUTME: thread list, Library, Safety and Log Out, always in view. Settings without a screen yet do nothing.
 
 import { View } from 'react-native';
 import type { Href } from 'expo-router';
@@ -34,7 +34,6 @@ export function DrawerMenu({ threads, onNewChat, onNavigate, onThreadPress }: Dr
         {SETTINGS.map(({ label, href }) => (
           <DrawerItem key={label} label={label} level="sub" onPress={href ? () => onNavigate(href) : undefined} />
         ))}
-        <DrawerItem label={en.settings.logOut} level="sub" onPress={() => sessionManager.signOut()} />
       </DrawerGroup>
       <DrawerItem label={en.drawer.startNewChat} onPress={onNewChat} />
       <DrawerGroup label={en.drawer.previousChats} accessibilityHint={en.drawer.previousChatsHint}>
@@ -42,6 +41,7 @@ export function DrawerMenu({ threads, onNewChat, onNavigate, onThreadPress }: Dr
       </DrawerGroup>
       <DrawerItem label={en.drawer.library} onPress={() => onNavigate('/exercises')} />
       <DrawerItem label={en.drawer.safety} onPress={() => onNavigate(SAFETY_ROUTE)} />
+      <DrawerItem label={en.settings.logOut} onPress={() => sessionManager.signOut()} />
     </View>
   );
 }
