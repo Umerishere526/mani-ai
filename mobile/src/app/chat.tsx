@@ -1,10 +1,10 @@
-// ABOUTME: Chat screen route: a new conversation's style picker, then the conversation, its composer and
-// ABOUTME: the suggested-reply buttons; the safety pause blocks sending in every thread.
+// ABOUTME: Chat screen route: a new conversation's style picker, then the conversation, its composer and the
+// ABOUTME: suggested-reply buttons, over the bottom nav; the safety pause blocks sending in every thread.
 
 import { useEffect, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, StatusBar, View } from "react-native";
 import { useLocalSearchParams, router } from "expo-router";
-import { AppHeader, NoiseOverlay, ScreenBackground } from "@/components/shared";
+import { AppHeader, BottomNav, NoiseOverlay, ScreenBackground } from "@/components/shared";
 import { ChatConversation, ChatOpening, LoadFailed, type ChatInputBarRef } from "@/components/chat";
 import { useChat } from "@/hooks/useChat";
 import { useChatSafety } from "@/providers";
@@ -12,10 +12,12 @@ import { promptAction } from "@/lib/chat";
 import type { SmartPrompt } from "@/types/chat";
 
 export default function ChatScreen() {
-  const params = useLocalSearchParams<{ threadId?: string; requestNewThread?: string }>();
+  const params = useLocalSearchParams<{ threadId?: string; requestNewThread?: string; opener?: string }>();
   const safety = useChatSafety();
   const chatInputRef = useRef<ChatInputBarRef>(null);
   const [inputValue, setInputValue] = useState("");
+  // A first message handed over by Home's chips, sent once the new thread has its style.
+  const pendingOpener = useRef<string | null>(null);
   // The pause is account-wide: a new chat or another thread starts paused too.
   const paused = safety.pause !== null;
   const chat = useChat(params.threadId, { onTurn: safety.noteTurn, onSendError: safety.noteSendError });
@@ -24,10 +26,19 @@ export default function ChatScreen() {
   useEffect(() => {
     if (params.requestNewThread === "true") {
       chat.startNewThread();
-      router.setParams({ requestNewThread: undefined });
+      pendingOpener.current = params.opener ?? null;
+      router.setParams({ requestNewThread: undefined, opener: undefined });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.requestNewThread]);
+
+  useEffect(() => {
+    const opener = pendingOpener.current;
+    if (opener === null || !chat.started) return;
+    pendingOpener.current = null;
+    if (!paused) chat.send(opener);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chat.started]);
 
   const handleSend = () => {
     if (!inputValue.trim() || isWaitingForReply || paused) return;
@@ -89,6 +100,7 @@ export default function ChatScreen() {
         <AppHeader onNewChatPress={handleNewChat} />
         {renderBody()}
       </KeyboardAvoidingView>
+      <BottomNav active="chat" />
       <NoiseOverlay />
     </View>
   );

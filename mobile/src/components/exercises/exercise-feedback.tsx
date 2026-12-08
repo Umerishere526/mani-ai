@@ -1,4 +1,4 @@
-// ABOUTME: Thumbs up or down, shown over the foot of the spirit once a recording ends; the chosen thumb fills
+// ABOUTME: Thumbs up or down, taking the controls' place once a recording ends; the chosen thumb fills
 // ABOUTME: pearl and both lock, as the person has answered.
 
 import { Pressable } from 'react-native';
@@ -21,7 +21,7 @@ export interface ExerciseFeedbackProps {
 
 export function ExerciseFeedback({ rating, onRate }: ExerciseFeedbackProps) {
   return (
-    <Animated.View entering={FadeInDown.duration(500)} className="absolute inset-x-0 bottom-2 flex-row justify-center gap-3.5">
+    <Animated.View entering={FadeInDown.duration(500)} className="flex-row justify-center gap-3.5">
       {THUMBS.map((thumb) => {
         const chosen = rating === thumb.rating;
         return (

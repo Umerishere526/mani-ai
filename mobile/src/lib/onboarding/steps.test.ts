@@ -15,6 +15,12 @@ describe('progressOf', () => {
     expect(progressOf('/(onboarding)/name')).toBeGreaterThan(progressOf('/(onboarding)/age') ?? 0);
     expect(progressOf('/(onboarding)/account')).toBe(1);
   });
+
+  it('stays full on the sign-in and sign-up forms and on Welcome', () => {
+    expect(progressOf('/sign-in')).toBe(1);
+    expect(progressOf('/sign-up')).toBe(1);
+    expect(progressOf('/welcome')).toBe(1);
+  });
 });
 
 describe('nextRoute', () => {

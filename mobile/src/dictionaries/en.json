@@ -4,17 +4,20 @@
     "error": "Something went wrong",
     "retry": "Try again"
   },
+  "welcome": {
+    "title": "Welcome,",
+    "titleNamed": "Welcome {name},",
+    "letsChat": "Let's Chat"
+  },
   "auth": {
-    "signInTitle": "Sign In",
-    "signInIntro": "Welcome back. Sign in with your email and password.",
+    "signInTitle": "Welcome back",
+    "noAccount": "Don't have an account?",
+    "signUpLink": "Sign up",
+    "signInLink": "Sign in",
     "signIn": "Sign In",
     "signingIn": "Signing in...",
-    "toSignUp": "New here? Create an account",
-    "signUpTitle": "Create Account",
-    "signUpIntro": "Create an account with your email and a password of at least 8 characters.",
     "signUp": "Create Account",
     "signingUp": "Creating account...",
-    "toSignIn": "Already have an account? Sign in",
     "confirmEmailTitle": "Check Your Email",
     "confirmEmailIntro": "We sent a confirmation link to the address below. Open it, then come back and sign in.",
     "emailLabel": "Email",
@@ -236,11 +239,73 @@
     "timeout": "This is taking longer than it should. Please try again."
   },
   "home": {
-    "greeting": "Support starts here",
-    "loadingExercisesLabel": "Loading exercises",
-    "exerciseCardHint": "Tap to start this exercise",
-    "libraryLink": "For more tools, explore the library",
-    "libraryLinkHint": "Opens the exercise library"
+    "greetingFirst": "Hi {name}",
+    "greetingReturn": "Welcome back, {name}",
+    "greetingFirstAnonymous": "Hi there",
+    "greetingReturnAnonymous": "Welcome back",
+    "prompt": "What's on your mind?",
+    "themeHint": "Starts a chat about this",
+    "themes": [
+      "Burnout",
+      "Boundaries",
+      "Anxiety",
+      "Declutter your mind",
+      "Relax before sleep",
+      "Worry",
+      "Stress",
+      "Stop the spiral",
+      "Overthinking",
+      "Building self awareness",
+      "Relationships",
+      "Managing emotions",
+      "Overwhelm",
+      "Self doubt",
+      "Imposter syndrome",
+      "Workplace challenges",
+      "Building new habits",
+      "Work life challenges",
+      "Decision making",
+      "Calm your mind",
+      "Regaining control",
+      "Finding your balance",
+      "Strengthening your confidence",
+      "Releasing relationship stress",
+      "Quieting your mind for sleep",
+      "The cost of saying yes"
+    ],
+    "startChatting": "Start Chatting",
+    "exploreLibrary": "Explore Library",
+    "dailyPractice": "Daily Practice",
+    "myFavorites": "My Favorites",
+    "recentlyUsed": "Recently Used",
+    "exerciseCardHint": "Tap to start this exercise"
+  },
+  "drawer": {
+    "closeLabel": "Close menu",
+    "home": "Home",
+    "settings": {
+      "changeName": "Change name",
+      "notifications": "Notifications",
+      "changeEmail": "Change email",
+      "changePassword": "Change password",
+      "subscription": "Subscription management"
+    },
+    "startNewChat": "Start New Chat",
+    "previousChats": "Previous Chats",
+    "previousChatsHint": "Shows or hides your conversations",
+    "noChats": "No conversations yet",
+    "library": "Library",
+    "safety": "Safety",
+    "getInTouch": "Get in Touch with Mani",
+    "faq": "FAQ",
+    "privacyPolicy": "Privacy Policy",
+    "terms": "Terms and Conditions",
+    "feedback": "Feedback",
+    "follow": "Follow",
+    "instagram": "Instagram",
+    "tiktok": "TikTok",
+    "youtube": "YouTube",
+    "reddit": "Reddit"
   },
   "settings": {
     "title": "Settings",
@@ -322,7 +387,6 @@
     "cancel": "Keep My Account"
   },
   "exercises": {
-    "comingSoon": "150+ topics coming soon",
     "failedToLoad": "Failed to load exercises",
     "empty": "No exercises available yet",
     "loadingExerciseLabel": "Loading exercise",
@@ -335,41 +399,58 @@
     "comingSoonItem": "Coming soon",
     "loadingLabel": "Loading the library",
     "libraryTitle": "Library",
-    "librarySubtitle": "Choose what you need right now.",
+    "searchPlaceholder": "Search topics or exercises",
+    "searchLabel": "Search topics or exercises",
+    "clearSearchLabel": "Clear search",
+    "searchTerms": ["Worry", "Anxiety", "Overthinking", "Stress", "Sleep"],
+    "searchTermHint": "Searches the library for this",
+    "topicsHeading": "Topics",
+    "exercisesHeading": "Exercises",
+    "noResults": "Nothing in the library matches that yet.",
+    "recentlyUsed": "Recently Used",
+    "recentlyUsedHint": "Opens the exercises you used recently",
+    "recentEmpty": "The exercises you open will be listed here.",
+    "favorites": "Favorites",
+    "favoritesHint": "Opens the exercises you saved",
+    "favoritesEmpty": "The exercises you save will be listed here.",
+    "exerciseCount": {
+      "one": "{count} exercise",
+      "other": "{count} exercises"
+    },
+    "topicHint": "Opens this topic's exercises",
     "lengthSeconds": "{count} seconds",
     "lengthMinute": "{count} minute",
     "lengthMinutes": "{count} minutes",
     "spiritLabel": "MANI's spirit",
     "backToLibraryLabel": "Back to Library",
     "elapsedOfTotalLabel": "{elapsed} of {total}",
+    "rewindLabel": "Back 15 seconds",
+    "forwardLabel": "Forward 15 seconds",
+    "skipSeconds": "15",
+    "exerciseProgressLabel": "Exercise progress",
+    "playbackProgressLabel": "Playback progress",
+    "formationLabel": "The exercise's dot formation",
+    "favoriteLabel": "Save to Favorites",
+    "unfavoriteLabel": "Remove from Favorites",
     "helpedLabel": "It helped",
     "notHelpedLabel": "It did not help"
   },
   "shared": {
-    "gradientSphereLabel": "Mani sphere",
     "sendButtonLabel": "Send message"
   },
   "chat": {
     "typingIndicatorLabel": "Mani is typing",
     "openMenuLabel": "Open menu",
-    "getHelpNowLabel": "Get help now",
-    "getHelpNow": "Get Help Now",
     "newConversationLabel": "New conversation",
     "messageInputLabel": "Message input",
     "messageInputHint": "Type your message here",
     "messagePlaceholder": "Message",
     "getHelpLabel": "Get help",
     "getHelp": "Get Help",
-    "closeDrawerLabel": "Close drawer",
-    "closeMenuLabel": "Close menu",
-    "startNewConversationLabel": "Start new conversation",
-    "startNewConversation": "Start New Conversation",
-    "openSettingsLabel": "Open settings",
     "goBackLabel": "Go back",
     "userMessageLabel": "You: {message}",
     "maniMessageLabel": "Mani: {message}",
     "threadLabel": "Conversation: {title}",
-    "profileFallbackName": "User",
     "newConversationFallbackTitle": "New conversation",
     "dateGroups": {
       "today": "Today",
@@ -391,9 +472,6 @@
         "description": "Mani reflects back what you share to help you explore it more deeply"
       }
     },
-    "navHome": "Home",
-    "navLibrary": "Library",
-    "navGetHelpNow": "Get Help Now",
     "messagesListLabel": "Chat messages",
     "crisisBannerText": "Chat is paused. Tap to view support resources.",
     "crisisBannerLabel": "View crisis resources",
@@ -468,5 +546,44 @@
     "chat": "Chat",
     "library": "Library",
     "getHelp": "Get Help"
+  },
+  "getHelp": {
+    "title": "Get Help Now",
+    "intro": "If you or someone you know is in distress or considering self-harm, reach out now. These numbers are free, confidential, and available 24/7.",
+    "call": "Call",
+    "text": "Text",
+    "callLabel": "Call {name}",
+    "textLabel": "Text {name}",
+    "emergency": {
+      "label": "Emergency",
+      "name": "911 Immediate Danger"
+    },
+    "support": {
+      "label": "Suicide & Crisis Support",
+      "name": "988 Lifeline"
+    },
+    "resources": [
+      {
+        "label": "Domestic Violence Support",
+        "name": "National Domestic Violence Hotline",
+        "phone": "1-800-799-7233",
+        "sms": "88788",
+        "smsBody": "START"
+      },
+      {
+        "label": "LGBTQ+ Crisis Support",
+        "name": "The Trevor Project",
+        "phone": "1-866-488-7386",
+        "sms": "678-678",
+        "smsBody": "START"
+      },
+      {
+        "label": "Mental Health & Substance Use Support",
+        "name": "SAMHSA National Helpline",
+        "phone": "1-800-662-4357",
+        "sms": null,
+        "smsBody": null
+      }
+    ]
   }
 }

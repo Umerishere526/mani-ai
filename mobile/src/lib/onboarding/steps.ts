@@ -20,9 +20,13 @@ export const ONBOARDING_ROUTES = [
 
 export type OnboardingRoute = (typeof ONBOARDING_ROUTES)[number];
 
+/** Screens outside the onboarding stack that wear its frame: the sign-in and sign-up forms and Welcome. */
+export type FramedRoute = OnboardingRoute | '/sign-in' | '/sign-up' | '/welcome';
+
 // The step each screen counts as. We Care and Terms stay at Verify Your Age's level, as the lookbook asks:
-// the person has not advanced beyond age verification on either.
-const STEP_OF: Record<OnboardingRoute, number | null> = {
+// the person has not advanced beyond age verification on either. Signing in or up is an alternative to Create an
+// Account, and Welcome is the final screen, so the bar stays full on all three.
+const STEP_OF: Record<FramedRoute, number | null> = {
   '/(onboarding)/breath': null,
   '/(onboarding)/meet': null,
   '/(onboarding)/age': 1,
@@ -37,12 +41,15 @@ const STEP_OF: Record<OnboardingRoute, number | null> = {
   '/(onboarding)/notifications': 8,
   '/(onboarding)/membership': 9,
   '/(onboarding)/account': 10,
+  '/sign-in': 10,
+  '/sign-up': 10,
+  '/welcome': 10,
 };
 
 const LAST_STEP = 10;
 
 /** How full the progress bar is on a screen, 0 to 1; null on the screens before the bar appears. */
-export function progressOf(route: OnboardingRoute): number | null {
+export function progressOf(route: FramedRoute): number | null {
   const step = STEP_OF[route];
   return step === null ? null : step / LAST_STEP;
 }

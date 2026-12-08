@@ -1,7 +1,7 @@
-// ABOUTME: How the library is laid out: topics two to a row, each with its featured exercise, and a topic's own
-// ABOUTME: exercises first, then the ones it lists from other topics under each subcategory, in the backend's order.
+// ABOUTME: How the library is laid out: topics two to a row with how many exercises each holds, a search over topic
+// ABOUTME: and exercise titles, and a topic's own exercises first, then those it lists under each subcategory.
 
-import type { Exercise, ExerciseGroup } from '@/types/exercise';
+import type { Exercise, ExerciseGroup, Topic } from '@/types/exercise';
 
 /** Items two to a row, in order; an odd count leaves the last row with one. */
 export function pairs<T>(items: T[]): T[][] {
@@ -18,11 +18,22 @@ export function groupBySubcategory(exercises: Exercise[]): ExerciseGroup[] {
   return [...groups].map(([subcategory, grouped]) => ({ subcategory, exercises: grouped }));
 }
 
-/** Each topic's featured exercise: the first of its own, in the portal's order, that has a recording to play. */
-export function featuredByTopic(exercises: Exercise[]): Map<string, Exercise> {
-  const featured = new Map<string, Exercise>();
-  for (const exercise of exercises) {
-    if (exercise.recorded && !featured.has(exercise.category)) featured.set(exercise.category, exercise);
-  }
-  return featured;
+/** How many exercises each topic owns, keyed by topic id. */
+export function countByTopic(exercises: Exercise[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const exercise of exercises) counts.set(exercise.category, (counts.get(exercise.category) ?? 0) + 1);
+  return counts;
+}
+
+export interface LibrarySearch {
+  topics: Topic[];
+  exercises: Exercise[];
+}
+
+/** The topics and exercises whose title contains the query, ignoring case; nothing for a blank query. */
+export function searchLibrary(query: string, topics: Topic[], exercises: Exercise[]): LibrarySearch {
+  const needle = query.trim().toLowerCase();
+  if (needle === '') return { topics: [], exercises: [] };
+  const matches = (title: string) => title.toLowerCase().includes(needle);
+  return { topics: topics.filter((t) => matches(t.title)), exercises: exercises.filter((e) => matches(e.title)) };
 }

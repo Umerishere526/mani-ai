@@ -4,7 +4,7 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 import { BodyText, CapsuleButton, Heading, OnboardingShell } from '@/components/onboarding';
-import { SignUpOptions } from '@/components/onboarding/account';
+import { ProviderOptions } from '@/components/onboarding/account';
 import { TermsAgreement } from '@/components/onboarding/terms';
 import en from '@/dictionaries/en.json';
 import { useAsyncAction } from '@/hooks/useAsyncAction';
@@ -30,7 +30,7 @@ export default function AccountScreen() {
     <OnboardingShell route={ROUTE} footer={<TermsAgreement middle={en.onboarding.account.agreeMiddle} />}>
       <Heading className="mt-6 text-center">{en.onboarding.account.title}</Heading>
       <View className="mt-10">
-        <SignUpOptions onEmail={() => router.push('/sign-up')} />
+        <ProviderOptions providers={['apple', 'google', 'facebook']} onEmail={() => router.push('/sign-up')} />
       </View>
       <View className="mt-12 items-center gap-3">
         <BodyText>{en.onboarding.account.haveAccount}</BodyText>

@@ -7,15 +7,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@react-native-vector-icons/ionicons';
 import { router } from 'expo-router';
 import en from '@/dictionaries/en.json';
-import { progressOf, type OnboardingRoute } from '@/lib/onboarding/steps';
+import { progressOf, type FramedRoute } from '@/lib/onboarding/steps';
 import { colors } from '@/lib/tokens';
-import { NoiseOverlay, ScreenBackground, Text, type GlowPosition } from '@/components/shared';
-import { ProgressBar } from './progress-bar';
+import { NoiseOverlay, ScreenBackground, Wordmark, type GlowPosition } from '@/components/shared';
+import { ProgressBar } from '@/components/shared';
 
 const CONTENT = { flexGrow: 1, paddingHorizontal: 24, paddingTop: 32 } as const;
 
 export interface OnboardingShellProps {
-  route: OnboardingRoute;
+  route: FramedRoute;
   /** Shown when the person can go back; the breathing and splash screens pass false. */
   canGoBack?: boolean;
   /** What the back chevron does; leaving the screen by default. A screen with stages of its own steps back a stage. */
@@ -36,9 +36,9 @@ export function OnboardingShell({ route, canGoBack = true, onBack, children, foo
       <ScreenBackground glow={glow} />
       <NoiseOverlay />
       <View className="px-6" style={{ paddingTop: insets.top + 8 }}>
-        {progress === null ? <View className="h-[3px]" /> : <ProgressBar progress={progress} />}
+        {progress === null ? <View className="h-[3px]" /> : <ProgressBar progress={progress} accessibilityLabel={en.onboarding.progressLabel} />}
         <View className="mt-2 h-11 flex-row items-center justify-between">
-          <Text className="font-serif text-[22px] text-pearl">{en.onboarding.wordmark}</Text>
+          <Wordmark />
           {canGoBack ? (
             <Pressable
               onPress={onBack ?? (() => router.back())}

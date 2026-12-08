@@ -15,12 +15,17 @@ interface OnboardingContextValue {
   retry: () => void;
   /** PUTs the answers kept on the device to the profile, then marks onboarding done. */
   submitAnswers: () => Promise<void>;
+  /** True from the moment the answers reach the profile until Welcome has been seen; Home shows Welcome meanwhile. */
+  justOnboarded: boolean;
+  finishWelcome: () => void;
 }
 
 interface Checked {
   userId: string;
   status: Extract<OnboardingStatus, 'needed' | 'done' | 'error'>;
   nickname: string | null;
+  /** True when this check sent the answers itself: Welcome has not been seen yet. */
+  justOnboarded: boolean;
 }
 
 const OnboardingContext = createContext<OnboardingContextValue | null>(null);
@@ -36,9 +41,9 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
     try {
       const saved = await updateProfile(profileFromAnswers(answers));
       clear();
-      return { userId: forUser, status: 'done', nickname: saved?.nickname ?? null };
+      return { userId: forUser, status: 'done', nickname: saved?.nickname ?? null, justOnboarded: true };
     } catch {
-      return { userId: forUser, status: 'error', nickname: null };
+      return { userId: forUser, status: 'error', nickname: null, justOnboarded: false };
     }
   };
 
@@ -48,11 +53,11 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
   const check = useEffectEvent(async (forUser: string): Promise<Checked> => {
     try {
       const profile = await getProfile();
-      if (profile?.support_style) return { userId: forUser, status: 'done', nickname: profile?.nickname ?? null };
+      if (profile?.support_style) return { userId: forUser, status: 'done', nickname: profile?.nickname ?? null, justOnboarded: false };
       if (answers?.style) return sendAnswers(forUser);
-      return { userId: forUser, status: 'needed', nickname: profile?.nickname ?? null };
+      return { userId: forUser, status: 'needed', nickname: profile?.nickname ?? null, justOnboarded: false };
     } catch {
-      return { userId: forUser, status: 'error', nickname: null };
+      return { userId: forUser, status: 'error', nickname: null, justOnboarded: false };
     }
   });
 
@@ -67,12 +72,13 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
     };
   }, [userId, attempt, isLoaded]);
 
+  const current = checked?.userId === userId ? checked : null;
   let status: OnboardingStatus = 'signedOut';
-  if (userId) status = checked?.userId === userId ? checked.status : 'checking';
+  if (userId) status = current?.status ?? 'checking';
 
   const value: OnboardingContextValue = {
     status,
-    nickname: checked?.userId === userId ? checked.nickname : null,
+    nickname: current?.nickname ?? null,
     retry: () => {
       setChecked(null);
       setAttempt((count) => count + 1);
@@ -80,6 +86,8 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
     submitAnswers: async () => {
       if (userId) setChecked(await sendAnswers(userId));
     },
+    justOnboarded: current?.justOnboarded ?? false,
+    finishWelcome: () => setChecked((previous) => (previous ? { ...previous, justOnboarded: false } : previous)),
   };
 
   return <OnboardingContext.Provider value={value}>{children}</OnboardingContext.Provider>;

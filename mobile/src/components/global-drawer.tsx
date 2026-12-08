@@ -4,44 +4,22 @@
 import { router } from 'expo-router';
 import { ChatDrawer } from '@/components/chat';
 import { CrisisDrawer, CrisisScreen } from '@/components/crisis';
-import { useDrawer, useOnboarding } from '@/providers';
+import { useDrawer } from '@/providers';
 import { useThreadList } from '@/hooks/useThreadList';
 
 export function GlobalDrawer() {
-  const { isDrawerVisible, isCrisisDrawerVisible, closeDrawer, openCrisisDrawer, closeCrisisDrawer } = useDrawer();
-  const { nickname } = useOnboarding();
+  const { isDrawerVisible, isCrisisDrawerVisible, closeDrawer, closeCrisisDrawer } = useDrawer();
   const threads = useThreadList(isDrawerVisible);
-
-  const handleNewChat = () => {
-    closeDrawer();
-    router.push({ pathname: '/chat', params: { requestNewThread: 'true' } });
-  };
 
   return (
     <>
       <ChatDrawer
         visible={isDrawerVisible}
         threads={threads}
-        nickname={nickname}
         onClose={closeDrawer}
-        onOpenCrisisDrawer={openCrisisDrawer}
-        onNewChat={handleNewChat}
-        onNavigateHome={() => {
-          closeDrawer();
-          router.push('/');
-        }}
-        onNavigateLibrary={() => {
-          closeDrawer();
-          router.push('/exercises');
-        }}
-        onNavigateSettings={() => {
-          closeDrawer();
-          router.push('/settings');
-        }}
-        onThreadPress={(threadId) => {
-          closeDrawer();
-          router.push({ pathname: '/chat', params: { threadId } });
-        }}
+        onNewChat={() => router.push({ pathname: '/chat', params: { requestNewThread: 'true' } })}
+        onNavigate={(href) => router.push(href)}
+        onThreadPress={(threadId) => router.push({ pathname: '/chat', params: { threadId } })}
       />
       <CrisisDrawer visible={isCrisisDrawerVisible} onClose={closeCrisisDrawer} />
       <CrisisScreen />

@@ -2,7 +2,6 @@
 // ABOUTME: Import from "@/lib/utils" rather than reaching into individual files.
 
 export { cn } from "./cn";
-export { pickByScreenSize } from "./responsive";
 export { formatClock, formatDuration, withLength } from "./format-duration";
 export { exerciseAccessibilityLabel, exerciseMeta } from "./exercise-accessibility-label";
 export { groupThreadsByDate, getDateGroup, type DateGroup, type GroupedThreadRow } from "./group-threads-by-date";

@@ -48,6 +48,8 @@ export const colors = {
   tonal: '#2C503B',
   moss: '#47664E',
   pressed: '#1B3D2B',
+  // Library Home: the search bar and the two quick-access capsules.
+  library: { search: '#16432B', recent: '#205837', favorites: '#233C60' },
   bg: {
     default: '#FAFAF8',
     card: '#FFFFFF',
@@ -103,19 +105,19 @@ export type Colors = typeof colors;
 export type Radii = typeof radii;
 export type Fonts = typeof fonts;
 
-/** The screen background: left-to-right brand green, darkest at 40% across. */
-/** Each library topic's colour as `r, g, b`, for tints at different strengths; keyed by topic id. */
+/** Each library topic's colour as `r, g, b` (Phase 2 lookbook, Library Color Palette, the refined palette); keyed by
+ * topic id. The topic screen derives its background and capsule shades from it (lib/library-palette.ts). */
 export const topicColors: Record<string, string> = {
-  Anxiety: '79, 139, 255',
-  Boundaries: '155, 107, 255',
-  BuildingHabits: '242, 193, 78',
-  EmotionalIntelligence: '46, 196, 182',
-  LoveRelationships: '255, 92, 138',
-  ManagingWorry: '127, 209, 255',
-  Sleep: '120, 128, 220',
-  Burnout: '255, 138, 76',
-  Stress: '235, 87, 87',
-  WorkplaceChallenges: '160, 200, 120',
+  Boundaries: '36, 75, 53',
+  Anxiety: '40, 86, 82',
+  BuildingHabits: '49, 90, 64',
+  Burnout: '49, 94, 96',
+  LoveRelationships: '60, 101, 75',
+  EmotionalIntelligence: '55, 103, 109',
+  Stress: '71, 114, 87',
+  ManagingWorry: '65, 111, 125',
+  WorkplaceChallenges: '79, 123, 96',
+  Sleep: '74, 120, 140',
 };
 
 /** A topic's colour, or the brand's light green for a topic without one. */

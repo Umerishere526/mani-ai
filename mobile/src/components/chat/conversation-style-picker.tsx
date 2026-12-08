@@ -1,12 +1,12 @@
-// ABOUTME: The greeting screen shown before a chat has a conversation style: the backend's greeting and the styles
-// ABOUTME: it offers (Directive, Supportive, Reflective), which set Mani's tone for the thread.
+// ABOUTME: The greeting screen shown before a chat has a conversation style: the backend's greeting in the heading
+// ABOUTME: serif and the styles it offers (Directive, Supportive, Reflective) as capsules, which set Mani's tone.
 
 import { ScrollView, View } from 'react-native';
 import en from '@/dictionaries/en.json';
 import type { StyleOption } from '@/types/chat-api';
 import type { ConversationStyle } from '@/types/chat';
-import { AiDisclosure, Text } from '@/components/shared';
-import { ConversationStyleOption } from './conversation-style-option';
+import { AiDisclosure } from '@/components/shared';
+import { CapsuleButton, Heading } from '@/components/onboarding';
 
 export interface ConversationStylePickerProps {
   greeting: string;
@@ -18,20 +18,23 @@ export interface ConversationStylePickerProps {
 export function ConversationStylePicker({ greeting, options, defaultStyle, onSelect }: ConversationStylePickerProps) {
   return (
     <ScrollView className="flex-1" contentContainerClassName="grow items-center justify-center gap-8 px-6">
-      <Text className="text-center font-sans-semibold text-xl">{greeting}</Text>
+      <Heading level={2} className="text-center">
+        {greeting}
+      </Heading>
 
-      <View className="w-full gap-4" accessibilityLabel={en.chat.styleOptionsLabel}>
+      <View className="w-full gap-3" accessibilityLabel={en.chat.styleOptionsLabel}>
         {options.map((option) => (
-          <ConversationStyleOption
+          <CapsuleButton
             key={option.style}
-            style={option.style}
+            label={en.chat.styles[option.style].label}
+            detail={en.chat.styles[option.style].description}
             selected={option.style === defaultStyle}
-            onPress={onSelect}
+            onPress={() => onSelect(option.style)}
           />
         ))}
       </View>
 
-      <AiDisclosure />
+      <AiDisclosure className="font-body text-[12px] text-sage" />
     </ScrollView>
   );
 }

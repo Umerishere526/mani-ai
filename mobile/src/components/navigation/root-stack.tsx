@@ -51,9 +51,11 @@ export function RootStack() {
       </Stack.Protected>
       <Stack.Protected guard={isSignedIn && onboarding.status === 'done'}>
         <Stack.Screen name="index" />
+        <Stack.Screen name="welcome" />
         <Stack.Screen name="chat" />
         <Stack.Screen name="settings" />
         <Stack.Screen name="exercises" />
+        <Stack.Screen name="get-help" />
         <Stack.Screen name="change-password" options={{ presentation: 'modal' }} />
         <Stack.Screen name="change-email" options={{ presentation: 'modal' }} />
         <Stack.Screen name="delete-account" options={{ presentation: 'modal' }} />

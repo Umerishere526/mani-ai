@@ -57,6 +57,10 @@
   --color-tonal: #2c503b;
   --color-moss: #47664e;
   --color-pressed: #1b3d2b;
+  /* Library Home: the search bar and the two quick-access capsules */
+  --color-library-search: #16432b;
+  --color-library-recent: #205837;
+  --color-library-favorites: #233c60;
 
   /* Backgrounds */
   --color-bg-default: #fafaf8;

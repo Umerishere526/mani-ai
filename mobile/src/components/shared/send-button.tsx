@@ -1,5 +1,5 @@
-// ABOUTME: Circular send button for the chat input bar. Scales down with a spring on
-// ABOUTME: press for tactile feedback, independent of the pill's own active: state.
+// ABOUTME: Circular send button for the chat composer, filled pearl once there is something to send. Scales down
+// ABOUTME: with a spring on press for tactile feedback, independent of the pill's own active: state.
 
 import { Feather } from '@react-native-vector-icons/feather';
 import { Pressable, type GestureResponderEvent } from 'react-native';
@@ -41,7 +41,7 @@ export function SendButton({ onPress, disabled = false, filled = true, className
     transform: [{ scale: scale.value }],
   }));
 
-  const iconColor = filled ? colors.secondary[500] : colors.primary[300];
+  const iconColor = filled ? colors.primary[900] : colors.pearl;
 
   return (
     <Animated.View style={animatedStyle}>
@@ -56,7 +56,7 @@ export function SendButton({ onPress, disabled = false, filled = true, className
         hitSlop={4}
         className={cn(
           'items-center justify-center rounded-full',
-          filled ? 'bg-primary-400' : 'border-[1.5px] border-primary-300 bg-transparent',
+          filled ? 'bg-pearl' : 'border border-pearl/60 bg-transparent',
           disabled && 'opacity-40',
           className,
         )}

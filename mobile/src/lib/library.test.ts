@@ -1,8 +1,8 @@
-// ABOUTME: Tests the library's layout: topics two to a row with each one's featured exercise, and a topic's own exercises
-// ABOUTME: first, then each subcategory's group in the backend's order, even when the backend interleaves two of them.
+// ABOUTME: Tests the library's layout: topics two to a row with each one's exercise count, the title search, and a
+// ABOUTME: topic's own exercises first, then each subcategory's group in the backend's order.
 
 import type { Exercise } from '@/types/exercise';
-import { featuredByTopic, groupBySubcategory, pairs } from './library';
+import { countByTopic, groupBySubcategory, pairs, searchLibrary } from './library';
 
 function exercise(id: string, subcategory: string | null, category = 'Stress', recorded = true): Exercise {
   return { id, title: id, description: '', subtitle: null, type: 'Breathing', category, subcategory,
@@ -31,16 +31,26 @@ describe('pairs', () => {
   });
 });
 
-describe('featuredByTopic', () => {
-  it('features each topic’s first exercise that has a recording, skipping those still coming soon', () => {
-    const catalog = [exercise('unrecorded', null, 'Anxiety', false), exercise('calm', null, 'Anxiety'),
-      exercise('later', null, 'Anxiety'), exercise('worry', null, 'Managing Worry')];
-    const featured = featuredByTopic(catalog);
-    expect(featured.get('Anxiety')?.id).toBe('calm');
-    expect(featured.get('Managing Worry')?.id).toBe('worry');
+describe('countByTopic', () => {
+  it('counts the exercises each topic owns, recorded or not', () => {
+    const catalog = [exercise('a', null, 'Anxiety', false), exercise('b', null, 'Anxiety'), exercise('c', null, 'Sleep')];
+    expect(countByTopic(catalog).get('Anxiety')).toBe(2);
+    expect(countByTopic(catalog).get('Sleep')).toBe(1);
+    expect(countByTopic(catalog).has('Stress')).toBe(false);
+  });
+});
+
+describe('searchLibrary', () => {
+  const topics = [{ id: 'Sleep', title: 'Sleep', blurb: '' }, { id: 'Stress', title: 'Stress', blurb: '' }];
+  const catalog = [exercise('Sleep story', null, 'Sleep'), exercise('Bee breathing', null, 'Stress')];
+
+  it('matches topic and exercise titles ignoring case', () => {
+    const found = searchLibrary('sLeEp', topics, catalog);
+    expect(found.topics.map((t) => t.id)).toEqual(['Sleep']);
+    expect(found.exercises.map((e) => e.id)).toEqual(['Sleep story']);
   });
 
-  it('features nothing for a topic with no recordings yet', () => {
-    expect(featuredByTopic([exercise('unrecorded', null, 'Sleep', false)]).has('Sleep')).toBe(false);
+  it('finds nothing for a blank query', () => {
+    expect(searchLibrary('  ', topics, catalog)).toEqual({ topics: [], exercises: [] });
   });
 });
