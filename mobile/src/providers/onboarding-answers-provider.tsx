@@ -1,5 +1,5 @@
-// ABOUTME: Holds the answers onboarding collects before an account exists and keeps them on the device, so
-// ABOUTME: closing the app mid-way loses nothing and sign-up can send them to the profile afterwards.
+// ABOUTME: Holds the answers onboarding collects before an account exists and keeps them on the device until the
+// ABOUTME: profile receives them, so leaving the app to confirm an email still delivers them after sign-in.
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
