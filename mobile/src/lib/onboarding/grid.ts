@@ -1,5 +1,5 @@
-// ABOUTME: Sizes and shades the onboarding selection grids: how wide an option is for the columns and gap it shares the
-// ABOUTME: screen with, two-column options capped as the mockups draw them, and which tonal green a row takes, darkest at the top.
+// ABOUTME: Sizes and shades the onboarding selection grids: how wide an option is for the screen's width and the height
+// ABOUTME: the grid has, so every row fits without scrolling, and which tonal green a row takes, darkest at the top.
 
 import { parseHex } from '@/lib/dot-shades';
 import { colors } from '@/lib/tokens';
@@ -11,10 +11,24 @@ const SIDE_PADDING = 24;
  * then fit on one screen under the heading. */
 const TWO_COLUMN_SHARE = 0.36;
 
-/** How wide each option is: a row of three spans the screen between the shell's margins; a pair stays narrower. */
-export function optionWidth(screenWidth: number, columns: number, gap: number): number {
+/** A tile's height as a share of its width. */
+export const TILE_ASPECT = 0.72;
+
+/** The height a grid has on screen, its number of rows, and its options' height as a share of their width. */
+export interface GridFit {
+  height: number;
+  rows: number;
+  aspect: number;
+}
+
+/** How wide each option is: a row of three spans the screen between the shell's margins and a pair stays narrower,
+ * and, given the height the grid has, no wider than lets every row fit in it. */
+export function optionWidth(screenWidth: number, columns: number, gap: number, fit?: GridFit): number {
   const spanning = Math.floor((screenWidth - SIDE_PADDING * 2 - gap * (columns - 1)) / columns);
-  return columns === 2 ? Math.min(spanning, Math.floor(screenWidth * TWO_COLUMN_SHARE)) : spanning;
+  const byWidth = columns === 2 ? Math.min(spanning, Math.floor(screenWidth * TWO_COLUMN_SHARE)) : spanning;
+  if (!fit) return byWidth;
+  const byHeight = Math.floor((fit.height - gap * (fit.rows - 1)) / fit.rows / fit.aspect);
+  return Math.max(0, Math.min(byWidth, byHeight));
 }
 
 function between(from: string, to: string, amount: number): string {

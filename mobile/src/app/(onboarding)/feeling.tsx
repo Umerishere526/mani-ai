@@ -27,8 +27,8 @@ export default function FeelingScreen() {
   };
 
   return (
-    <OnboardingShell route={ROUTE} footer={<CapsuleButton label={en.onboarding.continue} onPress={handleContinue} disabled={!feeling} />}>
-      <View className="gap-5">
+    <OnboardingShell route={ROUTE} fit footer={<CapsuleButton label={en.onboarding.continue} onPress={handleContinue} disabled={!feeling} />}>
+      <View className="flex-1 gap-5">
         <Heading className="text-center">{en.onboarding.feeling.title}</Heading>
         <SelectionGrid options={OPTIONS} selected={feeling ? [feeling] : []} onPress={setChoice} shape="circle" columns={2} shading="ladder" />
       </View>

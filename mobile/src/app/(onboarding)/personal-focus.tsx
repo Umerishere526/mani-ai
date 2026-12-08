@@ -40,6 +40,7 @@ export default function PersonalFocusScreen() {
 
   return (
     <OnboardingShell
+      fit
       route={ROUTE}
       onBack={previous ? () => setStage(previous) : undefined}
       footer={<CapsuleButton label={en.onboarding.continue} onPress={handleContinue} disabled={!canContinue} />}

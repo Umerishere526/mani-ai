@@ -40,10 +40,11 @@ export default function FocusScreen() {
 
   return (
     <OnboardingShell
+      fit
       route={ROUTE}
       footer={<CapsuleButton label={en.onboarding.continue} onPress={handleContinue} disabled={focusAreas.length === 0} />}
     >
-      <View className="gap-8">
+      <View className="flex-1 gap-8">
         <View className="gap-3">
           <Heading className="text-center">{en.onboarding.focus.title}</Heading>
           <BodyText className="text-center">{en.onboarding.focus.intro}</BodyText>

@@ -1,8 +1,9 @@
-// ABOUTME: Lays out a screen's choices as rows of circles or tiles with the lookbook's breathing room, either
-// ABOUTME: outlined or shaded darker to lighter down the rows, and reports each tap by value.
+// ABOUTME: Lays out a screen's choices as rows of circles or tiles with the lookbook's breathing room, sized to fit the
+// ABOUTME: space the grid has, outlined or shaded darker to lighter down the rows, and reports each tap by value.
 
-import { View } from 'react-native';
-import { ladderShade } from '@/lib/onboarding/grid';
+import { useState } from 'react';
+import { useWindowDimensions, View } from 'react-native';
+import { ladderShade, optionWidth, TILE_ASPECT } from '@/lib/onboarding/grid';
 import { SelectionCircle } from './selection-circle';
 import { SelectionTile } from './selection-tile';
 
@@ -34,24 +35,30 @@ export function SelectionGrid<T extends string>({ options, selected, onPress, sh
   const Option = shape === 'circle' ? SelectionCircle : SelectionTile;
   const rows = rowsOf(options, columns);
   const gap = GAP[shape];
+  const { width } = useWindowDimensions();
+  // The grid takes the rest of the screen and measures it, so the options shrink until every row fits.
+  const [height, setHeight] = useState<number | null>(null);
+  const fit = height === null ? undefined : { height, rows: rows.length, aspect: shape === 'circle' ? 1 : TILE_ASPECT };
+  const size = optionWidth(width, columns, gap, fit);
 
   return (
-    <View style={{ gap }}>
-      {rows.map((row, rowIndex) => (
-        <View key={row[0]?.value} className={columns === 2 ? 'flex-row justify-center' : 'flex-row'} style={{ gap }}>
-          {row.map((option) => (
-            <Option
-              key={option.value}
-              label={option.label}
-              selected={selected.includes(option.value)}
-              columns={columns}
-              gap={gap}
-              shade={shading === 'ladder' ? ladderShade(rowIndex, rows.length) : undefined}
-              onPress={() => onPress(option.value)}
-            />
-          ))}
-        </View>
-      ))}
+    <View className="flex-1" onLayout={(event) => setHeight(event.nativeEvent.layout.height)}>
+      <View className="self-center" style={{ gap }}>
+        {rows.map((row, rowIndex) => (
+          <View key={row[0]?.value} className={columns === 2 ? 'flex-row justify-center' : 'flex-row'} style={{ gap }}>
+            {row.map((option) => (
+              <Option
+                key={option.value}
+                label={option.label}
+                selected={selected.includes(option.value)}
+                size={size}
+                shade={shading === 'ladder' ? ladderShade(rowIndex, rows.length) : undefined}
+                onPress={() => onPress(option.value)}
+              />
+            ))}
+          </View>
+        ))}
+      </View>
     </View>
   );
 }

@@ -29,9 +29,12 @@ export interface OnboardingShellProps {
   glow?: GlowPosition | null;
   /** Drawn in place of the tonal glow, for a screen with a background of its own. */
   background?: ReactNode;
+  /** The content sizes itself to the space between the top bar and the footer, so it is laid out there without
+   * scrolling; otherwise taller content scrolls on small phones. */
+  fit?: boolean;
 }
 
-export function OnboardingShell({ route, canGoBack = true, onBack, children, footer, glow = null, background }: OnboardingShellProps) {
+export function OnboardingShell({ route, canGoBack = true, onBack, children, footer, glow = null, background, fit = false }: OnboardingShellProps) {
   const insets = useSafeAreaInsets();
   const progress = progressOf(route);
 
@@ -57,18 +60,24 @@ export function OnboardingShell({ route, canGoBack = true, onBack, children, foo
         </View>
       </View>
       <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-        <ScrollView
-          className="min-h-0 flex-1"
-          contentContainerStyle={CONTENT}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-          // A screen that fits stays still; only content taller than a small phone can move, so none of it is lost.
-          alwaysBounceVertical={false}
-          bounces={false}
-          overScrollMode="never"
-        >
-          {children}
-        </ScrollView>
+        {fit ? (
+          <View className="min-h-0 flex-1" style={CONTENT}>
+            {children}
+          </View>
+        ) : (
+          <ScrollView
+            className="min-h-0 flex-1"
+            contentContainerStyle={CONTENT}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+            // A screen that fits stays still; only content taller than a small phone can move, so none of it is lost.
+            alwaysBounceVertical={false}
+            bounces={false}
+            overScrollMode="never"
+          >
+            {children}
+          </ScrollView>
+        )}
         {footer ? (
           <View className="px-6 pt-4" style={{ paddingBottom: insets.bottom + FOOTER_BOTTOM_SPACE }}>
             {footer}

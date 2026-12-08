@@ -2,12 +2,20 @@
 // ABOUTME: a narrower centred pair, and the rows shade from the supporting green at the top to moss at the bottom.
 
 import { colors } from '@/lib/tokens';
-import { ladderShade, optionWidth } from './grid';
+import { ladderShade, optionWidth, TILE_ASPECT } from './grid';
 
 describe('optionWidth', () => {
   it('keeps a pair of options to about a third of the screen each, so four rows fit under a heading', () => {
     expect(optionWidth(390, 2, 10)).toBe(140);
     expect(optionWidth(390, 2, 10) * 4).toBeLessThan(844 / 1.5);
+  });
+
+  it('shrinks the options until every row fits the height the grid has, keeping the width-based size as the most', () => {
+    // A 393-point iPhone leaves the feeling grid about 470 points between its heading and Continue.
+    const fitted = optionWidth(393, 2, 10, { height: 470, rows: 4, aspect: 1 });
+    expect(fitted * 4 + 10 * 3).toBeLessThanOrEqual(470);
+    expect(optionWidth(393, 2, 10, { height: 2000, rows: 4, aspect: 1 })).toBe(optionWidth(393, 2, 10));
+    expect(optionWidth(393, 2, 10, { height: 300, rows: 3, aspect: TILE_ASPECT }) * TILE_ASPECT * 3 + 20).toBeLessThanOrEqual(300);
   });
 
   it('fills the width between the margins for three columns, to the whole point below', () => {

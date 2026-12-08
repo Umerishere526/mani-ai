@@ -16,7 +16,7 @@ export interface FocusStageProps<T extends string> {
 
 export function FocusStage<T extends string>({ title, intro, options, selected, onPress, note }: FocusStageProps<T>) {
   return (
-    <View className="gap-6">
+    <View className="flex-1 gap-6">
       <View className="gap-3">
         <Heading className="text-center">{title}</Heading>
         {intro ? <BodyText className="text-center">{intro}</BodyText> : null}
