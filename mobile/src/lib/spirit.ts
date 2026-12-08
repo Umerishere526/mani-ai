@@ -1,16 +1,17 @@
-// ABOUTME: Draws mani's spirit for one moment: a smooth dark centre that breathes in an eight-second rhythm, wrapped
-// ABOUTME: in a soft layered halo that brightens at the centre's edge and fades outward. Nothing inside it moves.
+// ABOUTME: Draws mani's spirit for one moment: a smooth dark centre with a soft light at its heart, breathing in an
+// ABOUTME: eight-second rhythm inside three soft halo rings that each breathe on a slightly delayed phase.
 
 import { Skia, TileMode, type SkCanvas } from '@shopify/react-native-skia';
-import { breathPhase, spiritRadius } from './spirit-breath';
+import { BREATH_SECONDS, breathPhase, spiritRadius } from './spirit-breath';
 
 const MOSS = '71,102,78';
 
-// Each halo layer: how far it reaches against the centre's radius, and how strong it is at the centre's edge.
-const HALO_LAYERS: [number, number][] = [
-  [2.4, 0.14],
-  [1.8, 0.26],
-  [1.35, 0.55],
+// Each halo ring: where it sits against the centre's radius, its half-width, its strength, and how far behind the
+// centre's breath it runs, so the layers stay apart as the centre grows.
+const RINGS: [number, number, number, number][] = [
+  [1.22, 0.22, 0.5, 0],
+  [1.55, 0.28, 0.26, 0.35],
+  [1.9, 0.32, 0.13, 0.7],
 ];
 
 function colours(stops: string[]) {
@@ -36,20 +37,26 @@ export function drawSpirit(canvas: SkCanvas, { width, seconds, level, calm }: Sp
   const cy = width / 2;
   const r = spiritRadius(width, breath, level);
   const centre = { x: cx, y: cy };
+  const square = { x: 0, y: 0, width, height: width };
   const paint = Skia.Paint();
+  const clear = `rgba(${MOSS},0)`;
 
-  // The halo: three soft layers, each reaching a little further and breathing with the centre, so its edge is never
-  // a line. The voice lifts them a little.
-  for (const [reachOf, strength] of HALO_LAYERS) {
-    const reach = Math.min(r * (reachOf + 0.25 * breath), width * 0.5);
-    const stops = [`rgba(${MOSS},${strength + level * 0.15})`, `rgba(${MOSS},${strength * 0.4})`, `rgba(${MOSS},0)`];
-    paint.setShader(Skia.Shader.MakeTwoPointConicalGradient(centre, r * 0.92, centre, reach, colours(stops), [0, 0.4, 1], TileMode.Clamp));
-    canvas.drawRect({ x: 0, y: 0, width, height: width }, paint);
+  for (const [at, halfOf, strength, lag] of RINGS) {
+    const ringBreath = calm ? 0 : breathPhase(seconds - lag * BREATH_SECONDS);
+    const ringRadius = r * (at + 0.12 * ringBreath);
+    const half = r * halfOf;
+    const outer = Math.min(ringRadius + half, width * 0.47);
+    const stops = [clear, `rgba(${MOSS},${strength + level * 0.12})`, clear];
+    paint.setShader(Skia.Shader.MakeTwoPointConicalGradient(centre, Math.max(0, ringRadius - half), centre, outer, colours(stops), [0, 0.5, 1], TileMode.Clamp));
+    canvas.drawRect(square, paint);
   }
 
-  // The dark centre: a smooth disc, a touch lighter at its heart, feathered into the halo at its rim.
-  const heart = `rgb(${31 + 20 * level},${71 + 20 * level},${51 + 15 * level})`;
-  const bodyStops = [heart, '#15352a', '#12301f', 'rgba(18,48,31,0)'];
-  paint.setShader(Skia.Shader.MakeRadialGradient(centre, r, colours(bodyStops), [0, 0.75, 0.94, 1], TileMode.Clamp));
+  // The edge glow: brightest right at the centre's rim, so the dark disc reads against the halo.
+  paint.setShader(Skia.Shader.MakeTwoPointConicalGradient(centre, r * 0.9, centre, r * 1.25, colours([`rgba(${MOSS},${0.6 + level * 0.2})`, clear]), [0, 1], TileMode.Clamp));
+  canvas.drawRect(square, paint);
+
+  // The dark centre: a smooth disc with a soft light at its heart, feathered at its rim.
+  const heart = `rgb(${46 + 10 * breath + 20 * level},${92 + 10 * breath + 20 * level},${66 + 8 * breath + 15 * level})`;
+  paint.setShader(Skia.Shader.MakeRadialGradient(centre, r, colours([heart, '#1b4030', '#14322a', 'rgba(20,50,42,0)']), [0, 0.55, 0.9, 1], TileMode.Clamp));
   canvas.drawCircle(cx, cy, r, paint);
 }
