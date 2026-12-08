@@ -88,6 +88,8 @@ One row per user, created automatically by the migration-004 trigger on signup.
 | 5 | `age_bracket` | text | optional | **Not constrained** — see §6. |
 | 6 | `created_at` | timestamptz | default `now()` | |
 | 8 | `updated_at` | timestamptz | default `now()`, touched by trigger | |
+| 9 | `feeling` | text | optional | Onboarding's "How are you feeling now?": `calm` / `hopeful` / `stressed` / `worried` / `overwhelmed` / `frustrated` / `drained` / `unsure` (CHECK `profiles_feeling_known`, migration 20261208100000). Read by no prompt. |
+| 10 | `membership_access` | text | optional | How the person comes to MANI: `individual` / `employer` (CHECK `profiles_membership_access_known`, migration 20261208100000). Read by no prompt. |
 
 ### `public.threads`
 | # | Column | Type | Required | Purpose |

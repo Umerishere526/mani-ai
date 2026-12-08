@@ -245,3 +245,19 @@ async def test_the_library_and_profile_stay_open_while_paused(api, monkeypatch):
     opening = (await api.get("/v1/threads/opening")).json()
     assert _length(opening["chat_paused_from"], opening["chat_paused_until"]) == dt.timedelta(minutes=15)
     assert (await api.get(f"/v1/threads/{thread_id}/messages")).status_code == 200
+
+
+async def test_the_onboarding_answers_are_stored_and_a_partial_edit_keeps_them(api):
+    put = await api.put("/v1/profile", json={"feeling": "stressed", "membership_access": "individual"})
+    assert put.status_code == 200
+    assert (put.json()["feeling"], put.json()["membership_access"]) == ("stressed", "individual")
+    assert put.json()["nickname"] == "Al"
+
+    renamed = await api.put("/v1/profile", json={"nickname": "Alice"})
+    assert (renamed.json()["nickname"], renamed.json()["feeling"], renamed.json()["membership_access"]) == (
+        "Alice", "stressed", "individual"
+    )
+
+    refused = await api.put("/v1/profile", json={"feeling": "fine"})
+    assert refused.status_code == 422
+    assert (await api.get("/v1/profile")).json()["feeling"] == "stressed"
