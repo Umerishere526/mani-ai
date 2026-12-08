@@ -32,12 +32,12 @@ export function VerifyOtpForm({
   return (
     <>
       <Text className="mb-6 text-base leading-6 text-secondary-500/80">{en.changeEmail.verifyIntro}</Text>
-      <Text className="mb-6 font-sans-semibold text-base leading-6">{email}</Text>
+      <Text className="mb-6 font-body-semibold text-base leading-6">{email}</Text>
 
       <View className="mt-4 items-center">
         <TextInput
           ref={otpInputRef}
-          className="w-3/4 border-b border-white/30 py-3 text-center text-[28px] font-sans-semibold tracking-[10px]"
+          className="w-3/4 border-b border-white/30 py-3 text-center text-[28px] font-body-semibold tracking-[10px]"
           value={otpCode}
           onChangeText={(text) => onOtpChange(text.replace(/[^0-9]/g, "").slice(0, 6))}
           placeholder={en.changeEmail.otpPlaceholder}
@@ -61,10 +61,10 @@ export function VerifyOtpForm({
 
       <View className="mt-6 flex-row justify-between">
         <Pressable onPress={onResend} hitSlop={12} accessibilityRole="button" accessibilityLabel={en.changeEmail.resendCodeLabel}>
-          <Text className="font-sans-medium text-sm text-secondary-500/70">{en.changeEmail.resendCode}</Text>
+          <Text className="font-body-medium text-sm text-secondary-500/70">{en.changeEmail.resendCode}</Text>
         </Pressable>
         <Pressable onPress={onWrongEmail} hitSlop={12} accessibilityRole="button" accessibilityLabel={en.changeEmail.wrongEmailLabel}>
-          <Text className="font-sans-medium text-sm text-secondary-500/70">{en.changeEmail.wrongEmail}</Text>
+          <Text className="font-body-medium text-sm text-secondary-500/70">{en.changeEmail.wrongEmail}</Text>
         </Pressable>
       </View>
     </>

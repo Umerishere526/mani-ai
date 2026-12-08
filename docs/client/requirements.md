@@ -316,6 +316,12 @@ R1 to R55 were superseded on 2026-11-03 by muhammad ([friendship review](message
 | R290 | Hamburger navigation (28): Home with Settings beneath (Change name, Notifications, Change email, Change password, Subscription management), Start New Chat, Previous Chats, Library, Safety, Get in Touch with Mani, FAQ, Privacy Policy, Terms and Conditions, Feedback, Follow (Instagram, TikTok, YouTube, Reddit). | [Spirit and Phase 2 designs](messages/2026-12-07-spirit-and-phase2-onboarding-designs.md), screen 28 | in-progress | 2026-12-08: built; Change name, Subscription management, Get in Touch, FAQ, Privacy, Terms, Feedback and the social links have no destination yet. Log out sits with the settings. |
 | R291 | Chat (17, 23): Mani's words as plain text, the person's in rounded green bubbles, Avenir throughout, the top bar and the bottom navigation with Chat underlined. | [Spirit and Phase 2 designs](messages/2026-12-07-spirit-and-phase2-onboarding-designs.md), screens 17 and 23 | built | 2026-12-08: `mobile/src/components/chat/*`. |
 | R292 | 24-Hour Chat Restriction (26) and Safety Re-entry (27) screens. | [Spirit and Phase 2 designs](messages/2026-12-07-spirit-and-phase2-onboarding-designs.md), screens 26 and 27 | open | Her copy is marked "need copy"; the existing crisis pop-up stands until it arrives. |
+| R293 | Montserrat is retired: headers in Libre Baskerville, everything else in Avenir. | [Design direction call](messages/2026-12-08-design-direction-call.md), item 4 | built | 2026-12-08: `mobile/src/global.css` font tokens; Baskerville also loaded at runtime in `mobile/src/app/_layout.tsx`, since Expo Go embeds no app fonts. |
+| R294 | The "mani" wordmark at the top is in Roca Two with a ™ beside it; nothing else carries a ™. | [Design direction call](messages/2026-12-08-design-direction-call.md), items 4 and 10 | in-progress | 2026-12-08: ™ added in `mobile/src/components/shared/wordmark.tsx`; still in Baskerville until we have the Roca Two font file. |
+| R295 | Type sizes form a consistent hierarchy (one screen-heading size, distinct from body) rather than the table's exact numbers. | [Design direction call](messages/2026-12-08-design-direction-call.md), item 5 | built | Headings 26 px, body 15 px, as built. |
+| R296 | Breathing ring in the mockup's colours: #0E2E1E inside, #203D2C unfilled ring (sampled from the mockup), #47664E arc. | [Design direction call](messages/2026-12-08-design-direction-call.md), item 8 | built | 2026-12-08: `colors.shadow` in `mobile/src/lib/tokens.ts`. |
+| R297 | When the ring is full, "How are you feeling now?" and the fill fade in; three seconds later Meet mani fades in by itself. | [Design direction call](messages/2026-12-08-design-direction-call.md), item 8 | built | 2026-12-08: `breath-session.tsx`, `(onboarding)/_layout.tsx`. |
+| R298 | Every outlined capsule is a hairline with a slowly breathing glow, #1B3D2B when pressed. | [Design direction call](messages/2026-12-08-design-direction-call.md), item 10 | built | 2026-12-08: `mobile/src/components/onboarding/capsule-glow.tsx`. One option built; she asked whether two are feasible. |
 
 ## Open questions for the client
 
@@ -323,9 +329,10 @@ Phase 2 onboarding, raised 2026-12-08 for the 2:30 call with Manasa:
 
 - "mani" lowercase everywhere (the rule) versus "MANI" in her own copy for We Care, screen 13 and the Terms text: which stands? Built lowercase.
 - Flat background on the breathing screens and We Care (mockups) or the tonal glow everywhere (built)?
-- Type sizes: the table's 20/18/12 pt or the mockups' larger rendering (built 26/20/15 px)?
+- Type sizes: answered on the 2026-12-08 call (R295): a consistent hierarchy, not exact numbers.
 - Wordmark and back chevron on every screen (built) or only where the mockups show them?
-- ™ on the tagline (built, mockup) or on "mani" only (her note)?
+- ™: answered on the 2026-12-08 call (R294): on "mani" only.
+- For Lolly: what happens when someone will not do the full breathing minute, for example in a crisis? (2026-12-08 call, left outstanding.)
 - Screen 12: three filled tonal capsules (mockup) or the shared outline capsule with ivory when chosen (built)?
 - Screen 14b: the redone copy; screen 10: are the per-goal follow-up pages in scope?
 - Screen 07 heading: "What should mani call you?" (New Copy, built) or "What should we call you?" (mockup)?

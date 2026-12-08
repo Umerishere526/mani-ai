@@ -42,57 +42,17 @@
         {
           "ios": {
             "fonts": [
-              "./node_modules/@expo-google-fonts/montserrat/400Regular/Montserrat_400Regular.ttf",
-              "./node_modules/@expo-google-fonts/montserrat/500Medium/Montserrat_500Medium.ttf",
-              "./node_modules/@expo-google-fonts/montserrat/600SemiBold/Montserrat_600SemiBold.ttf",
-              "./node_modules/@expo-google-fonts/montserrat/700Bold/Montserrat_700Bold.ttf",
               "./node_modules/@expo-google-fonts/libre-baskerville/400Regular/LibreBaskerville_400Regular.ttf"
             ]
           },
           "android": {
             "fonts": [
               {
-                "fontFamily": "Montserrat-Regular",
-                "fontDefinitions": [
-                  {
-                    "path": "./node_modules/@expo-google-fonts/montserrat/400Regular/Montserrat_400Regular.ttf",
-                    "weight": 400
-                  }
-                ]
-              },
-              {
-                "fontFamily": "Montserrat-Medium",
-                "fontDefinitions": [
-                  {
-                    "path": "./node_modules/@expo-google-fonts/montserrat/500Medium/Montserrat_500Medium.ttf",
-                    "weight": 500
-                  }
-                ]
-              },
-              {
-                "fontFamily": "Montserrat-SemiBold",
-                "fontDefinitions": [
-                  {
-                    "path": "./node_modules/@expo-google-fonts/montserrat/600SemiBold/Montserrat_600SemiBold.ttf",
-                    "weight": 600
-                  }
-                ]
-              },
-              {
                 "fontFamily": "LibreBaskerville-Regular",
                 "fontDefinitions": [
                   {
                     "path": "./node_modules/@expo-google-fonts/libre-baskerville/400Regular/LibreBaskerville_400Regular.ttf",
                     "weight": 400
-                  }
-                ]
-              },
-              {
-                "fontFamily": "Montserrat-Bold",
-                "fontDefinitions": [
-                  {
-                    "path": "./node_modules/@expo-google-fonts/montserrat/700Bold/Montserrat_700Bold.ttf",
-                    "weight": 700
                   }
                 ]
               }

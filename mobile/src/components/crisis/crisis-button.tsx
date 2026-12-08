@@ -18,7 +18,7 @@ export function CrisisButton({ className, ...props }: CrisisButtonProps) {
       accessibilityLabel={en.crisis.buttonLabel}
       {...props}
     >
-      <Text className="font-sans-semibold text-base text-primary-500">{en.crisis.buttonLabel}</Text>
+      <Text className="font-body-semibold text-base text-primary-500">{en.crisis.buttonLabel}</Text>
     </Pressable>
   );
 }

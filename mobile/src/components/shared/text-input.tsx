@@ -22,7 +22,7 @@ export const TextInput = forwardRef<TextInputInstance, TextInputProps>(function 
     <RNTextInput
       ref={ref}
       maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
-      className={cn('font-sans text-secondary-500', className)}
+      className={cn('font-body text-secondary-500', className)}
       style={style}
       {...props}
     />

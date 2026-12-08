@@ -3,7 +3,7 @@
 
 /**
  * Keep this in sync with the `@theme` block in src/global.css by hand — there is no
- * codegen step linking them. Prefer Tailwind classNames (`bg-primary-900`, `font-sans-bold`)
+ * codegen step linking them. Prefer Tailwind classNames (`bg-primary-900`, `font-body-bold`)
  * everywhere a className is possible; reach for these constants only where the API takes a
  * raw value instead of a class (expo-linear-gradient's `colors` prop, react-native-svg
  * `stroke`, Reanimated `interpolateColor` outputs, react-native-marked's `styles` prop).
@@ -47,6 +47,8 @@ export const colors = {
   support: '#1B3D2B',
   tonal: '#2C503B',
   moss: '#47664E',
+  /** The breathing ring's unfilled track, the dark shadow the moss arc fills (sampled from the lookbook's mockup). */
+  shadow: '#203D2C',
   pressed: '#1B3D2B',
   // Library Home: the search bar and the two quick-access capsules.
   library: { search: '#16432B', recent: '#205837', favorites: '#233C60' },
@@ -93,12 +95,8 @@ export const radii = {
 } as const;
 
 export const fonts = {
-  regular: 'Montserrat-Regular',
-  medium: 'Montserrat-Medium',
-  semibold: 'Montserrat-SemiBold',
-  bold: 'Montserrat-Bold',
   serif: 'LibreBaskerville-Regular',
-  body: 'Avenir',
+  body: 'Avenir-Book',
 } as const;
 
 export type Colors = typeof colors;

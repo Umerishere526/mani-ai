@@ -21,7 +21,7 @@ export function ChangeEmailForm({ currentEmail, newEmail, onNewEmailChange, onSu
       <Text className="mb-8 text-base leading-6 text-secondary-500/80">{en.changeEmail.intro}</Text>
 
       <View className="mb-6">
-        <Text className="mb-2 font-sans-medium text-sm text-secondary-500/90">{en.changeEmail.currentEmailLabel}</Text>
+        <Text className="mb-2 font-body-medium text-sm text-secondary-500/90">{en.changeEmail.currentEmailLabel}</Text>
         <View className="rounded-xl border border-secondary-500/10 bg-secondary-500/5 px-4 py-4">
           <Text className="text-base text-secondary-500/60">{currentEmail}</Text>
         </View>

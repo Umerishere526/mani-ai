@@ -37,7 +37,7 @@ export function PrimaryButton({
       )}
       {...props}
     >
-      <Text className={cn('font-sans-semibold text-white', disabled && 'text-white/40')}>
+      <Text className={cn('font-body-semibold text-white', disabled && 'text-white/40')}>
         {label}
       </Text>
     </Pressable>

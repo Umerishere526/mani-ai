@@ -30,7 +30,7 @@ export default function SettingsScreen() {
         contentContainerStyle={{ flexGrow: 1, paddingTop: 100, paddingBottom: 24 }}
         showsVerticalScrollIndicator={false}
       >
-        <Text className="mb-6 font-sans-semibold text-[28px]">{en.settings.title}</Text>
+        <Text className="mb-6 font-body-semibold text-[28px]">{en.settings.title}</Text>
 
         <SettingsSection title={en.settings.preferencesSection}>
           <SettingsRow

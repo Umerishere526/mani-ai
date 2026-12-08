@@ -1,15 +1,25 @@
-// ABOUTME: Root layout: holds the splash screen until the session is known, then renders the
-// ABOUTME: guarded route stack inside the app-wide providers and the global drawer.
+// ABOUTME: Root layout: holds the splash screen until the heading font is loaded and the session is known, then
+// ABOUTME: renders the guarded route stack inside the app-wide providers and the global drawer.
 
 import * as SplashScreen from "expo-splash-screen";
+import { useFonts } from "expo-font";
+import { LibreBaskerville_400Regular } from "@expo-google-fonts/libre-baskerville";
 import { ChatSafetyProvider, DrawerProvider, OnboardingAnswersProvider, OnboardingProvider } from "@/providers";
 import { GlobalDrawer } from "@/components/global-drawer";
 import { RootStack } from "@/components/navigation";
+import { fonts } from "@/lib/tokens";
 import "../global.css";
 
 SplashScreen.preventAutoHideAsync();
 
+// A build embeds the font through app.json's expo-font plugin; Expo Go embeds nothing of the app's, so the font is
+// also loaded here, under the same family name, or every heading falls back to the system face.
+const HEADING_FONT = { [fonts.serif]: LibreBaskerville_400Regular };
+
 export default function RootLayout() {
+  const [fontLoaded, fontError] = useFonts(HEADING_FONT);
+  if (!fontLoaded && !fontError) return null;
+
   return (
     <OnboardingAnswersProvider>
       <OnboardingProvider>

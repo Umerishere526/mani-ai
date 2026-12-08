@@ -1,7 +1,8 @@
 // ABOUTME: Take a Deep Breath in the onboarding frame: a ring fills over one minute while the person breathes, then it
-// ABOUTME: asks how they feel, shows the full percentage and calls `onDone` three seconds later.
+// ABOUTME: fades in how they feel and the full percentage, and calls `onDone` three seconds later.
 
 import { useWindowDimensions, View } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import en from '@/dictionaries/en.json';
 import { Text } from '@/components/shared';
 import { useBreathingTimer } from '@/hooks/useBreathingTimer';
@@ -13,6 +14,8 @@ import { OnboardingShell } from '../onboarding-shell';
 import { BreathingRing } from './breathing-ring';
 
 const RING_OF_WIDTH = 0.8;
+/** The question and the percentage arrive slowly, so the finished breath settles rather than snaps. */
+const ARRIVE = FadeIn.duration(1200);
 
 export interface BreathSessionProps {
   route: FramedRoute;
@@ -31,13 +34,15 @@ export function BreathSession({ route, onDone }: BreathSessionProps) {
             stays the flat brand green the lookbook gives this screen, the same as the ring's inner circle. */}
         <View className="relative">
           {isComplete ? (
-            <View className="absolute inset-x-0 bottom-full items-center pb-10">
+            <Animated.View entering={ARRIVE} className="absolute inset-x-0 bottom-full items-center pb-12">
               <Heading className="text-center">{en.onboarding.breath.completeTitle}</Heading>
-            </View>
+            </Animated.View>
           ) : null}
           <BreathingRing size={width * RING_OF_WIDTH} progress={progress}>
             {isComplete ? (
-              <Text className="font-body text-[40px] text-pearl">{percent}</Text>
+              <Animated.View entering={ARRIVE}>
+                <Text className="font-body text-[40px] text-pearl">{percent}</Text>
+              </Animated.View>
             ) : (
               <Heading className="text-center">{en.onboarding.breath.title}</Heading>
             )}

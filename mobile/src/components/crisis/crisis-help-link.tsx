@@ -35,7 +35,7 @@ export function CrisisHelpLink({ label, url, prominent = false, compact = false,
       <Text
         className={cn(
           'text-center',
-          compact ? 'font-body text-[12px] text-pearl' : prominent ? 'font-sans-semibold text-base text-primary-700' : 'font-sans-semibold text-base text-secondary-500',
+          compact ? 'font-body text-[12px] text-pearl' : prominent ? 'font-body-semibold text-base text-primary-700' : 'font-body-semibold text-base text-secondary-500',
         )}
       >
         {label}

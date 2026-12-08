@@ -51,7 +51,7 @@ export function AuthScreenShell({ title, onBack, backAccessibilityLabel, childre
         ) : (
           <View className="w-11" />
         )}
-        <Text className="flex-1 text-center font-sans-semibold text-lg" accessibilityRole="header">
+        <Text className="flex-1 text-center font-body-semibold text-lg" accessibilityRole="header">
           {title}
         </Text>
         <View className="w-11" />

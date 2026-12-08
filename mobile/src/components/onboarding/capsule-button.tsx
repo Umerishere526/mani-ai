@@ -1,12 +1,12 @@
-// ABOUTME: The lookbook's capsule: a thin pearl outline with a faint glow, darkening to the pressed green while
+// ABOUTME: The lookbook's capsule: a hairline pearl outline with a slowly breathing glow, darkening to the pressed green while
 // ABOUTME: held, or filled ivory when it marks a chosen option. The one button shape every onboarding screen uses.
 
 import * as Haptics from 'expo-haptics';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
-import { colors } from '@/lib/tokens';
 import { cn } from '@/lib/utils';
 import { Text } from '@/components/shared';
+import { CapsuleGlow } from './capsule-glow';
 
 export interface CapsuleButtonProps extends Omit<PressableProps, 'style'> {
   label: string;
@@ -24,12 +24,8 @@ export interface CapsuleButtonProps extends Omit<PressableProps, 'style'> {
   style?: StyleProp<ViewStyle>;
 }
 
-// The glow is a shadow, which has no className on native. The outline is a hairline, almost invisible, as the
-// lookbook asks of every white outline (screen 12).
-const GLOW = {
-  borderWidth: StyleSheet.hairlineWidth,
-  boxShadow: [{ offsetX: 0, offsetY: 0, blurRadius: 10, color: `${colors.pearl}2E` }],
-} as const;
+// The outline is a hairline, the thinnest line the screen can draw, as the lookbook asks of every capsule outline.
+const HAIRLINE = { borderWidth: StyleSheet.hairlineWidth } as const;
 
 export function CapsuleButton({
   label,
@@ -45,6 +41,7 @@ export function CapsuleButton({
   ...props
 }: CapsuleButtonProps) {
   const isCard = shape === 'card';
+  const isOutlined = !selected && !isCard;
   const handlePress: PressableProps['onPress'] = (event) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     onPress?.(event);
@@ -64,9 +61,10 @@ export function CapsuleButton({
         disabled && 'opacity-40',
         className,
       )}
-      style={[selected || isCard ? null : GLOW, style]}
+      style={[isOutlined ? HAIRLINE : null, style]}
       {...props}
     >
+      {isOutlined ? <CapsuleGlow /> : null}
       {icon ? <View className="absolute left-5">{icon}</View> : null}
       <Text
         className={cn(
