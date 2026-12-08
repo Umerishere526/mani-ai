@@ -1,107 +1,61 @@
-// ABOUTME: Exercise player screen — title, listed duration, breathing sphere and description,
-// ABOUTME: then a play/pause control with time remaining, and a completion step when it ends.
+// ABOUTME: Exercise player screen — title, type and length, description, MANI's spirit in the topic's colour, the
+// ABOUTME: elapsed/total time and a round play button, and thumbs up or down once the recording ends.
 
-import { useEffect } from "react";
 import { router, useLocalSearchParams } from "expo-router";
-import { ScrollView, View } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
+import { useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Animated, { useSharedValue, useAnimatedStyle, withTiming } from "react-native-reanimated";
-import { AppHeader, GradientSphere, SecondaryButton, Text } from "@/components/shared";
-import { ExerciseComplete, ExercisePlaybackControl, LibraryLoading } from "@/components/exercises";
-import { colors } from "@/lib/tokens";
-import { useResponsiveDimensions } from "@/hooks/useResponsiveDimensions";
+import { ScreenBackground, Text } from "@/components/shared";
+import { ExerciseFeedback, LibraryLoading, PlayerBackButton, PlayerControls, Spirit } from "@/components/exercises";
 import { useExercisePlayback } from "@/hooks/useExercisePlayback";
+import { useExerciseRating } from "@/hooks/useExerciseRating";
 import { useLoad } from "@/hooks/useLoad";
 import { getExercise } from "@/lib/api/exercises";
-import { formatDuration } from "@/lib/utils";
-import en from "@/dictionaries/en.json";
+import { withLength } from "@/lib/utils";
 
-const GRADIENT_COLORS = [colors.primary[700], colors.primary[900]] as const;
+const MAX_SPIRIT_SIZE = 440;
 
 export default function ExercisePlayerScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
-  const { isSmallScreen, isLargeScreen } = useResponsiveDimensions();
+  const { width, height } = useWindowDimensions();
   const loaded = useLoad(id ?? null, () => getExercise(id ?? ""));
   const exercise = loaded.data;
-  const playback = useExercisePlayback((exercise?.durationMinutes ?? 0) * 60_000);
-  const descriptionOpacity = useSharedValue(1);
-
-  useEffect(() => {
-    if (playback.hasStarted) {
-      descriptionOpacity.value = withTiming(0, { duration: 500 });
-    }
-  }, [playback.hasStarted, descriptionOpacity]);
-
-  const descriptionStyle = useAnimatedStyle(() => ({ opacity: descriptionOpacity.value }));
-
-  if (!exercise) {
-    return (
-      <View className="flex-1 items-center justify-center">
-        <LinearGradient colors={GRADIENT_COLORS} className="absolute inset-0" />
-        <AppHeader showBack backIcon="x" transparent onBack={() => router.back()} />
-        <LibraryLoading failed={loaded.failed} onRetry={loaded.retry} />
-      </View>
-    );
-  }
+  const playback = useExercisePlayback(exercise?.audioUrl ?? null, (exercise?.durationMinutes ?? 0) * 60);
+  const feedback = useExerciseRating(id ?? "");
+  const spiritSize = Math.min(width, MAX_SPIRIT_SIZE, height * 0.48);
 
   return (
     <View className="flex-1">
-      <LinearGradient colors={GRADIENT_COLORS} className="absolute inset-0" />
-      <AppHeader showBack backIcon="x" transparent onBack={() => router.back()} />
-
-      {/* Scrolls only when large text makes the screen taller than the phone, so the closing buttons stay reachable. */}
-      <ScrollView contentContainerClassName="grow" bounces={false} showsVerticalScrollIndicator={false}>
-        <View className="items-center px-4" style={{ marginTop: 80 }}>
-          <Text className="font-sans-semibold text-base text-white">{exercise.title}</Text>
-          {exercise.durationMinutes === null ? null : (
-            <Text className="mt-4 text-lg text-white/60">{formatDuration(exercise.durationMinutes)}</Text>
-          )}
-        </View>
-
-        <View className="items-center" style={{ marginTop: isSmallScreen ? 36 : 60, marginBottom: isSmallScreen ? 36 : 60 }}>
-          <GradientSphere size={100} animated={playback.isPlaying} />
-        </View>
-
-        <Animated.View
-          className="max-w-80 self-center px-6"
-          style={[isLargeScreen && { maxWidth: 380 }, descriptionStyle]}
-        >
-          <Text className={isLargeScreen ? "text-center text-base leading-6 text-secondary-500" : "text-center text-sm leading-5 text-secondary-500"}>
-            {exercise.description}
+      <ScreenBackground />
+      <PlayerBackButton onPress={() => router.back()} />
+      {exercise ? (
+        <View className="flex-1 items-center px-[22px]" style={{ paddingTop: insets.top + 60, paddingBottom: insets.bottom + 30 }}>
+          <Text className="mt-2 mb-0.5 text-center font-sans-medium text-[26px] text-pearl" accessibilityRole="header">
+            {exercise.title}
           </Text>
-        </Animated.View>
+          <Text className="text-center text-[15px] text-stone">{withLength(exercise.type, exercise.durationMinutes)}</Text>
+          <Text className="mt-2.5 max-w-[290px] text-center text-[15px] leading-[22px] text-mist">{exercise.description}</Text>
 
-        <View className="flex-1" />
+          <View className="w-full flex-1 items-center justify-center">
+            <Spirit size={spiritSize} voice={playback.voice} />
+            {playback.isComplete ? <ExerciseFeedback rating={feedback.rating} onRate={feedback.rate} /> : null}
+          </View>
 
-        <View className="items-center px-4" style={{ paddingBottom: insets.bottom + 32 }}>
-          {!exercise.recorded && <Text className="text-base text-white/60">{en.exercises.comingSoonItem}</Text>}
-          {exercise.recorded && !playback.hasStarted && (
-            <SecondaryButton
-              label={en.exercises.begin}
-              onPress={playback.togglePlayback}
-              className="self-stretch"
-              accessibilityLabel={en.exercises.beginLabel}
-              accessibilityHint={en.exercises.beginHint}
-            />
-          )}
-          {playback.hasStarted && !playback.isComplete && (
-            <ExercisePlaybackControl
+          {exercise.recorded ? (
+            <PlayerControls
+              hasStarted={playback.hasStarted}
               isPlaying={playback.isPlaying}
-              progress={playback.progress}
-              remainingSeconds={playback.remainingSeconds}
+              elapsedSeconds={playback.elapsedSeconds}
+              totalSeconds={playback.totalSeconds}
               onToggle={playback.togglePlayback}
             />
-          )}
-          {playback.isComplete && (
-            <ExerciseComplete
-              onContinueChatting={() => router.dismissTo("/chat")}
-              onVisitLibrary={() => router.dismissTo("/exercises")}
-            />
-          )}
+          ) : null}
         </View>
-      </ScrollView>
+      ) : (
+        <View className="flex-1 items-center justify-center">
+          <LibraryLoading failed={loaded.failed} onRetry={loaded.retry} />
+        </View>
+      )}
     </View>
   );
 }

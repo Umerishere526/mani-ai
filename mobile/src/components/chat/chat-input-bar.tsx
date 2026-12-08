@@ -2,7 +2,7 @@
 // ABOUTME: button, and an optional "Get Help" pill shown alongside it (not inside it).
 
 import { forwardRef, useCallback, useImperativeHandle, useRef } from 'react';
-import { Pressable, View, type TextInput as RNTextInput } from 'react-native';
+import { Pressable, View, type TextInputInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '@/lib/tokens';
 import en from '@/dictionaries/en.json';
@@ -25,7 +25,7 @@ export const ChatInputBar = forwardRef<ChatInputBarRef, ChatInputBarProps>(funct
   { value, onChangeText, onSend, onGetHelp, placeholder = en.chat.messagePlaceholder, disabled = false },
   ref,
 ) {
-  const inputRef = useRef<RNTextInput>(null);
+  const inputRef = useRef<TextInputInstance>(null);
   const insets = useSafeAreaInsets();
   const canSend = value.trim().length > 0 && !disabled;
 

@@ -1,20 +1,20 @@
-// ABOUTME: Library screen — the client's topics in her order as gradient cards, each with its blurb, each opening
-// ABOUTME: its topic's exercises. Read from GET /v1/exercises/topics.
+// ABOUTME: Library screen — a heading, then the client's topics in her order, two to a row, each card in its topic's
+// ABOUTME: colour with its featured exercise. Read from GET /v1/exercises/topics and GET /v1/exercises.
 
 import { useState } from "react";
-import { router } from "expo-router";
-import { Pressable, ScrollView, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
-import { AppHeader, CardGradient, Text } from "@/components/shared";
-import { LibraryLoading } from "@/components/exercises";
+import { ScrollView, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import { AppHeader, ScreenBackground, Text } from "@/components/shared";
+import { LibraryLoading, TopicCard } from "@/components/exercises";
 import { useLoad } from "@/hooks/useLoad";
-import { useResponsiveTypography } from "@/hooks/useResponsiveTypography";
-import { getTopics } from "@/lib/api/exercises";
+import { getExercises, getTopics } from "@/lib/api/exercises";
 import en from "@/dictionaries/en.json";
+import { featuredByTopic, pairs } from "@/lib/library";
 
 export default function ExerciseCategoriesScreen() {
-  const typography = useResponsiveTypography();
   const [isScrolled, setIsScrolled] = useState(false);
   const topics = useLoad("topics", getTopics);
+  const catalog = useLoad("catalog", getExercises);
+  const featured = featuredByTopic(catalog.data ?? []);
 
   const handleScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     setIsScrolled(event.nativeEvent.contentOffset.y > 0);
@@ -22,39 +22,33 @@ export default function ExerciseCategoriesScreen() {
 
   return (
     <View className="flex-1 bg-primary-900">
+      <ScreenBackground />
       <AppHeader hideBorder={!isScrolled} />
       <ScrollView
-        className="flex-1 px-4 pt-4"
-        contentContainerStyle={{ paddingBottom: 16 }}
+        className="flex-1 px-5 pt-4"
+        contentContainerStyle={{ paddingBottom: 28 }}
         onScroll={handleScroll}
         scrollEventThrottle={16}
       >
+        <Text className="mb-1 font-sans-medium text-[30px] tracking-tight text-pearl" accessibilityRole="header">
+          {en.exercises.libraryTitle}
+        </Text>
+        <Text className="mb-[22px] text-base text-sage">{en.exercises.librarySubtitle}</Text>
         {topics.data === null ? (
           <LibraryLoading failed={topics.failed} onRetry={topics.retry} />
         ) : (
-          <View className="gap-3">
-            {topics.data.map((topic) => (
-              <Pressable
-                key={topic.id}
-                onPress={() => router.push(`/exercises/${topic.id}`)}
-                className="overflow-hidden rounded-lg p-4 active:opacity-70"
-                accessibilityRole="button"
-                accessibilityLabel={topic.title}
-                accessibilityHint={topic.blurb}
-              >
-                <CardGradient />
-                <Text
-                  className="mb-1 font-sans-semibold text-white"
-                  style={{ fontSize: typography.body.fontSize, lineHeight: typography.body.lineHeight }}
-                >
-                  {topic.title}
-                </Text>
-                {topic.blurb ? <Text className="text-sm leading-5 text-white/80">{topic.blurb}</Text> : null}
-              </Pressable>
+          <View className="gap-2.5">
+            {pairs(topics.data).map((row) => (
+              <View key={row[0].id} className="flex-row gap-2.5">
+                {row.map((topic) => (
+                  <TopicCard key={topic.id} topic={topic} featured={featured.get(topic.id)} />
+                ))}
+                {row.length === 1 ? <View className="flex-1" /> : null}
+              </View>
             ))}
           </View>
         )}
-        <Text className="mt-6 text-center text-base text-white/70">{en.exercises.comingSoon}</Text>
+        <Text className="mt-6 text-center text-base text-sage">{en.exercises.comingSoon}</Text>
       </ScrollView>
     </View>
   );

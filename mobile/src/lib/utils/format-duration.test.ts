@@ -1,7 +1,7 @@
-// ABOUTME: Tests for exercise time formatting: a listed duration shows as the API rounded it, and the running clock
-// ABOUTME: shows exact seconds and never a negative time.
+// ABOUTME: Tests for exercise time formatting: a listed duration shows as the API rounded it, the running clock
+// ABOUTME: shows exact seconds and never a negative time; a length in words names whole minutes or seconds.
 
-import { formatClock, formatDuration } from './format-duration';
+import { formatClock, formatDuration, withLength } from './format-duration';
 
 describe('formatDuration', () => {
   it('shows the half-minute length the API sends as m:ss', () => {
@@ -19,5 +19,21 @@ describe('formatClock', () => {
 
   it('never shows negative time', () => {
     expect(formatClock(-4)).toBe('0:00');
+  });
+});
+
+describe('withLength', () => {
+  it('names the length in whole minutes after the label', () => {
+    expect(withLength('Meditation', 5.5)).toBe('Meditation · 5\u00a0minutes');
+    expect(withLength('Pause the Worry', 1)).toBe('Pause the Worry · 1\u00a0minute');
+  });
+
+  it('counts seconds when it is under a minute', () => {
+    expect(withLength('Breathing', 0.5)).toBe('Breathing · 30\u00a0seconds');
+  });
+
+  it('leaves out whichever part is missing', () => {
+    expect(withLength(null, 3)).toBe('3\u00a0minutes');
+    expect(withLength('Meditation', null)).toBe('Meditation');
   });
 });

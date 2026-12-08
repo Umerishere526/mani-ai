@@ -3,7 +3,7 @@
 
 import { useRef, useState } from "react";
 import { router } from "expo-router";
-import { Alert, type TextInput as RNTextInput } from "react-native";
+import { Alert, type TextInputInstance } from "react-native";
 import { AuthScreenShell, PasswordField } from "@/components/auth";
 import { PrimaryButton, Text } from "@/components/shared";
 import en from "@/dictionaries/en.json";
@@ -17,7 +17,7 @@ export default function ChangePasswordScreen() {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [isUpdating, setIsUpdating] = useState(false);
-  const confirmPasswordRef = useRef<RNTextInput>(null);
+  const confirmPasswordRef = useRef<TextInputInstance>(null);
 
   const isFormValid = newPassword.length >= 8 && confirmPassword.length >= 8;
 

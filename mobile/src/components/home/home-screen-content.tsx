@@ -4,7 +4,7 @@
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@react-native-vector-icons/feather';
-import { AppHeader, GradientSphere, Text } from '@/components/shared';
+import { AppHeader, GradientSphere, ScreenBackground, Text } from '@/components/shared';
 import { colors } from '@/lib/tokens';
 import { useResponsiveTypography } from '@/hooks/useResponsiveTypography';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
@@ -35,6 +35,7 @@ export function HomeScreenContent({
 
   return (
     <View className="flex-1 bg-primary-900">
+      <ScreenBackground />
       <ScrollView
         className="flex-1"
         contentContainerClassName="px-4"

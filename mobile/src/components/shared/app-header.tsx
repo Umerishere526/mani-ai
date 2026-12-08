@@ -9,6 +9,7 @@ import { colors } from '@/lib/tokens';
 import { cn } from '@/lib/utils';
 import en from '@/dictionaries/en.json';
 import { useDrawer } from '@/providers/drawer-provider';
+import { ScreenBackground } from './screen-background';
 import { Text } from './text';
 
 export interface AppHeaderProps {
@@ -62,13 +63,14 @@ export function AppHeader({
     <View
       style={{ paddingTop: insets.top }}
       className={cn(
-        'border-b border-secondary-500/20 bg-primary-900',
-        transparent && 'border-b-0 bg-transparent',
+        'overflow-hidden border-b border-secondary-500/20',
+        transparent && 'border-b-0',
         showBorder && 'border-b border-secondary-500/15',
         hideBorder && 'border-b-0',
         absolute && 'absolute left-0 right-0 top-0 z-10',
       )}
     >
+      {transparent ? null : <ScreenBackground />}
       <View className="flex-row items-center justify-between px-2 py-2">
         {showBack ? (
           <Pressable

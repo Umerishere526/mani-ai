@@ -4,10 +4,8 @@
 import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { ScrollView, View } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
-import { AiDisclosure, AppHeader, SecondaryButton, Text } from "@/components/shared";
+import { AiDisclosure, AppHeader, ScreenBackground, SecondaryButton, Text } from "@/components/shared";
 import { SettingsRow, SettingsSection } from "@/components/settings";
-import { colors } from "@/lib/tokens";
 import { useNotificationPreference } from "@/hooks/useNotificationPreference";
 import { useStatusBarStyle } from "@/hooks/useStatusBarStyle";
 import { useAsyncAction } from "@/hooks/useAsyncAction";
@@ -23,7 +21,7 @@ export default function SettingsScreen() {
 
   return (
     <View className="flex-1">
-      <LinearGradient colors={[colors.primary[700], colors.primary[900]]} className="absolute inset-0" />
+      <ScreenBackground />
 
       <AppHeader showBack transparent absolute onBack={() => router.back()} />
 

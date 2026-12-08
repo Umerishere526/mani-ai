@@ -2,7 +2,7 @@
 // ABOUTME: and change-password.
 
 import { forwardRef, useState } from 'react';
-import { Pressable, type TextInput as RNTextInput, type TextInputProps as RNTextInputProps } from 'react-native';
+import { Pressable, type TextInputInstance, type TextInputProps as RNTextInputProps } from 'react-native';
 import { Ionicons } from '@react-native-vector-icons/ionicons';
 import { TextInput } from '@/components/shared';
 import en from '@/dictionaries/en.json';
@@ -15,7 +15,7 @@ export interface PasswordFieldProps
   accessibilityHint?: string;
 }
 
-export const PasswordField = forwardRef<RNTextInput, PasswordFieldProps>(function PasswordField(
+export const PasswordField = forwardRef<TextInputInstance, PasswordFieldProps>(function PasswordField(
   { label, accessibilityLabel, accessibilityHint, ...inputProps },
   ref,
 ) {

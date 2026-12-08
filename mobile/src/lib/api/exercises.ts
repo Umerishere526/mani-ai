@@ -1,8 +1,8 @@
-// ABOUTME: The library routes: the topics with their blurbs, one topic's exercises, the home screen's and one
-// ABOUTME: exercise, each mapped to the screens' shapes.
+// ABOUTME: The library routes — topics with their blurbs, the whole catalog, one topic's, the home screen's and one
+// ABOUTME: exercise, each mapped to the screens' shapes — and the person's thumbs up or down on an exercise.
 
 import type { ExerciseOut, TopicOut } from '@/types/api';
-import type { Exercise, Topic } from '@/types/exercise';
+import type { Exercise, ExerciseRating, Topic } from '@/types/exercise';
 import { api } from './index';
 
 export function toExercise(out: ExerciseOut): Exercise {
@@ -18,6 +18,11 @@ export function toExercise(out: ExerciseOut): Exercise {
     recorded: out.recorded,
     audioUrl: out.audio_url,
   };
+}
+
+/** The whole catalog, ordered by topic and then as the portal arranged each topic. */
+export async function getExercises(): Promise<Exercise[]> {
+  return (await api.request<ExerciseOut[]>('GET', '/v1/exercises')).map(toExercise);
 }
 
 export function getTopics(): Promise<Topic[]> {
@@ -36,4 +41,9 @@ export async function getHomeExercises(): Promise<Exercise[]> {
 
 export async function getExercise(id: string): Promise<Exercise> {
   return toExercise(await api.request<ExerciseOut>('GET', `/v1/exercises/${encodeURIComponent(id)}`));
+}
+
+/** Saves the person's 👍 or 👎 on an exercise, replacing any earlier one. */
+export async function rateExercise(id: string, rating: ExerciseRating): Promise<void> {
+  await api.request('PUT', `/v1/exercises/${encodeURIComponent(id)}/feedback`, { body: { rating } });
 }

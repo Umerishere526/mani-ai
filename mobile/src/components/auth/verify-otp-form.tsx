@@ -2,7 +2,7 @@
 // ABOUTME: field, Verify, and the resend / wrong-email links.
 
 import { useRef } from "react";
-import { Pressable, View, type TextInput as RNTextInput } from "react-native";
+import { Pressable, View, type TextInputInstance } from "react-native";
 import { PrimaryButton, Text, TextInput } from "@/components/shared";
 import en from "@/dictionaries/en.json";
 
@@ -27,7 +27,7 @@ export function VerifyOtpForm({
   isVerifying,
   isValid,
 }: VerifyOtpFormProps) {
-  const otpInputRef = useRef<RNTextInput>(null);
+  const otpInputRef = useRef<TextInputInstance>(null);
 
   return (
     <>

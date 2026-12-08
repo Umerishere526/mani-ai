@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, StatusBar, View } from "react-native";
 import { useLocalSearchParams, router } from "expo-router";
-import { AppHeader, NoiseOverlay } from "@/components/shared";
+import { AppHeader, NoiseOverlay, ScreenBackground } from "@/components/shared";
 import { ChatConversation, ChatOpening, LoadFailed, type ChatInputBarRef } from "@/components/chat";
 import { useChat } from "@/hooks/useChat";
 import { useChatSafety } from "@/providers";
@@ -83,6 +83,7 @@ export default function ChatScreen() {
 
   return (
     <View className="flex-1 bg-primary-900">
+      <ScreenBackground />
       <StatusBar barStyle="light-content" />
       <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === "ios" ? "padding" : "height"}>
         <AppHeader onNewChatPress={handleNewChat} />

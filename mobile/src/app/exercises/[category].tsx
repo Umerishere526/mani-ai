@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import { ScrollView, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
-import { AppHeader, Text } from "@/components/shared";
+import { AppHeader, ScreenBackground, Text } from "@/components/shared";
 import { ExerciseRow, LibraryLoading } from "@/components/exercises";
 import { useLoad } from "@/hooks/useLoad";
 import { getTopicExercises } from "@/lib/api/exercises";
@@ -23,6 +23,7 @@ export default function ExerciseCategoryScreen() {
 
   return (
     <View className="flex-1 bg-primary-900">
+      <ScreenBackground />
       <AppHeader showBack hideBorder={!isScrolled} onBack={() => router.back()} />
       <ScrollView className="flex-1 px-4 pt-4" onScroll={handleScroll} scrollEventThrottle={16}>
         {exercises.data === null ? (

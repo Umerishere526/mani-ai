@@ -3,7 +3,7 @@
 
 export { cn } from "./cn";
 export { pickByScreenSize } from "./responsive";
-export { formatClock, formatDuration } from "./format-duration";
+export { formatClock, formatDuration, withLength } from "./format-duration";
 export { exerciseAccessibilityLabel, exerciseMeta } from "./exercise-accessibility-label";
 export { groupThreadsByDate, getDateGroup, type DateGroup, type GroupedThreadRow } from "./group-threads-by-date";
 export { fillTemplate } from "./fill-template";
