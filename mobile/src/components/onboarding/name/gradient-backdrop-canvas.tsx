@@ -1,5 +1,5 @@
-// ABOUTME: The name screen's gradient, onboarding's one gradient screen: a soft green light brightest where the person
-// ABOUTME: types and fading to the brand green at the edges, opening out from the flat green as the screen arrives.
+// ABOUTME: The name screen's gradient, onboarding's one gradient screen: a soft round green light above the question,
+// ABOUTME: fading into the brand green, opening out from the flat green as the screen arrives.
 
 import { useEffect, useState } from 'react';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
@@ -7,13 +7,13 @@ import { Canvas, Rect, RadialGradient, vec } from '@shopify/react-native-skia';
 import { Easing, useDerivedValue, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { colors } from '@/lib/tokens';
 
-/** The light's centre, as a share of the height: level with the question and the name field. */
-const CENTRE_Y = 0.36;
-const RADIUS_OF_WIDTH = 1.1;
-/** The light is taller than it is wide, so it reaches from the top bar to below the Continue capsule. */
-const STRETCH = [{ scaleY: 1.5 }];
-const COLOURS = [colors.gradientLight, colors.moss, colors.tonal, colors.primary[900]];
-const STOPS = [0, 0.3, 0.62, 1];
+/** The light's centre, as a share of the height, and its reach, as a share of the width: measured from the lookbook's
+ * name screen, where a round light sits above the question and fades out about half a screen-width from its centre. */
+const CENTRE_Y = 0.18;
+const RADIUS_OF_WIDTH = 0.55;
+/** The lookbook mockup's light, sampled from its centre outward. */
+const COLOURS = ['#5E945C', '#528852', '#30673A', '#1A4D29', colors.primary[900]];
+const STOPS = [0, 0.2, 0.42, 0.65, 1];
 /** How small the light starts before it opens out, and how long that takes. */
 const START_SCALE = 0.2;
 const EXPAND_MS = 1600;
@@ -40,7 +40,7 @@ export default function GradientBackdrop() {
       {size ? (
         <Canvas style={StyleSheet.absoluteFill}>
           <Rect x={0} y={0} width={size.width} height={size.height} color={colors.primary[900]}>
-            <RadialGradient c={centre} r={radius} colors={COLOURS} positions={STOPS} transform={STRETCH} origin={centre} />
+            <RadialGradient c={centre} r={radius} colors={COLOURS} positions={STOPS} />
           </Rect>
         </Canvas>
       ) : null}

@@ -1,5 +1,5 @@
 // ABOUTME: The frame every onboarding screen sits in: the green background, the progress bar directly beneath the
-// ABOUTME: status bar (from Verify Your Age on), the "mani" wordmark, a back chevron, scrolling content and a footer.
+// ABOUTME: status bar (from Verify Your Age on), the "mani" wordmark, a back chevron, the content and a footer.
 
 import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
@@ -62,6 +62,10 @@ export function OnboardingShell({ route, canGoBack = true, onBack, children, foo
           contentContainerStyle={CONTENT}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
+          // A screen that fits stays still; only content taller than a small phone can move, so none of it is lost.
+          alwaysBounceVertical={false}
+          bounces={false}
+          overScrollMode="never"
         >
           {children}
         </ScrollView>

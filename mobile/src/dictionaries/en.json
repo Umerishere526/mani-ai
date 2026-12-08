@@ -37,8 +37,8 @@
     "breath": {
       "title": "Take a\nDeep Breath",
       "completeTitle": "How are you\nfeeling now?",
-      "percent": "{percent}%",
-      "ringLabel": "Breathing timer"
+      "ringLabel": "Breathing timer",
+      "begin": "Begin"
     },
     "meet": {
       "title": "Meet mani™",

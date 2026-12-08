@@ -16,7 +16,7 @@ const NICKNAME_MAX_LENGTH = 40;
 export function NameField({ value, onChangeText, onSubmitEditing }: NameFieldProps) {
   return (
     <TextInput
-      className="mt-10 border-b border-pearl/60 pb-3 font-body text-[24px] text-pearl"
+      className="mt-10 min-h-[52px] border-b border-pearl/60 py-2 font-body text-[20px] text-pearl"
       value={value}
       onChangeText={onChangeText}
       onSubmitEditing={onSubmitEditing}

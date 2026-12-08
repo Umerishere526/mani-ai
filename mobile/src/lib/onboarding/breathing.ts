@@ -12,8 +12,3 @@ export const ADVANCE_AT_MS = BREATH_DURATION_MS + COMPLETE_HOLD_MS;
 export function progressAt(elapsedMs: number): number {
   return Math.min(1, Math.max(0, elapsedMs / BREATH_DURATION_MS));
 }
-
-/** The whole-number percentage the ring shows after `elapsedMs`. */
-export function percentAt(elapsedMs: number): number {
-  return Math.round(progressAt(elapsedMs) * 100);
-}

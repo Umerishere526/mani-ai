@@ -21,10 +21,12 @@ export interface SelectionOptionProps {
 // The lookbook asks for outlines "extremely thin and minimal", the same line as the Continue capsule.
 const OUTLINE = { borderWidth: StyleSheet.hairlineWidth } as const;
 
-/** A shaded option keeps its tonal green when chosen and gains the outline; an outlined one fills the accent green. */
+/** A shaded option keeps its tonal green when chosen and gains the outline; an outlined one fills the accent green.
+ * The pressed style stays in both states: adding or removing it after the first render makes NativeWind remount the
+ * option, which can swallow the tap. */
 function fillClass(selected: boolean, shaded: boolean): string {
-  if (shaded) return selected ? 'border-sage' : 'border-transparent active:opacity-80';
-  return selected ? 'border-sage bg-moss' : 'border-sage bg-transparent active:bg-pressed';
+  if (shaded) return cn('active:opacity-80', selected ? 'border-sage' : 'border-transparent');
+  return cn('border-sage', selected ? 'bg-moss active:bg-moss' : 'bg-transparent active:bg-pressed');
 }
 
 export function SelectionOption({ label, selected, onPress, shade, align = 'center', className, style }: SelectionOptionProps) {

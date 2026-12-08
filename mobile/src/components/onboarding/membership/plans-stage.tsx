@@ -1,5 +1,5 @@
-// ABOUTME: The individual plans: monthly, annual (chosen by default, in the middle, the ombre's lightest green and larger)
-// ABOUTME: and the 7-day trial. No payment yet: the choice is kept on the device and nothing is charged or subscribed.
+// ABOUTME: The individual plans: monthly, annual (in the middle, the ombre's lightest green and larger) and the 7-day
+// ABOUTME: trial, none chosen until the person picks one. No payment yet: nothing is charged or subscribed.
 
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -25,9 +25,10 @@ export interface PlansStageProps {
 
 export function PlansStage({ onBack }: PlansStageProps) {
   const { answers, update } = useOnboardingAnswers();
-  const [plan, setPlan] = useState<MembershipPlan>(answers?.plan ?? 'annual');
+  const [plan, setPlan] = useState<MembershipPlan | null>(answers?.plan ?? null);
 
   const handleContinue = () => {
+    if (!plan) return;
     update({ plan });
     pushNextRoute(MEMBERSHIP_ROUTE);
   };
@@ -38,7 +39,7 @@ export function PlansStage({ onBack }: PlansStageProps) {
       onBack={onBack}
       footer={
         <View className="gap-3">
-          <CapsuleButton label={en.onboarding.continue} onPress={handleContinue} />
+          <CapsuleButton label={en.onboarding.continue} onPress={handleContinue} disabled={!plan} />
           <BodyText className="text-center text-[12px]">{en.onboarding.membership.renews}</BodyText>
           {/* Plain text until the Terms, Privacy and purchase-restore destinations exist. */}
           <Text className="text-center font-body text-[12px] text-stone">{LINKS.join(' · ')}</Text>

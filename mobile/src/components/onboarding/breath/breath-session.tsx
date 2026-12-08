@@ -1,20 +1,18 @@
-// ABOUTME: Take a Deep Breath in the onboarding frame: a ring fills over one minute while the person breathes, then it
-// ABOUTME: fades in how they feel and the full percentage, and calls `onDone` three seconds later.
+// ABOUTME: Take a Deep Breath in the onboarding frame: a ring fills over one minute while the person breathes, then
+// ABOUTME: "How are you feeling now?" and Begin fade in; Begin moves on at once, or it happens three seconds later.
 
-import { useWindowDimensions, View } from 'react-native';
+import { Pressable, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import en from '@/dictionaries/en.json';
 import { Text } from '@/components/shared';
 import { useBreathingTimer } from '@/hooks/useBreathingTimer';
-import { BREATH_DURATION_MS, percentAt } from '@/lib/onboarding/breathing';
 import type { FramedRoute } from '@/lib/onboarding/steps';
-import { fillTemplate } from '@/lib/utils';
 import { Heading } from '../heading';
 import { OnboardingShell } from '../onboarding-shell';
 import { BreathingRing } from './breathing-ring';
 
 const RING_OF_WIDTH = 0.8;
-/** The question and the percentage arrive slowly, so the finished breath settles rather than snaps. */
+/** The question and Begin arrive slowly, so the finished breath settles rather than snaps. */
 const ARRIVE = FadeIn.duration(1200);
 
 export interface BreathSessionProps {
@@ -25,7 +23,6 @@ export interface BreathSessionProps {
 export function BreathSession({ route, onDone }: BreathSessionProps) {
   const { width } = useWindowDimensions();
   const { progress, isComplete } = useBreathingTimer(onDone);
-  const percent = fillTemplate(en.onboarding.breath.percent, { percent: String(percentAt(BREATH_DURATION_MS)) });
 
   return (
     <OnboardingShell route={route} canGoBack={false}>
@@ -41,7 +38,9 @@ export function BreathSession({ route, onDone }: BreathSessionProps) {
           <BreathingRing size={width * RING_OF_WIDTH} progress={progress}>
             {isComplete ? (
               <Animated.View entering={ARRIVE}>
-                <Text className="font-body text-[40px] text-pearl">{percent}</Text>
+                <Pressable onPress={onDone} hitSlop={16} accessibilityRole="button" accessibilityLabel={en.onboarding.breath.begin}>
+                  <Text className="font-serif text-[28px] text-pearl">{en.onboarding.breath.begin}</Text>
+                </Pressable>
               </Animated.View>
             ) : (
               <Heading className="text-center">{en.onboarding.breath.title}</Heading>
