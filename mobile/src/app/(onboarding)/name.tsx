@@ -27,7 +27,7 @@ export default function NameScreen() {
       {/* The question sits on the gradient's deep top, wrapping onto two lines as the lookbook sets it. */}
       <Heading className="mt-16 max-w-[70%]">{en.onboarding.name.title}</Heading>
       <NameField value={name} onChangeText={setTyped} onSubmitEditing={submit} />
-      <CapsuleButton className="mt-10" filled label={en.onboarding.continue} onPress={submit} disabled={trimmed === ''} />
+      <CapsuleButton className="mt-10" onLight label={en.onboarding.continue} onPress={submit} disabled={trimmed === ''} />
     </OnboardingShell>
   );
 }

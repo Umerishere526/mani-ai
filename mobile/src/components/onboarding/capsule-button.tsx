@@ -22,8 +22,8 @@ export interface CapsuleButtonProps extends Omit<PressableProps, 'style'> {
   serifLabel?: boolean;
   /** One of the onboarding ombre's greens to fill the option with; chosen, it gains the light green outline. */
   shade?: string;
-  /** Solid brand green with ivory text, for a light background where the light outline would disappear. */
-  filled?: boolean;
+  /** A brand green outline and muted green label, for a light background where the light outline would disappear. */
+  onLight?: boolean;
   className?: string;
   style?: StyleProp<ViewStyle>;
 }
@@ -39,7 +39,7 @@ export function CapsuleButton({
   shape = 'capsule',
   serifLabel = false,
   shade,
-  filled = false,
+  onLight = false,
   className,
   style,
   onPress,
@@ -48,7 +48,7 @@ export function CapsuleButton({
 }: CapsuleButtonProps) {
   const isCard = shape === 'card';
   const isShaded = shade !== undefined;
-  const glows = !selected && !isCard && !isShaded && !filled;
+  const glows = !selected && !isCard && !isShaded && !onLight;
   const handlePress: PressableProps['onPress'] = (event) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     onPress?.(event);
@@ -64,8 +64,8 @@ export function CapsuleButton({
       className={cn(
         'items-center justify-center px-6',
         isCard ? 'rounded-2xl py-5' : 'rounded-full py-3.5',
-        filled
-          ? 'border-primary-900 bg-primary-900 active:opacity-80'
+        onLight
+          ? 'border-primary-900 bg-transparent active:bg-primary-900/10'
           : isShaded
             ? cn('active:opacity-80', selected ? 'border-sage' : 'border-transparent')
             : isCard
@@ -82,7 +82,7 @@ export function CapsuleButton({
       <Text
         className={cn(
           serifLabel ? 'font-serif text-[20px]' : isCard ? 'font-body text-[17px] font-semibold' : 'font-body text-[15px]',
-          'text-pearl',
+          onLight ? 'text-primary-900/75' : 'text-pearl',
         )}
       >
         {label}
