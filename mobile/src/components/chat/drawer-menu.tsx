@@ -1,15 +1,13 @@
-// ABOUTME: The drawer's menu: Home with the settings beneath it, Start New Chat, Previous Chats opening the thread
-// ABOUTME: list, Library and Safety; Log out sits with the settings. Settings without a screen yet render and do nothing.
+// ABOUTME: The drawer's menu: Home with the settings folded beneath it, Start New Chat, Previous Chats folding the
+// ABOUTME: thread list, Library and Safety; Log out sits with the settings. Settings without a screen yet do nothing.
 
-import { useState } from 'react';
 import { View } from 'react-native';
-import { Ionicons } from '@react-native-vector-icons/ionicons';
 import type { Href } from 'expo-router';
-import { colors } from '@/lib/tokens';
 import en from '@/dictionaries/en.json';
 import { sessionManager } from '@/lib/api';
 import type { ThreadListItem } from '@/types/chat';
 import { ChatDrawerThreadList } from './chat-drawer-thread-list';
+import { DrawerGroup } from './drawer-group';
 import { DrawerItem } from './drawer-item';
 
 const SETTINGS: { label: string; href?: Href }[] = [
@@ -30,24 +28,18 @@ export interface DrawerMenuProps {
 }
 
 export function DrawerMenu({ threads, onNewChat, onNavigate, onThreadPress }: DrawerMenuProps) {
-  const [showThreads, setShowThreads] = useState(false);
-
   return (
     <View>
-      <DrawerItem label={en.drawer.home} onPress={() => onNavigate('/')} />
-      {SETTINGS.map(({ label, href }) => (
-        <DrawerItem key={label} label={label} indent onPress={href ? () => onNavigate(href) : undefined} />
-      ))}
-      <DrawerItem label={en.settings.logOut} indent onPress={() => sessionManager.signOut()} />
+      <DrawerGroup label={en.drawer.home} onPress={() => onNavigate('/')}>
+        {SETTINGS.map(({ label, href }) => (
+          <DrawerItem key={label} label={label} level="sub" onPress={href ? () => onNavigate(href) : undefined} />
+        ))}
+        <DrawerItem label={en.settings.logOut} level="sub" onPress={() => sessionManager.signOut()} />
+      </DrawerGroup>
       <DrawerItem label={en.drawer.startNewChat} onPress={onNewChat} />
-      <DrawerItem
-        label={en.drawer.previousChats}
-        onPress={() => setShowThreads((open) => !open)}
-        accessibilityHint={en.drawer.previousChatsHint}
-        accessibilityState={{ expanded: showThreads }}
-        trailing={<Ionicons name={showThreads ? 'chevron-down' : 'chevron-forward'} size={16} color={colors.stone} />}
-      />
-      {showThreads ? <ChatDrawerThreadList threads={threads} onThreadPress={onThreadPress} /> : null}
+      <DrawerGroup label={en.drawer.previousChats} accessibilityHint={en.drawer.previousChatsHint}>
+        <ChatDrawerThreadList threads={threads} onThreadPress={onThreadPress} />
+      </DrawerGroup>
       <DrawerItem label={en.drawer.library} onPress={() => onNavigate('/exercises')} />
       <DrawerItem label={en.drawer.safety} onPress={() => onNavigate(SAFETY_ROUTE)} />
     </View>

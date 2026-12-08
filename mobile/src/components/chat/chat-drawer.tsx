@@ -67,7 +67,7 @@ export function ChatDrawer({ visible, threads, onClose, onNewChat, onNavigate, o
           </Pressable>
         </View>
 
-        <ScrollView className="flex-1" contentContainerClassName="px-6 pt-2" contentContainerStyle={{ paddingBottom: insets.bottom + 24 }} showsVerticalScrollIndicator={false}>
+        <ScrollView className="flex-1" contentContainerClassName="px-3 pt-2" contentContainerStyle={{ paddingBottom: insets.bottom + 24 }} showsVerticalScrollIndicator={false}>
           <DrawerMenu
             threads={threads}
             onNewChat={() => afterClose(onNewChat)}

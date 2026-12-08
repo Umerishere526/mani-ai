@@ -1,5 +1,5 @@
 // ABOUTME: The conversation history under the drawer's Previous Chats, one row per thread beneath Today, Yesterday
-// ABOUTME: and Older labels, set in from the menu; a note when there are none yet.
+// ABOUTME: and Older labels, as sub-items; a note when there are none yet.
 
 import { View } from 'react-native';
 import type { ThreadListItem } from '@/types/chat';
@@ -15,7 +15,7 @@ export interface ChatDrawerThreadListProps {
 
 export function ChatDrawerThreadList({ threads, onThreadPress }: ChatDrawerThreadListProps) {
   if (threads.length === 0) {
-    return <Text className="py-2 pl-5 font-body text-[13px] text-stone">{en.drawer.noChats}</Text>;
+    return <Text className="px-3 py-2 font-body text-[13px] text-stone">{en.drawer.noChats}</Text>;
   }
 
   return (
@@ -23,7 +23,7 @@ export function ChatDrawerThreadList({ threads, onThreadPress }: ChatDrawerThrea
       {groupThreadsByDate(threads).map((row) => {
         if (row.type === 'header') {
           return (
-            <Text key={`header-${row.group}`} className="mb-1 mt-2 pl-5 font-body text-[11px] uppercase tracking-[2px] text-stone">
+            <Text key={`header-${row.group}`} className="mb-1 mt-2 px-3 font-body text-[11px] uppercase tracking-[2px] text-stone">
               {en.chat.dateGroups[row.group]}
             </Text>
           );
@@ -33,7 +33,7 @@ export function ChatDrawerThreadList({ threads, onThreadPress }: ChatDrawerThrea
           <DrawerItem
             key={row.thread.id}
             label={title}
-            indent
+            level="sub"
             onPress={() => onThreadPress(row.thread.id)}
             accessibilityHint={fillTemplate(en.chat.threadLabel, { title })}
           />

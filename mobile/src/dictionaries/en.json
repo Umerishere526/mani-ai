@@ -369,7 +369,9 @@
     "instagram": "Instagram",
     "tiktok": "TikTok",
     "youtube": "YouTube",
-    "reddit": "Reddit"
+    "reddit": "Reddit",
+    "expand": "show more",
+    "collapse": "show less"
   },
   "settings": {
     "title": "Settings",
