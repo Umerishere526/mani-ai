@@ -49,6 +49,8 @@ export const colors = {
   moss: '#47664E',
   /** The breathing ring's unfilled track, the dark shadow the moss arc fills (sampled from the lookbook's mockup). */
   shadow: '#203D2C',
+  /** The lookbook's "Original MANI Green" palette, darkest to lightest: the name screen's gradient runs through it. */
+  maniGreens: ['#0E2E1E', '#16432B', '#205837', '#2C6D45', '#398253', '#489663', '#5DAA77', '#78BD90', '#99CFAA', '#BCE1C7'],
   /** Body copy under the ivory headings: a light grey-green, so a heading never sits on white body text. */
   muted: '#D0DDD3',
   pressed: '#1B3D2B',
