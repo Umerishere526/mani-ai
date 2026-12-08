@@ -3,9 +3,12 @@
 - **From:** Manasa (email to muhammad, copied to Lolly, 2026-12-07 16:40; muhammad answered at 17:00 promising the
   revised Spirit by 10 AM ET on 2026-12-08). muhammad gave the lookbook to Claude on 2026-12-08.
 - **Attachment:** [mani-phase2-product-lookbook.txt](../attachments/2026-12-07-phase2-lookbook/mani-phase2-product-lookbook.txt),
-  the lookbook's text (extracted with macOS `textutil`). The source is the 43 MB docx "MANI Phase 2 Product
-  Lookbook.docx" (136 images, the mockups the text only refers to), too large for the repo: muhammad keeps it in his
-  Downloads, and the email links to it online ("Click Here to Access Lookbook").
+  the text of the full lookbook (a Google Doc with tabs 01 Product Design Direction, 02 Library Color Palette, 03 App
+  Screens, 04 Spirit; 114 pages as PDF on 2026-12-08, extracted with `pdftotext`). The PDF (45 MB, with every mockup)
+  is too large for the repo: muhammad keeps it, and the email links to the live document ("Click Here to Access
+  Lookbook"). Tab 04 holds no Spirit specification, only "We don't approve the current design. We need to see the
+  spirit before implementing in onboarding": the Spirit's specification is her email above and her Slack note of
+  2026-12-08 (a smooth dark centre that breathes, a soft layered halo, no dots or texture).
 - **What it answers:** nothing; it sets Phase 2's visual direction and the onboarding sequence. The Spirit feedback
   repeats her earlier notes (the ones she says are "previous feedback").
 - **Requirements drawn from it:** R274 to R284 in [requirements.md](../requirements.md); the Library document of 2026-12-08 is R285.
