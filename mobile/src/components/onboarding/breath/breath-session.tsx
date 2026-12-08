@@ -28,7 +28,7 @@ export function BreathSession({ route, onDone }: BreathSessionProps) {
   const percent = fillTemplate(en.onboarding.breath.percent, { percent: String(percentAt(BREATH_DURATION_MS)) });
 
   return (
-    <OnboardingShell route={route} canGoBack={false} glow={null}>
+    <OnboardingShell route={route} canGoBack={false}>
       <View className="flex-1 items-center justify-center">
         {/* The ring keeps its place when the question appears above it, so the screen does not jump. The background
             stays the flat brand green the lookbook gives this screen, the same as the ring's inner circle. */}

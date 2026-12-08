@@ -131,7 +131,70 @@
         "boundaries": "My boundaries",
         "habits": "My habits"
       },
-      "controlNote": "Change begins when you focus on what you can control."
+      "controlNote": "Change begins when you focus on what you can control.",
+      "helpfulTitle": "What would be most helpful right now?",
+      "followUps": {
+        "clarity": {
+          "title": "Think More Clearly",
+          "intro": "Let’s focus on one thing that is on your mind right now.",
+          "prompt": "What’s challenging you right now?",
+          "options": [
+            "Look at it more objectively",
+            "Identify a practical next step",
+            "Decide what I can and can’t control"
+          ]
+        },
+        "calm": {
+          "title": "Feel Less Overwhelmed",
+          "intro": "Let’s focus on what feels most pressing for you right now.",
+          "prompt": "What is feeling overwhelming right now?",
+          "options": [
+            "Identify what to focus on first",
+            "Break it into manageable steps",
+            "Create a brief plan for today"
+          ]
+        },
+        "sleep": {
+          "title": "Sleep Better",
+          "intro": "Let’s focus on what can help you get more restful, consistent sleep.",
+          "prompt": "What is making it harder to sleep right now?",
+          "options": [
+            "Calm my mind before bed",
+            "Establish a more consistent routine",
+            "Improve my sleep environment"
+          ]
+        },
+        "emotions": {
+          "title": "Manage My Emotions",
+          "intro": "Let’s focus on how to respond to your emotions with more awareness and control.",
+          "prompt": "What emotion is most present for you right now?",
+          "options": [
+            "Understand what I’m feeling",
+            "Reduce the intensity of my emotions",
+            "Choose a more effective response"
+          ]
+        },
+        "relationships": {
+          "title": "Strengthen My Relationships",
+          "intro": "Let’s focus on how to improve communication, build trust and create stronger connections.",
+          "prompt": "Which relationship would you like to focus on right now?",
+          "options": [
+            "Improve how I communicate",
+            "Address a specific concern",
+            "Build more trust and understanding"
+          ]
+        },
+        "challenges": {
+          "title": "Handle Challenges Effectively",
+          "intro": "Let’s focus on practical ways to navigate a current challenge with greater confidence and control.",
+          "prompt": "What challenge would you like to focus on right now?",
+          "options": [
+            "Take a step back and look at the bigger picture",
+            "Identify my options and next steps",
+            "Build a short, practical action plan"
+          ]
+        }
+      }
     },
     "howHelps": {
       "title": "How mani Helps",
@@ -403,7 +466,13 @@
     "searchPlaceholder": "Search topics or exercises",
     "searchLabel": "Search topics or exercises",
     "clearSearchLabel": "Clear search",
-    "searchTerms": ["Worry", "Anxiety", "Overthinking", "Stress", "Sleep"],
+    "searchTerms": [
+      "Worry",
+      "Anxiety",
+      "Overthinking",
+      "Stress",
+      "Sleep"
+    ],
     "searchTermHint": "Searches the library for this",
     "topicsHeading": "Topics",
     "exercisesHeading": "Exercises",

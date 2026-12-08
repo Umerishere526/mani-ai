@@ -328,6 +328,11 @@ R1 to R55 were superseded on 2026-11-03 by muhammad ([friendship review](message
 | R302 | Body copy is grey-green (#D0DDD3, matched to the Terms mockup), never white. | [Design direction call](messages/2026-12-08-design-direction-call.md), item 15 | built | 2026-12-08: `BodyText`, `colors.muted`. |
 | R303 | Terms & Privacy title in bold Baskerville; Terms of Service and Privacy Policy open when tapped. | [Design direction call](messages/2026-12-08-design-direction-call.md), item 16 | in-progress | 2026-12-08: bold title built. The links wait for the documents' addresses. |
 | R304 | What should we call you?: the Spirit fills the screen as a gradient, the name typed in its lighter part. | [Design direction call](messages/2026-12-08-design-direction-call.md), item 17 | built | 2026-12-08: `components/onboarding/name/spirit-backdrop-canvas.tsx`; it opens out over 1.6 s, then holds still until her answer on motion. |
+| R305 | Onboarding screens are the flat brand green; only the name screen is a gradient, opening out from the green as it fades in. | [Design direction call](messages/2026-12-08-design-direction-call.md), items 18 and 19 | built | 2026-12-08: `OnboardingShell` draws no glow unless asked; `components/onboarding/name/gradient-backdrop-canvas.tsx`. |
+| R306 | Selection circles and tiles: the Continue capsule's light green hairline; a chosen outlined circle fills the accent green, a chosen shaded one gains the outline; text ivory. | [Design direction call](messages/2026-12-08-design-direction-call.md), items 21 and 22 | built | 2026-12-08: `selection-option.tsx`. The mockup's chosen fill measures #3E6848; built with the tonal family's #47664E. |
+| R307 | Focus areas in the copy's order (Sleep, Stress, Love & Relationships, Managing Worry, ...), three to a row. | [Design direction call](messages/2026-12-08-design-direction-call.md), item 22 | built | 2026-12-08. |
+| R308 | Feeling circles and goal tiles as a centred pair about a third of the screen each, a little space between. | [Design direction call](messages/2026-12-08-design-direction-call.md), items 21 and 23 | built | 2026-12-08: `lib/onboarding/grid.ts`, held by `grid.test.ts`. |
+| R309 | Your Personal Focus: one goal, then that goal's follow-up (heading, a box for what is going on, three ways to help in the goals' ombre), then What Is Within Your Control. | [Design direction call](messages/2026-12-08-design-direction-call.md), item 23; lookbook pages 86 to 89 | built | 2026-12-08: `personal-focus/goal-follow-up.tsx`. Goals are single-choice, since each leads to one follow-up; the answers stay on the device (no profile fields). |
 
 ## Open questions for the client
 
@@ -335,7 +340,8 @@ Phase 2 onboarding, raised 2026-12-08 for the 2:30 call with Manasa:
 
 - "mani" lowercase everywhere (the rule) versus "MANI" in her own copy for We Care, screen 13 and the Terms text: which stands? Built lowercase.
 - Terms of Service and Privacy Policy: where do the documents live (URLs)? (2026-12-08 call.)
-- The name screen's Spirit: does it move once open? Her answer was cut off. (2026-12-08 call.)
+- The name screen's gradient: does it move once open? Her answer was cut off. (2026-12-08 call.)
+- Your Personal Focus: one goal (built, one follow-up) or several, each with its own follow-up? (2026-12-08 call.)
 - Flat background on the breathing screens and We Care (mockups) or the tonal glow everywhere (built)?
 - Type sizes: answered on the 2026-12-08 call (R295): a consistent hierarchy, not exact numbers.
 - Wordmark and back chevron on every screen (built) or only where the mockups show them?

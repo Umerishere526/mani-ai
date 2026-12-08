@@ -16,8 +16,8 @@ const ROUTE = '/(onboarding)/focus';
 const AREAS: readonly FocusArea[] = [
   'sleep',
   'stress',
-  'worry',
   'relationships',
+  'worry',
   'anxiety',
   'boundaries',
   'burnout',

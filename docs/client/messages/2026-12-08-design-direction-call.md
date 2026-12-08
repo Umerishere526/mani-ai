@@ -50,3 +50,23 @@
     greens with the name typed into its lighter part, like the third inspiration screenshot: "you're not just seeing
     the spirit, you're with the spirit." Asked whether it keeps the in-and-out motion, she began "No. So on..." and the
     transcript ends there.
+
+## Screens 07 to 10 (the call continued)
+
+18. The name screen is not to be called the Spirit (users are never told there is one): it is onboarding's first and
+    only gradient screen, and it should look like the third inspiration image with our thin Continue capsule. Arriving
+    from the plain green it needs a simple, sophisticated transition: the gradient expands rather than appearing.
+19. Every other onboarding screen is the flat brand green: a screen has a gradient only when she says it does.
+20. The back button sits at the top right on every screen, for continuity, and the name screen has the progress bar.
+21. How are you feeling now?: the heading in Baskerville in the empty space above the circles; a back button top
+    right; a tiny bit of space between the circles, neither cramped nor huge; Continue never a white line. The shades
+    run darkest (Calm, Hopeful) to lightest (Drained, Unsure) on purpose: heavier feelings get the lighter colour so
+    choosing them feels lighter, with less shame. Tap one, then Continue.
+22. What would you like to focus on?: progress bar, mani in Roca Two, back button top right; circles all the same
+    size, in rows of three (not two) with space between them, in the order the copy lists them; the circle outline is
+    the Continue capsule's line, same thinness and colour; a chosen circle takes the colour the mockup shows; the
+    supporting line grey-green, the option text ivory.
+23. Your Personal Focus: the "What would you like to achieve?" mockup has the right colours, the follow-up mockup the
+    right elements. Choosing a goal (for example Think More Clearly) opens that goal's follow-up screen, which must use
+    the goals screen's ombre. Continue is Avenir, never Baskerville; the supporting line grey-green; back button, mani
+    and spacing as everywhere else.

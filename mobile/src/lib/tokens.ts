@@ -49,8 +49,8 @@ export const colors = {
   moss: '#47664E',
   /** The breathing ring's unfilled track, the dark shadow the moss arc fills (sampled from the lookbook's mockup). */
   shadow: '#203D2C',
-  /** The heart of the spirit's light where it fills the name screen, a step lighter than the accent green. */
-  spiritLight: '#5B8064',
+  /** The brightest point of the name screen's gradient, a step lighter than the accent green. */
+  gradientLight: '#5B8064',
   /** Body copy under the ivory headings: a light grey-green, so a heading never sits on white body text. */
   muted: '#D0DDD3',
   pressed: '#1B3D2B',

@@ -1,4 +1,4 @@
-// ABOUTME: Onboarding's "How are you feeling now?": one of eight circles, ivory once chosen, saved to the
+// ABOUTME: Onboarding's "How are you feeling now?": one of eight shaded circles, outlined once chosen, saved to the
 // ABOUTME: answers on Continue (Phase 2 lookbook, Part One).
 
 import { useState } from 'react';

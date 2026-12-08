@@ -1,5 +1,5 @@
-// ABOUTME: The name screen's background: mani's spirit opened up to fill the screen, a soft green light brightest where
-// ABOUTME: the person types and fading to the brand green at the edges, expanding into place as the screen opens.
+// ABOUTME: The name screen's gradient, onboarding's one gradient screen: a soft green light brightest where the person
+// ABOUTME: types and fading to the brand green at the edges, opening out from the flat green as the screen arrives.
 
 import { useEffect, useState } from 'react';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
@@ -12,13 +12,13 @@ const CENTRE_Y = 0.36;
 const RADIUS_OF_WIDTH = 1.1;
 /** The light is taller than it is wide, so it reaches from the top bar to below the Continue capsule. */
 const STRETCH = [{ scaleY: 1.5 }];
-const COLOURS = [colors.spiritLight, colors.moss, colors.tonal, colors.primary[900]];
+const COLOURS = [colors.gradientLight, colors.moss, colors.tonal, colors.primary[900]];
 const STOPS = [0, 0.3, 0.62, 1];
 /** How small the light starts before it opens out, and how long that takes. */
 const START_SCALE = 0.2;
 const EXPAND_MS = 1600;
 
-export default function SpiritBackdrop() {
+export default function GradientBackdrop() {
   const calm = useReducedMotion();
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
   const opened = useSharedValue(calm ? 1 : START_SCALE);

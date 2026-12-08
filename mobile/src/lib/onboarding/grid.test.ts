@@ -1,12 +1,16 @@
-// ABOUTME: Holds the grid rules the mockups set: a full row of options spans the screen between the shell's margins
-// ABOUTME: whatever the column count and gap, and the rows shade from the supporting green at the top to moss at the bottom.
+// ABOUTME: Holds the grid rules the mockups set: a row of three spans the screen between the shell's margins, a pair stays
+// ABOUTME: a narrower centred pair, and the rows shade from the supporting green at the top to moss at the bottom.
 
 import { colors } from '@/lib/tokens';
 import { ladderShade, optionWidth } from './grid';
 
 describe('optionWidth', () => {
-  it('fills the width between the margins for two or three columns, to the whole point below', () => {
-    expect(optionWidth(390, 2, 12) * 2 + 12).toBe(390 - 48);
+  it('keeps a pair of options to about a third of the screen each, so four rows fit under a heading', () => {
+    expect(optionWidth(390, 2, 10)).toBe(140);
+    expect(optionWidth(390, 2, 10) * 4).toBeLessThan(844 / 1.5);
+  });
+
+  it('fills the width between the margins for three columns, to the whole point below', () => {
     const threeAcross = optionWidth(390, 3, 16) * 3 + 32;
     expect(threeAcross).toBeLessThanOrEqual(390 - 48);
     expect(threeAcross).toBeGreaterThan(390 - 48 - 3);

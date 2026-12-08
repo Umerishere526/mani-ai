@@ -2,4 +2,4 @@
 // ABOUTME: Import from "@/components/onboarding/name" rather than reaching into individual files.
 
 export { NameField, type NameFieldProps } from './name-field';
-export { SpiritBackdrop } from './spirit-backdrop';
+export { GradientBackdrop } from './gradient-backdrop';

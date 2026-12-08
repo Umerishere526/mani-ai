@@ -19,7 +19,6 @@ export default function MeetScreen() {
 
   return (
     <OnboardingShell
-      glow="upper"
       route={ROUTE}
       canGoBack={false}
       footer={<CapsuleButton label={en.onboarding.continue} className="w-1/2 self-center" onPress={() => pushNextRoute(ROUTE)} />}
