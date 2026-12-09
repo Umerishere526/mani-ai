@@ -40,7 +40,7 @@ export default function LibraryHomeScreen() {
           )
         ) : (
           <>
-            <Text className="mb-3 font-serif text-[20px] leading-[28px] text-pearl" accessibilityRole="header">
+            <Text className="mb-4 mt-2 font-serif text-[30px] leading-[38px] text-pearl" accessibilityRole="header">
               {en.exercises.libraryTitle}
             </Text>
             <LibrarySearch query={query} onChange={setQuery} />

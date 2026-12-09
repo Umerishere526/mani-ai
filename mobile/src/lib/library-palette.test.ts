@@ -1,5 +1,5 @@
-// ABOUTME: Holds the Library palette to the lookbook's per-topic tables: every topic colours all six exercise types and
-// ABOUTME: settles each into shades of its own dot colour, Stress sits apart from its Home colour, unknown topics still have colours.
+// ABOUTME: Holds the Library palette to the lookbook: every topic colours all six exercise types and settles each into
+// ABOUTME: shades of its dot colour, Home capsules lighten down each column, Stress apart from its Home colour, unknown topics too.
 
 import { FORMATION_TYPES } from './dot-formations';
 import { TOPIC_PALETTES, topicPalette } from './library-palette';
@@ -19,6 +19,16 @@ describe('topicPalette', () => {
     const stress = topicPalette('Stress');
     expect(stress.completion.breathing).toEqual(['#C2D0B2', '#A0B38A', '#849B70', '#687F55']);
     expect(stress.completion.movement).toEqual(['#D5DFC8', '#BACBA7', '#A0B38A', '#849B70']);
+  });
+
+  it('lightens the Library Home capsules row by row down the green column and the blue one', () => {
+    const brightness = (hex: string) => [1, 3, 5].reduce((sum, at) => sum + parseInt(hex.slice(at, at + 2), 16), 0);
+    const green = ['Boundaries', 'BuildingHabits', 'LoveRelationships', 'Stress', 'WorkplaceChallenges'];
+    const blue = ['Anxiety', 'Burnout', 'EmotionalIntelligence', 'ManagingWorry', 'Sleep'];
+    for (const column of [green, blue]) {
+      const shades = column.map((topic) => brightness(topicPalette(topic).home));
+      expect(shades).toEqual([...shades].sort((a, b) => a - b));
+    }
   });
 
   it('sets the Stress screen on a background apart from its Library Home colour', () => {

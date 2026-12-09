@@ -1,4 +1,4 @@
-// ABOUTME: The Library Home's search field: a magnifier, the query in Avenir on the lookbook's search green, and a
+// ABOUTME: The Library Home's search field: a magnifier and the query in Avenir inside a thin outline, as palette A's mockup draws it, and a
 // ABOUTME: clear button once something is typed.
 
 import { Pressable, View } from 'react-native';
@@ -14,7 +14,7 @@ export interface LibrarySearchProps {
 
 export function LibrarySearch({ query, onChange }: LibrarySearchProps) {
   return (
-    <View className="h-10 flex-row items-center rounded-full bg-library-search px-4">
+    <View className="h-10 flex-row items-center rounded-full border border-sage/50 px-4">
       <Feather name="search" size={14} color={colors.sage} />
       <TextInput
         value={query}

@@ -61,9 +61,8 @@
   /* Every capsule's resting outline: the tonal family's lightest green, thin and almost invisible, never white */
   --color-outline: #47664e;
   /* Library Home: the search bar and the two quick-access capsules */
-  --color-library-search: #16432b;
-  --color-library-recent: #205837;
-  --color-library-favorites: #233c60;
+  --color-library-recent: #2a663e;
+  --color-library-favorites: #2f6670;
 
   /* Backgrounds */
   --color-bg-default: #fafaf8;
