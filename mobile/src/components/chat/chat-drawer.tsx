@@ -67,13 +67,16 @@ export function ChatDrawer({ visible, threads, onClose, onNewChat, onNavigate, o
           </Pressable>
         </View>
 
-        <ScrollView className="flex-1" contentContainerClassName="px-3 pt-2" contentContainerStyle={{ paddingBottom: insets.bottom + 24 }} showsVerticalScrollIndicator={false}>
+        {/* The menu starts a little below the logo, and the links sit lower, so a tall phone's spare room is shared
+            between them rather than left as one gap at the bottom. */}
+        <ScrollView className="flex-1" contentContainerClassName="grow px-3 pt-6" contentContainerStyle={{ paddingBottom: insets.bottom + 24 }} showsVerticalScrollIndicator={false}>
           <DrawerMenu
             threads={threads}
             onNewChat={() => afterClose(onNewChat)}
             onNavigate={(href) => afterClose(() => onNavigate(href))}
             onThreadPress={(threadId) => afterClose(() => onThreadPress(threadId))}
           />
+          <View className="min-h-4" style={{ flex: 1, maxHeight: 120 }} />
           <DrawerLinks />
         </ScrollView>
       </Animated.View>

@@ -9,7 +9,7 @@ import { Text } from '@/components/shared';
 export type DrawerItemLevel = 'main' | 'sub' | 'link';
 
 const LABEL: Record<DrawerItemLevel, string> = {
-  main: 'font-body text-[15px] text-pearl',
+  main: 'font-body text-[16px] text-pearl',
   sub: 'font-body text-[14px] text-sage',
   link: 'font-body text-[14px] text-pearl/75',
 };

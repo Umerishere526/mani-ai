@@ -1,5 +1,5 @@
-// ABOUTME: The drawer's menu: Home with the settings folded beneath it, Start New Chat, Previous Chats folding the
-// ABOUTME: thread list, Library, Safety and Log Out, always in view. Settings without a screen yet do nothing.
+// ABOUTME: The drawer's menu: Home, Start New Chat, Previous Chats folding the thread list, Library, Safety, Settings
+// ABOUTME: folding its items, and Log Out, always in view. Settings items without a screen yet do nothing.
 
 import { View } from 'react-native';
 import type { Href } from 'expo-router';
@@ -30,17 +30,18 @@ export interface DrawerMenuProps {
 export function DrawerMenu({ threads, onNewChat, onNavigate, onThreadPress }: DrawerMenuProps) {
   return (
     <View>
-      <DrawerGroup label={en.drawer.home} onPress={() => onNavigate('/')}>
-        {SETTINGS.map(({ label, href }) => (
-          <DrawerItem key={label} label={label} level="sub" onPress={href ? () => onNavigate(href) : undefined} />
-        ))}
-      </DrawerGroup>
+      <DrawerItem label={en.drawer.home} onPress={() => onNavigate('/')} />
       <DrawerItem label={en.drawer.startNewChat} onPress={onNewChat} />
       <DrawerGroup label={en.drawer.previousChats} accessibilityHint={en.drawer.previousChatsHint}>
         <ChatDrawerThreadList threads={threads} onThreadPress={onThreadPress} />
       </DrawerGroup>
       <DrawerItem label={en.drawer.library} onPress={() => onNavigate('/exercises')} />
       <DrawerItem label={en.drawer.safety} onPress={() => onNavigate(SAFETY_ROUTE)} />
+      <DrawerGroup label={en.settings.title} accessibilityHint={en.drawer.settingsHint}>
+        {SETTINGS.map(({ label, href }) => (
+          <DrawerItem key={label} label={label} level="sub" onPress={href ? () => onNavigate(href) : undefined} />
+        ))}
+      </DrawerGroup>
       <DrawerItem label={en.settings.logOut} onPress={() => sessionManager.signOut()} />
     </View>
   );
