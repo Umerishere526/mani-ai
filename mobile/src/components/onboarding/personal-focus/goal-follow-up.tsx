@@ -2,7 +2,7 @@
 // ABOUTME: goal as a heading, a box to say what is going on, three ways mani could help shaded darker to lighter, the action.
 
 import { useState, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { BodyText, CapsuleButton, Heading } from '@/components/onboarding';
 import { Text, TextInput } from '@/components/shared';
 import en from '@/dictionaries/en.json';
@@ -22,7 +22,6 @@ export interface GoalFollowUpProps {
 
 /** The longest note the person can write here; it stays on the device. */
 const NOTE_MAX_LENGTH = 500;
-const HAIRLINE = { borderWidth: StyleSheet.hairlineWidth } as const;
 
 export function GoalFollowUp({ goal, note, onChangeNote, choice, onChoose, action }: GoalFollowUpProps) {
   const copy = en.onboarding.personalFocus.followUps[goal];
@@ -43,7 +42,7 @@ export function GoalFollowUp({ goal, note, onChangeNote, choice, onChoose, actio
         <BodyText>{copy.intro}</BodyText>
       </View>
       <View className="min-h-4 flex-1" />
-      <View className="rounded-2xl border-sage/40 bg-tonal/60 px-4 pt-3 pb-4" style={HAIRLINE}>
+      <View className="rounded-2xl border border-outline bg-tonal/60 px-4 pt-3 pb-4">
         <Text className="font-body text-[14px] text-muted">{copy.prompt}</Text>
         <TextInput
           className="mt-2 min-h-[40px] font-body text-[16px] text-pearl"

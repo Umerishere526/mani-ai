@@ -1,9 +1,9 @@
-// ABOUTME: The lookbook's capsule: a hairline light green outline with no glow, turning the pressed green while held
+// ABOUTME: The lookbook's capsule: a thin outline in the tonal family's lightest green, turning the pressed green while held
 // ABOUTME: and when it marks a chosen option. The one button shape every onboarding screen uses.
 
 import * as Haptics from 'expo-haptics';
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import { cn } from '@/lib/utils';
 import { Text } from '@/components/shared';
 
@@ -11,6 +11,9 @@ export interface CapsuleButtonProps extends Omit<PressableProps, 'style'> {
   label: string;
   /** A second, smaller line under the label. */
   detail?: string;
+  /** Holds one line for the detail before it is known and keeps it to that line, so a card whose detail loads
+   * afterwards does not grow when it arrives. */
+  reserveDetailLine?: boolean;
   /** Drawn just left of the label, the two centred together; the sign-in providers' logos. */
   icon?: ReactNode;
   /** In the pressed green, for an option the person has chosen. */
@@ -20,6 +23,8 @@ export interface CapsuleButtonProps extends Omit<PressableProps, 'style'> {
   /** The label in the heading serif instead of the body face, where the lookbook draws an option's name that way;
    * 'bold' for the serif's bold face, as the conversation styles are drawn. */
   serifLabel?: boolean | 'bold';
+  /** Classes for the label, for a capsule whose label the lookbook draws at another size. */
+  labelClassName?: string;
   /** One of the onboarding ombre's greens to fill the option with, inside a faint light green outline that brightens
    * when the option is chosen. */
   shade?: string;
@@ -27,16 +32,18 @@ export interface CapsuleButtonProps extends Omit<PressableProps, 'style'> {
   style?: StyleProp<ViewStyle>;
 }
 
-// The outline is a hairline, the thinnest line the screen can draw, as the lookbook asks of every capsule outline.
-const HAIRLINE = { borderWidth: StyleSheet.hairlineWidth } as const;
+// An empty line still takes a line's height, which a reserved detail needs before its text arrives.
+const NO_BREAK_SPACE = '\u00A0';
 
 export function CapsuleButton({
   label,
   detail,
+  reserveDetailLine = false,
   icon,
   selected = false,
   shape = 'capsule',
   serifLabel = false,
+  labelClassName,
   shade,
   className,
   style,
@@ -56,6 +63,7 @@ export function CapsuleButton({
       className={cn(
         serifLabel ? cn(serifLabel === 'bold' ? 'font-serif-bold' : 'font-serif', 'text-[20px]') : isCard ? 'font-body text-[17px] font-semibold' : 'font-body text-[17px]',
         'text-pearl',
+        labelClassName,
       )}
     >
       {label}
@@ -70,17 +78,17 @@ export function CapsuleButton({
       accessibilityLabel={detail ? `${label}. ${detail}` : label}
       accessibilityState={{ disabled: disabled ?? false, selected }}
       className={cn(
-        'items-center justify-center px-6',
+        'items-center justify-center border px-6',
         isCard ? 'rounded-2xl py-5' : 'rounded-full py-3.5',
         isShaded
-          ? cn('active:opacity-80', selected ? 'border-pearl' : 'border-sage/70')
+          ? cn('active:opacity-80', selected ? 'border-pearl' : 'border-outline')
           : isCard
-            ? cn('bg-support active:bg-tonal', selected ? 'border-sage bg-tonal' : 'border-sage/30')
-            : cn('border-sage active:bg-pressed', selected ? 'bg-pressed' : 'bg-transparent'),
+            ? cn('bg-support active:bg-tonal', selected ? 'border-sage bg-tonal' : 'border-outline')
+            : cn('border-outline active:bg-pressed', selected ? 'bg-pressed' : 'bg-transparent'),
         disabled && 'opacity-40',
         className,
       )}
-      style={[HAIRLINE, isShaded ? { backgroundColor: shade } : null, style]}
+      style={[isShaded ? { backgroundColor: shade } : null, style]}
       {...props}
     >
       {icon ? (
@@ -91,9 +99,12 @@ export function CapsuleButton({
       ) : (
         labelText
       )}
-      {detail ? (
-        <Text className={cn('mt-1 text-center font-body', isCard ? 'text-[15px]' : 'text-[14px]', 'text-muted')}>
-          {detail}
+      {detail || reserveDetailLine ? (
+        <Text
+          numberOfLines={reserveDetailLine ? 1 : undefined}
+          className={cn('mt-1 text-center font-body', isCard ? 'text-[15px]' : 'text-[14px]', 'text-muted')}
+        >
+          {detail ?? NO_BREAK_SPACE}
         </Text>
       ) : null}
     </Pressable>

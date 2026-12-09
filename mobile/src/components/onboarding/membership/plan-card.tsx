@@ -3,7 +3,7 @@
 // ABOUTME: featured plan. The chosen one gains the light green outline.
 
 import * as Haptics from 'expo-haptics';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { Text } from '@/components/shared';
 import en from '@/dictionaries/en.json';
 import { cn } from '@/lib/utils';
@@ -29,8 +29,6 @@ export interface PlanCardProps {
   onPress: (plan: MembershipPlan) => void;
 }
 
-const HAIRLINE = { borderWidth: StyleSheet.hairlineWidth } as const;
-
 export function PlanCard({ plan, shade, featured = false, selected, onPress }: PlanCardProps) {
   const copy: PlanCopy = en.onboarding.membership.plans[plan];
 
@@ -43,8 +41,8 @@ export function PlanCard({ plan, shade, featured = false, selected, onPress }: P
       accessibilityRole="radio"
       accessibilityLabel={`${copy.name}. ${copy.price} ${copy.per ?? ''}. ${copy.detail}`}
       accessibilityState={{ selected, checked: selected }}
-      className={cn('rounded-2xl px-5 py-5 active:opacity-80', selected ? 'border-sage' : 'border-transparent')}
-      style={[HAIRLINE, { backgroundColor: shade }]}
+      className={cn('rounded-2xl border px-5 py-5 active:opacity-80', selected ? 'border-sage' : 'border-transparent')}
+      style={{ backgroundColor: shade }}
     >
       {copy.badge ? <Text className="mb-2 text-center font-body text-[13px] tracking-wide text-pearl">{copy.badge}</Text> : null}
       <View className="flex-row items-center justify-between gap-3">

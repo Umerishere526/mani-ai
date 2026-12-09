@@ -32,7 +32,7 @@ export function PrimaryButton({
       accessibilityState={{ disabled: disabled ?? false }}
       className={cn(
         'items-center justify-center self-center rounded-full px-8 py-4 active:opacity-90',
-        disabled ? 'border border-white/30 bg-transparent' : 'bg-primary-400',
+        disabled ? 'border border-outline bg-transparent' : 'bg-primary-400',
         className,
       )}
       {...props}

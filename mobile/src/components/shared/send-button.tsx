@@ -56,7 +56,7 @@ export function SendButton({ onPress, disabled = false, filled = true, className
         hitSlop={4}
         className={cn(
           'items-center justify-center rounded-full',
-          filled ? 'bg-pearl' : 'border border-pearl/60 bg-transparent',
+          filled ? 'bg-pearl' : 'border border-outline bg-transparent',
           disabled && 'opacity-40',
           className,
         )}
