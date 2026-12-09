@@ -27,23 +27,25 @@ export function AccessCodeStage({ onBack }: AccessCodeStageProps) {
 
   return (
     <OnboardingShell route={MEMBERSHIP_ROUTE} onBack={onBack}>
-      <Heading className="mt-6 text-center">{en.onboarding.membership.activateTitle}</Heading>
-      <BodyText className="mt-3 text-center">{en.onboarding.membership.activateIntro}</BodyText>
-      <TextInput
-        className="mt-10 rounded-2xl border border-sage/60 bg-tonal px-5 py-4 font-body text-[15px] text-pearl"
-        value={code}
-        onChangeText={setCode}
-        placeholder={en.onboarding.membership.codePlaceholder}
-        placeholderTextColor={colors.sage}
-        autoCapitalize="characters"
-        autoCorrect={false}
-        returnKeyType="done"
-        onSubmitEditing={trimmed === '' ? undefined : handleVerify}
-        accessibilityLabel={en.onboarding.membership.codePlaceholder}
-      />
-      <View className="mt-5 gap-8">
-        <CapsuleButton label={en.onboarding.membership.verify} disabled={trimmed === ''} onPress={handleVerify} />
-        <BodyText className="text-center text-[13px]">{en.onboarding.membership.noCode}</BodyText>
+      <View className="flex-1">
+        <View style={{ flex: 2 }} />
+        <Heading className="text-center">{en.onboarding.membership.activateTitle}</Heading>
+        <BodyText className="mt-4 text-center text-[16px] leading-[24px]">{en.onboarding.membership.activateIntro}</BodyText>
+        <TextInput
+          className="mt-10 rounded-2xl border border-sage/60 bg-tonal px-5 py-4 font-body text-[15px] text-pearl"
+          value={code}
+          onChangeText={setCode}
+          placeholder={en.onboarding.membership.codePlaceholder}
+          placeholderTextColor={colors.sage}
+          autoCapitalize="characters"
+          autoCorrect={false}
+          returnKeyType="done"
+          onSubmitEditing={trimmed === '' ? undefined : handleVerify}
+          accessibilityLabel={en.onboarding.membership.codePlaceholder}
+        />
+        <CapsuleButton className="mt-6" label={en.onboarding.membership.verify} disabled={trimmed === ''} onPress={handleVerify} />
+        <BodyText className="mt-10 text-center text-[14px]">{en.onboarding.membership.noCode}</BodyText>
+        <View style={{ flex: 3 }} />
       </View>
     </OnboardingShell>
   );

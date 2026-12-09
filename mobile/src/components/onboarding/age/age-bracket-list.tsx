@@ -1,4 +1,4 @@
-// ABOUTME: The seven age capsules on Verify Your Age, stacked two thirds wide and centred, the bracket already chosen
+// ABOUTME: The seven age capsules on Verify Your Age, stacked three quarters wide and centred, the bracket already chosen
 // ABOUTME: shown filled. Tapping one answers the screen; there is no Continue button.
 
 import { View } from 'react-native';
@@ -16,7 +16,7 @@ export function AgeBracketList({ selected, onSelect }: AgeBracketListProps) {
   return (
     <View className="items-center gap-2.5">
       {AGE_BRACKETS.map((bracket) => (
-        <CapsuleButton key={bracket} label={en.onboarding.age.brackets[bracket]} className="w-2/3" selected={selected === bracket} onPress={() => onSelect(bracket)} />
+        <CapsuleButton key={bracket} label={en.onboarding.age.brackets[bracket]} className="w-3/4" selected={selected === bracket} onPress={() => onSelect(bracket)} />
       ))}
     </View>
   );

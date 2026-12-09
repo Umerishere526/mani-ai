@@ -17,27 +17,29 @@ export default function StyleScreen() {
   const style = answers?.style ?? null;
 
   return (
-    <OnboardingShell
-      route={ROUTE}
-      footer={<CapsuleButton label={en.onboarding.continue} disabled={style === null} onPress={() => pushNextRoute(ROUTE)} />}
-    >
-      <Heading>{en.onboarding.style.title}</Heading>
-      <BodyText className="mt-3">{en.onboarding.style.intro}</BodyText>
-      <View className="mt-8 gap-4">
-        {STYLES.map((option, index) => (
-          <CapsuleButton
-            key={option}
-            className="py-4"
-            shade={ladderShade(index, STYLES.length)}
-            serifLabel
-            label={en.onboarding.style.options[option].label}
-            detail={en.onboarding.style.options[option].description}
-            selected={style === option}
-            onPress={() => update({ style: option })}
-          />
-        ))}
+    <OnboardingShell route={ROUTE}>
+      <View className="flex-1">
+        <View style={{ flex: 1 }} />
+        <Heading bold>{en.onboarding.style.title}</Heading>
+        <BodyText className="mt-1 text-[17px] leading-[24px]">{en.onboarding.style.intro}</BodyText>
+        <View className="mt-10 gap-5">
+          {STYLES.map((option, index) => (
+            <CapsuleButton
+              key={option}
+              className="py-2.5"
+              shade={ladderShade(index, STYLES.length)}
+              serifLabel="bold"
+              label={en.onboarding.style.options[option].label}
+              detail={en.onboarding.style.options[option].description}
+              selected={style === option}
+              onPress={() => update({ style: option })}
+            />
+          ))}
+        </View>
+        <BodyText className="mt-6 text-center text-[13px]">{en.onboarding.style.note}</BodyText>
+        <CapsuleButton className="mt-8 py-2.5" label={en.onboarding.continue} disabled={style === null} onPress={() => pushNextRoute(ROUTE)} />
+        <View style={{ flex: 2 }} />
       </View>
-      <BodyText className="mt-6 text-center text-[13px]">{en.onboarding.style.note}</BodyText>
     </OnboardingShell>
   );
 }

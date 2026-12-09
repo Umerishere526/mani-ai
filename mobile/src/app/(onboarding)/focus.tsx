@@ -39,23 +39,23 @@ export default function FocusScreen() {
   };
 
   return (
-    <OnboardingShell
-      fit
-      route={ROUTE}
-      footer={<CapsuleButton label={en.onboarding.continue} onPress={handleContinue} disabled={focusAreas.length === 0} />}
-    >
-      <View className="flex-1 gap-8">
+    <OnboardingShell fit route={ROUTE}>
+      <View className="flex-1">
         <View className="gap-3">
           <Heading className="text-center">{en.onboarding.focus.title}</Heading>
           <BodyText className="text-center">{en.onboarding.focus.intro}</BodyText>
         </View>
-        <SelectionGrid
-          options={OPTIONS}
-          selected={focusAreas}
-          onPress={(area) => setChoice(toggle(focusAreas, area))}
-          shape="circle"
-          columns={3}
-        />
+        {/* The grid centres its rows in this space, so the room above them matches the room down to Continue. */}
+        <View className="flex-1 py-4">
+          <SelectionGrid
+            options={OPTIONS}
+            selected={focusAreas}
+            onPress={(area) => setChoice(toggle(focusAreas, area))}
+            shape="circle"
+            columns={3}
+          />
+        </View>
+        <CapsuleButton label={en.onboarding.continue} onPress={handleContinue} disabled={focusAreas.length === 0} />
       </View>
     </OnboardingShell>
   );

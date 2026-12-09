@@ -1,5 +1,5 @@
-// ABOUTME: The arithmetic of the breath: the dot formations' even eight-second cycle, and the spirit's breath and the
-// ABOUTME: halo it shapes. Pure so the drawings can be held to it in tests.
+// ABOUTME: The arithmetic of the breath: the dot formations' even eight-second cycle, the spirit's and the breathing
+// ABOUTME: ring's breaths, and the halo the spirit's breath shapes. Pure so the drawings can be held to it in tests.
 
 /** Seconds for one in-and-out breath of the dot formations. */
 export const BREATH_SECONDS = 8;
@@ -10,19 +10,36 @@ export function breathPhase(seconds: number): number {
   return (1 - Math.cos((2 * Math.PI * seconds) / BREATH_SECONDS)) / 2;
 }
 
-/** The spirit's breath, in seconds: in, a short rest when full, out, a short rest when small. */
-export const SPIRIT_BREATH = { in: 3.6, full: 0.8, out: 3.6, empty: 0.8 } as const;
-export const SPIRIT_BREATH_SECONDS = SPIRIT_BREATH.in + SPIRIT_BREATH.full + SPIRIT_BREATH.out + SPIRIT_BREATH.empty;
+/** A breath's four phases, in seconds: in, a rest while full, out, a rest while empty. */
+export interface BreathPattern {
+  in: number;
+  full: number;
+  out: number;
+  empty: number;
+}
+
+/** The spirit's breath: long and even, with a rest at each end, so it reads as slow and controlled, never as a pulse. */
+export const SPIRIT_BREATH: BreathPattern = { in: 6, full: 1.5, out: 6, empty: 1.5 };
+/** The breathing ring's breath: in over four seconds and out over six, six breaths to the minute it fills over. */
+export const RING_BREATH: BreathPattern = { in: 4, full: 0, out: 6, empty: 0 };
+
+/** How long one breath of `pattern` lasts, in seconds. */
+export function breathSeconds(pattern: BreathPattern): number {
+  'worklet';
+  return pattern.in + pattern.full + pattern.out + pattern.empty;
+}
+
 function ease(x: number): number {
   'worklet';
   return (1 - Math.cos(Math.PI * x)) / 2;
 }
 
-/** How full the spirit's centre is, 0 to 1, `seconds` into its breathing. */
-export function spiritFullness(seconds: number): number {
+/** How full a breath of `pattern` is, 0 to 1, `seconds` into it, eased in and out so it never snaps. */
+export function breathFullness(seconds: number, pattern: BreathPattern): number {
   'worklet';
-  const t = ((seconds % SPIRIT_BREATH_SECONDS) + SPIRIT_BREATH_SECONDS) % SPIRIT_BREATH_SECONDS;
-  const { in: inhale, full, out } = SPIRIT_BREATH;
+  const cycle = breathSeconds(pattern);
+  const t = ((seconds % cycle) + cycle) % cycle;
+  const { in: inhale, full, out } = pattern;
   if (t < inhale) return ease(t / inhale);
   if (t < inhale + full) return 1;
   if (t < inhale + full + out) return 1 - ease((t - inhale - full) / out);
@@ -47,7 +64,7 @@ export function glowProfile(seconds: number): number[] {
   'worklet';
   const layers = [OUTER];
   for (const f of FOLLOWERS) {
-    layers.push({ at: EMPTY + (FULL - EMPTY) * spiritFullness(seconds - f.lag) + f.gap, width: f.width, weight: f.weight });
+    layers.push({ at: EMPTY + (FULL - EMPTY) * breathFullness(seconds - f.lag, SPIRIT_BREATH) + f.gap, width: f.width, weight: f.weight });
   }
   const profile: number[] = [];
   for (let k = 0; k <= GLOW_STOPS; k++) {

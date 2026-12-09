@@ -14,7 +14,7 @@ export function Heading({ level = 1, bold = false, className, ...props }: Headin
   return (
     <Text
       accessibilityRole="header"
-      className={cn(bold ? 'font-serif-bold' : 'font-serif', 'text-pearl', level === 1 ? 'text-[26px] leading-[34px]' : 'text-[20px] leading-[28px]', className)}
+      className={cn(bold ? 'font-serif-bold' : 'font-serif', 'text-pearl', level === 1 ? 'text-[30px] leading-[38px]' : 'text-[22px] leading-[30px]', className)}
       {...props}
     />
   );

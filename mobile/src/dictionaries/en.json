@@ -11,6 +11,7 @@
   },
   "auth": {
     "signInTitle": "Welcome back",
+    "signInIntro": "Log in to your account.",
     "noAccount": "Don't have an account?",
     "signUpLink": "Sign up",
     "signInLink": "Sign in",
@@ -38,10 +39,10 @@
       "title": "Take a\nDeep Breath",
       "completeTitle": "How are you\nfeeling now?",
       "ringLabel": "Breathing timer",
-      "begin": "Begin"
+      "complete": "100%"
     },
     "meet": {
-      "title": "Meet mani™",
+      "title": "Meet mani",
       "taglineLine1": "Emotional Support",
       "taglineLine2": "Made Simple",
       "spiritLabel": "mani's spirit"
@@ -233,7 +234,7 @@
       "note": "You can change this at any time."
     },
     "notifications": {
-      "title": "mani™ Helps You Stay Focused",
+      "title": "mani Helps You Stay Focused",
       "body": "Receive daily insights and practical guidance to think clearly, make better decisions, and stay focused on your goals.",
       "enable": "Enable Notifications",
       "notNow": "Not Now"
@@ -287,7 +288,7 @@
       "google": "Continue with Google",
       "facebook": "Continue with Facebook",
       "email": "Continue with Email",
-      "comingSoon": "Coming soon",
+      "comingSoon": "Signing in with these accounts is coming soon.",
       "agreeMiddle": " and ",
       "haveAccount": "Already have an account?",
       "logIn": "Log in"

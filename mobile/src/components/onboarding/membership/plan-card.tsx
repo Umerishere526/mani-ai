@@ -43,10 +43,10 @@ export function PlanCard({ plan, shade, featured = false, selected, onPress }: P
       accessibilityRole="radio"
       accessibilityLabel={`${copy.name}. ${copy.price} ${copy.per ?? ''}. ${copy.detail}`}
       accessibilityState={{ selected, checked: selected }}
-      className={cn('rounded-2xl px-5 active:opacity-80', featured ? 'py-7' : 'py-5', selected ? 'border-sage' : 'border-transparent')}
+      className={cn('rounded-2xl px-5 py-5 active:opacity-80', selected ? 'border-sage' : 'border-transparent')}
       style={[HAIRLINE, { backgroundColor: shade }]}
     >
-      {copy.badge ? <Text className="mb-3 text-center font-body text-[13px] tracking-wide text-pearl">{copy.badge}</Text> : null}
+      {copy.badge ? <Text className="mb-2 text-center font-body text-[13px] tracking-wide text-pearl">{copy.badge}</Text> : null}
       <View className="flex-row items-center justify-between gap-3">
         <Text className="shrink font-body text-[18px] text-pearl">{copy.name}</Text>
         <Text className={cn('font-body text-pearl', featured ? 'text-[30px] leading-[36px]' : 'text-[26px] leading-[32px]')}>{copy.price}</Text>
@@ -56,7 +56,7 @@ export function PlanCard({ plan, shade, featured = false, selected, onPress }: P
         {copy.per ? <Text className="font-body text-[15px] text-muted">{copy.per}</Text> : null}
       </View>
       {copy.equivalent ? <Text className="mt-3 text-center font-body text-[15px] text-pearl">{copy.equivalent}</Text> : null}
-      {copy.after ? <Text className="mt-2 font-body text-[14px] text-muted">{copy.after}</Text> : null}
+      {copy.after ? <Text className="mt-2 font-body text-[13px] text-muted">{copy.after}</Text> : null}
     </Pressable>
   );
 }

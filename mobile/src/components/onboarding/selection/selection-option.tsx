@@ -14,11 +14,13 @@ export interface SelectionOptionProps {
   shade?: string;
   /** Where the label sits; centred unless the option is a long row read from the left. */
   align?: 'center' | 'start';
+  /** The label's size and line height, where a shape sets its label larger than the circles' 13 points. */
+  labelClassName?: string;
   className?: string;
   style?: StyleProp<ViewStyle>;
 }
 
-// The lookbook asks for outlines "extremely thin and minimal", the same line as the Continue capsule.
+// The lookbook asks for outlines "extremely thin and minimal": a hairline, softened further on the outlined circles.
 const OUTLINE = { borderWidth: StyleSheet.hairlineWidth } as const;
 
 /** A shaded option keeps its tonal green when chosen and gains the outline; an outlined one fills the accent green.
@@ -26,10 +28,10 @@ const OUTLINE = { borderWidth: StyleSheet.hairlineWidth } as const;
  * option, which can swallow the tap. */
 function fillClass(selected: boolean, shaded: boolean): string {
   if (shaded) return cn('active:opacity-80', selected ? 'border-sage' : 'border-transparent');
-  return cn('border-sage', selected ? 'bg-moss active:bg-moss' : 'bg-transparent active:bg-pressed');
+  return cn('border-sage/60', selected ? 'bg-moss active:bg-moss' : 'bg-transparent active:bg-pressed');
 }
 
-export function SelectionOption({ label, selected, onPress, shade, align = 'center', className, style }: SelectionOptionProps) {
+export function SelectionOption({ label, selected, onPress, shade, align = 'center', labelClassName, className, style }: SelectionOptionProps) {
   const handlePress = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     onPress();
@@ -44,7 +46,7 @@ export function SelectionOption({ label, selected, onPress, shade, align = 'cent
       className={cn('justify-center px-3', align === 'center' ? 'items-center' : 'items-start', fillClass(selected, shade !== undefined), className)}
       style={[OUTLINE, shade !== undefined ? { backgroundColor: shade } : null, style]}
     >
-      <Text className={cn('font-body text-[13px] leading-[18px] text-pearl', align === 'center' && 'text-center')}>{label}</Text>
+      <Text className={cn('font-body text-[13px] leading-[18px] text-pearl', align === 'center' && 'text-center', labelClassName)}>{label}</Text>
     </Pressable>
   );
 }

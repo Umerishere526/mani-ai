@@ -20,6 +20,8 @@ export interface SelectionGridProps<T extends string> {
   columns: 2 | 3;
   /** Outlined translucent options, or the tonal ladder from the supporting green at the top to moss at the bottom. */
   shading?: 'outline' | 'ladder';
+  /** A tile's height as a share of its width; circles are always round. */
+  tileAspect?: number;
 }
 
 /** The space between options and rows: a little breathing room, so the circles never touch and never drift apart. */
@@ -31,31 +33,43 @@ function rowsOf<T>(items: readonly T[], size: number): T[][] {
   return rows;
 }
 
-export function SelectionGrid<T extends string>({ options, selected, onPress, shape, columns, shading = 'outline' }: SelectionGridProps<T>) {
-  const Option = shape === 'circle' ? SelectionCircle : SelectionTile;
+export function SelectionGrid<T extends string>({
+  options,
+  selected,
+  onPress,
+  shape,
+  columns,
+  shading = 'outline',
+  tileAspect = TILE_ASPECT,
+}: SelectionGridProps<T>) {
   const rows = rowsOf(options, columns);
   const gap = GAP[shape];
   const { width } = useWindowDimensions();
-  // The grid takes the rest of the screen and measures it, so the options shrink until every row fits.
+  // The grid takes the rest of the screen and measures it, so the options shrink until every row fits; room left over
+  // falls evenly above and below the rows.
   const [height, setHeight] = useState<number | null>(null);
-  const fit = height === null ? undefined : { height, rows: rows.length, aspect: shape === 'circle' ? 1 : TILE_ASPECT };
+  const fit = height === null ? undefined : { height, rows: rows.length, aspect: shape === 'circle' ? 1 : tileAspect };
   const size = optionWidth(width, columns, gap, fit);
 
   return (
-    <View className="flex-1" onLayout={(event) => setHeight(event.nativeEvent.layout.height)}>
+    <View className="flex-1 justify-center" onLayout={(event) => setHeight(event.nativeEvent.layout.height)}>
       <View className="self-center" style={{ gap }}>
         {rows.map((row, rowIndex) => (
           <View key={row[0]?.value} className={columns === 2 ? 'flex-row justify-center' : 'flex-row'} style={{ gap }}>
-            {row.map((option) => (
-              <Option
-                key={option.value}
-                label={option.label}
-                selected={selected.includes(option.value)}
-                size={size}
-                shade={shading === 'ladder' ? ladderShade(rowIndex, rows.length) : undefined}
-                onPress={() => onPress(option.value)}
-              />
-            ))}
+            {row.map((option) => {
+              const props = {
+                label: option.label,
+                selected: selected.includes(option.value),
+                size,
+                shade: shading === 'ladder' ? ladderShade(rowIndex, rows.length) : undefined,
+                onPress: () => onPress(option.value),
+              };
+              return shape === 'circle' ? (
+                <SelectionCircle key={option.value} {...props} />
+              ) : (
+                <SelectionTile key={option.value} {...props} aspect={tileAspect} />
+              );
+            })}
           </View>
         ))}
       </View>
