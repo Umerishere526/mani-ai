@@ -213,14 +213,16 @@ the same change as the work.**
 
 - **One model call per turn: the model writes the reply and reports signals, code owns the conversation's phase and
   sends her fixed pieces whole, and code keeps only the guarantees below, stated to the model in the facts before the
-  call. On trial, behind `JUDGE_ENABLED` and off by default: a judge call before the reply decides an outright ask for
-  help, the bar and not-a-fit, afresh each turn (muhammad, 2026-12-08; `mani/chat/judge.py`, `judge.md`,
-  `tests/integration/test_judge.py`; first run: 5.0 s median at medium effort, every decision right)** (muhammad, 2026-11-17; the first turn back
+  call** (muhammad, 2026-11-17; the first turn back
   after a pause is the one reply code writes too, `crisis.welcome_back`, 2026-11-19). Because the state
   machine around one structured call (a 22-field form with the reply last, code stitching a closing question,
   templates and letter lines into the reply, a second call reading the person after it, about 75,000 characters of
   rules) gave replies that missed the core, forgot between turns, ignored corrections and broke grammar where code
-  joined text, and the turn's module took 81 commits in 2.5 months (2026-11-17). Design:
+  joined text, and the turn's module took 81 commits in 2.5 months (2026-11-17). A judge call before the reply was
+  tried from 2026-12-08 and removed on 2026-12-09: it added about 5 s to two turns in three and timed out on 7 of 93,
+  and two chats with it off (Supportive and Reflective, the second on the situation it was built after) made the same
+  decisions, because the ruling that not-a-fit settles nothing is in `phase.after_turn` for every turn (muhammad,
+  2026-12-09). Design:
   `../docs/superpowers/specs/2026-11-17-one-call-conversation-design.md`; journal:
   `mani-vault/Journal/flat-replies-were-the-model-2026-11-17.md`. Code guarantees only:
   - the fixed pieces, sent whole: the greeting, the style question and each style's opener (in her wording once she

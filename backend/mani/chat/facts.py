@@ -3,7 +3,6 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
 
 from mani.chat import phase, record as rec
 from mani.chat import danger, decide
@@ -15,9 +14,6 @@ from mani.chat.techniques import FEELINGS, FIRST_STAGE_OPENING, STEPS, Registry,
 from mani.db.threads import TurnContext
 from mani.models.rows import TechniqueState
 from mani.prompts import cache, composer
-
-if TYPE_CHECKING:
-    from mani.chat.judge import Verdict
 
 # How many of the latest replies the facts show what they gave and how they opened.
 SAID_SHOWN = 6
@@ -196,27 +192,25 @@ def facts(
     open_offer: TechniqueState | None, event: str | None, wants_title: bool, return_check: ReturnCheck | None,
     answering_return: str | None, holding: bool, person_messages: int, state: State,
     checking_return: str | None = None, edited_from: str | None = None, clarifying_return: str | None = None,
-    suspended_for: str | None = None, starting: bool = False, verdict: Verdict | None = None,
+    suspended_for: str | None = None, starting: bool = False,
 ) -> str:
     """What this reply needs to know that the conversation does not show. `holding`: the turn is held for safety, so
     code moves, starts and offers nothing, and nothing here invites it. `starting`: their tap starts the framework in
-    this reply. `verdict`: what the judge decided before this reply, when the turn asked it: the reply is told the
-    decision and is not asked to make it."""
-    helping = verdict is not None and verdict.asks_for_help
+    this reply."""
     safety = state.value
     lines = [f"Their style: {style_label(style)}."]
     if notes := record.get(rec.NOTES):
         lines.append(f"Your notes from your last turn: {notes}")
     lines += understanding_lines(record)
     if (pending := record.get(rec.PENDING_REQUEST)) and not holding:
-        lines.append(_request_line(pending, in_framework=(running is not None or starting) and not helping,
+        lines.append(_request_line(pending, in_framework=running is not None or starting,
                                    offered=open_offer is not None))
     # A framework running or offered when the safety track began is retired; the track never mentions it.
     track = rec.in_safety_track(record)
     if track:
         running = open_offer = None
     if running is not None and (framework := config.registry.get(running.framework_id)):
-        lines.append(_running_line(framework, running.phase, held=holding, judged=verdict is not None))
+        lines.append(_running_line(framework, running.phase, held=holding))
     # A run of questions counts only once the conclusion is behind them: in her phases every reply asks. Directive
     # always asks (muhammad, 2026-12-08).
     lines += ledger_lines(rec.replies(record), open_chat=(
@@ -238,18 +232,13 @@ def facts(
             lines.append(AFTER_FOLLOW_UP_LINE)
     elif safety != "clear":
         lines.append(f"A safety worry is open in this conversation ({safety}). Judge their message for it first.")
-    may_offer = () if verdict is not None and (helping or verdict.no_offer) else offerable(
-        config, record=record, running=running, open_offer=open_offer, holding=holding,
-        person_messages=person_messages, state=state)
+    may_offer = offerable(config, record=record, running=running, open_offer=open_offer, holding=holding,
+                          person_messages=person_messages, state=state)
     lines += phase_lines(record, running, open_offer, may_offer=bool(may_offer), holding=holding,
                          person_messages=person_messages, resources=config.resources)
     if not may_offer:
         lines.append(NO_OFFER)
-    if helping:
-        lines.append(LEAVING_FOR_HELP if running is not None else HELP_ASKED)
-    elif verdict is not None and verdict.no_offer and running is None and open_offer is None:
-        lines.append(NOT_NOW)
-    elif rec.on_ask_only(record):
+    if rec.on_ask_only(record):
         lines.append(ON_ASK)
     lines += _pause_lines(ctx, return_check, answering_return, checking_return, clarifying_return, suspended_for)
     if edited_from:
@@ -428,17 +417,8 @@ LEAVING_FOR_HELP = ("They asked outright for practical help, so the framework en
                     "practical phase says, and set action to finish and asks_for_help.")
 
 
-# Said in place of the framework's rules when the judge found an outright ask for help before any framework ran.
-HELP_ASKED = ("They asked outright for practical help, so this reply begins the practical options: give what they "
-              "asked for as the practical phase says, and say nothing about the framework.")
-# Said when the judge found the framework is not to be offered now (muhammad, 2026-12-08: Mani stays with them).
-NOT_NOW = ("The framework would not help them now: keep understanding their situation, and give practical help only "
-           "if they ask outright.")
-
-
-def _running_line(framework, phase: str | None, *, held: bool, judged: bool = False) -> str:
-    """Where the running framework stands and what moves it. `judged`: the judge decides whether they ask for help,
-    so the reply is not asked to."""
+def _running_line(framework, phase: str | None, *, held: bool) -> str:
+    """Where the running framework stands and what moves it."""
     if phase == FEELINGS and held:
         return (f"{framework.name}'s last stage is done and you asked how they feel. This reply is about their safety: "
                 "answer that, and say nothing about the set or a next step. The set stays open and nothing closes now.")
@@ -466,7 +446,7 @@ def _running_line(framework, phase: str | None, *, held: bool, judged: bool = Fa
                  "set action to finish and ready_for_steps: that reply begins the options. Otherwise ask how they are "
                  "feeling after working through this, and set action to finish; her three buttons follow, so never "
                  "list them.")
-    if not held and not judged:
+    if not held:
         after += ASKED_FOR_HELP
     return (f"{framework.name} is running. You are on stage `{stages[at]}` (its line, already said: "
             f"\"{line_of(framework, stages[at])}\"). Stay on it while anything about it is still unclear.{after}")
