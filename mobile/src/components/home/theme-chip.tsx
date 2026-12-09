@@ -21,7 +21,7 @@ export function ThemeChip({ theme, onPress }: ThemeChipProps) {
       accessibilityRole="button"
       accessibilityLabel={theme}
       accessibilityHint={en.home.themeHint}
-      className="min-h-11 justify-center rounded-full border-hairline border-outline bg-pearl/10 px-3.5 active:bg-pressed"
+      className="min-h-11 justify-center rounded-full border-thin border-outline bg-pearl/10 px-3.5 active:bg-pressed"
     >
       <Text className="font-body text-[12px] font-bold text-pearl">{theme}</Text>
     </Pressable>
