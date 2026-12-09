@@ -5,8 +5,8 @@ import { View } from 'react-native';
 import en from '@/dictionaries/en.json';
 import { ManiLogo } from './mani-logo';
 
-// Sized so the logo's lowercase letters stand as tall as the top bar's 22 pt name did.
-const WORDMARK_HEIGHT = 26;
+// A touch smaller than the mockup's top-left name, since Roca Two is heavier than the face it was drawn in.
+const WORDMARK_HEIGHT = 21;
 
 export interface WordmarkProps {
   className?: string;

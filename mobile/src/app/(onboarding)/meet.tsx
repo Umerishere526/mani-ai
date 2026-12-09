@@ -10,27 +10,29 @@ import { pushNextRoute } from '@/lib/onboarding/navigation';
 
 const ROUTE = '/(onboarding)/meet';
 const SPIRIT_OF_WIDTH = 0.6;
-/** The free height's shares above the spirit, between the tagline and Continue, and below Continue, measured from the
- * lookbook's splash. */
-const SPACE = { top: 2, middle: 15, bottom: 2 } as const;
+/** Where the lookbook's splash places the spirit's centre, the heading's top and Continue's top, as shares of the
+ * screen's height, so every phone height keeps its proportions. */
+const SPIRIT_CENTRE = '20%';
+const HEADING_TOP = '41.7%';
+const CONTINUE_TOP = '85.3%';
 
 export default function MeetScreen() {
   const { width } = useWindowDimensions();
+  const spiritSize = width * SPIRIT_OF_WIDTH;
 
   // The lookbook's splash has no wordmark, back chevron or progress bar, so it is drawn without the onboarding top bar.
-  // The spacers keep its proportions: the spirit in the upper fifth, the heading just above the middle, a wide gap,
-  // then Continue in the lowest eighth.
   return (
     <OnboardingShell route={ROUTE} canGoBack={false} topBar={false} fit>
-      <View className="flex-1 items-center">
-        <View style={{ flex: SPACE.top }} />
-        <Spirit size={width * SPIRIT_OF_WIDTH} accessibilityLabel={en.onboarding.meet.spiritLabel} />
-        <View className="mt-8">
+      <View className="flex-1">
+        <View className="absolute inset-x-0 items-center" style={{ top: SPIRIT_CENTRE, marginTop: -spiritSize / 2 }}>
+          <Spirit size={spiritSize} accessibilityLabel={en.onboarding.meet.spiritLabel} />
+        </View>
+        <View className="absolute inset-x-0 items-center" style={{ top: HEADING_TOP }}>
           <MeetIntro />
         </View>
-        <View style={{ flex: SPACE.middle }} />
-        <CapsuleButton label={en.onboarding.continue} className="w-1/2" onPress={() => pushNextRoute(ROUTE)} />
-        <View style={{ flex: SPACE.bottom }} />
+        <View className="absolute inset-x-0 items-center" style={{ top: CONTINUE_TOP }}>
+          <CapsuleButton label={en.onboarding.continue} className="w-1/2" onPress={() => pushNextRoute(ROUTE)} />
+        </View>
       </View>
     </OnboardingShell>
   );

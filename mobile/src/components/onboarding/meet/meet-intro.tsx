@@ -7,8 +7,8 @@ import { ManiLogo } from '@/components/shared';
 import { BodyText } from '../body-text';
 import { Heading } from '../heading';
 
-// Sized so the logo's lowercase letters stand as tall as the 34 pt heading's.
-const TITLE_LOGO_HEIGHT = 40;
+// Its lowercase letters a little shorter than the heading's, so the heavier Roca Two sits level with "Meet".
+const TITLE_LOGO_HEIGHT = 34;
 
 export function MeetIntro() {
   return (
