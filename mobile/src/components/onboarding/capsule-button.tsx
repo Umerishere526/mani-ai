@@ -14,7 +14,8 @@ export interface CapsuleButtonProps extends Omit<PressableProps, 'style'> {
   /** Holds one line for the detail before it is known and keeps it to that line, so a card whose detail loads
    * afterwards does not grow when it arrives. */
   reserveDetailLine?: boolean;
-  /** Drawn just left of the label, the two centred together; the sign-in providers' logos. */
+  /** Drawn in a column at the left with the label after it, so a stack of capsules lines its logos and labels up, as
+   * the lookbook draws the sign-in providers. */
   icon?: ReactNode;
   /** In the pressed green, for an option the person has chosen. */
   selected?: boolean;
@@ -34,6 +35,8 @@ export interface CapsuleButtonProps extends Omit<PressableProps, 'style'> {
 
 // An empty line still takes a line's height, which a reserved detail needs before its text arrives.
 const NO_BREAK_SPACE = '\u00A0';
+// Where the logo column starts, as a share of the capsule's width (measured from the Create an Account mockup).
+const ICON_COLUMN = { paddingLeft: '12%' } as const;
 
 export function CapsuleButton({
   label,
@@ -92,8 +95,8 @@ export function CapsuleButton({
       {...props}
     >
       {icon ? (
-        <View className="flex-row items-center gap-3">
-          {icon}
+        <View className="w-full flex-row items-center gap-4" style={ICON_COLUMN}>
+          <View className="w-6 items-center">{icon}</View>
           {labelText}
         </View>
       ) : (

@@ -4,7 +4,7 @@
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { BodyText, CapsuleButton, Heading } from '@/components/onboarding';
-import { Text, TextInput } from '@/components/shared';
+import { KeyboardDoneBar, Text, TextInput } from '@/components/shared';
 import en from '@/dictionaries/en.json';
 import { ladderShade } from '@/lib/onboarding/grid';
 import type { Goal } from './options';
@@ -22,6 +22,7 @@ export interface GoalFollowUpProps {
 
 /** The longest note the person can write here; it stays on the device. */
 const NOTE_MAX_LENGTH = 500;
+const NOTE_KEYBOARD_BAR = 'goal-follow-up-note';
 
 export function GoalFollowUp({ goal, note, onChangeNote, choice, onChoose, action }: GoalFollowUpProps) {
   const copy = en.onboarding.personalFocus.followUps[goal];
@@ -52,9 +53,11 @@ export function GoalFollowUp({ goal, note, onChangeNote, choice, onChoose, actio
           rows={2}
           returnKeyType="done"
           submitBehavior="blurAndSubmit"
+          inputAccessoryViewID={NOTE_KEYBOARD_BAR}
           maxLength={NOTE_MAX_LENGTH}
           accessibilityLabel={copy.prompt}
         />
+        <KeyboardDoneBar nativeID={NOTE_KEYBOARD_BAR} />
       </View>
       <View className="min-h-5 flex-1" />
       <View className="gap-3">
