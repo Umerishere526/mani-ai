@@ -1,19 +1,22 @@
-// ABOUTME: The Meet mani heading, with the trademark sign small and raised after "mani" as the wordmark wears it, and the
-// ABOUTME: tagline, "Emotional Support" over "Made Simple", centred beneath in the lookbook's body face.
+// ABOUTME: The Meet mani heading, "Meet" in the heading serif followed by Manasa's Roca Two logo with its trademark sign,
+// ABOUTME: and the tagline, "Emotional Support" over "Made Simple", centred beneath in the lookbook's body face.
 
 import { View } from 'react-native';
 import en from '@/dictionaries/en.json';
-import { Text } from '@/components/shared';
+import { ManiLogo } from '@/components/shared';
 import { BodyText } from '../body-text';
 import { Heading } from '../heading';
+
+// Sized so the logo's lowercase letters stand as tall as the 34 pt heading's.
+const TITLE_LOGO_HEIGHT = 40;
 
 export function MeetIntro() {
   return (
     <View className="items-center">
       {/* The splash's title is its hero line, larger than a screen heading, as the lookbook draws it. */}
-      <View className="flex-row items-start">
-        <Heading className="text-[34px] leading-[42px]">{en.onboarding.meet.title}</Heading>
-        <Text aria-hidden className="ml-[1px] mt-[6px] font-body text-[9px] leading-[10px] text-pearl">{en.onboarding.trademark}</Text>
+      <View className="flex-row items-baseline gap-2.5" accessible accessibilityRole="header" accessibilityLabel={en.onboarding.meet.title}>
+        <Heading accessibilityRole="text" className="text-[34px] leading-[42px]">{en.onboarding.meet.titleLead}</Heading>
+        <ManiLogo height={TITLE_LOGO_HEIGHT} />
       </View>
       <View className="mt-3 items-center">
         <BodyText className="text-center text-[17px] leading-[26px] tracking-[1px]">{en.onboarding.meet.taglineLine1}</BodyText>

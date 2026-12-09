@@ -32,7 +32,6 @@
   "onboarding": {
     "profileLoadFailed": "We couldn't load your profile. Check your connection and try again.",
     "wordmark": "mani",
-    "trademark": "™",
     "backLabel": "Go back",
     "progressLabel": "Onboarding progress",
     "continue": "Continue",
@@ -44,6 +43,7 @@
     },
     "meet": {
       "title": "Meet mani",
+      "titleLead": "Meet",
       "taglineLine1": "Emotional Support",
       "taglineLine2": "Made Simple",
       "spiritLabel": "mani's spirit"
