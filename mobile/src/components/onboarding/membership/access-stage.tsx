@@ -26,8 +26,8 @@ export function AccessStage({ onContinue }: AccessStageProps) {
       <View className="flex-1">
         <HeadingLine />
         <Heading>{en.onboarding.membership.title}</Heading>
-        <BodyText className="mt-5">{en.onboarding.membership.intro}</BodyText>
-        <View className="mt-6 gap-4">
+        <BodyText className="mt-3 text-[17px] leading-[24px]">{en.onboarding.membership.intro}</BodyText>
+        <View className="mt-10 gap-5">
           {OPTIONS.map((option, index) => (
             <CapsuleButton
               key={option}
