@@ -8,7 +8,7 @@ import { BodyText } from '../body-text';
 import { Heading } from '../heading';
 
 // Its lowercase letters a little shorter than the heading's, so the heavier Roca Two sits level with "Meet".
-const TITLE_LOGO_HEIGHT = 34;
+const TITLE_LOGO_HEIGHT = 32;
 
 export function MeetIntro() {
   return (

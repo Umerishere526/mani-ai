@@ -6,7 +6,7 @@ import en from '@/dictionaries/en.json';
 import { ManiLogo } from './mani-logo';
 
 // A touch smaller than the mockup's top-left name, since Roca Two is heavier than the face it was drawn in.
-const WORDMARK_HEIGHT = 21;
+const WORDMARK_HEIGHT = 20;
 
 export interface WordmarkProps {
   className?: string;
