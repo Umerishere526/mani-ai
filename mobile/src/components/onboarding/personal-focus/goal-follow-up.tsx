@@ -43,7 +43,7 @@ export function GoalFollowUp({ goal, note, onChangeNote, choice, onChoose, actio
         <BodyText>{copy.intro}</BodyText>
       </View>
       <View className="min-h-4 flex-1" />
-      <View className="rounded-2xl border-thin border-outline bg-tonal/60 px-4 pt-3 pb-4">
+      <View className="rounded-2xl border border-outline bg-tonal/60 px-4 pt-3 pb-4">
         <Text className="font-body text-[14px] text-muted">{copy.prompt}</Text>
         <TextInput
           className="mt-2 min-h-[40px] font-body text-[16px] text-pearl"

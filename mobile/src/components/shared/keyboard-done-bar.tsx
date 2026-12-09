@@ -14,7 +14,7 @@ export function KeyboardDoneBar({ nativeID }: KeyboardDoneBarProps) {
   if (Platform.OS !== 'ios') return null;
   return (
     <InputAccessoryView nativeID={nativeID}>
-      <View className="flex-row justify-end border-t-thin border-outline bg-support px-4 py-2">
+      <View className="flex-row justify-end border-t border-outline bg-support px-4 py-2">
         <Pressable onPress={() => Keyboard.dismiss()} accessibilityRole="button" accessibilityLabel={en.common.done} hitSlop={10}>
           <Text className="font-body-semibold text-[16px] text-pearl">{en.common.done}</Text>
         </Pressable>

@@ -111,13 +111,3 @@
   --font-body-semibold: "Avenir-Heavy";
   --font-body-bold: "Avenir-Black";
 }
-
-/* The outline's width: half a point. One device pixel (StyleSheet.hairlineWidth) vanishes on an iPhone's 3x screen
-   in the outline's dark green, so the line keeps a fixed half point on every screen */
-@utility border-thin {
-  border-width: 0.5px;
-}
-
-@utility border-t-thin {
-  border-top-width: 0.5px;
-}
