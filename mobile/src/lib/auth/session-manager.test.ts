@@ -1,8 +1,8 @@
-// ABOUTME: Tests the session lifecycle against a scripted fake AuthService and an in-memory
-// ABOUTME: storage — restore, renewal before expiry, sign-out on a dead session, offline.
+// ABOUTME: Tests the session lifecycle against a scripted fake AuthService and an in-memory storage: restore, renewal
+// ABOUTME: before expiry, sign-out on a dead session, offline, and whether a signed-out person is returning to this device.
 
 import { AuthError, type AuthService, type Session } from './session';
-import { createSessionManager, STORAGE_KEY, type KeyValueStorage } from './session-manager';
+import { ACCOUNT_ON_DEVICE_KEY, createSessionManager, STORAGE_KEY, type KeyValueStorage } from './session-manager';
 
 const NOW_MS = 1_800_000_000_000;
 const NOW_S = NOW_MS / 1000;
@@ -127,4 +127,37 @@ it('signs out at once without waiting for the server to revoke the session', asy
 
   expect(manager.getState().status).toBe('signedOut');
   expect(auth.revokedTokens).toEqual(['kept']);
+});
+
+it('treats someone signed out as returning once an account has signed in on this device, across launches', async () => {
+  const fresh = setup();
+  await fresh.manager.load();
+  expect(fresh.manager.getState()).toMatchObject({ status: 'signedOut', returning: false });
+
+  await fresh.manager.signIn('a@b.co', 'password1');
+  await fresh.manager.signOut();
+  expect(fresh.manager.getState()).toMatchObject({ status: 'signedOut', returning: true });
+
+  const relaunched = createSessionManager({ auth: new FakeAuth(), storage: fresh.storage, now: () => NOW_MS });
+  await relaunched.load();
+  expect(relaunched.getState()).toMatchObject({ status: 'signedOut', returning: true });
+});
+
+it('marks the device for a session restored from storage, so signing out later still finds the account', async () => {
+  const { storage, manager } = setup(session('kept'));
+  await manager.load();
+  await manager.signOut();
+
+  expect(storage.items.has(ACCOUNT_ON_DEVICE_KEY)).toBe(true);
+  expect(manager.getState()).toMatchObject({ status: 'signedOut', returning: true });
+});
+
+it('forgets the account on this device when it is deleted, so the next person starts as someone new', async () => {
+  const { storage, manager } = setup(session('kept'));
+  await manager.load();
+
+  await manager.signOut({ accountDeleted: true });
+
+  expect(manager.getState()).toMatchObject({ status: 'signedOut', returning: false });
+  expect(storage.items.has(ACCOUNT_ON_DEVICE_KEY)).toBe(false);
 });

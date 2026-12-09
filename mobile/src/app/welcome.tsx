@@ -22,16 +22,17 @@ export default function WelcomeScreen() {
     router.replace('/');
   };
 
+  // The lookbook's proportions: the spirit in the upper third, the greeting two thirds of the way down and Let's Chat
+  // just under it, with equal room above the spirit, between it and the greeting, and below Let's Chat.
   return (
-    <OnboardingShell
-      glow="upper"
-      route={ROUTE}
-      canGoBack={false}
-      footer={<CapsuleButton label={en.welcome.letsChat} className="w-1/2 self-center" onPress={letsChat} />}
-    >
-      <View className="flex-1 items-center justify-center">
+    <OnboardingShell glow="central" route={ROUTE} canGoBack={false}>
+      <View className="flex-1 items-center">
+        <View className="flex-1" />
         <Spirit size={width * SPIRIT_OF_WIDTH} accessibilityLabel={en.onboarding.meet.spiritLabel} />
-        <Heading className="mt-2 text-center">{title}</Heading>
+        <View className="flex-1" />
+        <Heading className="text-center">{title}</Heading>
+        <CapsuleButton label={en.welcome.letsChat} className="mt-12 w-3/4" onPress={letsChat} />
+        <View className="flex-1" />
       </View>
     </OnboardingShell>
   );

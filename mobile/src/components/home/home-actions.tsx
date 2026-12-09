@@ -9,6 +9,8 @@ import { ladderShade } from '@/lib/onboarding/grid';
 const ROWS = 4;
 /** A card's fill comes from the ladder, so its press shows as a dimming instead of a change of green. */
 const PRESSED = 'active:opacity-80';
+/** The paired cards' names, smaller than the full-width cards' as the lookbook draws them. */
+const PAIRED_LABEL = 'text-[16px]';
 
 const shade = (row: number) => ({ backgroundColor: ladderShade(row, ROWS) });
 
@@ -47,6 +49,7 @@ export function HomeActions({
         style={shade(2)}
         label={en.home.dailyPractice}
         detail={dailyPracticeTitle ?? undefined}
+        reserveDetailLine
         onPress={onDailyPractice}
       />
       <View className="flex-row gap-3">
@@ -55,8 +58,10 @@ export function HomeActions({
           serifLabel
           className={`flex-1 px-3 ${PRESSED}`}
           style={shade(3)}
+          labelClassName={PAIRED_LABEL}
           label={en.home.myFavorites}
           detail={favoriteTitle}
+          reserveDetailLine
           onPress={onFavorites}
         />
         <CapsuleButton
@@ -64,8 +69,10 @@ export function HomeActions({
           serifLabel
           className={`flex-1 px-3 ${PRESSED}`}
           style={shade(3)}
+          labelClassName={PAIRED_LABEL}
           label={en.home.recentlyUsed}
           detail={recentTitle}
+          reserveDetailLine
           onPress={onRecentlyUsed}
         />
       </View>

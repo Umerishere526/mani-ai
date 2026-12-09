@@ -8,6 +8,7 @@ export { SecondaryButton, type SecondaryButtonProps } from './secondary-button';
 export { SendButton, type SendButtonProps } from './send-button';
 export { ScreenBackground, type ScreenBackgroundProps, type GlowPosition } from './screen-background';
 export { AppHeader, type AppHeaderProps } from './app-header';
+export { ManiLogo, type ManiLogoProps } from './mani-logo';
 export { Wordmark, type WordmarkProps } from './wordmark';
 export { AiDisclosure, type AiDisclosureProps } from './ai-disclosure';
 export { NoiseOverlay } from './noise-overlay';

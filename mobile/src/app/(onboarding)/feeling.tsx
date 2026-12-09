@@ -27,10 +27,18 @@ export default function FeelingScreen() {
   };
 
   return (
-    <OnboardingShell route={ROUTE} fit footer={<CapsuleButton label={en.onboarding.continue} onPress={handleContinue} disabled={!feeling} />}>
-      <View className="flex-1 gap-5">
-        <Heading className="text-center">{en.onboarding.feeling.title}</Heading>
-        <SelectionGrid options={OPTIONS} selected={feeling ? [feeling] : []} onPress={setChoice} shape="circle" columns={2} shading="ladder" />
+    <OnboardingShell route={ROUTE} fit>
+      <View className="flex-1">
+        {/* One line, as the mockup sets it, shrunk only as far as a narrow phone needs. */}
+        <Heading className="text-center" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+          {en.onboarding.feeling.title}
+        </Heading>
+        {/* The circles take the space between the heading and Continue, less a margin either side that sizes them a
+            little under that space, so the heading and Continue each have room from the rows. */}
+        <View className="flex-1 py-8">
+          <SelectionGrid options={OPTIONS} selected={feeling ? [feeling] : []} onPress={setChoice} shape="circle" columns={2} shading="ladder" />
+        </View>
+        <CapsuleButton label={en.onboarding.continue} onPress={handleContinue} disabled={!feeling} />
       </View>
     </OnboardingShell>
   );

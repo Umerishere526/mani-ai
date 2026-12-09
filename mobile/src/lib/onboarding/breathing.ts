@@ -1,14 +1,9 @@
-// ABOUTME: The breathing screen's timing, as the client set it: the ring fills over one minute, and the screen
-// ABOUTME: moves on to Meet mani three seconds after it is full.
+// ABOUTME: The breathing screen's timing: the ring fills over one minute, "How are you feeling now?" fades in over the
+// ABOUTME: full ring, and three seconds after the ring is full the screen moves on to Meet mani, as Manasa asked.
 
 /** How long the ring takes to fill. */
 export const BREATH_DURATION_MS = 60_000;
-/** How long the full ring stays on screen before the next screen. */
+/** How long the question and the 100% take to fade in once the ring is full. */
+export const QUESTION_ARRIVE_MS = 1_000;
+/** How long the full ring stays on screen before the next screen: three seconds (design call and lookbook, screen 2). */
 export const COMPLETE_HOLD_MS = 3_000;
-/** When the screen moves on, counted from when the ring starts filling. */
-export const ADVANCE_AT_MS = BREATH_DURATION_MS + COMPLETE_HOLD_MS;
-
-/** How full the ring is after `elapsedMs`, 0 to 1. */
-export function progressAt(elapsedMs: number): number {
-  return Math.min(1, Math.max(0, elapsedMs / BREATH_DURATION_MS));
-}

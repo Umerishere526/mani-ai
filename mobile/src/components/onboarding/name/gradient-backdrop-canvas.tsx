@@ -1,5 +1,5 @@
-// ABOUTME: The name screen's gradient, onboarding's one gradient screen: the MANI greens running from deep behind the
-// ABOUTME: question to light where the name is typed, with soft glows, opening out from the flat green as it arrives.
+// ABOUTME: The name screen's gradient, onboarding's one gradient screen: the lookbook's tonal greens running from deep
+// ABOUTME: behind the question to the accent green where the name is typed, with soft glows, opening out as it arrives.
 
 import { useEffect, useState } from 'react';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
@@ -7,13 +7,13 @@ import { Canvas, LinearGradient, RadialGradient, Rect, vec } from '@shopify/reac
 import { Easing, useDerivedValue, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { colors } from '@/lib/tokens';
 
-/** The palette reaches its lightest a little above the keyboard, so the light part stays in view while typing. */
+/** The family reaches its lightest a little above the keyboard, so the light part stays in view while typing. */
 const LIGHTEST_AT = 0.66;
 const POSITIONS = colors.maniGreens.map((_, index) => (index / (colors.maniGreens.length - 1)) * LIGHTEST_AT);
-/** Soft glows over the bands, as the inspiration's colours drift rather than stripe: deeper at the top right, lighter
- * at the left where the name sits. */
+/** Soft glows over the bands, as the inspiration's colours drift rather than stripe: deeper at the top right, the
+ * accent green at the left where the name sits. */
 const DEEP_GLOW = ['rgba(14,46,30,0.55)', 'rgba(14,46,30,0)'];
-const LIGHT_GLOW = ['rgba(120,189,144,0.45)', 'rgba(120,189,144,0)'];
+const LIGHT_GLOW = ['rgba(71,102,78,0.45)', 'rgba(71,102,78,0)'];
 /** The flat green of the screen before, drawn over the gradient with a clear centre that widens until it is gone. */
 const REVEAL = ['rgba(14,46,30,0)', 'rgba(14,46,30,0)', colors.primary[900]];
 const REVEAL_STOPS = [0, 0.7, 1];

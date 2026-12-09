@@ -22,33 +22,43 @@ export default function SignUpScreen() {
   });
   const toSignIn = <AuthSwitchLink prompt={en.onboarding.account.haveAccount} linkLabel={en.auth.signInLink} onPress={() => router.replace('/sign-in')} />;
 
+  // Create an Account's frame: the heading a fifth of the way down, the form at the providers' width under it and the
+  // sign-in line beneath, with more room above the block than below it.
   if (confirmationSentTo) {
     return (
       <OnboardingShell route={ROUTE}>
-        <Heading className="mt-6 text-center">{en.auth.confirmEmailTitle}</Heading>
-        <BodyText className="mt-6 text-center">{en.auth.confirmEmailIntro}</BodyText>
-        <BodyText className="mt-2 text-center font-semibold text-pearl">{confirmationSentTo}</BodyText>
-        <View className="mt-12">{toSignIn}</View>
+        <View className="flex-1">
+          <View style={{ flex: 2 }} />
+          <Heading className="text-center">{en.auth.confirmEmailTitle}</Heading>
+          <BodyText className="mt-6 text-center">{en.auth.confirmEmailIntro}</BodyText>
+          <BodyText className="mt-2 text-center font-semibold text-pearl">{confirmationSentTo}</BodyText>
+          <View className="mt-12">{toSignIn}</View>
+          <View style={{ flex: 3 }} />
+        </View>
       </OnboardingShell>
     );
   }
 
   return (
     <OnboardingShell route={ROUTE}>
-      <Heading className="mt-6 text-center">{en.onboarding.account.title}</Heading>
-      <View className="mt-8">
-        <CredentialsForm
-          submitLabel={en.auth.signUp}
-          busyLabel={en.auth.signingUp}
-          isBusy={signUp.isRunning}
-          errorMessage={signUp.error ? errorMessage(signUp.error) : null}
-          minPasswordLength={MIN_PASSWORD_LENGTH}
-          isNewPassword
-          passwordHint={en.auth.passwordHintSignUp}
-          onSubmit={signUp.run}
-        />
+      <View className="flex-1">
+        <View style={{ flex: 2 }} />
+        <Heading className="text-center">{en.onboarding.account.title}</Heading>
+        <View className="mt-8 w-5/6 self-center">
+          <CredentialsForm
+            submitLabel={en.auth.signUp}
+            busyLabel={en.auth.signingUp}
+            isBusy={signUp.isRunning}
+            errorMessage={signUp.error ? errorMessage(signUp.error) : null}
+            minPasswordLength={MIN_PASSWORD_LENGTH}
+            isNewPassword
+            passwordHint={en.auth.passwordHintSignUp}
+            onSubmit={signUp.run}
+          />
+        </View>
+        <View className="mt-10">{toSignIn}</View>
+        <View style={{ flex: 3 }} />
       </View>
-      <View className="mt-12">{toSignIn}</View>
     </OnboardingShell>
   );
 }

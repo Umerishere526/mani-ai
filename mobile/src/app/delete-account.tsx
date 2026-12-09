@@ -15,7 +15,7 @@ export default function DeleteAccountScreen() {
   const [isConfirming, setIsConfirming] = useState(false);
   const remove = useAsyncAction(async () => {
     await deleteAccount();
-    await sessionManager.signOut();
+    await sessionManager.signOut({ accountDeleted: true });
   });
 
   return (

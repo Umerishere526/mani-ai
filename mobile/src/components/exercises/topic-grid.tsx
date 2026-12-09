@@ -1,7 +1,8 @@
-// ABOUTME: The ten Library topics in the client's order, two square capsules to a row, each with its exercise count.
+// ABOUTME: The ten Library topics in the lookbook's grid, two square capsules to a row (green on the left, blue on the
+// ABOUTME: right), each with its exercise count.
 
 import { View } from 'react-native';
-import { pairs } from '@/lib/library';
+import { inHomeOrder, pairs } from '@/lib/library';
 import type { Topic } from '@/types/exercise';
 import { TopicCapsule } from './topic-capsule';
 
@@ -13,7 +14,7 @@ export interface TopicGridProps {
 export function TopicGrid({ topics, counts }: TopicGridProps) {
   return (
     <View className="gap-3">
-      {pairs(topics).map((row) => (
+      {pairs(inHomeOrder(topics)).map((row) => (
         <View key={row[0]?.id ?? ''} className="flex-row gap-3">
           {row.map((topic) => (
             <TopicCapsule key={topic.id} topic={topic} count={counts.get(topic.id) ?? 0} />

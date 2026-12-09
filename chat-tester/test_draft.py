@@ -12,7 +12,7 @@ from streamlit.testing.v1 import AppTest
 
 import client as mani
 
-GREETING = "Hi there. It's MANI. How would you like me to speak with you today?"
+GREETING = "Hi there. It's Mani. How would you like me to speak with you today?"
 OPENERS = {
     "directive": "How can I help you today?",
     "supportive": "How can I support you today?",

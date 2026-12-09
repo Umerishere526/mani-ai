@@ -1,10 +1,11 @@
-// ABOUTME: The onboarding group's entry: a signed-out person starts at the breathing screen; someone signed in
-// ABOUTME: whose profile still has no style skips the opening and age screens and starts at their name.
+// ABOUTME: The onboarding group's entry: someone new starts at the breathing screen, a signed-out person whose account has
+// ABOUTME: signed in on this device before starts at Welcome back, and someone signed in without a style starts at their name.
 
 import { Redirect } from 'expo-router';
 import { useSession } from '@/hooks/useSession';
 
 export default function OnboardingIndex() {
-  const { status } = useSession();
-  return <Redirect href={status === 'signedIn' ? '/(onboarding)/name' : '/(onboarding)/breath'} />;
+  const state = useSession();
+  if (state.status === 'signedIn') return <Redirect href="/(onboarding)/name" />;
+  return <Redirect href={state.status === 'signedOut' && state.returning ? '/sign-in' : '/(onboarding)/breath'} />;
 }

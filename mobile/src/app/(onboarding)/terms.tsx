@@ -19,24 +19,24 @@ export default function TermsScreen() {
   };
 
   return (
-    <OnboardingShell
-      route={ROUTE}
-      footer={
-        <View>
-          <CapsuleButton label={en.onboarding.terms.accept} className="w-3/4 self-center" onPress={accept} />
-          <TermsAgreement className="mt-4" />
-        </View>
-      }
-    >
-      <Heading bold>{en.onboarding.terms.title}</Heading>
-      <Heading level={2} className="mt-8">
-        {en.onboarding.terms.dataTitle}
-      </Heading>
-      <BodyText className="mt-2">{en.onboarding.terms.dataBody}</BodyText>
-      <Heading level={2} className="mt-6">
-        {en.onboarding.terms.knowTitle}
-      </Heading>
-      <BodyText className="mt-2">{en.onboarding.terms.knowBody}</BodyText>
+    <OnboardingShell route={ROUTE}>
+      <View className="flex-1">
+        <Heading bold className="mt-3">
+          {en.onboarding.terms.title}
+        </Heading>
+        <Heading level={2} className="mt-8">
+          {en.onboarding.terms.dataTitle}
+        </Heading>
+        <BodyText className="mt-2">{en.onboarding.terms.dataBody}</BodyText>
+        <Heading level={2} className="mt-12">
+          {en.onboarding.terms.knowTitle}
+        </Heading>
+        <BodyText className="mt-2">{en.onboarding.terms.knowBody}</BodyText>
+        <View style={{ flex: 3, minHeight: 48 }} />
+        <CapsuleButton label={en.onboarding.terms.accept} className="w-4/5 self-center" onPress={accept} />
+        <TermsAgreement className="mt-5 w-4/5 self-center" />
+        <View style={{ flex: 1 }} />
+      </View>
     </OnboardingShell>
   );
 }

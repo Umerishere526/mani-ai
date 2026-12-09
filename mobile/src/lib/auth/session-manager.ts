@@ -1,9 +1,11 @@
-// ABOUTME: Holds the signed-in session: restores it from storage, renews the access token
-// ABOUTME: before it expires (one refresh at a time), and notifies subscribers on every change.
+// ABOUTME: Holds the signed-in session: restores it from storage, renews the access token before it expires (one refresh
+// ABOUTME: at a time), remembers whether an account has signed in on this device, and notifies subscribers on every change.
 
 import { AuthError, type AuthService, type Session } from './session';
 
 export const STORAGE_KEY = '@mani/session';
+/** Set once an account has signed in on this device, so a signed-out person returning to it is offered Log in first. */
+export const ACCOUNT_ON_DEVICE_KEY = '@mani/account-on-device';
 // Renew this long before expiry, so a token never expires mid-request.
 const REFRESH_MARGIN_SECONDS = 60;
 
@@ -15,7 +17,7 @@ export interface KeyValueStorage {
 
 export type SessionState =
   | { status: 'loading'; session: null }
-  | { status: 'signedOut'; session: null }
+  | { status: 'signedOut'; session: null; /** An account has signed in on this device before. */ returning: boolean }
   | { status: 'signedIn'; session: Session };
 
 export type SignUpResult = 'signedIn' | 'confirmEmail';
@@ -41,12 +43,14 @@ export function createSessionManager({
 
   async function keep(session: Session) {
     await storage.setItem(STORAGE_KEY, JSON.stringify(session));
+    await storage.setItem(ACCOUNT_ON_DEVICE_KEY, '1');
     setState({ status: 'signedIn', session });
   }
 
-  async function forget() {
+  async function forget({ accountDeleted = false }: { accountDeleted?: boolean } = {}) {
     await storage.removeItem(STORAGE_KEY);
-    setState({ status: 'signedOut', session: null });
+    if (accountDeleted) await storage.removeItem(ACCOUNT_ON_DEVICE_KEY);
+    setState({ status: 'signedOut', session: null, returning: !accountDeleted });
   }
 
   async function refresh(): Promise<string | null> {
@@ -90,7 +94,14 @@ export function createSessionManager({
       loading ??= (async () => {
         const stored = await storage.getItem(STORAGE_KEY).catch(() => null);
         const session = parseStored(stored);
-        setState(session ? { status: 'signedIn', session } : { status: 'signedOut', session: null });
+        if (session) {
+          // A session kept before this device was marked still means an account has signed in here.
+          await storage.setItem(ACCOUNT_ON_DEVICE_KEY, '1').catch(() => undefined);
+          setState({ status: 'signedIn', session });
+          return;
+        }
+        const returning = (await storage.getItem(ACCOUNT_ON_DEVICE_KEY).catch(() => null)) !== null;
+        setState({ status: 'signedOut', session: null, returning });
       })();
       return loading;
     },
@@ -103,9 +114,10 @@ export function createSessionManager({
       await keep(session);
       return 'signedIn';
     },
-    async signOut() {
+    /** `accountDeleted` forgets that the account was ever here, so the next person starts as someone new. */
+    async signOut({ accountDeleted = false }: { accountDeleted?: boolean } = {}) {
       const token = state.session?.accessToken;
-      await forget();
+      await forget({ accountDeleted });
       // Revoking the refresh token is best effort and goes on after this device has forgotten the session, so signing
       // out never waits on the network.
       if (token) auth.signOut(token).catch(() => undefined);

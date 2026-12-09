@@ -1,20 +1,29 @@
 // ABOUTME: The ways into an account on Create an Account and Welcome Back: the social providers a screen lists
-// ABOUTME: (shown but disabled until social sign-in is set up) and email, which opens the form. Each capsule carries its logo.
+// ABOUTME: (shown disabled, with one line under the group saying social sign-in is coming) and email, which opens the
+// ABOUTME: form. Each capsule carries its logo in a column at the left, Google's and Facebook's in their brand colours.
 
 import { Ionicons } from '@react-native-vector-icons/ionicons';
-import type { ComponentProps } from 'react';
+import type { ReactNode } from 'react';
 import { View } from 'react-native';
-import { CapsuleButton } from '@/components/onboarding';
+import { BodyText, CapsuleButton } from '@/components/onboarding';
 import en from '@/dictionaries/en.json';
 import { colors } from '@/lib/tokens';
-
-type IconName = ComponentProps<typeof Ionicons>['name'];
+import { GoogleLogo } from './google-logo';
 
 export type Provider = 'apple' | 'google' | 'facebook';
 
-const ICON_SIZE = 14;
+const ICON_SIZE = 22;
+/** The labels a size smaller than other capsules', so the longest fits on one line beside its logo, as in the mockup. */
+const LABEL_SIZE = 'text-[15px]';
 
-const ICON_OF: Record<Provider, IconName> = { apple: 'logo-apple', google: 'logo-google', facebook: 'logo-facebook' };
+/** Facebook's brand blue. */
+const FACEBOOK_BLUE = '#1877F2';
+
+const LOGO_OF: Record<Provider, ReactNode> = {
+  apple: <Ionicons name="logo-apple" size={ICON_SIZE} color={colors.pearl} />,
+  google: <GoogleLogo size={ICON_SIZE - 2} />,
+  facebook: <Ionicons name="logo-facebook" size={ICON_SIZE} color={FACEBOOK_BLUE} />,
+};
 
 export interface ProviderOptionsProps {
   providers: readonly Provider[];
@@ -25,22 +34,24 @@ export interface ProviderOptionsProps {
 
 export function ProviderOptions({ providers, onEmail, isEmailOpen = false }: ProviderOptionsProps) {
   return (
-    <View className="w-3/4 gap-3 self-center">
+    <View className="w-5/6 gap-3 self-center">
       {providers.map((provider) => (
         <CapsuleButton
           key={provider}
           label={en.onboarding.account[provider]}
-          detail={en.onboarding.account.comingSoon}
+          labelClassName={LABEL_SIZE}
           disabled
-          icon={<Ionicons name={ICON_OF[provider]} size={ICON_SIZE} color={colors.pearl} />}
+          icon={LOGO_OF[provider]}
         />
       ))}
       <CapsuleButton
         label={en.onboarding.account.email}
+        labelClassName={LABEL_SIZE}
         selected={isEmailOpen}
-        icon={<Ionicons name="mail-outline" size={ICON_SIZE} color={isEmailOpen ? colors.primary[900] : colors.pearl} />}
+        icon={<Ionicons name="mail-outline" size={ICON_SIZE} color={colors.pearl} />}
         onPress={onEmail}
       />
+      {providers.length > 0 ? <BodyText className="text-center text-[12px] leading-[16px]">{en.onboarding.account.comingSoon}</BodyText> : null}
     </View>
   );
 }

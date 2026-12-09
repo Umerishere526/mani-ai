@@ -1,9 +1,12 @@
-// ABOUTME: The lowercase "mani™" wordmark, as the top bar and the navigation drawer carry it: the one name in the app
-// ABOUTME: that wears the trademark sign, small beside it. Ivory on the green screens.
+// ABOUTME: The "mani™" wordmark, as the top bar and the navigation drawer carry it: the one name in the app that wears
+// ABOUTME: the trademark sign. Manasa's Roca Two logo, read out as "mani".
 
-import { cn } from '@/lib/utils';
+import { View } from 'react-native';
 import en from '@/dictionaries/en.json';
-import { Text } from './text';
+import { ManiLogo } from './mani-logo';
+
+// A touch smaller than the mockup's top-left name, since Roca Two is heavier than the face it was drawn in.
+const WORDMARK_HEIGHT = 20;
 
 export interface WordmarkProps {
   className?: string;
@@ -11,9 +14,8 @@ export interface WordmarkProps {
 
 export function Wordmark({ className }: WordmarkProps) {
   return (
-    <Text className={cn('font-serif text-[22px] text-pearl', className)} accessibilityRole="header" accessibilityLabel={en.onboarding.wordmark}>
-      {en.onboarding.wordmark}
-      <Text className="font-body text-[10px] text-pearl">{en.onboarding.trademark}</Text>
-    </Text>
+    <View className={className} accessible accessibilityRole="header" accessibilityLabel={en.onboarding.wordmark}>
+      <ManiLogo height={WORDMARK_HEIGHT} />
+    </View>
   );
 }

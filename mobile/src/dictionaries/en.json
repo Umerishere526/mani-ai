@@ -11,6 +11,7 @@
   },
   "auth": {
     "signInTitle": "Welcome back",
+    "signInIntro": "Log in to your account.",
     "noAccount": "Don't have an account?",
     "signUpLink": "Sign up",
     "signInLink": "Sign in",
@@ -30,7 +31,6 @@
   "onboarding": {
     "profileLoadFailed": "We couldn't load your profile. Check your connection and try again.",
     "wordmark": "mani",
-    "trademark": "™",
     "backLabel": "Go back",
     "progressLabel": "Onboarding progress",
     "continue": "Continue",
@@ -38,10 +38,11 @@
       "title": "Take a\nDeep Breath",
       "completeTitle": "How are you\nfeeling now?",
       "ringLabel": "Breathing timer",
-      "begin": "Begin"
+      "complete": "100%"
     },
     "meet": {
-      "title": "Meet mani™",
+      "title": "Meet mani",
+      "titleLead": "Meet",
       "taglineLine1": "Emotional Support",
       "taglineLine2": "Made Simple",
       "spiritLabel": "mani's spirit"
@@ -216,24 +217,10 @@
     "style": {
       "title": "How would you like mani to speak to you?",
       "intro": "Choose the style that fits you.",
-      "options": {
-        "directive": {
-          "label": "Directive",
-          "description": "Clear. Concise. Practical."
-        },
-        "reflective": {
-          "label": "Reflective",
-          "description": "Thoughtful. Perspective-building."
-        },
-        "supportive": {
-          "label": "Supportive",
-          "description": "Understanding. Encouraging."
-        }
-      },
       "note": "You can change this at any time."
     },
     "notifications": {
-      "title": "mani™ Helps You Stay Focused",
+      "title": "mani Helps You Stay Focused",
       "body": "Receive daily insights and practical guidance to think clearly, make better decisions, and stay focused on your goals.",
       "enable": "Enable Notifications",
       "notNow": "Not Now"
@@ -287,7 +274,7 @@
       "google": "Continue with Google",
       "facebook": "Continue with Facebook",
       "email": "Continue with Email",
-      "comingSoon": "Coming soon",
+      "comingSoon": "Signing in with these accounts is coming soon.",
       "agreeMiddle": " and ",
       "haveAccount": "Already have an account?",
       "logIn": "Log in"

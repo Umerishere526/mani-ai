@@ -1,5 +1,5 @@
-// ABOUTME: The single underlined line where a person types the name mani should use, in the gradient's light part: dark
-// ABOUTME: green text over a thin rule, focused with the keyboard up once the screen has finished arriving.
+// ABOUTME: The single underlined line where a person types the name mani should use, on the gradient's accent green:
+// ABOUTME: ivory text over a thin ivory rule, focused with the keyboard up once the screen has finished arriving.
 
 import { useNavigation, type NativeStackNavigationProp } from 'expo-router';
 import { useEffect, useRef } from 'react';
@@ -33,13 +33,13 @@ export function NameField({ value, onChangeText, onSubmitEditing }: NameFieldPro
   return (
     <TextInput
       ref={field}
-      className="mt-16 min-h-[52px] border-b border-primary-900/50 py-2 font-body text-[20px] text-primary-900"
+      className="min-h-[52px] border-b border-pearl/60 py-2 font-body text-[20px] text-pearl"
       value={value}
       onChangeText={onChangeText}
       onSubmitEditing={onSubmitEditing}
       placeholder={en.onboarding.name.placeholder}
-      placeholderTextColor="rgba(14, 46, 30, 0.45)"
-      selectionColor={colors.primary[900]}
+      placeholderTextColor="rgba(243, 239, 230, 0.5)"
+      selectionColor={colors.pearl}
       maxLength={NICKNAME_MAX_LENGTH}
       autoFocus
       autoComplete="nickname"

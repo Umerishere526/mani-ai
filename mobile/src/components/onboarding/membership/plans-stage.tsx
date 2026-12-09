@@ -34,24 +34,21 @@ export function PlansStage({ onBack }: PlansStageProps) {
   };
 
   return (
-    <OnboardingShell
-      route={MEMBERSHIP_ROUTE}
-      onBack={onBack}
-      footer={
-        <View className="gap-3">
-          <CapsuleButton label={en.onboarding.continue} onPress={handleContinue} disabled={!plan} />
-          <BodyText className="text-center text-[12px]">{en.onboarding.membership.renews}</BodyText>
-          {/* Plain text until the Terms, Privacy and purchase-restore destinations exist. */}
-          <Text className="text-center font-body text-[12px] text-stone">{LINKS.join(' · ')}</Text>
+    <OnboardingShell route={MEMBERSHIP_ROUTE} onBack={onBack}>
+      <View className="flex-1">
+        <View style={{ flex: 9 }} />
+        <View className="gap-3" accessibilityRole="radiogroup">
+          {PLANS.map((option) => (
+            <PlanCard key={option} plan={option} shade={SHADES[option]} featured={option === FEATURED} selected={plan === option} onPress={setPlan} />
+          ))}
         </View>
-      }
-    >
-      <View className="mt-8 gap-3" accessibilityRole="radiogroup">
-        {PLANS.map((option) => (
-          <PlanCard key={option} plan={option} shade={SHADES[option]} featured={option === FEATURED} selected={plan === option} onPress={setPlan} />
-        ))}
+        <View className="min-h-8" style={{ flex: 3 }} />
+        <CapsuleButton className="mx-3" label={en.onboarding.continue} onPress={handleContinue} disabled={!plan} />
+        <BodyText className="mt-5 text-center text-[13px]">{en.onboarding.membership.renews}</BodyText>
+        {/* Plain text until the Terms, Privacy and purchase-restore destinations exist. */}
+        <Text className="mt-3 text-center font-body text-[12px] text-stone">{LINKS.join(' · ')}</Text>
+        <View style={{ flex: 3 }} />
       </View>
     </OnboardingShell>
   );
 }
-

@@ -20,21 +20,33 @@ export default function AccountScreen() {
 
   if (status === 'signedIn') {
     return (
-      <OnboardingShell route={ROUTE} footer={<CapsuleButton label={en.onboarding.continue} disabled={submit.isRunning} onPress={submit.run} />}>
-        <Heading className="mt-6 text-center">{en.onboarding.account.title}</Heading>
+      <OnboardingShell route={ROUTE}>
+        <View className="flex-1">
+          <View style={{ flex: 3 }} />
+          <Heading className="text-center">{en.onboarding.account.title}</Heading>
+          <CapsuleButton className="mt-12 w-3/5 self-center" label={en.onboarding.continue} disabled={submit.isRunning} onPress={submit.run} />
+          <View style={{ flex: 5 }} />
+        </View>
       </OnboardingShell>
     );
   }
 
+  // The lookbook's proportions: the heading a fifth of the way down, the providers, then Log In with the terms line
+  // directly under it, and three times the room above the block as below it.
   return (
-    <OnboardingShell route={ROUTE} footer={<TermsAgreement middle={en.onboarding.account.agreeMiddle} />}>
-      <Heading className="mt-6 text-center">{en.onboarding.account.title}</Heading>
-      <View className="mt-10">
-        <ProviderOptions providers={['apple', 'google', 'facebook']} onEmail={() => router.push('/sign-up')} />
-      </View>
-      <View className="mt-12 items-center gap-3">
-        <BodyText>{en.onboarding.account.haveAccount}</BodyText>
-        <CapsuleButton className="w-3/5" label={en.onboarding.account.logIn} onPress={() => router.push('/sign-in')} />
+    <OnboardingShell route={ROUTE}>
+      <View className="flex-1">
+        <View style={{ flex: 3 }} />
+        <Heading className="text-center">{en.onboarding.account.title}</Heading>
+        <View className="mt-8">
+          <ProviderOptions providers={['apple', 'google', 'facebook']} onEmail={() => router.push('/sign-up')} />
+        </View>
+        <View className="mt-10 items-center gap-3">
+          <BodyText>{en.onboarding.account.haveAccount}</BodyText>
+          <CapsuleButton className="w-3/5" label={en.onboarding.account.logIn} onPress={() => router.push('/sign-in')} />
+        </View>
+        <TermsAgreement className="mt-6" middle={en.onboarding.account.agreeMiddle} />
+        <View style={{ flex: 1 }} />
       </View>
     </OnboardingShell>
   );

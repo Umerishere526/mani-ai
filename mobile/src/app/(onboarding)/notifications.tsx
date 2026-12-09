@@ -31,11 +31,16 @@ export default function NotificationsScreen() {
 
   return (
     <OnboardingShell route={ROUTE}>
-      <Heading>{en.onboarding.notifications.title}</Heading>
-      <BodyText className="mt-3">{en.onboarding.notifications.body}</BodyText>
-      <View className="mt-8 w-3/4 gap-3 self-center">
-        <CapsuleButton label={en.onboarding.notifications.enable} disabled={enable.isRunning} onPress={() => enable.run()} />
-        <CapsuleButton label={en.onboarding.notifications.notNow} disabled={enable.isRunning} onPress={notNow} />
+      <View className="flex-1">
+        <View style={{ flex: 2 }} />
+        <Heading bold>{en.onboarding.notifications.title}</Heading>
+        <BodyText className="mt-5 text-[17px] leading-[26px]">{en.onboarding.notifications.body}</BodyText>
+        <View className="min-h-10" style={{ flex: 3 }} />
+        <View className="w-5/6 gap-3 self-center">
+          <CapsuleButton label={en.onboarding.notifications.enable} disabled={enable.isRunning} onPress={() => enable.run()} />
+          <CapsuleButton label={en.onboarding.notifications.notNow} disabled={enable.isRunning} onPress={notNow} />
+        </View>
+        <View style={{ flex: 4 }} />
       </View>
     </OnboardingShell>
   );

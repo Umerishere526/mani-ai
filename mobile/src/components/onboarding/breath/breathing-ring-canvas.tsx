@@ -1,16 +1,17 @@
 // ABOUTME: The breathing screen's ring: a dark shadow-green track with a moss arc filling clockwise from the top as `progress`
-// ABOUTME: rises, a thick band swelling and settling by three percent every four seconds like a breath, words inside.
+// ABOUTME: rises, the whole ring swelling slowly on the in-breath and settling on the out-breath, words inside.
 
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { Canvas, Circle, Group, Path, Skia, useClock } from '@shopify/react-native-skia';
 import { useDerivedValue, useReducedMotion, type SharedValue } from 'react-native-reanimated';
 import en from '@/dictionaries/en.json';
+import { RING_BREATH, breathFullness } from '@/lib/spirit-breath';
 import { colors } from '@/lib/tokens';
 
 const STROKE_OF_SIZE = 0.088;
-const BREATH_SCALE = 0.03;
-const BREATH_CYCLE_MS = 4000;
+/** How much larger the ring is at the top of a breath than at rest. */
+const BREATH_SCALE = 0.04;
 
 export interface BreathingRingProps {
   /** The ring's outer diameter in points. */
@@ -32,7 +33,7 @@ export default function BreathingRing({ size, progress, children }: BreathingRin
   const arc = useDerivedValue(() => Skia.PathBuilder.Make().addArc(bounds, -90, 360 * progress.get()).detach());
 
   const breathing = useDerivedValue(() => {
-    const scale = calm ? 1 : 1 + BREATH_SCALE * Math.sin((2 * Math.PI * clock.get()) / BREATH_CYCLE_MS);
+    const scale = calm ? 1 : 1 + BREATH_SCALE * breathFullness(clock.get() / 1000, RING_BREATH);
     return [{ scale }];
   });
 

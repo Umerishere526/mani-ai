@@ -13,6 +13,10 @@ const ROUTE = '/(onboarding)/personal-focus';
 
 type Stage = 'goal' | 'followUp' | 'controls';
 
+/** The goal tiles are square and the control tiles a little wider than tall, as the lookbook draws them. */
+const GOAL_TILE_ASPECT = 1;
+const CONTROL_TILE_ASPECT = 0.75;
+
 const PREVIOUS: Record<Stage, Stage | null> = { goal: null, followUp: 'goal', controls: 'followUp' };
 
 export default function PersonalFocusScreen() {
@@ -38,17 +42,19 @@ export default function PersonalFocusScreen() {
     else pushNextRoute(ROUTE);
   };
 
+  const action = <CapsuleButton label={en.onboarding.continue} onPress={handleContinue} disabled={!canContinue} />;
+
   return (
+    // The follow-up scrolls rather than fits, so its text box can take the keyboard and a tap outside the box closes it.
     <OnboardingShell
-      fit
+      fit={stage !== 'followUp'}
       route={ROUTE}
       onBack={previous ? () => setStage(previous) : undefined}
-      footer={<CapsuleButton label={en.onboarding.continue} onPress={handleContinue} disabled={!canContinue} />}
     >
       {stage === 'goal' || goal === null ? (
-        <FocusStage title={copy.title} options={GOAL_OPTIONS} selected={goal ? [goal] : []} onPress={chooseGoal} />
+        <FocusStage title={copy.title} options={GOAL_OPTIONS} selected={goal ? [goal] : []} onPress={chooseGoal} tileAspect={GOAL_TILE_ASPECT} action={action} />
       ) : stage === 'followUp' ? (
-        <GoalFollowUp goal={goal} note={note} onChangeNote={setNote} choice={help} onChoose={setHelp} />
+        <GoalFollowUp goal={goal} note={note} onChangeNote={setNote} choice={help} onChoose={setHelp} action={action} />
       ) : (
         <FocusStage
           title={copy.controlTitle}
@@ -57,6 +63,8 @@ export default function PersonalFocusScreen() {
           selected={controls}
           onPress={(control) => setControls(toggle(controls, control))}
           note={copy.controlNote}
+          tileAspect={CONTROL_TILE_ASPECT}
+          action={action}
         />
       )}
     </OnboardingShell>
