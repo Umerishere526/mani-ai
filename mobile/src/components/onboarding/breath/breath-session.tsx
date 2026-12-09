@@ -1,8 +1,8 @@
 // ABOUTME: Take a Deep Breath in the onboarding frame: a ring fills over one minute while the person breathes, then
-// ABOUTME: "How are you feeling now?" fades in above the full ring with 100% inside it, held long enough to read.
+// ABOUTME: "How are you feeling now?" fades in above the full ring with 100% inside it, held to read, then all of it fades out.
 
 import { useWindowDimensions, View } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import Animated, { FadeIn, useAnimatedStyle } from 'react-native-reanimated';
 import en from '@/dictionaries/en.json';
 import { Text } from '@/components/shared';
 import { useBreathingTimer } from '@/hooks/useBreathingTimer';
@@ -26,11 +26,12 @@ export interface BreathSessionProps {
 
 export function BreathSession({ route, onDone }: BreathSessionProps) {
   const { width } = useWindowDimensions();
-  const { progress, isComplete } = useBreathingTimer(onDone);
+  const { progress, opacity, isComplete } = useBreathingTimer(onDone);
+  const leaving = useAnimatedStyle(() => ({ opacity: opacity.get() }));
 
   return (
     <OnboardingShell route={route} canGoBack={false}>
-      <View className="flex-1 items-center">
+      <Animated.View className="flex-1 items-center" style={leaving}>
         <View style={{ flex: SPACE.above }} />
         {/* The ring keeps its place when the question appears above it, so the screen does not jump. The background
             stays the flat brand green the lookbook gives this screen, the same as the ring's inner circle. */}
@@ -51,7 +52,7 @@ export function BreathSession({ route, onDone }: BreathSessionProps) {
           </BreathingRing>
         </View>
         <View style={{ flex: SPACE.below }} />
-      </View>
+      </Animated.View>
     </OnboardingShell>
   );
 }

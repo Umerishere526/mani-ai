@@ -7,3 +7,6 @@ export const BREATH_DURATION_MS = 60_000;
 export const QUESTION_ARRIVE_MS = 1_000;
 /** How long the full ring stays on screen before the next screen: three seconds (design call and lookbook, screen 2). */
 export const COMPLETE_HOLD_MS = 3_000;
+/** How long the ring, the question and the 100% take to fade out at the end of the hold, so Meet mani arrives on plain
+ * green instead of over them. */
+export const LEAVE_MS = 600;
