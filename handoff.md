@@ -20,7 +20,7 @@ is it applied. Nothing in a prompt, a decision or a client record is changed wit
 
 ## 2. Current state
 
-**Code.** Six commits of work on the branch, on top of `main` at `4a53583c` (PR #68), plus the handoff's own
+**Code.** Seven commits of work on the branch, on top of `main` at `4a53583c` (PR #68), plus the handoff's own
 commits. None pushed, no upstream set, no PR. muhammad pushes, opens and merges his own PRs.
 
 | Commit | What it holds |
@@ -31,6 +31,7 @@ commits. None pushed, no upstream set, no PR. muhammad pushes, opens and merges 
 | `004c3c21` | Words Mani writes for them to say hold only what they told it; review of run 4 |
 | `a110d290` | A belief they state is said back first in every phase, from one rule in the core prompt |
 | `3e40d9d1` | The judge is removed: a turn is one model call again; review of the two runs with it off |
+| `e0aaf164` | After Keep chatting a belief that comes back is taken up in conversation; an offer they ask for asks nothing |
 
 **Tests.** 810 backend tests pass (816 before the judge's 8 went, then two added). The prompt size limits in
 `tests/unit/test_facts.py` are 26,700 characters and 29,000 for the reply that ends the framework.
@@ -55,6 +56,7 @@ they asked for is written twice, as before the judge. Journal:
 | Same, automated run 4 (stopped at the words to say, 10 turns) | Supportive | about 9 |
 | A parent who shouted at their son, automated run 5, no judge | Directive | 9.1 |
 | A housewarming one guest came to, automated run 6, no judge | Reflective | 8.9 |
+| Same, automated run 7 (a check of four replies, 11 turns) | Reflective | 9 to 9.5 on the four |
 
 The two runs with the judge off (Supportive friend, Reflective company) were read for the judge's three decisions
 and were not scored reply by reply.
@@ -67,7 +69,9 @@ as an answer, and the framework offered when the belief comes out, with the judg
 no judge: the framework run from A to E; a belief they state said back first at E, and again when the same message
 accepts a step; a two-way fact said as given at D; a conclusion that names a Library exercise. In run 6
 (Reflective, no judge): Keep chatting on the offer; the framework asked for by name afterwards; a doubt at D and at
-E accepted and not pressed; the said-back rule on the gather reply a second time.
+E accepted and not pressed; the said-back rule on the gather reply a second time. In run 7 (Reflective): a belief
+that came back after Keep chatting, as the reason for doubting an option, taken up in conversation; an offer they
+asked for by name that says yes and asks nothing.
 
 **Not seen in a live chat:** the replies after words to say that were asked for inside a stage, since the feeling
 rule; a frustrated "I'm done"; an ask for help in understand before any offer; a danger that should bar the
@@ -110,7 +114,7 @@ for local testing only.
 | `backend/tests/unit/test_facts.py` | The prompt size limits, and the test that the said-back rule reaches every phase once |
 | `backend/PORT-STATUS.md` | "Decisions in force". Edited this session: a new entry on a belief they state, and "One model call per turn" |
 | `docs/client/requirements.md` | The R220 status note and two conflict rows |
-| `docs/reviews/2026-12-09-*.md` | Automated runs 1 to 6 and the two runs with the judge off: brief, findings, cost |
+| `docs/reviews/2026-12-09-*.md` | Automated runs 1 to 7 and the two runs with the judge off: brief, findings, cost |
 
 The journal notes with the story: `practical-requests-wait-for-the-practical-phase-2026-12-08` (every fault of the
 first day, its cause and its fix), `automated-chat-run-in-visible-chrome-2026-12-09` (how an automated run is done,
@@ -165,7 +169,7 @@ By what MANI now does differently, in commit order.
   comes first and the plan is gathered as usual.
 - **A turn is one model call again.** The judge is removed.
 
-**The third session, 2026-12-09 (uncommitted when this was written; see the log)**
+**The third session, 2026-12-09 (`e0aaf164`)**
 
 - **After Keep chatting, a belief that comes back is taken up in conversation**, as after an ask for help stopped
   the framework: the work the stages would do, with no offer, no buttons and no stage line. The conversation still
@@ -222,12 +226,11 @@ By what MANI now does differently, in commit order.
 
 In the order I would take them.
 
-1. **See the two changes of the third session in a chat.** After Keep chatting, the belief the offer named is now
-   taken up in conversation when it comes back, also when it is their reason for doubting a step; and an offer they
-   ask for says yes and asks nothing. Neither has run against the model. A run of about 10 turns with Keep chatting
-   and the belief returning during an option would show both, about $0.25: ask muhammad first. The old case (an ask
-   for help stopped the framework) lost its sentence "Never while they are choosing or working through a practical
-   step", so watch that one too.
+1. **Finish checking the third session's changes.** Run 7 (Reflective) showed both: a belief that came back after
+   Keep chatting was taken up over three replies, and an offer they asked for said yes and asked nothing. Still to
+   see: the same in Directive or Supportive, and the older case (an ask for help stopped the framework), which lost
+   its sentence "Never while they are choosing or working through a practical step" and has not run since. About
+   $0.25 to $0.40 a run: ask muhammad first.
 2. **The loose `ready_for_steps` signal.** The reply sets it from a want, before anyone wants to act (runs 5 and 6
    and both judge-off runs). After Keep chatting that is what moves the conversation to practical options, which
    the client asks for (R221), so it is not a fault there; it is worth knowing before relying on the signal.
@@ -239,7 +242,9 @@ In the order I would take them.
 5. **The moves not yet seen live:** an ask for help in understand before any offer, and a danger that should bar the
    framework (both now rest on the reply's own judgment); a frustrated "I'm done"; steps one at a time for a habit.
 6. **Put the automated-run scripts in the repo**, if muhammad wants the runs kept up. Where they go is his call.
-7. **Smaller items, each seen once or twice:** Reflective mirroring their message in understand (run 6, three
+7. **Smaller items, each seen once or twice:** a feeling MANI offered once ("disappointing") stated as theirs
+   later in the same chat (run 7); an offer they asked for that named a narrower belief than the conversation's
+   (run 7); Reflective mirroring their message in understand (run 6, three
    replies); an offer that named half the belief and added advice (run 6); a conclusion without the agreed step or
    what they said helped (run 6; run 5's had both); two replies close together opening "It sounds painful to…"
    (runs 2 and 4); a Directive reply that hands their message back, and one of five sentences (run 5); MANI's notes
