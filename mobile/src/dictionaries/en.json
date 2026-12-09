@@ -2,8 +2,7 @@
   "common": {
     "loading": "Loading",
     "error": "Something went wrong",
-    "retry": "Try again",
-    "done": "Done"
+    "retry": "Try again"
   },
   "welcome": {
     "title": "Welcome",

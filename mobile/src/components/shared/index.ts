@@ -3,7 +3,6 @@
 
 export { Text, type TextProps } from './text';
 export { TextInput, type TextInputProps } from './text-input';
-export { KeyboardDoneBar, type KeyboardDoneBarProps } from './keyboard-done-bar';
 export { PrimaryButton, type PrimaryButtonProps } from './primary-button';
 export { SecondaryButton, type SecondaryButtonProps } from './secondary-button';
 export { SendButton, type SendButtonProps } from './send-button';
