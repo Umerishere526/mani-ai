@@ -35,6 +35,10 @@ export interface CapsuleButtonProps extends Omit<PressableProps, 'style'> {
 
 // An empty line still takes a line's height, which a reserved detail needs before its text arrives.
 const NO_BREAK_SPACE = '\u00A0';
+// The detail's line height and the gap above it, per shape: a reserved but empty detail line moves the label down by
+// half of their sum, so the label sits in the middle of the card until its detail arrives.
+const DETAIL_LINE = { card: 20, capsule: 18 } as const;
+const DETAIL_GAP = 4;
 // Where the logo column starts, as a share of the capsule's width (measured from the Create an Account mockup).
 const ICON_COLUMN = { paddingLeft: '12%' } as const;
 
@@ -61,8 +65,11 @@ export function CapsuleButton({
     onPress?.(event);
   };
 
+  const detailLine = DETAIL_LINE[shape];
+  const isDetailWaiting = reserveDetailLine && !detail;
   const labelText = (
     <Text
+      style={isDetailWaiting ? { transform: [{ translateY: (detailLine + DETAIL_GAP) / 2 }] } : undefined}
       className={cn(
         serifLabel ? cn(serifLabel === 'bold' ? 'font-serif-bold' : 'font-serif', 'text-[20px]') : isCard ? 'font-body text-[17px] font-semibold' : 'font-body text-[17px]',
         'text-pearl',
@@ -78,6 +85,7 @@ export function CapsuleButton({
       <Text
         numberOfLines={reserveDetailLine ? 1 : undefined}
         className={cn('mt-1 font-body', icon ? 'text-left' : 'text-center', isCard ? 'text-[15px]' : 'text-[14px]', 'text-muted')}
+        style={{ lineHeight: detailLine }}
       >
         {detail ?? NO_BREAK_SPACE}
       </Text>
