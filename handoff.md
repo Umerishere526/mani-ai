@@ -19,16 +19,17 @@ is it applied. Nothing in a prompt, a decision or a client record is changed wit
 
 ## 2. Current state
 
-**Code.** Three commits on the branch, none pushed, no upstream set, no PR. muhammad pushes, opens and merges his
-own PRs. The working tree is clean apart from this file, which has never been committed.
+**Code.** Three commits of work and this handoff on the branch, replayed on 2026-12-09 on top of `main` at
+`4a53583c` (PR #68). None pushed, no upstream set, no PR. muhammad pushes, opens and merges his
+own PRs. The working tree is clean.
 
 | Commit | What it holds |
 |---|---|
-| `69af2a22` | The first day: practical requests wait, the judge, the stage rules, the repetition pass |
-| `ebb7234e` | Three rules from a tester's Directive chat |
-| `ffc91cee` | A belief that returns after the framework stopped, the three run reviews, the journal note |
+| `ece3790c` | The first day: practical requests wait, the judge, the stage rules, the repetition pass |
+| `9c0033db` | Three rules from a tester's Directive chat |
+| `ca24952e` | A belief that returns after the framework stopped, the three run reviews, the journal note |
 
-**Tests.** 811 backend tests pass. The prompt size limits in `tests/unit/test_facts.py` are 26,700 characters and
+**Tests.** 816 backend tests pass (811 before `main` was taken in). The prompt size limits in `tests/unit/test_facts.py` are 26,700 characters and
 29,000 for the reply that ends the framework. They were 24,000 when the session began.
 
 **The judge.** A model call before the writer that decides three things each turn: whether they asked outright for
@@ -95,8 +96,8 @@ are read from the database. A code change reloads by itself under `fastapi dev`.
 
 ## 4. Changes made
 
-By what MANI now does differently. The first group is in `69af2a22`, the second in `ebb7234e`, the third in
-`ffc91cee`.
+By what MANI now does differently. The first group is in `ece3790c`, the second in `9c0033db`, the third in
+`ca24952e`.
 
 **First day**
 

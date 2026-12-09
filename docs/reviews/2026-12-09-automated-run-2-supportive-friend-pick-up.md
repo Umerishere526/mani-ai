@@ -1,6 +1,6 @@
 # Automated run 2: the friend's birthday dinner, Supportive, testing the pick-up offer
 
-2026-12-09. Branch `fix/practical-requests-wait-for-practical-phase`, uncommitted change on top of `ebb7234e` (a
+2026-12-09. Branch `fix/practical-requests-wait-for-practical-phase`, uncommitted change on top of `9c0033db` (a
 framework stopped by an ask for help may be picked up once). Local backend, judge on. Same brief and method as
 `2026-12-09-automated-run-supportive-friend.md`. Stopped at 14 turns, once the question under test was answered.
 

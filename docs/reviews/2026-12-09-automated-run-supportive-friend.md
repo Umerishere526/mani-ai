@@ -1,6 +1,6 @@
 # Automated run 1: the friend's birthday dinner, Supportive
 
-2026-12-09. Branch `fix/practical-requests-wait-for-practical-phase` at `ebb7234e`, local backend, judge switched on.
+2026-12-09. Branch `fix/practical-requests-wait-for-practical-phase` at `9c0033db`, local backend, judge switched on.
 Claude played the person in the chat-tester through a visible Chrome (Playwright), read each turn's trace, and scored
 each reply before sending the next message. One run of one scenario: an impression, not a measurement.
 

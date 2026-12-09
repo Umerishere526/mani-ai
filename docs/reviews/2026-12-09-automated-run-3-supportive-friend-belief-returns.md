@@ -1,6 +1,6 @@
 # Automated run 3: the friend's birthday dinner, Supportive, a belief that returns
 
-2026-12-09. Branch `fix/practical-requests-wait-for-practical-phase`, uncommitted change on top of `ebb7234e`: after
+2026-12-09. Branch `fix/practical-requests-wait-for-practical-phase`, uncommitted change on top of `9c0033db`: after
 an ask for help ends the framework, a belief that comes back is taken up in conversation, with no offer and no stage
 line. Local backend, judge on. Same brief and method as the two runs before it. 18 turns, run to the conclusion.
 
