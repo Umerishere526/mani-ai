@@ -223,6 +223,7 @@
     },
     "notifications": {
       "title": "mani Helps You Stay Focused",
+      "titleTail": "Helps You Stay Focused",
       "body": "Receive daily insights and practical guidance to think clearly, make better decisions, and stay focused on your goals.",
       "enable": "Enable Notifications",
       "notNow": "Not Now"

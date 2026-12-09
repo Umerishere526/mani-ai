@@ -1,5 +1,5 @@
-// ABOUTME: A screen heading that names mani with Manasa's Roca Two logo and its trademark sign in place of the word,
-// ABOUTME: the words around it in the heading serif ("Meet mani", "How mani Helps"), read out as one heading.
+// ABOUTME: A screen heading that names mani with Manasa's Roca Two logo and its trademark sign in place of the word, the
+// ABOUTME: words around it in the heading serif, wrapping word by word like text; read out as one heading.
 
 import { View } from 'react-native';
 import { ManiLogo } from '@/components/shared';
@@ -27,11 +27,21 @@ export interface LogoHeadingProps {
 
 export function LogoHeading({ lead, tail, accessibilityLabel, size = 'title', className }: LogoHeadingProps) {
   const { text, logo } = SIZE[size];
+  const word = (value: string, index: number) => (
+    <Heading key={`${value}-${index}`} accessibilityRole="text" className={text}>
+      {value}
+    </Heading>
+  );
+
   return (
-    <View className={cn('flex-row items-baseline gap-2.5', className)} accessible accessibilityRole="header" accessibilityLabel={accessibilityLabel}>
-      {lead ? <Heading accessibilityRole="text" className={text}>{lead}</Heading> : null}
+    <View className={cn('flex-row flex-wrap items-baseline gap-x-2.5', className)} accessible accessibilityRole="header" accessibilityLabel={accessibilityLabel}>
+      {wordsOf(lead).map(word)}
       <ManiLogo height={logo} />
-      {tail ? <Heading accessibilityRole="text" className={text}>{tail}</Heading> : null}
+      {wordsOf(tail).map(word)}
     </View>
   );
+}
+
+function wordsOf(text: string | undefined): string[] {
+  return text?.split(' ').filter((value) => value !== '') ?? [];
 }
