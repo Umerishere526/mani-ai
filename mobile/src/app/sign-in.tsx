@@ -14,10 +14,11 @@ import { errorMessage } from '@/lib/utils';
 
 const ROUTE = '/sign-in';
 
-/** Create an Account is where this screen is opened from; a deep link has nothing beneath, so it is opened afresh. */
+/** Back to Create an Account when this screen was opened from it. Opened first (a returning person signed out on this
+ * device, or a deep link), there is nothing beneath it, so a new account starts where onboarding does. */
 function goToAccount() {
   if (router.canGoBack()) router.back();
-  else router.replace('/(onboarding)/account');
+  else router.replace('/(onboarding)/breath');
 }
 
 export default function SignInScreen() {
