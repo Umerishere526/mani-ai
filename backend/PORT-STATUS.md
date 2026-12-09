@@ -438,6 +438,12 @@ the same change as the work.**
   conversation back into a procedure (muhammad, 2026-12-09). An ask at the last stage keeps no stopping point.
   Record key `stopped_at`; `facts.BELIEF_RETURNS`;
   `test_a_belief_that_returns_after_an_ask_for_help_ended_the_framework_is_taken_up_in_conversation`.
+- **A belief of their own that they state, moved from the one they held, is said back in their words before anything
+  else, in every phase and with no feeling they did not name; when the same message also accepts a step, the belief
+  comes first and the plan is gathered as usual** (muhammad, 2026-12-09).
+  Because the rule lived only in stage E and in the returning-belief line, and in run 3 a belief stated with a yes to
+  a step was never said back (2026-12-09). `content/prompts/mani.md`;
+  `test_a_belief_they_state_is_said_back_first_in_every_phase`.
 - **When it is unclear who did something or who is expected to do it, Mani asks who before building on it; with one side
   of a conflict heard, it never concludes who was right or that they are not respected; Directive's options come in the
   practical phase, as two or three approaches with wording they could use, the choice theirs** (muhammad, 2026-11-25).

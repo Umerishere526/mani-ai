@@ -41,10 +41,10 @@ OFFER_WHEN_IT_FITS = ("Introduce the framework, before any practical steps, once
 JOBS = {
     phase.TAKEAWAY: ("say the plan once, in one sentence, and ask nothing yourself: code asks what feels most helpful "
                      "to them."),
-    phase.EFFECTIVENESS: ("say in one sentence what they now have from this conversation, building on what they found "
-                          "most helpful, then ask how they feel now about handling the situation they came with, named "
-                          "in their words; the buttons Feel better, Feel the same and I'm not sure yet follow, so never "
-                          "list them."),
+    phase.EFFECTIVENESS: ("after any belief of their own they just stated, say in one sentence what they now have from "
+                          "this conversation, building on what they found most helpful, then ask how they feel now "
+                          "about handling the situation they came with, named in their words; the buttons Feel better, "
+                          "Feel the same and I'm not sure yet follow, so never list them."),
 }
 # Said with the conclusion's job unless the closing buttons were already shown, under a wish to stop.
 CLOSE_FOLLOWS = " The closing buttons follow it."
@@ -83,10 +83,9 @@ BELIEF_RETURNS = ("The framework stopped at {letter} because they asked for prac
                   "again. When the belief it was working on comes back in their own words, take it up in "
                   "conversation, with no stage line and no mention of the framework. Do the work the stages after "
                   "{letter} would have done, only as far as their answers lead: connect the belief to what they feel "
-                  "and do; keep what happened as real and question only what they concluded from it, asking what "
-                  "they have seen or tried that bears on it; and when they have moved, say the belief they now hold "
-                  "back in their words. One question in a reply. Never while they are choosing or working through a "
-                  "practical step.")
+                  "and do; and keep what happened as real and question only what they concluded from it, asking "
+                  "what they have seen or tried that bears on it. One question in a reply. Never while they are "
+                  "choosing or working through a practical step.")
 # After an offer was set aside or declined, or a set ended as not helping, code refuses another unless they ask.
 ON_ASK = "Offer a set only if they ask for it, and then set asks_for_framework."
 

@@ -65,7 +65,7 @@ stages:
   effective:
     intro: "E is for Effective New Belief."
     # E ends on the new belief, as the client's sequence document does (muhammad, 2026-11-18): how they feel comes next.
-    purpose: "Judge from the conversation where they stand: when they may have moved already, ask which belief still feels true before you offer one; otherwise offer one realistic belief in quotes that keeps what is true, and ask whether it fits or what makes it hard to believe. Never press a doubt: make it smaller. When their answer states a belief of their own, say that belief back in their words before anything else, and add no feeling they did not name."
+    purpose: "Judge from the conversation where they stand: when they may have moved already, ask which belief still feels true before you offer one; otherwise offer one realistic belief in quotes that keeps what is true, and ask whether it fits or what makes it hard to believe. Never press a doubt: make it smaller."
     ready_when: "They have responded to it, believing it or not. A plan or an action for next time is not the new belief."
 ---
 

@@ -60,3 +60,14 @@ script and "low" alone in the notes throughout: one run, so it shows the sentenc
 To attach to the test Chrome when it has no window open, open a tab first (`curl -X PUT
 "http://localhost:9333/json/new?http://localhost:8501"`); `connect_over_cdp` fails without one. A reseed reaches a
 backend under `fastapi dev` after `touch backend/main.py`.
+
+## A belief they state, said back (same day)
+
+Run 3's second finding looked like a missed rule and was two rules disagreeing. "yeah id add that. huh. maybe its
+more about her job than about me" accepts a step and states a belief. The reply that gathers a plan was told to say
+what they now have in one sentence, and the returning-belief line told Mani to stand down while they are choosing a
+step, so the belief went unsaid until the conclusion. The rule had been put where the first miss happened (stage E,
+2026-12-08) and then in the returning-belief line, and a person can state a belief anywhere. muhammad chose one home
+in the core prompt, with the copies removed and a clause on the two gather lines; a reply field was set aside until a
+chat shows the core rule skipped. When a fix is tied to the place a fault showed up, ask where else the same event
+can happen before writing it. Not yet seen in a live chat.

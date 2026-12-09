@@ -316,6 +316,21 @@ def test_no_system_prompt_outgrows_its_budget():
         assert len(ending) < ENDING_REPLY_BUDGET, style
 
 
+def test_a_belief_they_state_is_said_back_first_in_every_phase():
+    """Run 3 (2026-12-09): "maybe its more about her job than about me" came with a yes to a step, outside stage E,
+    where the rule then lived, and the reply that gathered the plan never said it. The core says it once, so it
+    reaches every phase, and the replies told to say what they now have in one sentence leave room for it."""
+    said_back = "say it back in their words before anything else, and add no feeling they did not name"
+    for style in STYLES:
+        for now in EVERY_PHASE:
+            prompt = system_prompt(seeded(), ctx(), summary_due=False, style=style, phase=now, may_offer=False)
+            assert prompt.count(said_back) == 1, (style, now)
+    gathers = "after any belief of their own they just stated, say"
+    assert gathers in system_prompt(seeded(), ctx(), summary_due=False, style="supportive", phase=phase.PRACTICAL,
+                                    may_offer=False)
+    assert gathers in facts_module.JOBS[phase.EFFECTIVENESS]
+
+
 def test_the_core_keeps_none_of_the_retired_rules():
     core = seeded().require("mani").content.lower()
     for retired in ("open question only", "it might be that", "never as a yes or no", "technique"):

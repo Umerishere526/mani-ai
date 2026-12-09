@@ -128,14 +128,6 @@ def test_d_challenges_the_conclusion_never_the_experience_and_e_follows_the_styl
     assert "believing it or not" in effective["ready_when"]
 
 
-def test_e_says_back_the_belief_they_state_before_anything_else(abcde):
-    """A Directive chat (2026-12-08): "maybe its more about her than about me" was in Mani's notes and never said;
-    the reply spoke of a hurt they had not named."""
-    purpose = abcde["stages"]["effective"]["purpose"]
-    assert "say that belief back in their words before anything else" in purpose
-    assert "add no feeling they did not name" in purpose
-
-
 def test_c_s_link_opens_the_reply_that_moves_to_d_and_d_never_reads_their_fact_for_them(abcde):
     """A Directive chat (2026-12-08): "i slack off tasks... i lose focus" was never tied to the deadline they fear
     missing, and a perfect deadline record was told back as "a reason to worry"."""
