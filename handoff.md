@@ -54,6 +54,7 @@ they asked for is written twice, as before the judge. Journal:
 | Same, automated run 3 | Supportive | 9.2 |
 | Same, automated run 4 (stopped at the words to say, 10 turns) | Supportive | about 9 |
 | A parent who shouted at their son, automated run 5, no judge | Directive | 9.1 |
+| A housewarming one guest came to, automated run 6, no judge | Reflective | 8.9 |
 
 The two runs with the judge off (Supportive friend, Reflective company) were read for the judge's three decisions
 and were not scored reply by reply.
@@ -64,11 +65,13 @@ effect are heard; a belief that returns taken up in conversation with no offer; 
 take with them; scripts with no feeling the person did not name (two runs); an answer to Mani's want question taken
 as an answer, and the framework offered when the belief comes out, with the judge off (two runs). In run 5, with
 no judge: the framework run from A to E; a belief they state said back first at E, and again when the same message
-accepts a step; a two-way fact said as given at D; a conclusion that names a Library exercise.
+accepts a step; a two-way fact said as given at D; a conclusion that names a Library exercise. In run 6
+(Reflective, no judge): Keep chatting on the offer; the framework asked for by name afterwards; a doubt at D and at
+E accepted and not pressed; the said-back rule on the gather reply a second time.
 
 **Not seen in a live chat:** the replies after words to say that were asked for inside a stage, since the feeling
-rule; Keep chatting on the offer; a frustrated "I'm done"; an ask for help in understand before any offer; a danger
-that should bar the framework, without the judge; Reflective since `9c0033db`.
+rule; a frustrated "I'm done"; an ask for help in understand before any offer; a danger that should bar the
+framework, without the judge; the practical phase's steps one at a time, for a habit or how they see themselves.
 
 **Local setup a new session will trip on:**
 
@@ -107,7 +110,7 @@ for local testing only.
 | `backend/tests/unit/test_facts.py` | The prompt size limits, and the test that the said-back rule reaches every phase once |
 | `backend/PORT-STATUS.md` | "Decisions in force". Edited this session: a new entry on a belief they state, and "One model call per turn" |
 | `docs/client/requirements.md` | The R220 status note and two conflict rows |
-| `docs/reviews/2026-12-09-*.md` | Automated runs 1 to 5 and the two runs with the judge off: brief, findings, cost |
+| `docs/reviews/2026-12-09-*.md` | Automated runs 1 to 6 and the two runs with the judge off: brief, findings, cost |
 
 The journal notes with the story: `practical-requests-wait-for-the-practical-phase-2026-12-08` (every fault of the
 first day, its cause and its fix), `automated-chat-run-in-visible-chrome-2026-12-09` (how an automated run is done,
@@ -207,22 +210,29 @@ By what MANI now does differently, in commit order.
 
 In the order I would take them.
 
-1. **"What, if anything,"** opened four of Directive's questions in five replies in run 5. Find where the wording
-   comes from (the stage text, the style file or the model) before proposing a line.
-2. **The practical approaches overlap.** Noted in the earlier runs, again in run 4 (both scripts closed on the same
-   sentence) and in run 5, where the two were one message by two channels. A repeat in one area: look at how the
-   practical phase asks for approaches before adding to it.
-3. **Run Reflective**, full length, on the friend scenario or a new one. It has not run since `9c0033db`, and
-   Supportive and Directive have. About $0.40: ask muhammad first.
-4. **The moves not yet seen live:** an ask for help in understand before any offer, and a danger that should bar the
-   framework (both now rest on the reply's own judgment); Keep chatting on the offer; a frustrated "I'm done".
-5. **Put the automated-run scripts in the repo**, if muhammad wants the runs kept up. Where they go is his call.
-6. **Smaller items, each seen once or twice:** two replies close together opening "It sounds painful to…" under
-   different kinds of opening (runs 2 and 4); `ready_for_steps` set on an offer, on a Try it tap and through the
-   stages (code refused or ignored it each time); a Directive reply that hands their message back with no
-   interpretation, and one of five sentences (run 5); MANI's notes calling the user "she"; two facts lines from
-   code that say the same thing ("No offer can be made yet." and "You cannot offer a set of questions in this
-   reply"); stage B candidate 7 from the repetition pass, left until B has held in more chats.
+1. **A decision for muhammad: what follows Keep chatting.** In run 6 practical options came two messages after
+   Keep chatting, unasked, because `phase.after_turn` moves understand on once the offer has been made and the reply
+   sets `ready_for_steps`, and the reply sets that signal loosely (from a want, in runs 5 and 6 and both judge-off
+   runs). His ruling of 2026-12-08 keeps MANI with them when the framework would not fit; it does not cover a
+   declined offer. Claude's recommendation: the same rule for a declined offer. Do not change it without his say.
+2. **Asking for the framework by name** got a question and the offer's buttons in one reply (run 6, reply 10). Read
+   what the facts tell MANI on that turn (`ON_ASK`, the offer line) before proposing wording: an offer reply asks
+   nothing, and someone who asked should not have to be offered it.
+3. **The practical approaches overlap.** Noted in the earlier runs, again in run 4 (both scripts closed on the same
+   sentence) and in run 5, where the two were one message by two channels. In run 6 they differed in kind both
+   times. Look at how the practical phase asks for approaches before adding to it.
+4. **"What, if anything,"** opened four of Directive's questions in five replies in run 5 and stage A's question in
+   Reflective in run 6. Find where the wording comes from (the stage text or the model) before proposing a line.
+5. **The moves not yet seen live:** an ask for help in understand before any offer, and a danger that should bar the
+   framework (both now rest on the reply's own judgment); a frustrated "I'm done"; steps one at a time for a habit.
+6. **Put the automated-run scripts in the repo**, if muhammad wants the runs kept up. Where they go is his call.
+7. **Smaller items, each seen once or twice:** Reflective mirroring their message in understand (run 6, three
+   replies); an offer that named half the belief and added advice (run 6); a conclusion without the agreed step or
+   what they said helped (run 6; run 5's had both); two replies close together opening "It sounds painful to…"
+   (runs 2 and 4); a Directive reply that hands their message back, and one of five sentences (run 5); MANI's notes
+   calling the user "she"; two facts lines from code that say the same thing ("No offer can be made yet." and "You
+   cannot offer a set of questions in this reply"); stage B candidate 7 from the repetition pass, left until B has
+   held in more chats.
 
 **Watch for:**
 
