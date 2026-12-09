@@ -73,9 +73,13 @@ Overall about 8.9 of 10.
 2. **Practical options came two messages after Keep chatting, unasked** (reply 8). `phase.after_turn` moves
    understand on to practical once the offer has been made and the reply sets `ready_for_steps`. The reply had set
    that signal from the want message (reply 6, where code refused the move because the offer had not been made). In
-   run 5 the same loose signal changed nothing; here it changed the phase. Whether a declined offer should be
-   followed by options this soon is muhammad's to decide: his ruling of 2026-12-08 covers a framework that would not
-   fit, not one that was declined.
+   run 5 the same loose signal changed nothing; here it changed the phase.
+   **Corrected the same day: this is not a fault.** Lolly's email of 2026-12-02, point 2 (R221), asks that after
+   Keep chatting MANI "work toward practical options and next steps", and muhammad's decision of 2026-12-08 says the
+   conversation moves to the practical possibilities. Claude had flagged it, and recommended waiting for an ask,
+   without reading either. What the run does show is in reply 9: "people always are when its me asking" was the
+   belief coming back, and it was left alone. muhammad decided the same day that a belief which returns after Keep
+   chatting is taken up in conversation, as it is after an ask for help stopped the framework.
 3. **The offer named half the belief** (reply 6): the forecast, and not "not someone people want around". It also
    answered "is it worth trying" with a sentence of advice and ran to four sentences.
 4. **Mirroring** in understand (replies 3 and 5) and once in practical (reply 18), against Reflective's own rule.

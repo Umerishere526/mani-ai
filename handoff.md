@@ -32,7 +32,7 @@ commits. None pushed, no upstream set, no PR. muhammad pushes, opens and merges 
 | `a110d290` | A belief they state is said back first in every phase, from one rule in the core prompt |
 | `3e40d9d1` | The judge is removed: a turn is one model call again; review of the two runs with it off |
 
-**Tests.** 808 backend tests pass (816 before the judge's 8 went). The prompt size limits in
+**Tests.** 810 backend tests pass (816 before the judge's 8 went, then two added). The prompt size limits in
 `tests/unit/test_facts.py` are 26,700 characters and 29,000 for the reply that ends the framework.
 
 **The judge is gone.** It was a model call before the writer, on trial behind `JUDGE_ENABLED`. Measured on
@@ -106,7 +106,7 @@ for local testing only.
 | `backend/content/prompts/style_directive.md`, `style_reflective.md` | Never "I'm sorry" in Directive; Reflective's "may" or "could" at D |
 | `backend/mani/chat/runner.py`, `turn.py` | The turn: one read, one model call, one write; the second writing for a reply that leaves a stage for help |
 | `backend/mani/chat/decide.py`, `phase.py`, `record.py` | How a framework ends, what the record keeps (`stopped_at`), where the phase moves; `phase.after_turn` holds the ruling the judge was built beside |
-| `backend/mani/chat/facts.py` | The lines MANI is given each turn: `BELIEF_RETURNS`, `OFFER_WHEN_IT_FITS`, and the feelings-check job in `JOBS` |
+| `backend/mani/chat/facts.py` | The lines MANI is given each turn: `BELIEF_RETURNS`, `BELIEF_AFTER_KEEP_CHATTING`, `ON_ASK`, `OFFER_WHEN_IT_FITS`, and the feelings-check job in `JOBS` |
 | `backend/tests/unit/test_facts.py` | The prompt size limits, and the test that the said-back rule reaches every phase once |
 | `backend/PORT-STATUS.md` | "Decisions in force". Edited this session: a new entry on a belief they state, and "One model call per turn" |
 | `docs/client/requirements.md` | The R220 status note and two conflict rows |
@@ -165,6 +165,14 @@ By what MANI now does differently, in commit order.
   comes first and the plan is gathered as usual.
 - **A turn is one model call again.** The judge is removed.
 
+**The third session, 2026-12-09 (uncommitted when this was written; see the log)**
+
+- **After Keep chatting, a belief that comes back is taken up in conversation**, as after an ask for help stopped
+  the framework: the work the stages would do, with no offer, no buttons and no stage line. The conversation still
+  moves to practical possibilities, as the client asks (R221).
+- **A belief that returns as their reason for doubting a step is taken up before the step goes on**, in both cases.
+- **An offer they ask for by name says yes in one sentence and asks nothing.**
+
 ## 5. What failed and why
 
 **Wrong assumptions**
@@ -180,6 +188,10 @@ By what MANI now does differently, in commit order.
   in the returning-belief line. The second miss was outside both, on a message that accepted a step and stated a
   belief, where the two instructions for that reply disagreed. Ask where else the same event can happen before
   writing the fix.
+- **"After Keep chatting MANI should wait until they ask for help."** Claude recommended this from run 6 without
+  reading the client's message on exactly that point (R221) or muhammad's decision of 2026-12-08, both of which say
+  the conversation moves to practical possibilities. Read `docs/client/requirements.md` and "Decisions in force" for
+  the behaviour before calling it a fault or recommending a change.
 - **"The judge is what fixed the chats."** Every chat on the branch ran with it on, and the ruling in
   `phase.after_turn` landed the same day, so nothing could tell them apart until it was run with the switch off.
 - **"MANI will offer the framework again if it is allowed to."** It was allowed three times and never did: the line
@@ -210,14 +222,15 @@ By what MANI now does differently, in commit order.
 
 In the order I would take them.
 
-1. **A decision for muhammad: what follows Keep chatting.** In run 6 practical options came two messages after
-   Keep chatting, unasked, because `phase.after_turn` moves understand on once the offer has been made and the reply
-   sets `ready_for_steps`, and the reply sets that signal loosely (from a want, in runs 5 and 6 and both judge-off
-   runs). His ruling of 2026-12-08 keeps MANI with them when the framework would not fit; it does not cover a
-   declined offer. Claude's recommendation: the same rule for a declined offer. Do not change it without his say.
-2. **Asking for the framework by name** got a question and the offer's buttons in one reply (run 6, reply 10). Read
-   what the facts tell MANI on that turn (`ON_ASK`, the offer line) before proposing wording: an offer reply asks
-   nothing, and someone who asked should not have to be offered it.
+1. **See the two changes of the third session in a chat.** After Keep chatting, the belief the offer named is now
+   taken up in conversation when it comes back, also when it is their reason for doubting a step; and an offer they
+   ask for says yes and asks nothing. Neither has run against the model. A run of about 10 turns with Keep chatting
+   and the belief returning during an option would show both, about $0.25: ask muhammad first. The old case (an ask
+   for help stopped the framework) lost its sentence "Never while they are choosing or working through a practical
+   step", so watch that one too.
+2. **The loose `ready_for_steps` signal.** The reply sets it from a want, before anyone wants to act (runs 5 and 6
+   and both judge-off runs). After Keep chatting that is what moves the conversation to practical options, which
+   the client asks for (R221), so it is not a fault there; it is worth knowing before relying on the signal.
 3. **The practical approaches overlap.** Noted in the earlier runs, again in run 4 (both scripts closed on the same
    sentence) and in run 5, where the two were one message by two channels. In run 6 they differed in kind both
    times. Look at how the practical phase asks for approaches before adding to it.

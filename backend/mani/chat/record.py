@@ -136,6 +136,12 @@ def set_aside(record: dict) -> bool:
     return bool(record.get(SET_ASIDE))
 
 
+def went_on_without(record: dict) -> bool:
+    """Whether they were offered a framework and went on without it (Keep chatting, the same in their own words, or a
+    no), and none has run since."""
+    return offer_made(record) and (set_aside(record) or bool(declined(record))) and not finished(record)
+
+
 def offer_kept(record: dict) -> bool:
     """Whether the open offer was already kept open once after an answer that was neither a label nor a clear no."""
     return bool(record.get(OFFER_KEPT))

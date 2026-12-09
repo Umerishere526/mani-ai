@@ -9,7 +9,7 @@ import uuid
 
 from mani.chat import facts as facts_module, phase, record as rec
 from mani.chat.facts import (
-    ON_ASK, PLAN_WAITING, SAFETY, SAFETY_TRACK_LINE, STAY_WITH_ANSWER, STEPPED_BACK, facts, framework_guide, offerable,
+    BELIEF_AFTER_KEEP_CHATTING, BELIEF_RETURNS, ON_ASK, PLAN_WAITING, SAFETY, SAFETY_TRACK_LINE, STAY_WITH_ANSWER, STEPPED_BACK, facts, framework_guide, offerable,
     prompt_phase, system_prompt,
 )
 from mani.chat.questions import sentences
@@ -505,6 +505,31 @@ def test_after_an_offer_was_set_aside_the_facts_say_another_comes_only_if_they_a
     """Code refuses an offer after one was set aside unless they ask, so the facts say so before the reply."""
     assert ON_ASK in facts_for(ctx(), record={"set_aside": True, "phase": "understand"})
     assert ON_ASK not in facts_for(ctx())
+
+
+def test_after_keep_chatting_the_belief_the_offer_named_is_taken_up_in_conversation_when_it_returns():
+    """Run 6 (2026-12-09): after Keep chatting, "people always are when its me asking" came back while they weighed
+    an option and was left alone. Someone who declines the framework turned down a procedure, not the help (muhammad):
+    the belief is taken up as it is after an ask for help stopped the framework, also as a reason for doubting a step."""
+    for went_on in ({"offer_made": True, "set_aside": True, "phase": "practical"},
+                    {"offer_made": True, "declined": ["abcde"], "set_aside": True, "phase": "understand"}):
+        told = facts_for(ctx(), record=went_on)
+        assert BELIEF_AFTER_KEEP_CHATTING in told and ON_ASK in told, went_on
+    doubting = "When it comes back as their reason for doubting a step, take it up before you go on with the step."
+    assert doubting in BELIEF_AFTER_KEEP_CHATTING and doubting in BELIEF_RETURNS
+    # Help asked for before any offer sets the framework aside with no belief named; a framework that ran since, an
+    # offer still open, and a turn held for safety say nothing of it.
+    aside = {"offer_made": True, "set_aside": True, "phase": "practical"}
+    assert BELIEF_AFTER_KEEP_CHATTING not in facts_for(ctx(), record={"set_aside": True, "phase": "practical"})
+    assert BELIEF_AFTER_KEEP_CHATTING not in facts_for(ctx(), record={**aside, "finished": ["abcde"]})
+    assert BELIEF_AFTER_KEEP_CHATTING not in facts_for(ctx(), record=aside, open_offer=offered("abcde"))
+    assert BELIEF_AFTER_KEEP_CHATTING not in facts_for(ctx(safety="unsure"), record=aside, holding=True)
+
+
+def test_an_offer_they_ask_for_says_yes_and_asks_nothing():
+    """Run 6 (2026-12-09): "can we try that abcde thing after all" in the practical phase got a question with the
+    offer's buttons under it, because the rule that an offer asks nothing is in the understand phase's text only."""
+    assert "ask nothing, because her buttons follow" in ON_ASK
 
 
 def test_after_a_no_or_a_set_that_was_not_helping_the_facts_say_it_comes_back_only_if_they_ask():

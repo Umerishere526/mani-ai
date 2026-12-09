@@ -7,6 +7,7 @@ failed:
   - "Tried letting Mani offer once to pick a stopped framework up when the belief returned ('you may offer'); failed in the next run because a line beside it told Mani to ask a question, and it never offered in three chances. muhammad chose the conversational handling it did instead."
   - "Tried waiting for the page text to stop changing as the sign a reply was finished; failed because the empty Mani bubble appears first and holds still while the model thinks. Wait until the last chat message is Mani's and has text."
   - "Tried blaming Mani's notes for the feeling they never named ('hurt', 'disappointed'); wrong because in run 2 the notes never held the word and the script still said 'I felt hurt'. It enters in the reply that writes the words to say, in all three runs."
+  - "Tried recommending that after Keep chatting MANI wait for an ask before practical options (run 6); withdrawn before it was built because Lolly's email of 2026-12-02 (R221) and the decision of 2026-12-08 both say the conversation moves to practical possibilities."
   - "Tried the stMain test id for the chat area; the page has none. Messages are stChatMessage inside stMainBlockContainer, and the composer is stChatInputTextArea, sent with Enter."
 ---
 2026-12-09
@@ -71,3 +72,25 @@ step, so the belief went unsaid until the conclusion. The rule had been put wher
 in the core prompt, with the copies removed and a clause on the two gather lines; a reply field was set aside until a
 chat shows the core rule skipped. When a fix is tied to the place a fault showed up, ask where else the same event
 can happen before writing it. Not yet seen in a live chat.
+
+## After Keep chatting, and a recommendation made without reading the client (same day)
+
+Run 6 (Reflective) moved to practical options two messages after Keep chatting. Claude scored that as options
+arriving unasked and recommended that MANI wait for an ask, as it does when the framework would not fit. muhammad
+agreed. Before building it Claude read the record: Lolly's email of 2026-12-02, point 2 (R221), asks that after Keep
+chatting MANI "work toward practical options and next steps", and the decision of 2026-12-08 says the same. The
+finding was withdrawn and the contradiction taken back to muhammad.
+
+His answer was a different rule: the conversation still moves to practical possibilities, and when the belief the
+offer named comes back in their own words MANI takes it up in conversation, as it already does after an ask for help
+stopped the framework. In run 6 that moment was "coffee maybe. but shell probably say shes busy. people always are
+when its me asking", which got a line for if she is busy and nothing on the belief. Both cases now say that a belief
+which returns as the reason for doubting a step is taken up before the step goes on.
+
+Also from run 6: an offer they ask for by name is made from whatever phase they are in, and the rule that an offer
+asks nothing was only in the understand phase's text, so the reply asked a question over the offer's buttons. The
+line that is sent on that turn now carries the rule.
+
+Lesson: before calling a behaviour a fault or recommending a change to it, look it up in
+`docs/client/requirements.md` and "Decisions in force". A trace explains how something happened, not whether it was
+asked for.

@@ -152,11 +152,18 @@ the same change as the work.**
 ## Decisions in force
 
 - **When they choose Keep chatting, say the same in their own words, or say no to the offer, the framework is skipped
-  and the conversation moves to the practical possibilities; the framework comes back only if they ask for it**
-  (muhammad, 2026-12-08). Because the conversation should go on to what helps them, and Lolly's email of 2026-12-02
-  says not to offer it again "unless the user subsequently expresses interest" (2026-12-08).
-  `Decision.skips_framework`, `turn._offer_outcome`, `taps.py`;
-  `test_keep_chatting_sets_the_offer_aside_and_it_comes_back_only_when_they_ask`.
+  and the conversation moves to the practical possibilities; the framework comes back only if they ask for it. When
+  the belief the offer named comes back in their own words, Mani takes it up in ordinary conversation, as it does
+  after an ask for help stopped the framework: the work the stages would do, as far as their answers lead, with no
+  offer, no buttons and no stage line, also when the belief is their reason for doubting a step** (muhammad,
+  2026-12-08; a belief that returns, 2026-12-09).
+  Because the conversation should go on to what helps them, and Lolly's email of 2026-12-02
+  says not to offer it again "unless the user subsequently expresses interest" (2026-12-08). A belief that returns:
+  because someone who declines the framework has turned down a procedure, not the help, and in run 6 "people always
+  are when its me asking" came back while they weighed an option and was left alone (muhammad, 2026-12-09).
+  `Decision.skips_framework`, `turn._offer_outcome`, `taps.py`, `facts.BELIEF_AFTER_KEEP_CHATTING`,
+  `rec.went_on_without`; `test_keep_chatting_sets_the_offer_aside_and_it_comes_back_only_when_they_ask`,
+  `test_after_keep_chatting_the_belief_the_offer_named_is_taken_up_in_conversation_when_it_returns`.
 - **Whether a message means they want to end the conversation is Mani's to judge from the whole conversation, and no
   phrase decides it in code. When they are finished, Mani says goodbye and asks nothing; when it is unclear what they
   are finished with, Mani asks; when they want to stop out of frustration with Mani or with where the conversation

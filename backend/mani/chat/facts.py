@@ -73,17 +73,25 @@ CONCLUDED = "You gave the conclusion already: never conclude again or repeat its
 # A plan agreed on a reply that showed the close instead of the next question: this reply moves it on, with the job
 # of the phase it enters.
 PLAN_WAITING = "You gathered their plan as they said goodbye, and nothing was asked about it yet: in this reply"
+# How a belief that comes back is taken up in conversation. {stages}: the stages whose work Mani does.
+_TAKEN_UP = ("comes back in their own words, take it up in conversation, with no stage line and no mention of the "
+             "framework. Do the work {stages} would have done, only as far as their answers lead: connect the belief "
+             "to what they feel and do; and keep what happened as real and question only what they concluded from "
+             "it, asking what they have seen or tried that bears on it. One question in a reply. When it comes back "
+             "as their reason for doubting a step, take it up before you go on with the step.")
 # After an ask for help stopped a set before its last stage: the belief is taken up in conversation, never by
 # offering the set again (muhammad, 2026-12-09). {letter}: the letter of the stage it stopped at.
 BELIEF_RETURNS = ("The framework stopped at {letter} because they asked for practical help, and it is not offered "
-                  "again. When the belief it was working on comes back in their own words, take it up in "
-                  "conversation, with no stage line and no mention of the framework. Do the work the stages after "
-                  "{letter} would have done, only as far as their answers lead: connect the belief to what they feel "
-                  "and do; and keep what happened as real and question only what they concluded from it, asking "
-                  "what they have seen or tried that bears on it. One question in a reply. Never while they are "
-                  "choosing or working through a practical step.")
-# After an offer was set aside or declined, or a set ended as not helping, code refuses another unless they ask.
-ON_ASK = "Offer a set only if they ask for it, and then set asks_for_framework."
+                  "again. When the belief it was working on "
+                  + _TAKEN_UP.format(stages="the stages after {letter}"))
+# After they went on without the framework they were offered: the belief the offer named is taken up the same way,
+# and the set comes back only if they ask (muhammad, 2026-12-09).
+BELIEF_AFTER_KEEP_CHATTING = ("They chose to go on without the framework. When the belief your offer named "
+                              + _TAKEN_UP.format(stages="its stages"))
+# After an offer was set aside or declined, or a set ended as not helping, code refuses another unless they ask. An
+# offer made outside understand is written without that phase's rules for it, so the line carries them.
+ON_ASK = ("Offer a set only if they ask for it, and then set asks_for_framework: say yes in one sentence, name the "
+          "belief it would start from, and ask nothing, because her buttons follow.")
 
 
 def framework_guide(registry: Registry, *, fits: bool = True, stages: bool = True) -> str:
@@ -226,6 +234,8 @@ def facts(
     if not holding and not track:
         lines += [BELIEF_RETURNS.format(letter=line_of(framework, stage).split(" ", 1)[0])
                   for fid, stage in rec.stopped_at(record).items() if (framework := config.registry.get(fid))]
+        if running is None and open_offer is None and rec.went_on_without(record):
+            lines.append(BELIEF_AFTER_KEEP_CHATTING)
     if track:
         lines.append(SAFETY_TRACK_LINE)
         if record.get(rec.SAFETY_PENDING) == "plan_unclear":
