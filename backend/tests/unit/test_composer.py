@@ -201,6 +201,14 @@ def test_the_offer_names_the_belief_or_pattern_it_would_examine():
     assert "first take in what they just said they want" in understand
 
 
+def test_a_worry_added_once_stakes_and_effect_are_heard_is_taken_in_not_opened():
+    """A Directive chat (2026-12-08): a fifth question about what they fear, on a worry whose cause they had told,
+    drew "dont u already know it?"."""
+    understand = composer.section(parse_prompt(PROMPTS_DIR / "phases.md")["content"], "understand")
+    assert "the next question is what they want" in understand
+    assert "asked about only when you cannot tell what they want without it" in understand
+
+
 def test_directive_never_says_i_m_sorry_and_the_shared_rule_leaves_room_for_that():
     """muhammad, 2026-12-08, after a Directive chat on main apologised six times: in Directive the phrase is not
     used, for a mistake or in sympathy. The shared rule on being corrected must not allow what the style rules out."""

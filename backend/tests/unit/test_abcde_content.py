@@ -136,6 +136,14 @@ def test_e_says_back_the_belief_they_state_before_anything_else(abcde):
     assert "add no feeling they did not name" in purpose
 
 
+def test_c_s_link_opens_the_reply_that_moves_to_d_and_d_never_reads_their_fact_for_them(abcde):
+    """A Directive chat (2026-12-08): "i slack off tasks... i lose focus" was never tied to the deadline they fear
+    missing, and a perfect deadline record was told back as "a reason to worry"."""
+    stages = abcde["stages"]
+    assert "that link is the first sentence of the reply that moves to D" in stages["consequence"]["purpose"]
+    assert "is said as they gave it: never tell them it is a reason to worry" in stages["dispute"]["purpose"]
+
+
 def test_no_stage_forbids_a_yes_or_no_check():
     """Her B asks "Do you believe that accommodating his demands is your only option?" (W-D 79-80)."""
     assert "yes or no" not in (FRAMEWORKS_DIR / "abcde.md").read_text()

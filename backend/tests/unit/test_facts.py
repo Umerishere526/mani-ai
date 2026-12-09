@@ -289,10 +289,10 @@ LONGEST_SUMMARY = ("The user is dealing with a manager who hands out work at the
 
 
 # Raised from 24,000 for the rules of 2026-12-08; the repetition found that day was about 340 characters (muhammad).
-PROMPT_BUDGET = 26_400
+PROMPT_BUDGET = 26_700
 # The reply that ends the framework and begins the options is written with the framework's rules and the practical
 # phase's together: one reply in a conversation (muhammad agreed the ceiling, 2026-12-04).
-ENDING_REPLY_BUDGET = 28_700
+ENDING_REPLY_BUDGET = 29_000
 
 
 def test_no_system_prompt_outgrows_its_budget():

@@ -213,3 +213,16 @@ core, each style's "never becomes" list, the stage lines against asking again, a
 Not removed, waiting for more chats: the framework phase's "It works on the whole belief the offer named".
 Limits lowered to 26,400 and 28,700. Seen and left for later: two facts lines from code that say the same
 thing in one turn ("No offer can be made yet." and "You cannot offer a set of questions in this reply").
+
+## A tester's Directive boss chat, read by trace (2026-12-09)
+
+Rated 8. Six faults were scored and the trace changed three of them. "What could lead the company into debt?"
+drew "dont u already know it?": Mani had filed the worry as new, and it was the fifth fear question in a row
+after stakes and effect were heard. A perfect deadline record was told back as "a reason to worry": a fact
+that could count either way, read for them. C's link never came because the moment both sides are told the
+next reply belongs to D. Three sentences added for these (muhammad approved): the want question comes once
+stakes and effect are heard and a later worry is taken in; a two-way fact is said as given; C's link opens
+the reply that moves to D. Not faults after reading: B left the company worry out, which the rule allows
+(a belief about something else) and the user confirmed. The bare Library line was code standing in for a
+title it refused; the local Library table is empty, so Mani had no list and took a title from its example.
+Limits now 26,700 and 29,000.
