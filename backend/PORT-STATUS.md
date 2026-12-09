@@ -419,9 +419,12 @@ the same change as the work.**
   D12, C1 to C8, E4 and E5.
 - **A request they made that a reply did not fully give (an example, the words to say, help deciding, a tool, what to
   do) is kept and put to every later turn until a reply gives it or they say they no longer want it. Help they ask for
-  outright is given in that reply; inside ABCDE that ends the framework, the reply begins the practical options, and
-  the framework counts as done and is not offered again. A request made before the framework by someone who then chose
-  to try it waits, and comes first when the options begin** (muhammad, 2026-11-25; inside the framework, 2026-12-08).
+  outright is given in that reply; inside ABCDE that ends the framework and the reply begins the practical options.
+  The framework counts as done and is not offered again. When the belief it was working on comes back afterwards in
+  their own words, Mani takes it up in ordinary conversation: it does the work the remaining stages would do, as far
+  as their answers lead, with no offer, no buttons and no stage line. A request made before the framework by someone
+  who then chose to try it waits, and comes first when the options begin** (muhammad, 2026-11-25; inside the
+  framework, 2026-12-08; a belief that returns, 2026-12-09).
   Because muhammad told the client that MANI keeps requests in mind wherever they are made, and because in the rent
   chats of 2026-12-08 a rule that made the request wait lost to the model twice and left a script inside a stage
   (2026-12-08). `TurnReply.request_open`, `Signals.asks_for_help`, record key `pending_request`,
@@ -430,6 +433,11 @@ the same change as the work.**
   `test_an_outright_ask_for_help_inside_a_stage_ends_the_framework_and_begins_the_options`,
   `test_a_stage_that_ends_without_an_outright_ask_is_written_once`,
   `test_the_words_they_asked_for_before_the_framework_wait_while_it_runs`. Not shown during a safety worry.
+  A belief that returns: because in the second automated run of 2026-12-09 Mani was allowed to offer the framework
+  again and never did, and took the belief up in conversation at 9 of 10; an offer at that moment would turn the
+  conversation back into a procedure (muhammad, 2026-12-09). An ask at the last stage keeps no stopping point.
+  Record key `stopped_at`; `facts.BELIEF_RETURNS`;
+  `test_a_belief_that_returns_after_an_ask_for_help_ended_the_framework_is_taken_up_in_conversation`.
 - **When it is unclear who did something or who is expected to do it, Mani asks who before building on it; with one side
   of a conflict heard, it never concludes who was right or that they are not respected; Directive's options come in the
   practical phase, as two or three approaches with wording they could use, the choice theirs** (muhammad, 2026-11-25).

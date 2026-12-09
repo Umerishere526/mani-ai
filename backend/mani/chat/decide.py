@@ -35,6 +35,9 @@ class Decision:
     finished: list[str] = field(default_factory=list)
     # The finished frameworks whose set ended because it was not helping (rec.UNHELPED).
     unhelped: list[str] = field(default_factory=list)
+    # The frameworks an ask for practical help ended before the last stage, with the stage each stopped at
+    # (rec.STOPPED_AT).
+    stopped_at: dict[str, str] = field(default_factory=dict)
     # This reply ended a running set: by its feelings answer, or by saying it was not helping.
     ended_set: bool = False
     # This reply agrees the plan: code asks what feels most helpful in place of its question.
@@ -60,7 +63,8 @@ class Decision:
     @classmethod
     def kept(cls, record: dict) -> Decision:
         """A decision that changes nothing: the record's frameworks declined, finished and ended as not helping."""
-        return cls(declined=rec.declined(record), finished=rec.finished(record), unhelped=rec.unhelped(record))
+        return cls(declined=rec.declined(record), finished=rec.finished(record), unhelped=rec.unhelped(record),
+                   stopped_at=rec.stopped_at(record))
 
     @property
     def concludes(self) -> bool:
@@ -251,10 +255,14 @@ def _moved(base: Decision, reply: TurnReply, framework: Framework, running: Tech
     # conversations); any other finish opens the feelings check, on any stage: they may have what they came for before
     # the last one.
     # Help they asked for outright ends the set on any stage, and it counts as done: no framework is offered again
-    # (muhammad, 2026-12-08).
+    # (muhammad, 2026-12-08). Before the last stage, where it stopped is kept: when the belief comes back, Mani takes
+    # it up in conversation from there (muhammad, 2026-12-09).
     if reply.action == "finish" and (reply.signals.ready_for_steps or reply.signals.asks_for_help):
+        cut_short = reply.signals.asks_for_help and running.phase != stages_of(framework)[-1]
+        stopped = {**base.stopped_at, framework.id: running.phase} if cut_short else base.stopped_at
         return dataclasses.replace(base, finished=_with(base.finished, framework.id), retire_technique=True,
-                                   unhelped=[fid for fid in base.unhelped if fid != framework.id], ended_set=True)
+                                   unhelped=[fid for fid in base.unhelped if fid != framework.id], ended_set=True,
+                                   stopped_at=stopped)
     if reply.action == "finish":
         return dataclasses.replace(base, technique=running.model_copy(update={"phase": FEELINGS}),
                                    prompts=feelings_buttons())

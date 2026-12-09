@@ -1834,6 +1834,33 @@ async def test_an_outright_ask_for_help_inside_a_stage_ends_the_framework_and_be
     assert "Never offer a set again" in told, "ended for the help they asked for, the framework counts as done"
 
 
+async def test_a_belief_that_returns_after_an_ask_for_help_ended_the_framework_is_taken_up_in_conversation(
+        alice, model):
+    """The automated runs of 2026-12-09: the framework ended at B on a request for words and the belief came back.
+    Allowed to offer the framework again, Mani never did, and took the belief up in conversation at 9 of 10.
+    muhammad, the same day: that is what it does, with no offer, no buttons and no stage line."""
+    options = said("Two ways to raise it. 1. In person. 2. By text.", action="finish",
+                   signals=Signals(asks_for_help=True), question=Question(ask="Which fits her best?"))
+    scripted = model(*WARM_UP, said("ABCDE could help.", action="offer", framework="abcde"),
+                     said("A is for Activating Event. What happened?", stage="activate"),
+                     said("B is for Belief. Is that what you believe?", stage="belief"),
+                     options, options, said("We can pick the framework up at B.", action="offer", framework="abcde"))
+    thread = await start(alice)
+    await warm_up(alice, thread.id)
+    await send(alice, thread.id, "i feel like a pushover")
+    await send(alice, thread.id, "Try it")
+    await send(alice, thread.id, "she forgot my dinner")
+    await send(alice, thread.id, "yeah thats it. can you just tell me what to say to her?")
+    turn = await send(alice, thread.id, "what if nothing changes. then i know she doesnt care")
+    told = facts_of(scripted)
+    assert "The framework stopped at B because they asked for practical help, and it is not offered again" in told
+    assert "take it up in conversation, with no stage line and no mention of the framework" in told
+    assert "Do the work the stages after B would have done, only as far as their answers lead" in told
+    assert "Never offer a set again" in told
+    assert turn.prompts == [], "an offer of the framework after it stopped is refused"
+
+
+
 async def test_a_stage_that_ends_without_an_outright_ask_is_written_once(alice, model):
     """`ready_for_steps` says what their words showed so far, so it stays true through the framework: only an ask in
     their latest message makes the reply one that leaves for help."""

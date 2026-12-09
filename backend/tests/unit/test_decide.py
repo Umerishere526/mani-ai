@@ -502,3 +502,21 @@ def test_feel_better_at_the_frameworks_feelings_check_asks_what_helped_and_shows
     assert d.phased == {"phase": "effectiveness", "felt_better": True}
     said_so = decided(reply(signals=Signals(ready_to_conclude=True)), running=running("abcde", "feelings_check"))
     assert said_so.asks_what_helped and said_so.phased["phase"] == "effectiveness"
+
+
+def test_help_asked_for_before_the_last_stage_keeps_where_the_framework_stopped_and_at_the_last_it_does_not():
+    """muhammad, 2026-12-09: where an ask for help cut the framework short is kept, so Mani knows what work is left
+    when the belief comes back; at the last stage it had done its work."""
+    leaving = reply(action="finish", signals=Signals(asks_for_help=True))
+    cut_short = decided(leaving, running=running("abcde", "belief"))
+    assert cut_short.stopped_at == {"abcde": "belief"} and cut_short.finished == ["abcde"]
+    at_the_end = decided(leaving, running=running("abcde", "effective"))
+    assert at_the_end.stopped_at == {} and at_the_end.finished == ["abcde"]
+
+
+def test_a_framework_an_ask_for_help_stopped_is_not_offered_again():
+    """muhammad, 2026-12-09: when the belief comes back Mani takes it up in conversation, never by an offer."""
+    stopped = {"finished": ["abcde"], "stopped_at": {"abcde": "belief"}, "offer_made": True}
+    for signals in (Signals(), Signals(asks_for_framework=True)):
+        refused = decided(reply(action="offer", framework="abcde", signals=signals), record=stopped)
+        assert refused.refused == ["offer"] and refused.prompts == [] and refused.stopped_at == {"abcde": "belief"}

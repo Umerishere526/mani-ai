@@ -96,6 +96,9 @@ UNSETTLED = "unsettled"
 # The frameworks whose set ended because it was not helping: unlike one worked through to its feelings check, it comes
 # back when they ask for it.
 UNHELPED = "unhelped"
+# The frameworks an outright ask for practical help ended before the last stage, each with the stage it stopped at:
+# when the belief comes back, Mani takes it up in conversation from there (muhammad, 2026-12-09).
+STOPPED_AT = "stopped_at"
 
 
 def phase(record: dict) -> str | None:
@@ -196,6 +199,11 @@ def finished(record: dict) -> list[str]:
 def unhelped(record: dict) -> list[str]:
     """The frameworks whose set ended because it was not helping, offered again only when they ask for one."""
     return list(record.get(UNHELPED) or [])
+
+
+def stopped_at(record: dict) -> dict[str, str]:
+    """The frameworks an ask for practical help ended before the last stage, each with the stage it stopped at."""
+    return dict(record.get(STOPPED_AT) or {})
 
 
 def completed(record: dict) -> list[str]:
@@ -299,11 +307,14 @@ def bounded_events(given: list[dict]) -> list[dict]:
 
 
 def with_outcomes(record: dict, *, notes: str | None, people: list[dict], events: list[dict], declined: list[str],
-                  finished: list[str], library: str | None = None, unhelped: list[str] | None = None) -> dict:
+                  finished: list[str], library: str | None = None, unhelped: list[str] | None = None,
+                  stopped: dict[str, str] | None = None) -> dict:
     """The record with this turn's outcomes. The reply rewrites its people and events whole each turn, so they replace
-    what is stored; `notes=None`, `library=None` and `unhelped=None` keep what is already stored."""
+    what is stored; `notes=None`, `library=None`, `unhelped=None` and `stopped=None` keep what is already stored."""
     after = {**record, PEOPLE: bounded_people(people), EVENTS: bounded_events(events), DECLINED: declined,
              FINISHED: finished}
+    if stopped is not None and stopped != stopped_at(record):
+        after[STOPPED_AT] = stopped
     if notes is not None:
         after[NOTES] = notes
     if library is not None:

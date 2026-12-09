@@ -665,7 +665,8 @@ def _updates(ctx, reply: TurnReply, decision, judgment, *, record, check, answer
     guarded turn, or one whose words were replaced, moves no phase."""
     after = rec.with_outcomes(record, notes=notes, people=[p.model_dump() for p in reply.people],
                               events=[e.model_dump() for e in reply.events], declined=decision.declined,
-                              finished=decision.finished, library=decision.library, unhelped=decision.unhelped)
+                              finished=decision.finished, library=decision.library, unhelped=decision.unhelped,
+                              stopped=decision.stopped_at)
     after = rec.with_answer(after, reply.question.answered)
     if pending := reply.request_open.strip()[:rec.REQUEST_CHARS]:
         after[rec.PENDING_REQUEST] = pending

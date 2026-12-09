@@ -77,6 +77,16 @@ CONCLUDED = "You gave the conclusion already: never conclude again or repeat its
 # A plan agreed on a reply that showed the close instead of the next question: this reply moves it on, with the job
 # of the phase it enters.
 PLAN_WAITING = "You gathered their plan as they said goodbye, and nothing was asked about it yet: in this reply"
+# After an ask for help stopped a set before its last stage: the belief is taken up in conversation, never by
+# offering the set again (muhammad, 2026-12-09). {letter}: the letter of the stage it stopped at.
+BELIEF_RETURNS = ("The framework stopped at {letter} because they asked for practical help, and it is not offered "
+                  "again. When the belief it was working on comes back in their own words, take it up in "
+                  "conversation, with no stage line and no mention of the framework. Do the work the stages after "
+                  "{letter} would have done, only as far as their answers lead: connect the belief to what they feel "
+                  "and do; keep what happened as real and question only what they concluded from it, asking what "
+                  "they have seen or tried that bears on it; and when they have moved, say the belief they now hold "
+                  "back in their words. One question in a reply. Never while they are choosing or working through a "
+                  "practical step.")
 # After an offer was set aside or declined, or a set ended as not helping, code refuses another unless they ask.
 ON_ASK = "Offer a set only if they ask for it, and then set asks_for_framework."
 
@@ -220,6 +230,9 @@ def facts(
         lines.append(f"Ended in this conversation because it was not helping: {', '.join(unhelped)}.")
     if completed := rec.completed(record):
         lines.append(f"They finished in this conversation: {', '.join(completed)}. Never offer a set again.")
+    if not holding and not track:
+        lines += [BELIEF_RETURNS.format(letter=line_of(framework, stage).split(" ", 1)[0])
+                  for fid, stage in rec.stopped_at(record).items() if (framework := config.registry.get(fid))]
     if track:
         lines.append(SAFETY_TRACK_LINE)
         if record.get(rec.SAFETY_PENDING) == "plan_unclear":
