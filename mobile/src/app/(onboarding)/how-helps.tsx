@@ -2,7 +2,7 @@
 // ABOUTME: the foot of the screen, as Manasa placed it after the Phase 2 lookbook (Part One).
 
 import { View } from 'react-native';
-import { CapsuleButton, LogoHeading, OnboardingShell } from '@/components/onboarding';
+import { CapsuleButton, HeadingLine, LogoHeading, OnboardingShell } from '@/components/onboarding';
 import { HelpSection } from '@/components/onboarding/how-helps';
 import en from '@/dictionaries/en.json';
 import { pushNextRoute } from '@/lib/onboarding/navigation';
@@ -15,7 +15,7 @@ export default function HowHelpsScreen() {
   return (
     <OnboardingShell route={ROUTE}>
       <View className="flex-1">
-        <View style={{ flex: 1 }} />
+        <HeadingLine />
         <LogoHeading lead={copy.titleLead} tail={copy.titleTail} accessibilityLabel={copy.title} />
         <View className="mt-12 gap-7">
           {copy.sections.map((section) => (

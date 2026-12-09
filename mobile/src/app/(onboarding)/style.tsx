@@ -2,7 +2,7 @@
 // ABOUTME: and sent to the profile as support_style after sign-up (Phase 2 lookbook, Part One).
 
 import { View } from 'react-native';
-import { BodyText, CapsuleButton, Heading, OnboardingShell } from '@/components/onboarding';
+import { BodyText, CapsuleButton, Heading, HeadingLine, OnboardingShell } from '@/components/onboarding';
 import en from '@/dictionaries/en.json';
 import { ladderShade } from '@/lib/onboarding/grid';
 import { pushNextRoute } from '@/lib/onboarding/navigation';
@@ -19,7 +19,7 @@ export default function StyleScreen() {
   return (
     <OnboardingShell route={ROUTE}>
       <View className="flex-1">
-        <View style={{ flex: 1 }} />
+        <HeadingLine />
         <Heading bold>{en.onboarding.style.title}</Heading>
         <BodyText className="mt-1 text-[17px] leading-[24px]">{en.onboarding.style.intro}</BodyText>
         <View className="mt-10 gap-5">

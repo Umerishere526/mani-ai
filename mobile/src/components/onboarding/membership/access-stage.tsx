@@ -2,7 +2,7 @@
 // ABOUTME: sent to the profile as membership_access after sign-up. Continue hands the choice to the next stage.
 
 import { View } from 'react-native';
-import { BodyText, CapsuleButton, Heading, OnboardingShell } from '@/components/onboarding';
+import { BodyText, CapsuleButton, Heading, HeadingLine, OnboardingShell } from '@/components/onboarding';
 import en from '@/dictionaries/en.json';
 import { ladderShade } from '@/lib/onboarding/grid';
 import { MEMBERSHIP_ROUTE } from '@/lib/onboarding/membership';
@@ -24,7 +24,7 @@ export function AccessStage({ onContinue }: AccessStageProps) {
   return (
     <OnboardingShell route={MEMBERSHIP_ROUTE}>
       <View className="flex-1">
-        <View style={{ flex: 2 }} />
+        <HeadingLine />
         <Heading>{en.onboarding.membership.title}</Heading>
         <BodyText className="mt-5">{en.onboarding.membership.intro}</BodyText>
         <View className="mt-6 gap-4">

@@ -9,10 +9,10 @@ import { LogoHeading } from '../logo-heading';
 export function MeetIntro() {
   return (
     <View className="items-center">
-      <LogoHeading lead={en.onboarding.meet.titleLead} accessibilityLabel={en.onboarding.meet.title} />
+      <LogoHeading size="hero" lead={en.onboarding.meet.titleLead} accessibilityLabel={en.onboarding.meet.title} />
       <View className="mt-3 items-center">
-        <BodyText className="text-center text-[15px] leading-[23px] tracking-[1px]">{en.onboarding.meet.taglineLine1}</BodyText>
-        <BodyText className="text-center text-[15px] leading-[23px] tracking-[1px]">{en.onboarding.meet.taglineLine2}</BodyText>
+        <BodyText className="text-center text-[17px] leading-[25px] tracking-[1px]">{en.onboarding.meet.taglineLine1}</BodyText>
+        <BodyText className="text-center text-[17px] leading-[25px] tracking-[1px]">{en.onboarding.meet.taglineLine2}</BodyText>
       </View>
     </View>
   );

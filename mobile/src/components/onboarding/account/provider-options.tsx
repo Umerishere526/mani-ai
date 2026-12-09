@@ -1,10 +1,10 @@
-// ABOUTME: The ways into an account on Create an Account and Welcome Back: the social providers a screen lists (shown
-// ABOUTME: disabled, each marked "Coming soon") and email, which opens the form. Logos sit in a column at the left.
+// ABOUTME: The ways into an account on Create an Account and Welcome Back: the social providers (shown disabled, with one
+// ABOUTME: line under them saying they are coming) and email, which opens the form. Each label is centred with its logo.
 
 import { Ionicons } from '@react-native-vector-icons/ionicons';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
-import { CapsuleButton } from '@/components/onboarding';
+import { BodyText, CapsuleButton } from '@/components/onboarding';
 import en from '@/dictionaries/en.json';
 import { colors } from '@/lib/tokens';
 import { GoogleLogo } from './google-logo';
@@ -39,11 +39,11 @@ export function ProviderOptions({ providers, onEmail, isEmailOpen = false }: Pro
           key={provider}
           label={en.onboarding.account[provider]}
           labelClassName={LABEL_SIZE}
-          detail={en.onboarding.account.comingSoon}
           disabled
           icon={LOGO_OF[provider]}
         />
       ))}
+      {providers.length > 0 ? <BodyText className="text-center text-[12px] leading-[16px]">{en.onboarding.account.comingSoon}</BodyText> : null}
       <CapsuleButton
         label={en.onboarding.account.email}
         labelClassName={LABEL_SIZE}

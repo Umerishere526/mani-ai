@@ -3,7 +3,7 @@
 
 import * as Notifications from 'expo-notifications';
 import { View } from 'react-native';
-import { BodyText, CapsuleButton, Heading, OnboardingShell } from '@/components/onboarding';
+import { BodyText, CapsuleButton, Heading, HeadingLine, OnboardingShell } from '@/components/onboarding';
 import en from '@/dictionaries/en.json';
 import { useAsyncAction } from '@/hooks/useAsyncAction';
 import { pushNextRoute } from '@/lib/onboarding/navigation';
@@ -32,7 +32,7 @@ export default function NotificationsScreen() {
   return (
     <OnboardingShell route={ROUTE}>
       <View className="flex-1">
-        <View style={{ flex: 2 }} />
+        <HeadingLine />
         <Heading bold>{en.onboarding.notifications.title}</Heading>
         <BodyText className="mt-5 text-[17px] leading-[26px]">{en.onboarding.notifications.body}</BodyText>
         <View className="min-h-10" style={{ flex: 3 }} />

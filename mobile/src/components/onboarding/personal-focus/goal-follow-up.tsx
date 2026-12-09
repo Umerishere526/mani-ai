@@ -3,7 +3,7 @@
 
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
-import { BodyText, CapsuleButton, Heading } from '@/components/onboarding';
+import { BodyText, CapsuleButton, Heading, HeadingLine } from '@/components/onboarding';
 import { Text, TextInput } from '@/components/shared';
 import en from '@/dictionaries/en.json';
 import { ladderShade } from '@/lib/onboarding/grid';
@@ -35,21 +35,22 @@ export function GoalFollowUp({ goal, note, onChangeNote, choice, onChoose, actio
       style={{ minHeight: fullHeight }}
       onLayout={(event) => setFullHeight(Math.max(fullHeight, event.nativeEvent.layout.height))}
     >
+      <HeadingLine />
       <View className="gap-2">
         <Heading bold>
           {copy.title}
         </Heading>
         <BodyText>{copy.intro}</BodyText>
       </View>
-      <View className="min-h-4 flex-1" />
+      <View className="h-8" />
       <View className="rounded-2xl border border-outline bg-tonal/60 px-4 pt-3 pb-4">
         <Text className="font-body text-[14px] text-muted">{copy.prompt}</Text>
         <TextInput
-          className="mt-2 min-h-[40px] font-body text-[16px] text-pearl"
+          className="mt-2 min-h-[88px] font-body text-[16px] text-pearl"
           value={note}
           onChangeText={onChangeNote}
           multiline
-          rows={2}
+          rows={4}
           returnKeyType="done"
           submitBehavior="blurAndSubmit"
           maxLength={NOTE_MAX_LENGTH}

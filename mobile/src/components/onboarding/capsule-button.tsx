@@ -14,8 +14,8 @@ export interface CapsuleButtonProps extends Omit<PressableProps, 'style'> {
   /** Holds one line for the detail before it is known and keeps it to that line, so a card whose detail loads
    * afterwards does not grow when it arrives. */
   reserveDetailLine?: boolean;
-  /** Drawn in a column at the left with the label and its detail after it, so a stack of capsules lines its logos and
-   * labels up, as the lookbook draws the sign-in providers. */
+  /** Drawn just before the label, the two centred together and the icon centred on the label's line, as the lookbook
+   * draws the sign-in providers. */
   icon?: ReactNode;
   /** In the pressed green, for an option the person has chosen. */
   selected?: boolean;
@@ -39,8 +39,6 @@ const NO_BREAK_SPACE = '\u00A0';
 // half of their sum, so the label sits in the middle of the card until its detail arrives.
 const DETAIL_LINE = { card: 20, capsule: 18 } as const;
 const DETAIL_GAP = 4;
-// Where the logo column starts, as a share of the capsule's width (measured from the Create an Account mockup).
-const ICON_COLUMN = { paddingLeft: '12%' } as const;
 
 export function CapsuleButton({
   label,
@@ -84,7 +82,7 @@ export function CapsuleButton({
     detail || reserveDetailLine ? (
       <Text
         numberOfLines={reserveDetailLine ? 1 : undefined}
-        className={cn('mt-1 font-body', icon ? 'text-left' : 'text-center', isCard ? 'text-[15px]' : 'text-[14px]', 'text-muted')}
+        className={cn('mt-1 text-center font-body', isCard ? 'text-[15px]' : 'text-[14px]', 'text-muted')}
         style={{ lineHeight: detailLine }}
       >
         {detail ?? NO_BREAK_SPACE}
@@ -113,19 +111,14 @@ export function CapsuleButton({
       {...props}
     >
       {icon ? (
-        <View className="w-full flex-row items-center gap-4" style={ICON_COLUMN}>
-          <View className="w-6 items-center">{icon}</View>
-          <View>
-            {labelText}
-            {detailText}
-          </View>
+        <View className="flex-row items-center justify-center gap-3">
+          <View className="h-6 w-6 items-center justify-center">{icon}</View>
+          {labelText}
         </View>
       ) : (
-        <>
-          {labelText}
-          {detailText}
-        </>
+        labelText
       )}
+      {detailText}
     </Pressable>
   );
 }
