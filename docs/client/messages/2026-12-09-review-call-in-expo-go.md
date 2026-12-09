@@ -6,8 +6,8 @@
   Library; that a follow-up option stays required; that the investor will not see the app before Monday.
 - **Requirements drawn from it:** R331 to R356 in [requirements.md](../requirements.md).
 - **What it overrides:** R327's single "coming soon" line and logo column (the line now sits above Email, the labels are
-  centred); the conversation-style screen before a chat (R282 for the chat's start), which becomes a message in the
-  chat.
+  centred); the designed conversation-style screen before a chat, which becomes a message in the chat (onboarding's
+  style screen, R282, stays).
 - **Left out for privacy:** small talk about muhammad's family at the start of the call.
 
 ## Across onboarding
