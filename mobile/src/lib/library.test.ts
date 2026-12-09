@@ -1,8 +1,8 @@
 // ABOUTME: Tests the library's layout: topics two to a row with each one's exercise count, the title search, and a
 // ABOUTME: topic's own exercises first, then each subcategory's group in the backend's order.
 
-import type { Exercise } from '@/types/exercise';
-import { countByTopic, groupBySubcategory, pairs, searchLibrary } from './library';
+import type { Exercise, Topic } from '@/types/exercise';
+import { countByTopic, groupBySubcategory, inHomeOrder, pairs, searchLibrary } from './library';
 
 function exercise(id: string, subcategory: string | null, category = 'Stress', recorded = true): Exercise {
   return { id, title: id, description: '', subtitle: null, type: 'Breathing', category, subcategory,
@@ -28,6 +28,22 @@ describe('groupBySubcategory', () => {
 describe('pairs', () => {
   it('lays topics two to a row in order, the last alone when the count is odd', () => {
     expect(pairs(['Anxiety', 'Boundaries', 'Sleep'])).toEqual([['Anxiety', 'Boundaries'], ['Sleep']]);
+  });
+});
+
+describe('inHomeOrder', () => {
+  it('puts the green topics down the left column and the blue down the right, with an unplaced topic last', () => {
+    const topic = (id: string): Topic => ({ id, title: id, blurb: '' });
+    const fromBackend = ['Sleep', 'Grief', 'Stress', 'Anxiety', 'Boundaries', 'ManagingWorry', 'Burnout', 'BuildingHabits', 'LoveRelationships', 'EmotionalIntelligence', 'WorkplaceChallenges'];
+    const rows = pairs(inHomeOrder(fromBackend.map(topic)).map((t) => t.id));
+    expect(rows).toEqual([
+      ['Boundaries', 'Anxiety'],
+      ['BuildingHabits', 'Burnout'],
+      ['LoveRelationships', 'EmotionalIntelligence'],
+      ['Stress', 'ManagingWorry'],
+      ['WorkplaceChallenges', 'Sleep'],
+      ['Grief'],
+    ]);
   });
 });
 

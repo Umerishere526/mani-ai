@@ -8,6 +8,29 @@ export function playerRoute(exercise: Exercise) {
   return { pathname: '/exercises/player/[id]' as const, params: { id: exercise.id, topic: exercise.category, type: exercise.type ?? '' } };
 }
 
+/** The lookbook's Library Home grid, row by row: the green topics down the left column, the blue down the right. */
+const HOME_ORDER = [
+  'Boundaries',
+  'Anxiety',
+  'BuildingHabits',
+  'Burnout',
+  'LoveRelationships',
+  'EmotionalIntelligence',
+  'Stress',
+  'ManagingWorry',
+  'WorkplaceChallenges',
+  'Sleep',
+];
+
+/** Topics in the lookbook's grid order; any topic it does not place follows, in the order given. */
+export function inHomeOrder(topics: Topic[]): Topic[] {
+  const rank = (topic: Topic) => {
+    const index = HOME_ORDER.indexOf(topic.id);
+    return index === -1 ? HOME_ORDER.length : index;
+  };
+  return [...topics].sort((a, b) => rank(a) - rank(b));
+}
+
 /** Items two to a row, in order; an odd count leaves the last row with one. */
 export function pairs<T>(items: T[]): T[][] {
   const rows: T[][] = [];
