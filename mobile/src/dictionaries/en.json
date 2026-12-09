@@ -199,6 +199,8 @@
     },
     "howHelps": {
       "title": "How mani Helps",
+      "titleLead": "How",
+      "titleTail": "Helps",
       "sections": [
         {
           "title": "Conversations That Make a Difference:",
