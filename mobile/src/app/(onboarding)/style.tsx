@@ -29,8 +29,8 @@ export default function StyleScreen() {
               className="py-2.5"
               shade={ladderShade(index, STYLES.length)}
               serifLabel="bold"
-              label={en.onboarding.style.options[option].label}
-              detail={en.onboarding.style.options[option].description}
+              label={en.chat.styles[option].label}
+              detail={en.chat.styles[option].description}
               selected={style === option}
               onPress={() => update({ style: option })}
             />

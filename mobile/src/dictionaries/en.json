@@ -217,20 +217,6 @@
     "style": {
       "title": "How would you like mani to speak to you?",
       "intro": "Choose the style that fits you.",
-      "options": {
-        "directive": {
-          "label": "Directive",
-          "description": "Clear. Concise. Practical."
-        },
-        "reflective": {
-          "label": "Reflective",
-          "description": "Thoughtful. Perspective-building."
-        },
-        "supportive": {
-          "label": "Supportive",
-          "description": "Understanding. Encouraging."
-        }
-      },
       "note": "You can change this at any time."
     },
     "notifications": {
