@@ -106,9 +106,9 @@ export function AppHeader({
                 accessibilityLabel={en.chat.getHelpLabel}
                 accessibilityRole="button"
               >
-                <GetHelpIcon size={24} color={iconColor} />
+                <GetHelpIcon size={26} color={iconColor} />
                 {/* A line as tall as the icon, so Avenir's tall ascender does not push the word off the icon's centre. */}
-                <Text className="font-body text-[13px] leading-[24px]" style={{ color: iconColor }}>{en.chat.getHelp}</Text>
+                <Text className="font-body text-[13px] leading-[26px]" style={{ color: iconColor }}>{en.chat.getHelp}</Text>
               </Pressable>
             ) : null}
 

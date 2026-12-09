@@ -9,7 +9,7 @@ import { ManiLogo } from './mani-logo';
 const WORDMARK_HEIGHT = 20;
 // The logo's lowercase letters sit low in its box, under the dot and the ™; raised by this much they centre on the line
 // of the icons beside them.
-const LETTERS_CENTRE = { transform: [{ translateY: -WORDMARK_HEIGHT * 0.29 }] } as const;
+const LETTERS_CENTRE = { transform: [{ translateY: -WORDMARK_HEIGHT * 0.165 }] } as const;
 
 export interface WordmarkProps {
   className?: string;
