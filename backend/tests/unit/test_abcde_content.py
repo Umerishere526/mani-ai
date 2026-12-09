@@ -114,7 +114,7 @@ def test_d_challenges_the_conclusion_never_the_experience_and_e_follows_the_styl
     # the other person included (a chat disputed only "no company in 2027" and left "he does not care" out).
     assert "What happened is never questioned; challenge only what they concluded from it" in dispute["purpose"]
     assert "their reading of what the other person thinks or cares about" in dispute["purpose"]
-    assert "responded" in dispute["ready_when"]
+    assert "weighed the challenge" in dispute["ready_when"]
     # A Reflective chat of 2026-12-06: "Could keeping your plans have meant respecting your own time, rather than
     # being a bad daughter?" asked her to agree with the new view; her own Reflective D names it and asks about what
     # they have done. "Your brother is responsible for calling you selfish" said her rule in words nobody uses: her
@@ -156,6 +156,21 @@ def test_c_asks_only_the_side_not_yet_told_and_then_links_the_belief_to_what_the
     assert "what else the belief affects" not in told
     assert "Ask only about the side they have not told" in told
     assert "link the belief to what they felt and what they did" in told
+
+
+def test_d_stays_for_one_further_question_when_they_say_nothing_challenges_the_belief(abcde):
+    """A Supportive test chat (2026-12-09): asked what other response from work seemed possible, they said "other than
+    the questions, i cant think of any", and the next reply moved to E, though they had said they were always the one
+    who completes every task. Her ABCDE specification (section 17, D, no contrary evidence) stays on D: nothing comes
+    to mind yet, has anything happened that does not fit the belief, or how does something they already said fit it,
+    with no evidence invented; and (section 16) they do not have to disprove the belief."""
+    dispute = abcde["stages"]["dispute"]
+    assert "accept that nothing comes to mind yet and stay on D" in dispute["purpose"]
+    assert "point to one thing they already told you and ask how it fits" in dispute["purpose"]
+    assert "Never invent evidence" in dispute["purpose"]
+    assert "they do not have to disprove the belief" in dispute["purpose"]
+    assert "whatever their answer" not in dispute["ready_when"]
+    assert "gets the one further question above first" in dispute["ready_when"]
 
 
 def test_d_keeps_what_they_found_against_the_belief_and_asks_what_they_have_seen_or_tried(abcde):

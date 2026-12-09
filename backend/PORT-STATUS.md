@@ -1436,7 +1436,7 @@ the same change as the work.**
   her Workplace and Personal conversations take five to seven replies to reach the offer. `phases.md` understand,
   `facts.OFFER_WHEN_IT_FITS`.
 - **Inside ABCDE each stage makes her move: A stays until the event or the ongoing pattern is clear, and then asks one new thing about it, never a
-  confirmation; B says back the whole belief, what they concluded and what leads them to it; C connects it to what they felt and did and asks one new thing about what it is doing to them; D never questions what happened and may examine their reading of the other person as well as what they say will happen (muhammad, 2026-12-08); E first asks
+  confirmation; B says back the whole belief, what they concluded and what leads them to it; C connects it to what they felt and did and asks one new thing about what it is doing to them; D never questions what happened and may examine their reading of the other person as well as what they say will happen (muhammad, 2026-12-08), and when they say nothing challenges the belief it stays on D for one further question, about anything that does not fit the belief or about something they already said, inventing no evidence, and then goes on, because they do not have to disprove it (2026-12-09); E first asks
   which belief still feels true, offers one in quotes and never presses a doubt; Mani stays on a stage while anything
   about it is unclear and asks an open or clarifying question, with no stage line; the framework is a conversation,
   never a questionnaire (muhammad, 2026-12-03); no practical step or recommendation is given inside it, Mani never
@@ -1448,8 +1448,11 @@ the same change as the work.**
   does not care", so D could only argue market facts; her workplace B gives the reasons and then the conclusion. B puts the belief as the question, as her
   workplace B does, and never asks how certain it feels (2026-12-08, after two chats asked "How certain does that
   outcome feel to you?");
-  `test_a_running_stage_is_stayed_on_until_it_is_clear_and_the_next_line_waits_for_the_move`. The stage purposes in
-  `content/frameworks/abcde.md`, sent in the framework guide; `phases.md` abcde.
+  `test_a_running_stage_is_stayed_on_until_it_is_clear_and_the_next_line_waits_for_the_move`. D's further question,
+  2026-12-09: a Supportive chat answered D with "other than the questions, i cant think of any" and the next reply
+  moved to E, though they had said they always complete every task; her ABCDE specification (sections 16 and 17)
+  stays on D there. Held by `test_d_stays_for_one_further_question_when_they_say_nothing_challenges_the_belief`.
+  The stage purposes in `content/frameworks/abcde.md`, sent in the framework guide; `phases.md` abcde.
 - **Practical options take one of her two shapes: with another person or a decision, two or three approaches with the
   words to say, their choice, how the other person may respond and what to do then; for a habit, steps one at a time,
   each tried there and then** (muhammad, 2026-12-02). Because her Workplace and Personal conversations. `phases.md`
