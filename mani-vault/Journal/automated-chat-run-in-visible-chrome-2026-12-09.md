@@ -6,6 +6,7 @@ summary: "How Claude runs a whole test conversation alone: the chat-tester drive
 failed:
   - "Tried letting Mani offer once to pick a stopped framework up when the belief returned ('you may offer'); failed in the next run because a line beside it told Mani to ask a question, and it never offered in three chances. muhammad chose the conversational handling it did instead."
   - "Tried waiting for the page text to stop changing as the sign a reply was finished; failed because the empty Mani bubble appears first and holds still while the model thinks. Wait until the last chat message is Mani's and has text."
+  - "Tried blaming Mani's notes for the feeling they never named ('hurt', 'disappointed'); wrong because in run 2 the notes never held the word and the script still said 'I felt hurt'. It enters in the reply that writes the words to say, in all three runs."
   - "Tried the stMain test id for the chat area; the page has none. Messages are stChatMessage inside stMainBlockContainer, and the composer is stChatInputTextArea, sent with Enter."
 ---
 2026-12-09
@@ -46,3 +47,16 @@ Run 3 saw it live: the belief came back after the plan was settled and Mani took
 manner, following their answers, with no offer and no stage line (about 9.2 of 10). New from that run: a feeling
 Mani offers ("hurt") gets written into its notes as theirs, and from then on the rule against stating an unnamed
 feeling cannot catch it.
+
+**Corrected the same day, from the three runs' traces.** The notes are not the cause. In all three runs the feeling
+first appears as theirs in the reply that writes the words to say ("I said it was fine, but I was hurt"), because a
+script of that shape needs a feeling word and they gave only "low". Run 2's notes never held "hurt" and its script
+still said it; in run 3 the notes only recorded what that reply had just written. The rule against inventing a
+feeling read as being about what Mani says of them, not about words written in their voice. One sentence was added
+to the core prompt's line on words to say: they hold only what the person told Mani, and a feeling in them is one
+they named, in their word. Run 4 (the same scenario, stopped at that reply) came back with no feeling word in either
+script and "low" alone in the notes throughout: one run, so it shows the sentence can work, not that it holds.
+
+To attach to the test Chrome when it has no window open, open a tab first (`curl -X PUT
+"http://localhost:9333/json/new?http://localhost:8501"`); `connect_over_cdp` fails without one. A reseed reaches a
+backend under `fastapi dev` after `touch backend/main.py`.
