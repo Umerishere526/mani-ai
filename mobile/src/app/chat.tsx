@@ -1,4 +1,4 @@
-// ABOUTME: Chat screen route: a new conversation's style picker, then the conversation, its composer and the
+// ABOUTME: Chat screen route: mani's greeting with the conversation styles it offers, then the conversation, its composer and the
 // ABOUTME: suggested-reply buttons, over the bottom nav; the safety pause blocks sending in every thread.
 
 import { useEffect, useRef, useState } from "react";

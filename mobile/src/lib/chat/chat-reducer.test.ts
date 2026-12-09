@@ -27,7 +27,7 @@ describe('chatReducer', () => {
     const picked = chatReducer(initialChatState(null), {
       type: 'styleChosen',
       style: 'supportive',
-      opener: maniMessage('opener', 'How can I support you today?'),
+      opening: [maniMessage('opener', 'How can I support you today?')],
     });
     expect(hasStarted(picked)).toBe(true);
 

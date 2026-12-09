@@ -14,5 +14,6 @@ export {
   type HelpLead,
   type PauseUnit,
 } from './pause';
+export { openingMessages } from './opening';
 export { promptAction, type PromptAction } from './prompt-action';
 export { errorText, messageFromTurn, messageFromWire, messagesFromWire, threadFromWire } from './to-ui';
