@@ -88,10 +88,10 @@ export function AppHeader({
             </Pressable>
           ) : (
             <Pressable onPress={openDrawer} className="p-2" accessibilityLabel={en.chat.openMenuLabel} accessibilityRole="button" hitSlop={8}>
-              <Feather name="menu" size={22} color={iconColor} />
+              <Feather name="menu" size={24} color={iconColor} />
             </Pressable>
           )}
-          {title || center ? null : <Wordmark className="ml-1" />}
+          {title || center ? null : <Wordmark className="ml-2" />}
         </View>
 
         {title ? <Text className="mx-2 flex-1 text-center font-serif text-[17px] text-pearl">{title}</Text> : null}
@@ -106,8 +106,9 @@ export function AppHeader({
                 accessibilityLabel={en.chat.getHelpLabel}
                 accessibilityRole="button"
               >
-                <GetHelpIcon size={20} color={iconColor} />
-                <Text className="font-body text-[12px]" style={{ color: iconColor }}>{en.chat.getHelp}</Text>
+                <GetHelpIcon size={24} color={iconColor} />
+                {/* A line as tall as the icon, so Avenir's tall ascender does not push the word off the icon's centre. */}
+                <Text className="font-body text-[13px] leading-[24px]" style={{ color: iconColor }}>{en.chat.getHelp}</Text>
               </Pressable>
             ) : null}
 
@@ -119,7 +120,7 @@ export function AppHeader({
                 accessibilityRole="button"
                 hitSlop={8}
               >
-                <Ionicons name="create-outline" size={22} color={iconColor} />
+                <Ionicons name="create-outline" size={26} color={iconColor} />
               </Pressable>
             )}
           </View>

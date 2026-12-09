@@ -1,7 +1,7 @@
 // ABOUTME: The bar fixed at the bottom of the main screens: Home, Chat and Library in Avenir, the open one marked by
 // ABOUTME: a thin underline (Phase 2 lookbook, Bottom Navigation). Get Help shows as a fourth tab only on its own screen.
 
-import { Pressable, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, type Href } from 'expo-router';
 import en from '@/dictionaries/en.json';
@@ -10,6 +10,11 @@ import { cn } from '@/lib/utils';
 import { Text } from './text';
 
 export type MainTab = 'home' | 'chat' | 'library' | 'help';
+
+// The tabs spread evenly over the width as the lookbook draws them; the bar sits snug over the home indicator, and the
+// active tab's underline is the thinnest line the screen draws.
+const UNDERLINE = { height: StyleSheet.hairlineWidth * 2 } as const;
+const BOTTOM_SPACE = 4;
 
 const TABS: { tab: MainTab; href: Href; label: string }[] = [
   { tab: 'home', href: '/', label: en.nav.home },
@@ -31,8 +36,8 @@ export function BottomNav({ active, topic }: BottomNavProps) {
 
   return (
     <View
-      className={cn('flex-row justify-around border-t px-6 pt-3', onTopic ? 'bg-transparent' : 'border-moss bg-primary-900')}
-      style={{ paddingBottom: insets.bottom + 8, ...(onTopic ? { borderTopColor: LIBRARY_TEXT.divider } : null) }}
+      className={cn('flex-row justify-around border-t pt-2.5', onTopic ? 'bg-transparent' : 'border-moss bg-primary-900')}
+      style={{ paddingBottom: Math.max(insets.bottom - BOTTOM_SPACE * 2, BOTTOM_SPACE * 2), ...(onTopic ? { borderTopColor: LIBRARY_TEXT.divider } : null) }}
       accessibilityRole="tablist"
     >
       {tabs.map(({ tab, href, label }) => {
@@ -56,8 +61,8 @@ export function BottomNav({ active, topic }: BottomNavProps) {
               {label}
             </Text>
             <View
-              className={cn('mt-1 h-px w-full', isActive ? 'bg-pearl' : 'bg-transparent')}
-              style={topic && isActive ? { backgroundColor: topic.underline } : undefined}
+              className={cn('mt-1 w-full', isActive ? 'bg-pearl' : 'bg-transparent')}
+              style={[UNDERLINE, topic && isActive ? { backgroundColor: topic.underline } : null]}
             />
           </Pressable>
         );

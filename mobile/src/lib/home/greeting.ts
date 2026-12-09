@@ -1,5 +1,5 @@
-// ABOUTME: The Home screen's greeting: "Hi {name}" for someone who has never chatted and "Welcome back, {name}"
-// ABOUTME: once any conversation exists; without a nickname the line stands on its own.
+// ABOUTME: The Home screen's greeting: "Hi {name}" for someone who has never chatted and "Welcome back," with the name on
+// ABOUTME: the next line once any conversation exists; without a nickname the line stands on its own.
 
 import en from '@/dictionaries/en.json';
 import { fillTemplate } from '@/lib/utils';

@@ -294,7 +294,7 @@
   },
   "home": {
     "greetingFirst": "Hi {name}",
-    "greetingReturn": "Welcome back, {name}",
+    "greetingReturn": "Welcome back,\n{name}",
     "greetingFirstAnonymous": "Hi there",
     "greetingReturnAnonymous": "Welcome back",
     "prompt": "What's on your mind?",

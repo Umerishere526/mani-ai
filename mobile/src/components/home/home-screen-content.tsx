@@ -1,8 +1,8 @@
-// ABOUTME: The Home screen's frame: the green with its upper glow, the top bar, the greeting, the themes row, the
-// ABOUTME: capsules and the bottom navigation; the route decides the greeting and loads today's exercise.
+// ABOUTME: The Home screen's frame: the plain mani green, the top bar, the greeting, the themes row, the capsules spread
+// ABOUTME: down the screen and the bottom navigation; the route decides the greeting and loads today's exercise.
 
 import { ScrollView, View } from 'react-native';
-import { AppHeader, BottomNav, ScreenBackground } from '@/components/shared';
+import { AppHeader, BottomNav } from '@/components/shared';
 import { HomeActions, type HomeActionsProps } from './home-actions';
 import { HomeGreeting } from './home-greeting';
 import { HomeThemeRow } from './home-theme-row';
@@ -16,16 +16,18 @@ export interface HomeScreenContentProps extends HomeActionsProps {
 export function HomeScreenContent({ greeting, greetingKnown, onThemePress, onStartChatting, ...actions }: HomeScreenContentProps) {
   return (
     <View className="flex-1 bg-primary-900">
-      <ScreenBackground glow="upper" />
       <AppHeader transparent onNewChatPress={onStartChatting} />
-      <ScrollView className="flex-1" contentContainerClassName="px-5 pb-6 pt-2" showsVerticalScrollIndicator={false}>
+      {/* The plain green behind the ombre capsules, as Manasa asked on the review call; the content spreads down a tall
+          screen, a third of the spare room above the greeting and the rest between the themes and the capsules. */}
+      <ScrollView className="flex-1" contentContainerClassName="grow px-5 pb-6 pt-2" showsVerticalScrollIndicator={false}>
+        <View className="min-h-4" style={{ flex: 1 }} />
         <HomeGreeting text={greeting} known={greetingKnown} />
         <View className="mt-6">
           <HomeThemeRow onThemePress={onThemePress} />
         </View>
-        <View className="mt-8">
-          <HomeActions onStartChatting={onStartChatting} {...actions} />
-        </View>
+        <View className="min-h-8" style={{ flex: 1 }} />
+        <HomeActions onStartChatting={onStartChatting} {...actions} />
+        <View style={{ flex: 1 }} />
       </ScrollView>
       <BottomNav active="home" />
     </View>
