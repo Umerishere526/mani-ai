@@ -14,8 +14,8 @@ export interface CapsuleButtonProps extends Omit<PressableProps, 'style'> {
   /** Holds one line for the detail before it is known and keeps it to that line, so a card whose detail loads
    * afterwards does not grow when it arrives. */
   reserveDetailLine?: boolean;
-  /** Drawn in a column at the left with the label after it, so a stack of capsules lines its logos and labels up, as
-   * the lookbook draws the sign-in providers. */
+  /** Drawn in a column at the left with the label and its detail after it, so a stack of capsules lines its logos and
+   * labels up, as the lookbook draws the sign-in providers. */
   icon?: ReactNode;
   /** In the pressed green, for an option the person has chosen. */
   selected?: boolean;
@@ -73,6 +73,16 @@ export function CapsuleButton({
     </Text>
   );
 
+  const detailText =
+    detail || reserveDetailLine ? (
+      <Text
+        numberOfLines={reserveDetailLine ? 1 : undefined}
+        className={cn('mt-1 font-body', icon ? 'text-left' : 'text-center', isCard ? 'text-[15px]' : 'text-[14px]', 'text-muted')}
+      >
+        {detail ?? NO_BREAK_SPACE}
+      </Text>
+    ) : null;
+
   return (
     <Pressable
       onPress={handlePress}
@@ -97,19 +107,17 @@ export function CapsuleButton({
       {icon ? (
         <View className="w-full flex-row items-center gap-4" style={ICON_COLUMN}>
           <View className="w-6 items-center">{icon}</View>
-          {labelText}
+          <View>
+            {labelText}
+            {detailText}
+          </View>
         </View>
       ) : (
-        labelText
+        <>
+          {labelText}
+          {detailText}
+        </>
       )}
-      {detail || reserveDetailLine ? (
-        <Text
-          numberOfLines={reserveDetailLine ? 1 : undefined}
-          className={cn('mt-1 text-center font-body', isCard ? 'text-[15px]' : 'text-[14px]', 'text-muted')}
-        >
-          {detail ?? NO_BREAK_SPACE}
-        </Text>
-      ) : null}
     </Pressable>
   );
 }

@@ -32,11 +32,11 @@ export default function AccountScreen() {
   }
 
   // The lookbook's proportions: the heading a fifth of the way down, the providers, then Log In with the terms line
-  // directly under it, and three times the room above the block as below it.
+  // directly under it, and half again as much room above the block as below it.
   return (
     <OnboardingShell route={ROUTE}>
       <View className="flex-1">
-        <View style={{ flex: 3 }} />
+        <View style={{ flex: 1.5 }} />
         <Heading className="text-center">{en.onboarding.account.title}</Heading>
         <View className="mt-8">
           <ProviderOptions providers={['apple', 'google', 'facebook']} onEmail={() => router.push('/sign-up')} />

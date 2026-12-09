@@ -35,7 +35,7 @@ export default function SignInScreen() {
         <Heading className="text-center">{en.auth.signInTitle}</Heading>
         <BodyText className="mt-1 text-center">{en.auth.signInIntro}</BodyText>
         <View className="mt-8">
-          <ProviderOptions providers={['apple', 'google']} isEmailOpen={isEmailOpen} onEmail={() => setIsEmailOpen(true)} />
+          <ProviderOptions providers={['apple', 'google', 'facebook']} isEmailOpen={isEmailOpen} onEmail={() => setIsEmailOpen(true)} />
         </View>
         {isEmailOpen ? (
           <View className="mt-8 w-5/6 self-center">
