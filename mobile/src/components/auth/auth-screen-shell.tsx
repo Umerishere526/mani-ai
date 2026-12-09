@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, Easing } from "react-native-reanimated";
 import { colors } from "@/lib/tokens";
-import { NoiseOverlay, Text } from "@/components/shared";
+import { NoiseOverlay, ScreenBackground, Text } from "@/components/shared";
 
 export interface AuthScreenShellProps {
   title: string;
@@ -34,6 +34,7 @@ export function AuthScreenShell({ title, onBack, backAccessibilityLabel, childre
 
   return (
     <View className="flex-1 bg-primary-900">
+      <ScreenBackground />
       <NoiseOverlay />
 
       <View className="flex-row items-center px-4 pb-4" style={{ paddingTop: insets.top + 8 }}>
@@ -50,7 +51,7 @@ export function AuthScreenShell({ title, onBack, backAccessibilityLabel, childre
         ) : (
           <View className="w-11" />
         )}
-        <Text className="flex-1 text-center font-sans-semibold text-lg" accessibilityRole="header">
+        <Text className="flex-1 text-center font-body-semibold text-lg" accessibilityRole="header">
           {title}
         </Text>
         <View className="w-11" />

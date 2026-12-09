@@ -1,0 +1,33 @@
+// ABOUTME: Get Help Now (Phase 2 lookbook, screen 25): the crisis lines to call or text — 911 and 988 from the
+// ABOUTME: backend, the three other US lines from the dictionary — with Get Help as the active fourth tab.
+
+import { ScrollView, View } from "react-native";
+import { AppHeader, BottomNav, NoiseOverlay, ScreenBackground, Text } from "@/components/shared";
+import { HelpResourceRow } from "@/components/crisis";
+import { useCrisisResources } from "@/hooks/useCrisisResources";
+import en from "@/dictionaries/en.json";
+
+export default function GetHelpScreen() {
+  const { emergency, support } = useCrisisResources();
+  const copy = en.getHelp;
+
+  return (
+    <View className="flex-1 bg-primary-900">
+      <ScreenBackground />
+      <AppHeader hideBorder showGetHelp={false} />
+      <ScrollView className="flex-1 px-5 pt-2" contentContainerStyle={{ paddingBottom: 28 }}>
+        <Text className="font-serif text-[26px] leading-[34px] text-pearl" accessibilityRole="header">
+          {copy.title}
+        </Text>
+        <Text className="mb-3 mt-2 font-body text-[13px] leading-[19px] text-sage">{copy.intro}</Text>
+        {emergency?.phone ? <HelpResourceRow label={copy.emergency.label} name={copy.emergency.name} phone={emergency.phone} /> : null}
+        {support?.phone ? <HelpResourceRow label={copy.support.label} name={copy.support.name} phone={support.phone} sms={support.sms} /> : null}
+        {copy.resources.map((line) => (
+          <HelpResourceRow key={line.name} label={line.label} name={line.name} phone={line.phone} sms={line.sms} smsBody={line.smsBody} />
+        ))}
+      </ScrollView>
+      <BottomNav active="help" />
+      <NoiseOverlay />
+    </View>
+  );
+}

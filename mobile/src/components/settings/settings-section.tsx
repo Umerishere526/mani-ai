@@ -13,7 +13,7 @@ export interface SettingsSectionProps {
 export function SettingsSection({ title, children }: SettingsSectionProps) {
   return (
     <View className="mb-6">
-      <Text className="mb-2 px-4 font-sans-semibold text-xs uppercase tracking-[1px] text-secondary-400">
+      <Text className="mb-2 px-4 font-body-semibold text-xs uppercase tracking-[1px] text-secondary-400">
         {title}
       </Text>
       <View className="gap-1">{children}</View>

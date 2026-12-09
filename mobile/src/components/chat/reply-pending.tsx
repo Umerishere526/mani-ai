@@ -22,7 +22,7 @@ export function ReplyPending() {
     <View>
       <TypingIndicator />
       {isSlow ? (
-        <Text className="px-4 text-sm text-secondary-600" accessibilityLiveRegion="polite">
+        <Text className="px-4 font-body text-[12px] leading-[18px] text-sage" accessibilityLiveRegion="polite">
           {en.chat.stillThinking}
         </Text>
       ) : null}

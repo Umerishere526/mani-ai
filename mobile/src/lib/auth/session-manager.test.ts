@@ -38,8 +38,13 @@ class FakeAuth implements AuthService {
     this.refreshCalls += 1;
     return this.refreshResult();
   }
-  async signOut() {
+  revokedTokens: string[] = [];
+  signOutResult: () => Promise<void> = async () => {
     throw new AuthError('network');
+  };
+  async signOut(accessToken: string) {
+    this.revokedTokens.push(accessToken);
+    return this.signOutResult();
   }
 }
 
@@ -111,4 +116,15 @@ it('forgets the session on sign-out even when revoking it fails', async () => {
 
   expect(manager.getState().status).toBe('signedOut');
   expect(storage.items.has(STORAGE_KEY)).toBe(false);
+});
+
+it('signs out at once without waiting for the server to revoke the session', async () => {
+  const { auth, manager } = setup(session('kept'));
+  await manager.load();
+  auth.signOutResult = () => new Promise(() => undefined);
+
+  await manager.signOut();
+
+  expect(manager.getState().status).toBe('signedOut');
+  expect(auth.revokedTokens).toEqual(['kept']);
 });

@@ -1,0 +1,40 @@
+// ABOUTME: The exercise's dot formation on the player: smaller and formed before playback, enlarging and building itself
+// ABOUTME: again once the recording starts, animating per type while it plays and settling into its resting shades at the end.
+
+import { useEffect } from 'react';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import type { FormationType } from '@/lib/dot-formations';
+import en from '@/dictionaries/en.json';
+import { DotFormation } from './dot-formation';
+
+/** The formation's size before playback, against its full size. */
+const SMALL_OF_FULL = 0.62;
+
+export interface PlayerFormationProps {
+  type: FormationType;
+  /** The dots' colour while the formation moves. */
+  color: string;
+  /** The four shades it settles into at rest, lightest first. */
+  completion: readonly string[];
+  /** Width and height at full size, in points. */
+  size: number;
+  enlarged: boolean;
+  playing: boolean;
+  resting: boolean;
+}
+
+export function PlayerFormation({ type, color, completion, size, enlarged, playing, resting }: PlayerFormationProps) {
+  const scale = useSharedValue(enlarged ? 1 : SMALL_OF_FULL);
+
+  useEffect(() => {
+    scale.set(withTiming(enlarged ? 1 : SMALL_OF_FULL, { duration: 900, easing: Easing.inOut(Easing.cubic) }));
+  }, [enlarged, scale]);
+
+  const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
+
+  return (
+    <Animated.View style={style}>
+      <DotFormation type={type} size={size} color={color} completion={completion} playing={playing} resting={resting} building={enlarged} accessibilityLabel={en.exercises.formationLabel} />
+    </Animated.View>
+  );
+}

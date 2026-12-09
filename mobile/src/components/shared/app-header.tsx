@@ -1,19 +1,28 @@
-// ABOUTME: The app's shared top bar — hamburger/back button, optional title, and a
-// ABOUTME: Get Help Now + new-chat action pair (or custom right content) on the other side.
+// ABOUTME: The app's top bar — hamburger (or back button) and the "mani" wordmark on the left, Get Help and the
+// ABOUTME: new-chat action (or custom right content) on the right. Get Help opens the Get Help screen.
 
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@react-native-vector-icons/feather';
+import { Ionicons } from '@react-native-vector-icons/ionicons';
+import { router, type Href } from 'expo-router';
 import { colors } from '@/lib/tokens';
 import { cn } from '@/lib/utils';
 import en from '@/dictionaries/en.json';
 import { useDrawer } from '@/providers/drawer-provider';
+import { GetHelpIcon } from './get-help-icon';
+import { ScreenBackground } from './screen-background';
 import { Text } from './text';
+import { Wordmark } from './wordmark';
+
+const GET_HELP_ROUTE = '/get-help' as Href;
 
 export interface AppHeaderProps {
-  /** Optional title to display in center */
+  /** Optional title to display in center, in place of the wordmark */
   title?: string;
+  /** Content between the left and right buttons, in place of the wordmark, such as the player's progress bar */
+  center?: ReactNode;
   /** Show a back button instead of hamburger menu */
   showBack?: boolean;
   /** Icon to use for back button (default: chevron-left) */
@@ -26,8 +35,6 @@ export interface AppHeaderProps {
   rightContent?: ReactNode;
   /** Make the header background transparent */
   transparent?: boolean;
-  /** Custom background color class for the Get Help Now button */
-  helpButtonClassName?: string;
   /** Custom color for menu and edit icons */
   iconColor?: string;
   /** Called when the new-chat button is pressed */
@@ -38,78 +45,71 @@ export interface AppHeaderProps {
   hideBorder?: boolean;
   /** Position header absolutely over content */
   absolute?: boolean;
+  /** Show Get Help (default: true); the Get Help screen leaves it out */
+  showGetHelp?: boolean;
 }
 
 export function AppHeader({
   title,
+  center,
   showBack = false,
   backIcon = 'chevron-left',
   onBack,
   showNewChat = true,
   rightContent,
   transparent = false,
-  helpButtonClassName,
-  iconColor = colors.secondary[500],
+  iconColor = colors.pearl,
   onNewChatPress,
   showBorder = false,
   hideBorder = false,
   absolute = false,
+  showGetHelp = true,
 }: AppHeaderProps) {
   const insets = useSafeAreaInsets();
-  const { openDrawer, openCrisisDrawer } = useDrawer();
+  const { openDrawer } = useDrawer();
 
   return (
     <View
       style={{ paddingTop: insets.top }}
       className={cn(
-        'border-b border-secondary-500/20 bg-primary-900',
-        transparent && 'border-b-0 bg-transparent',
-        showBorder && 'border-b border-secondary-500/15',
+        'overflow-hidden border-b border-moss',
+        transparent && 'border-b-0',
+        showBorder && 'border-b border-moss',
         hideBorder && 'border-b-0',
         absolute && 'absolute left-0 right-0 top-0 z-10',
       )}
     >
-      <View className="flex-row items-center justify-between px-2 py-2">
-        {showBack ? (
-          <Pressable
-            onPress={onBack}
-            className="p-2"
-            accessibilityLabel={en.chat.goBackLabel}
-            accessibilityRole="button"
-            hitSlop={8}
-          >
-            <Feather name={backIcon} size={backIcon === 'x' ? 24 : 28} color={iconColor} />
-          </Pressable>
-        ) : (
-          <Pressable
-            onPress={openDrawer}
-            className="p-2"
-            accessibilityLabel={en.chat.openMenuLabel}
-            accessibilityRole="button"
-            hitSlop={8}
-          >
-            <Feather name="menu" size={24} color={iconColor} />
-          </Pressable>
-        )}
+      {transparent ? null : <ScreenBackground glow="upper" />}
+      <View className="h-14 flex-row items-center justify-between px-2">
+        <View className="flex-row items-center">
+          {showBack ? (
+            <Pressable onPress={onBack} className="p-2" accessibilityLabel={en.chat.goBackLabel} accessibilityRole="button" hitSlop={8}>
+              <Feather name={backIcon} size={backIcon === 'x' ? 24 : 28} color={iconColor} />
+            </Pressable>
+          ) : (
+            <Pressable onPress={openDrawer} className="p-2" accessibilityLabel={en.chat.openMenuLabel} accessibilityRole="button" hitSlop={8}>
+              <Feather name="menu" size={22} color={iconColor} />
+            </Pressable>
+          )}
+          {title || center ? null : <Wordmark className="ml-1" />}
+        </View>
 
-        {title && (
-          <Text className="mx-2 flex-1 text-center font-sans-semibold text-[17px]">{title}</Text>
-        )}
+        {title ? <Text className="mx-2 flex-1 text-center font-serif text-[17px] text-pearl">{title}</Text> : null}
+        {center ? <View className="mx-2 flex-1">{center}</View> : null}
 
         {rightContent ?? (
-          <View className="flex-row items-center gap-1">
-            <Pressable
-              onPress={openCrisisDrawer}
-              className={cn(
-                'min-h-11 flex-row items-center justify-center gap-1 rounded-full bg-primary-500 px-3 py-2 active:opacity-80',
-                helpButtonClassName,
-              )}
-              accessibilityLabel={en.chat.getHelpNowLabel}
-              accessibilityRole="button"
-            >
-              <Feather name="phone" size={14} color={colors.secondary[500]} />
-              <Text className="font-sans-semibold text-xs">{en.chat.getHelpNow}</Text>
-            </Pressable>
+          <View className="flex-row items-center">
+            {showGetHelp ? (
+              <Pressable
+                onPress={() => router.push(GET_HELP_ROUTE)}
+                className="min-h-11 flex-row items-center gap-2 px-2 active:opacity-60"
+                accessibilityLabel={en.chat.getHelpLabel}
+                accessibilityRole="button"
+              >
+                <GetHelpIcon size={20} color={iconColor} />
+                <Text className="font-body text-[12px]" style={{ color: iconColor }}>{en.chat.getHelp}</Text>
+              </Pressable>
+            ) : null}
 
             {showNewChat && (
               <Pressable
@@ -119,7 +119,7 @@ export function AppHeader({
                 accessibilityRole="button"
                 hitSlop={8}
               >
-                <Feather name="edit" size={22} color={iconColor} />
+                <Ionicons name="create-outline" size={22} color={iconColor} />
               </Pressable>
             )}
           </View>

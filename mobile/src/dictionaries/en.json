@@ -4,17 +4,20 @@
     "error": "Something went wrong",
     "retry": "Try again"
   },
+  "welcome": {
+    "title": "Welcome",
+    "titleNamed": "Welcome {name}",
+    "letsChat": "Let's Chat"
+  },
   "auth": {
-    "signInTitle": "Sign In",
-    "signInIntro": "Welcome back. Sign in with your email and password.",
+    "signInTitle": "Welcome back",
+    "noAccount": "Don't have an account?",
+    "signUpLink": "Sign up",
+    "signInLink": "Sign in",
     "signIn": "Sign In",
     "signingIn": "Signing in...",
-    "toSignUp": "New here? Create an account",
-    "signUpTitle": "Create Account",
-    "signUpIntro": "Create an account with your email and a password of at least 8 characters.",
     "signUp": "Create Account",
     "signingUp": "Creating account...",
-    "toSignIn": "Already have an account? Sign in",
     "confirmEmailTitle": "Check Your Email",
     "confirmEmailIntro": "We sent a confirmation link to the address below. Open it, then come back and sign in.",
     "emailLabel": "Email",
@@ -25,14 +28,270 @@
     "passwordHintSignUp": "Choose a password of at least 8 characters"
   },
   "onboarding": {
-    "title": "Welcome to MANI",
-    "intro": "A couple of quick choices so Mani can talk with you the way you like. You can change them later.",
-    "nicknameLabel": "What should Mani call you? (optional)",
-    "nicknamePlaceholder": "Your name or a nickname",
-    "nicknameHint": "Mani uses this name when talking with you",
-    "stylePrompt": "How would you like Mani to speak with you?",
-    "saving": "Saving...",
-    "profileLoadFailed": "We couldn't load your profile. Check your connection and try again."
+    "profileLoadFailed": "We couldn't load your profile. Check your connection and try again.",
+    "wordmark": "mani",
+    "trademark": "™",
+    "backLabel": "Go back",
+    "progressLabel": "Onboarding progress",
+    "continue": "Continue",
+    "breath": {
+      "title": "Take a\nDeep Breath",
+      "completeTitle": "How are you\nfeeling now?",
+      "ringLabel": "Breathing timer",
+      "begin": "Begin"
+    },
+    "meet": {
+      "title": "Meet mani™",
+      "taglineLine1": "Emotional Support",
+      "taglineLine2": "Made Simple",
+      "spiritLabel": "mani's spirit"
+    },
+    "age": {
+      "title": "Verify Your Age",
+      "intro": "Your answers will help us shape the app around your needs.",
+      "brackets": {
+        "under18": "Under 18",
+        "18-24": "18-24",
+        "25-34": "25-34",
+        "35-44": "35-44",
+        "45-54": "45-54",
+        "55-64": "55-64",
+        "65+": "65+"
+      }
+    },
+    "weCare": {
+      "title": "We Care",
+      "body": "mani is for adults 18 and older.",
+      "wrongAge": "I Selected the Wrong Age"
+    },
+    "terms": {
+      "title": "Terms & Privacy",
+      "dataTitle": "Your Data Is Yours",
+      "dataBody": "We never sell your personal information or use it for advertising. We use what you share to personalize your experience and improve mani.",
+      "knowTitle": "What to Know About mani",
+      "knowBody": "mani offers conversations and practical tools for emotional wellbeing. It is not a substitute for therapy, medical advice, or emergency care.",
+      "agreePrefix": "By continuing, you agree to our ",
+      "termsOfService": "Terms of Service",
+      "agreeMiddle": " and acknowledge our ",
+      "privacyPolicy": "Privacy Policy",
+      "agreeSuffix": ".",
+      "accept": "I Accept"
+    },
+    "name": {
+      "title": "What should we call you?",
+      "placeholder": "Your name",
+      "inputLabel": "Your name or nickname"
+    },
+    "feeling": {
+      "title": "How are you feeling now?",
+      "options": {
+        "calm": "Calm",
+        "hopeful": "Hopeful",
+        "stressed": "Stressed",
+        "worried": "Worried",
+        "overwhelmed": "Overwhelmed",
+        "frustrated": "Frustrated",
+        "drained": "Drained",
+        "unsure": "Unsure"
+      }
+    },
+    "focus": {
+      "title": "What would you like to focus on?",
+      "intro": "Choose as many areas as you like.",
+      "areas": {
+        "sleep": "Sleep",
+        "stress": "Stress",
+        "relationships": "Love & Relationships",
+        "worry": "Managing Worry",
+        "anxiety": "Anxiety",
+        "boundaries": "Boundaries",
+        "burnout": "Burnout",
+        "emotionalIntelligence": "Emotional Intelligence",
+        "habits": "Building New Habits",
+        "workplace": "Workplace Challenges"
+      }
+    },
+    "personalFocus": {
+      "title": "What would you like to achieve?",
+      "goals": {
+        "clarity": "Think more clearly",
+        "calm": "Feel less overwhelmed",
+        "sleep": "Sleep better",
+        "emotions": "Manage my emotions",
+        "relationships": "Strengthen my relationships",
+        "challenges": "Handle challenges effectively"
+      },
+      "controlTitle": "What Is Within Your Control?",
+      "controlIntro": "Focus on what you can influence right now.",
+      "controls": {
+        "thoughts": "My thoughts",
+        "responses": "My responses",
+        "decisions": "My decisions",
+        "actions": "My actions",
+        "boundaries": "My boundaries",
+        "habits": "My habits"
+      },
+      "controlNote": "Change begins when you focus on what you can control.",
+      "helpfulTitle": "What would be most helpful right now?",
+      "followUps": {
+        "clarity": {
+          "title": "Think More Clearly",
+          "intro": "Let’s focus on one thing that is on your mind right now.",
+          "prompt": "What’s challenging you right now?",
+          "options": [
+            "Look at it more objectively",
+            "Identify a practical next step",
+            "Decide what I can and can’t control"
+          ]
+        },
+        "calm": {
+          "title": "Feel Less Overwhelmed",
+          "intro": "Let’s focus on what feels most pressing for you right now.",
+          "prompt": "What is feeling overwhelming right now?",
+          "options": [
+            "Identify what to focus on first",
+            "Break it into manageable steps",
+            "Create a brief plan for today"
+          ]
+        },
+        "sleep": {
+          "title": "Sleep Better",
+          "intro": "Let’s focus on what can help you get more restful, consistent sleep.",
+          "prompt": "What is making it harder to sleep right now?",
+          "options": [
+            "Calm my mind before bed",
+            "Establish a more consistent routine",
+            "Improve my sleep environment"
+          ]
+        },
+        "emotions": {
+          "title": "Manage My Emotions",
+          "intro": "Let’s focus on how to respond to your emotions with more awareness and control.",
+          "prompt": "What emotion is most present for you right now?",
+          "options": [
+            "Understand what I’m feeling",
+            "Reduce the intensity of my emotions",
+            "Choose a more effective response"
+          ]
+        },
+        "relationships": {
+          "title": "Strengthen My Relationships",
+          "intro": "Let’s focus on how to improve communication, build trust and create stronger connections.",
+          "prompt": "Which relationship would you like to focus on right now?",
+          "options": [
+            "Improve how I communicate",
+            "Address a specific concern",
+            "Build more trust and understanding"
+          ]
+        },
+        "challenges": {
+          "title": "Handle Challenges Effectively",
+          "intro": "Let’s focus on practical ways to navigate a current challenge with greater confidence and control.",
+          "prompt": "What challenge would you like to focus on right now?",
+          "options": [
+            "Take a step back and look at the bigger picture",
+            "Identify my options and next steps",
+            "Build a short, practical action plan"
+          ]
+        }
+      }
+    },
+    "howHelps": {
+      "title": "How mani Helps",
+      "sections": [
+        {
+          "title": "Conversations That Make a Difference:",
+          "body": "Talk through what's on your mind with guidance tailored to you."
+        },
+        {
+          "title": "Practical Tools for Everyday Life:",
+          "body": "Explore guided exercises, breathing techniques, meditations, and resources for the areas you want to work on."
+        },
+        {
+          "title": "Created With Expertise and Care:",
+          "body": "Designed with expert guidance to provide thoughtful, non-clinical emotional support."
+        }
+      ]
+    },
+    "style": {
+      "title": "How would you like mani to speak to you?",
+      "intro": "Choose the style that fits you.",
+      "options": {
+        "directive": {
+          "label": "Directive",
+          "description": "Clear. Concise. Practical."
+        },
+        "reflective": {
+          "label": "Reflective",
+          "description": "Thoughtful. Perspective-building."
+        },
+        "supportive": {
+          "label": "Supportive",
+          "description": "Understanding. Encouraging."
+        }
+      },
+      "note": "You can change this at any time."
+    },
+    "notifications": {
+      "title": "mani™ Helps You Stay Focused",
+      "body": "Receive daily insights and practical guidance to think clearly, make better decisions, and stay focused on your goals.",
+      "enable": "Enable Notifications",
+      "notNow": "Not Now"
+    },
+    "membership": {
+      "title": "Choose Your Access",
+      "intro": "How will you be accessing mani?",
+      "individual": {
+        "label": "Individual Membership",
+        "description": "Subscribe to mani for personal use."
+      },
+      "employer": {
+        "label": "Employer-Sponsored Access",
+        "description": "Access mani through your organization."
+      },
+      "plans": {
+        "monthly": {
+          "name": "Monthly Membership",
+          "price": "$12.99",
+          "per": "per month",
+          "detail": "Full access"
+        },
+        "annual": {
+          "name": "Annual Membership",
+          "price": "$139.99",
+          "per": "per year",
+          "detail": "Full access",
+          "badge": "MOST POPULAR",
+          "equivalent": "Equivalent to $11.67 per month"
+        },
+        "trial": {
+          "name": "7-Day Free Trial",
+          "price": "$0",
+          "detail": "Chat access only during trial",
+          "after": "Then $12.99/month for full access unless canceled."
+        }
+      },
+      "renews": "Automatically renews unless canceled.",
+      "termsLink": "Terms",
+      "privacyLink": "Privacy",
+      "restoreLink": "Restore Purchases",
+      "activateTitle": "Activate Your Access",
+      "activateIntro": "Enter the access code provided by your organization.",
+      "codePlaceholder": "Organization access code",
+      "verify": "Verify Access",
+      "noCode": "Don't have an access code?\nContact your organization's benefits administrator."
+    },
+    "account": {
+      "title": "Create an account",
+      "apple": "Continue with Apple",
+      "google": "Continue with Google",
+      "facebook": "Continue with Facebook",
+      "email": "Continue with Email",
+      "comingSoon": "Coming soon",
+      "agreeMiddle": " and ",
+      "haveAccount": "Already have an account?",
+      "logIn": "Log in"
+    }
   },
   "errors": {
     "invalidCredentials": "That email and password don't match an account.",
@@ -40,15 +299,79 @@
     "userAlreadyExists": "An account with this email already exists. Try signing in.",
     "weakPassword": "Please choose a stronger password.",
     "rateLimited": "Too many attempts. Please wait a moment and try again.",
-    "network": "Can't reach MANI right now. Check your connection and try again.",
+    "network": "Can't reach mani right now. Check your connection and try again.",
     "timeout": "This is taking longer than it should. Please try again."
   },
   "home": {
-    "greeting": "Support starts here",
-    "loadingExercisesLabel": "Loading exercises",
-    "exerciseCardHint": "Tap to start this exercise",
-    "libraryLink": "For more tools, explore the library",
-    "libraryLinkHint": "Opens the exercise library"
+    "greetingFirst": "Hi {name}",
+    "greetingReturn": "Welcome back, {name}",
+    "greetingFirstAnonymous": "Hi there",
+    "greetingReturnAnonymous": "Welcome back",
+    "prompt": "What's on your mind?",
+    "themeHint": "Starts a chat about this",
+    "themes": [
+      "Burnout",
+      "Boundaries",
+      "Anxiety",
+      "Declutter your mind",
+      "Relax before sleep",
+      "Worry",
+      "Stress",
+      "Stop the spiral",
+      "Overthinking",
+      "Building self awareness",
+      "Relationships",
+      "Managing emotions",
+      "Overwhelm",
+      "Self doubt",
+      "Imposter syndrome",
+      "Workplace challenges",
+      "Building new habits",
+      "Work life challenges",
+      "Decision making",
+      "Calm your mind",
+      "Regaining control",
+      "Finding your balance",
+      "Strengthening your confidence",
+      "Releasing relationship stress",
+      "Quieting your mind for sleep",
+      "The cost of saying yes"
+    ],
+    "startChatting": "Start Chatting",
+    "exploreLibrary": "Explore Library",
+    "dailyPractice": "Daily Practice",
+    "myFavorites": "My Favorites",
+    "recentlyUsed": "Recently Used",
+    "exerciseCardHint": "Tap to start this exercise"
+  },
+  "drawer": {
+    "closeLabel": "Close menu",
+    "home": "Home",
+    "settings": {
+      "changeName": "Change name",
+      "notifications": "Notifications",
+      "changeEmail": "Change email",
+      "changePassword": "Change password",
+      "subscription": "Subscription management"
+    },
+    "startNewChat": "Start New Chat",
+    "previousChats": "Previous Chats",
+    "previousChatsHint": "Shows or hides your conversations",
+    "noChats": "No conversations yet",
+    "library": "Library",
+    "safety": "Safety",
+    "getInTouch": "Get in Touch with mani",
+    "faq": "FAQ",
+    "privacyPolicy": "Privacy Policy",
+    "terms": "Terms and Conditions",
+    "feedback": "Feedback",
+    "follow": "Follow",
+    "instagram": "Instagram",
+    "tiktok": "TikTok",
+    "youtube": "YouTube",
+    "reddit": "Reddit",
+    "expand": "show more",
+    "collapse": "show less"
   },
   "settings": {
     "title": "Settings",
@@ -121,7 +444,7 @@
   },
   "deleteAccount": {
     "title": "Delete Account",
-    "explanation": "Deleting your account permanently removes your conversations, your profile and your exercise history. MANI can't recover any of it afterwards.",
+    "explanation": "Deleting your account permanently removes your conversations, your profile and your exercise history. mani can't recover any of it afterwards.",
     "continue": "Continue",
     "confirmWarning": "Are you sure? This can't be undone.",
     "confirm": "Delete My Account",
@@ -130,51 +453,76 @@
     "cancel": "Keep My Account"
   },
   "exercises": {
-    "comingSoon": "150+ topics coming soon",
     "failedToLoad": "Failed to load exercises",
     "empty": "No exercises available yet",
     "loadingExerciseLabel": "Loading exercise",
     "failedToLoadAudio": "Failed to load audio. Please try again.",
     "playbackFailed": "Playback failed. Please try again.",
-    "begin": "Begin",
     "loadingAudio": "Loading...",
     "loadingAudioLabel": "Loading audio",
-    "beginLabel": "Begin exercise",
-    "beginHint": "Starts playing the exercise audio",
     "pauseLabel": "Pause exercise",
     "playLabel": "Play exercise",
-    "remainingTimeLabel": "Time remaining",
-    "completeTitle": "Exercise complete",
-    "continueChatting": "Continue chatting",
-    "visitLibrary": "Visit library",
     "comingSoonItem": "Coming soon",
-    "loadingLabel": "Loading the library"
+    "loadingLabel": "Loading the library",
+    "libraryTitle": "Library",
+    "searchPlaceholder": "Search topics or exercises",
+    "searchLabel": "Search topics or exercises",
+    "clearSearchLabel": "Clear search",
+    "searchTerms": [
+      "Worry",
+      "Anxiety",
+      "Overthinking",
+      "Stress",
+      "Sleep"
+    ],
+    "searchTermHint": "Searches the library for this",
+    "topicsHeading": "Topics",
+    "exercisesHeading": "Exercises",
+    "noResults": "Nothing in the library matches that yet.",
+    "recentlyUsed": "Recently Used",
+    "recentlyUsedHint": "Opens the exercises you used recently",
+    "recentEmpty": "The exercises you open will be listed here.",
+    "favorites": "Favorites",
+    "favoritesHint": "Opens the exercises you saved",
+    "favoritesEmpty": "The exercises you save will be listed here.",
+    "exerciseCount": {
+      "one": "{count} exercise",
+      "other": "{count} exercises"
+    },
+    "topicHint": "Opens this topic's exercises",
+    "lengthSeconds": "{count} seconds",
+    "lengthMinute": "{count} minute",
+    "lengthMinutes": "{count} minutes",
+    "spiritLabel": "mani's spirit",
+    "backToLibraryLabel": "Back to Library",
+    "elapsedOfTotalLabel": "{elapsed} of {total}",
+    "rewindLabel": "Back 15 seconds",
+    "forwardLabel": "Forward 15 seconds",
+    "skipSeconds": "15",
+    "exerciseProgressLabel": "Exercise progress",
+    "playbackProgressLabel": "Playback progress",
+    "formationLabel": "The exercise's dot formation",
+    "favoriteLabel": "Save to Favorites",
+    "unfavoriteLabel": "Remove from Favorites",
+    "helpedLabel": "It helped",
+    "notHelpedLabel": "It did not help"
   },
   "shared": {
-    "gradientSphereLabel": "Mani sphere",
     "sendButtonLabel": "Send message"
   },
   "chat": {
     "typingIndicatorLabel": "Mani is typing",
     "openMenuLabel": "Open menu",
-    "getHelpNowLabel": "Get help now",
-    "getHelpNow": "Get Help Now",
     "newConversationLabel": "New conversation",
     "messageInputLabel": "Message input",
     "messageInputHint": "Type your message here",
     "messagePlaceholder": "Message",
     "getHelpLabel": "Get help",
     "getHelp": "Get Help",
-    "closeDrawerLabel": "Close drawer",
-    "closeMenuLabel": "Close menu",
-    "startNewConversationLabel": "Start new conversation",
-    "startNewConversation": "Start New Conversation",
-    "openSettingsLabel": "Open settings",
     "goBackLabel": "Go back",
     "userMessageLabel": "You: {message}",
     "maniMessageLabel": "Mani: {message}",
     "threadLabel": "Conversation: {title}",
-    "profileFallbackName": "User",
     "newConversationFallbackTitle": "New conversation",
     "dateGroups": {
       "today": "Today",
@@ -185,20 +533,17 @@
     "styles": {
       "directive": {
         "label": "Directive",
-        "description": "Mani leads you toward clarity, action, and next steps"
+        "description": "mani leads you toward clarity, action, and next steps"
       },
       "supportive": {
         "label": "Supportive",
-        "description": "Mani validates your experience with warmth and encouragement"
+        "description": "mani validates your experience with warmth and encouragement"
       },
       "reflective": {
         "label": "Reflective",
-        "description": "Mani reflects back what you share to help you explore it more deeply"
+        "description": "mani reflects back what you share to help you explore it more deeply"
       }
     },
-    "navHome": "Home",
-    "navLibrary": "Library",
-    "navGetHelpNow": "Get Help Now",
     "messagesListLabel": "Chat messages",
     "crisisBannerText": "Chat is paused. Tap to view support resources.",
     "crisisBannerLabel": "View crisis resources",
@@ -266,6 +611,51 @@
     }
   },
   "disclosure": {
-    "aiCompanion": "MANI is an AI companion, not a therapist."
+    "aiCompanion": "mani is an AI companion, not a therapist."
+  },
+  "nav": {
+    "home": "Home",
+    "chat": "Chat",
+    "library": "Library",
+    "getHelp": "Get Help"
+  },
+  "getHelp": {
+    "title": "Get Help Now",
+    "intro": "If you or someone you know is in distress or considering self-harm, reach out now. These numbers are free, confidential, and available 24/7.",
+    "call": "Call",
+    "text": "Text",
+    "callLabel": "Call {name}",
+    "textLabel": "Text {name}",
+    "emergency": {
+      "label": "Emergency",
+      "name": "911 Immediate Danger"
+    },
+    "support": {
+      "label": "Suicide & Crisis Support",
+      "name": "988 Lifeline"
+    },
+    "resources": [
+      {
+        "label": "Domestic Violence Support",
+        "name": "National Domestic Violence Hotline",
+        "phone": "1-800-799-7233",
+        "sms": "88788",
+        "smsBody": "START"
+      },
+      {
+        "label": "LGBTQ+ Crisis Support",
+        "name": "The Trevor Project",
+        "phone": "1-866-488-7386",
+        "sms": "678-678",
+        "smsBody": "START"
+      },
+      {
+        "label": "Mental Health & Substance Use Support",
+        "name": "SAMHSA National Helpline",
+        "phone": "1-800-662-4357",
+        "sms": null,
+        "smsBody": null
+      }
+    ]
   }
 }

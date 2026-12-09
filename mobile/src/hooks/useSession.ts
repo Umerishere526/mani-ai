@@ -5,5 +5,6 @@ import { useSyncExternalStore } from 'react';
 import { sessionManager } from '@/lib/api';
 
 export function useSession() {
-  return useSyncExternalStore(sessionManager.subscribe, sessionManager.getState);
+  // Static web rendering has no stored session, so the server sees the same 'loading' state the app starts in.
+  return useSyncExternalStore(sessionManager.subscribe, sessionManager.getState, sessionManager.getState);
 }

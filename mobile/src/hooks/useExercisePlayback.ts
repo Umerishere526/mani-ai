@@ -1,36 +1,53 @@
-// ABOUTME: Playback clock for an exercise — play/pause, progress, remaining time and completion.
-// ABOUTME: Driven by a timer, since no audio module is installed to report real playback.
+// ABOUTME: Plays an exercise's recording from the signed audio URL, audible even on silent: play/pause, 15-second
+// ABOUTME: skips, elapsed and total time, progress, completion, and replay from the start.
 
 import { useEffect, useState } from 'react';
+import { useEventListener } from 'expo';
+import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 
-const TICK_MS = 250;
-
-export function useExercisePlayback(durationMs: number) {
-  const [isRunning, setIsRunning] = useState(false);
+export function useExercisePlayback(audioUrl: string | null, listedSeconds: number) {
+  const player = useAudioPlayer(audioUrl ? { uri: audioUrl } : null);
+  const status = useAudioPlayerStatus(player);
   const [hasStarted, setHasStarted] = useState(false);
-  const [elapsedMs, setElapsedMs] = useState(0);
-  const isComplete = hasStarted && elapsedMs >= durationMs;
-  const isPlaying = isRunning && !isComplete;
+  const [isComplete, setIsComplete] = useState(false);
 
   useEffect(() => {
-    if (!isPlaying) return;
-    const interval = setInterval(() => {
-      setElapsedMs((prev) => Math.min(prev + TICK_MS, durationMs));
-    }, TICK_MS);
-    return () => clearInterval(interval);
-  }, [isPlaying, durationMs]);
+    setAudioModeAsync({ playsInSilentMode: true });
+  }, []);
+
+  useEventListener(player, 'playbackStatusUpdate', (update) => {
+    if (update.didJustFinish) setIsComplete(true);
+  });
+
+  const totalSeconds = status.duration > 0 ? status.duration : listedSeconds;
+  const elapsedSeconds = isComplete ? totalSeconds : Math.min(status.currentTime, totalSeconds);
 
   const togglePlayback = () => {
+    if (status.playing) {
+      player.pause();
+      return;
+    }
     setHasStarted(true);
-    setIsRunning((prev) => !prev);
+    if (isComplete) {
+      setIsComplete(false);
+      player.seekTo(0);
+    }
+    player.play();
+  };
+
+  /** Moves the recording by `seconds`, back or ahead, held within its length. */
+  const seekBy = (seconds: number) => {
+    player.seekTo(Math.min(totalSeconds, Math.max(0, status.currentTime + seconds)));
   };
 
   return {
-    isPlaying,
+    isPlaying: status.playing,
     hasStarted,
     isComplete,
-    progress: durationMs > 0 ? elapsedMs / durationMs : 1,
-    remainingSeconds: (durationMs - elapsedMs) / 1000,
+    elapsedSeconds,
+    totalSeconds,
+    progress: totalSeconds > 0 ? elapsedSeconds / totalSeconds : 0,
     togglePlayback,
+    seekBy,
   };
 }

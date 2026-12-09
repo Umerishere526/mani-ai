@@ -44,7 +44,7 @@ export function SettingsRow({
     >
       <View className="flex-1 flex-row items-center">
         <Feather name={icon} size={20} color={colors.secondary[500]} />
-        <Text className="ml-3 font-sans-medium text-base">{label}</Text>
+        <Text className="ml-3 font-body-medium text-base">{label}</Text>
       </View>
       {accessory === 'chevron' && <Feather name="chevron-right" size={20} color={colors.secondary[400]} />}
       {accessory === 'toggle' && (

@@ -1,4 +1,4 @@
-// ABOUTME: Three-dot "Mani is typing" bubble shown while waiting for a chat response.
+// ABOUTME: Three sage dots on the background, where Mani's next line will appear, shown while waiting for a reply.
 // ABOUTME: Each dot pulses in a staggered loop, or stays still when the system asks for reduced motion.
 
 import { useEffect } from 'react';
@@ -48,14 +48,14 @@ function useDotStyle(delay: number) {
 
 function Dot({ delay }: { delay: number }) {
   const style = useDotStyle(delay);
-  return <Animated.View className="h-2 w-2 rounded-full bg-primary-600" style={style} />;
+  return <Animated.View className="h-2 w-2 rounded-full bg-sage" style={style} />;
 }
 
 export function TypingIndicator() {
   return (
-    <View className="my-1 items-start px-4">
+    <View className="my-2 items-start px-4">
       <View
-        className="max-w-[80%] rounded-tl-sm rounded-lg bg-primary-350 px-4 py-4"
+        className="py-2"
         accessible
         accessibilityLabel={en.chat.typingIndicatorLabel}
         accessibilityRole="text"

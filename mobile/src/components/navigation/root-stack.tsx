@@ -1,5 +1,5 @@
-// ABOUTME: The app's route guard: signed out reaches only sign-in and sign-up, signed in but
-// ABOUTME: not onboarded reaches only onboarding, and everyone else reaches the app itself.
+// ABOUTME: The app's route guard: signed out reaches only onboarding, sign-in and sign-up, signed in but not onboarded
+// ABOUTME: only onboarding, everyone else the app itself; it also notes whether the launch began signed in, for Home.
 
 import { useEffect } from 'react';
 import { ActivityIndicator, View } from 'react-native';
@@ -9,8 +9,10 @@ import { ProfileLoadError } from '@/components/onboarding';
 import en from '@/dictionaries/en.json';
 import { useSession } from '@/hooks/useSession';
 import { sessionManager } from '@/lib/api';
+import { launchBreath } from '@/lib/home/launch-breath';
 import { colors } from '@/lib/tokens';
 import { useOnboarding } from '@/providers';
+import { ScreenBackground } from '@/components/shared';
 
 export function RootStack() {
   const { status } = useSession();
@@ -29,29 +31,36 @@ export function RootStack() {
   if (!isSettled) {
     return (
       <View className="flex-1 items-center justify-center bg-primary-900">
+        <ScreenBackground />
         <ActivityIndicator color={colors.secondary[500]} accessibilityLabel={en.common.loading} />
       </View>
     );
   }
+
+  // Settled once, so this runs during render, before Home first reads it; only the launch's first answer counts.
+  if (onboarding.status !== 'error') launchBreath.noteLaunch(isSignedIn && onboarding.status === 'done');
 
   if (isSignedIn && onboarding.status === 'error') {
     return <ProfileLoadError onRetry={onboarding.retry} onSignOut={() => sessionManager.signOut()} />;
   }
 
   return (
-    <Stack screenOptions={{ headerShown: false }}>
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.primary[900] } }}>
+      <Stack.Protected guard={!isSignedIn || onboarding.status === 'needed'}>
+        <Stack.Screen name="(onboarding)" />
+      </Stack.Protected>
       <Stack.Protected guard={!isSignedIn}>
         <Stack.Screen name="sign-in" />
         <Stack.Screen name="sign-up" />
       </Stack.Protected>
-      <Stack.Protected guard={isSignedIn && onboarding.status === 'needed'}>
-        <Stack.Screen name="onboarding" />
-      </Stack.Protected>
       <Stack.Protected guard={isSignedIn && onboarding.status === 'done'}>
         <Stack.Screen name="index" />
+        <Stack.Screen name="welcome" />
+        <Stack.Screen name="breathe" />
         <Stack.Screen name="chat" />
         <Stack.Screen name="settings" />
         <Stack.Screen name="exercises" />
+        <Stack.Screen name="get-help" />
         <Stack.Screen name="change-password" options={{ presentation: 'modal' }} />
         <Stack.Screen name="change-email" options={{ presentation: 'modal' }} />
         <Stack.Screen name="delete-account" options={{ presentation: 'modal' }} />

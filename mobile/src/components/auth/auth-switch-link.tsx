@@ -1,21 +1,21 @@
-// ABOUTME: The line under an auth form that moves between sign-in and sign-up, replacing
-// ABOUTME: the current screen so back never cycles between the two.
+// ABOUTME: The body line under the sign-in and sign-up forms that offers the other way in: a prompt and, on the
+// ABOUTME: same line, the underlined link to it.
 
-import { Link, type Href } from 'expo-router';
-import { Pressable } from 'react-native';
-import { Text } from '@/components/shared';
+import { BodyText } from '@/components/onboarding';
 
 export interface AuthSwitchLinkProps {
-  href: Href;
-  label: string;
+  prompt: string;
+  linkLabel: string;
+  onPress: () => void;
 }
 
-export function AuthSwitchLink({ href, label }: AuthSwitchLinkProps) {
+export function AuthSwitchLink({ prompt, linkLabel, onPress }: AuthSwitchLinkProps) {
   return (
-    <Link href={href} replace asChild>
-      <Pressable accessibilityRole="link" className="mt-6 min-h-11 items-center justify-center">
-        <Text className="font-sans-medium text-sm text-secondary-500/80">{label}</Text>
-      </Pressable>
-    </Link>
+    <BodyText className="text-center">
+      {prompt}{' '}
+      <BodyText className="text-pearl underline" accessibilityRole="link" onPress={onPress}>
+        {linkLabel}
+      </BodyText>
+    </BodyText>
   );
 }

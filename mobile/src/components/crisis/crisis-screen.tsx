@@ -43,7 +43,7 @@ export function CrisisScreen() {
 
           <ScrollView contentContainerClassName="items-center gap-5 px-6 pb-8 pt-2" bounces={false}>
             {pause ? null : (
-              <Text className="text-center font-sans-semibold text-2xl" accessibilityRole="header">
+              <Text className="text-center font-body-semibold text-2xl" accessibilityRole="header">
                 {en.crisis.title}
               </Text>
             )}

@@ -2,7 +2,6 @@
 // ABOUTME: screen with the helplines instead of letting them keep typing.
 
 import { Pressable } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import en from '@/dictionaries/en.json';
 import { Text } from '@/components/shared';
 
@@ -11,18 +10,15 @@ export interface CrisisBannerProps {
 }
 
 export function CrisisBanner({ onPress }: CrisisBannerProps) {
-  const insets = useSafeAreaInsets();
-
   return (
     <Pressable
       onPress={onPress}
-      className="items-center justify-center bg-primary-900 px-5 pt-8 active:bg-primary-800"
-      style={{ paddingBottom: insets.bottom + 24 }}
+      className="items-center justify-center border-t border-pearl/10 bg-support px-5 py-6 active:bg-tonal"
       accessibilityRole="button"
       accessibilityLabel={en.chat.crisisBannerLabel}
       accessibilityHint={en.chat.crisisBannerHint}
     >
-      <Text className="text-center font-sans-semibold text-[17px] leading-6">{en.chat.crisisBannerText}</Text>
+      <Text className="text-center font-body text-[15px] leading-[22px] text-pearl">{en.chat.crisisBannerText}</Text>
     </Pressable>
   );
 }

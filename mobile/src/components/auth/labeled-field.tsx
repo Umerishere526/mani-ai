@@ -13,7 +13,7 @@ export interface LabeledFieldProps {
 export function LabeledField({ label, children }: LabeledFieldProps) {
   return (
     <View className="mb-6">
-      <Text className="mb-2 font-sans-medium text-sm text-secondary-500/90">{label}</Text>
+      <Text className="mb-2 font-body-medium text-sm text-secondary-500/90">{label}</Text>
       <View className="flex-row items-center rounded-xl border border-secondary-500/15 bg-secondary-500/8">
         {children}
       </View>

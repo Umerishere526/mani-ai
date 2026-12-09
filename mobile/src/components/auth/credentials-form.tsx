@@ -2,7 +2,7 @@
 // ABOUTME: the screen decides what submitting does and how long a password must be.
 
 import { useRef, useState } from 'react';
-import type { TextInput as RNTextInput } from 'react-native';
+import type { TextInputInstance } from 'react-native';
 import { PrimaryButton, TextInput } from '@/components/shared';
 import en from '@/dictionaries/en.json';
 import { isValidEmail } from '@/lib/utils';
@@ -33,7 +33,7 @@ export function CredentialsForm({
 }: CredentialsFormProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const passwordRef = useRef<RNTextInput>(null);
+  const passwordRef = useRef<TextInputInstance>(null);
 
   const trimmedEmail = email.trim();
   const isValid = isValidEmail(trimmedEmail) && password.length >= minPasswordLength;

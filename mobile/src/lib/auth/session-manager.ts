@@ -105,9 +105,10 @@ export function createSessionManager({
     },
     async signOut() {
       const token = state.session?.accessToken;
-      // Revoking the refresh token is best effort; this device forgets the session regardless.
-      if (token) await auth.signOut(token).catch(() => undefined);
       await forget();
+      // Revoking the refresh token is best effort and goes on after this device has forgotten the session, so signing
+      // out never waits on the network.
+      if (token) auth.signOut(token).catch(() => undefined);
     },
     refreshAccessToken,
     async getAccessToken(): Promise<string | null> {

@@ -1,5 +1,5 @@
-// ABOUTME: A single chat message — a filled bubble for the user, full-width markdown for
-// ABOUTME: Mani. Both animate in with a fade + slide on mount (skippable via `animate`).
+// ABOUTME: A single chat message: the person's in a rounded bubble of the accent green on the right, Mani's as
+// ABOUTME: plain markdown on the background. Both animate in with a fade + slide on mount (skippable via `animate`).
 
 import { useEffect, useMemo } from 'react';
 import { View } from 'react-native';
@@ -51,13 +51,13 @@ export function MessageBubble({ message, animate = true }: MessageBubbleProps) {
     return (
       <View className="my-1 items-end px-4">
         <Animated.View
-          className="max-w-[80%] rounded-lg rounded-tr-sm bg-primary-600 px-3 py-2"
+          className="max-w-[78%] rounded-2xl bg-moss px-4 py-2.5"
           style={animatedStyle}
           accessible
           accessibilityRole="text"
           accessibilityLabel={fillTemplate(en.chat.userMessageLabel, { message: message.content })}
         >
-          <Text className="text-base leading-6">{message.content}</Text>
+          <Text className="font-body text-[15px] leading-[22px] text-pearl">{message.content}</Text>
         </Animated.View>
       </View>
     );

@@ -3,26 +3,26 @@
 
 /**
  * Keep this in sync with the `@theme` block in src/global.css by hand — there is no
- * codegen step linking them. Prefer Tailwind classNames (`bg-primary-900`, `font-sans-bold`)
+ * codegen step linking them. Prefer Tailwind classNames (`bg-primary-900`, `font-body-bold`)
  * everywhere a className is possible; reach for these constants only where the API takes a
  * raw value instead of a class (expo-linear-gradient's `colors` prop, react-native-svg
  * `stroke`, Reanimated `interpolateColor` outputs, react-native-marked's `styles` prop).
  */
 export const colors = {
   primary: {
-    50: '#F2F6F0',
-    100: '#E0E9DC',
-    200: '#C5D6BC',
-    300: '#A5BB88',
-    325: '#8BA872',
-    350: '#749A5E',
-    375: '#5E874C',
-    400: '#4D7640',
-    500: '#43653A',
-    600: '#395631',
-    700: '#2E4628',
-    800: '#24371F',
-    900: '#1A2816',
+    50: '#EEF5F1',
+    100: '#D5E6DC',
+    200: '#AECDBB',
+    300: '#84B398',
+    325: '#70A487',
+    350: '#5D9576',
+    375: '#4B8566',
+    400: '#3A7556',
+    500: '#2A6045',
+    600: '#22553D',
+    700: '#1A4A34',
+    800: '#123A29',
+    900: '#0E2E1E',
   },
   secondary: {
     50: '#FFFCF7',
@@ -36,6 +36,26 @@ export const colors = {
     800: '#D4BC99',
     900: '#C2A780',
   },
+  pearl: '#F3EFE6',
+  mist: '#C9CCC8',
+  sage: '#B9C9BF',
+  stone: '#9AA39F',
+  ink: '#07080A',
+  // The lookbook's tonal family around the primary green: deep edges, supporting green, the lighter tonal area
+  // the glow lifts to, and the accent (moss) the spirit and ring are drawn in. A pressed capsule is the supporting green.
+  deep: '#071B12',
+  support: '#1B3D2B',
+  tonal: '#2C503B',
+  moss: '#47664E',
+  /** The breathing ring's unfilled track, the dark shadow the moss arc fills (sampled from the lookbook's mockup). */
+  shadow: '#203D2C',
+  /** The lookbook's "Original MANI Green" palette, darkest to lightest: the name screen's gradient runs through it. */
+  maniGreens: ['#0E2E1E', '#16432B', '#205837', '#2C6D45', '#398253', '#489663', '#5DAA77', '#78BD90', '#99CFAA', '#BCE1C7'],
+  /** Body copy under the ivory headings: a light grey-green, so a heading never sits on white body text. */
+  muted: '#D0DDD3',
+  pressed: '#1B3D2B',
+  // Library Home: the search bar and the two quick-access capsules.
+  library: { search: '#16432B', recent: '#205837', favorites: '#233C60' },
   bg: {
     default: '#FAFAF8',
     card: '#FFFFFF',
@@ -79,10 +99,9 @@ export const radii = {
 } as const;
 
 export const fonts = {
-  regular: 'Montserrat-Regular',
-  medium: 'Montserrat-Medium',
-  semibold: 'Montserrat-SemiBold',
-  bold: 'Montserrat-Bold',
+  serif: 'LibreBaskerville-Regular',
+  serifBold: 'LibreBaskerville-Bold',
+  body: 'Avenir-Book',
 } as const;
 
 export type Colors = typeof colors;

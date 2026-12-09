@@ -63,7 +63,7 @@ export function SecondaryButton({
       >
         <Animated.Text
           maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
-          className="font-sans-semibold text-base"
+          className="font-body-semibold text-base"
           style={animatedTextStyle}
         >
           {label}

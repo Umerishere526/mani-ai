@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "MANI",
+    "name": "mani™",
     "slug": "mani",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -9,7 +9,9 @@
     "userInterfaceStyle": "dark",
     "ios": {
       "bundleIdentifier": "com.mani.app",
-      "icon": "./assets/expo.icon"
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "com.mani.app",
@@ -30,9 +32,9 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "backgroundColor": "#0E2E1E",
+          "image": "./assets/images/mani-logo-white.png",
+          "imageWidth": 160
         }
       ],
       [
@@ -40,46 +42,26 @@
         {
           "ios": {
             "fonts": [
-              "./node_modules/@expo-google-fonts/montserrat/400Regular/Montserrat_400Regular.ttf",
-              "./node_modules/@expo-google-fonts/montserrat/500Medium/Montserrat_500Medium.ttf",
-              "./node_modules/@expo-google-fonts/montserrat/600SemiBold/Montserrat_600SemiBold.ttf",
-              "./node_modules/@expo-google-fonts/montserrat/700Bold/Montserrat_700Bold.ttf"
+              "./node_modules/@expo-google-fonts/libre-baskerville/400Regular/LibreBaskerville_400Regular.ttf",
+              "./node_modules/@expo-google-fonts/libre-baskerville/700Bold/LibreBaskerville_700Bold.ttf"
             ]
           },
           "android": {
             "fonts": [
               {
-                "fontFamily": "Montserrat-Regular",
+                "fontFamily": "LibreBaskerville-Regular",
                 "fontDefinitions": [
                   {
-                    "path": "./node_modules/@expo-google-fonts/montserrat/400Regular/Montserrat_400Regular.ttf",
+                    "path": "./node_modules/@expo-google-fonts/libre-baskerville/400Regular/LibreBaskerville_400Regular.ttf",
                     "weight": 400
                   }
                 ]
               },
               {
-                "fontFamily": "Montserrat-Medium",
+                "fontFamily": "LibreBaskerville-Bold",
                 "fontDefinitions": [
                   {
-                    "path": "./node_modules/@expo-google-fonts/montserrat/500Medium/Montserrat_500Medium.ttf",
-                    "weight": 500
-                  }
-                ]
-              },
-              {
-                "fontFamily": "Montserrat-SemiBold",
-                "fontDefinitions": [
-                  {
-                    "path": "./node_modules/@expo-google-fonts/montserrat/600SemiBold/Montserrat_600SemiBold.ttf",
-                    "weight": 600
-                  }
-                ]
-              },
-              {
-                "fontFamily": "Montserrat-Bold",
-                "fontDefinitions": [
-                  {
-                    "path": "./node_modules/@expo-google-fonts/montserrat/700Bold/Montserrat_700Bold.ttf",
+                    "path": "./node_modules/@expo-google-fonts/libre-baskerville/700Bold/LibreBaskerville_700Bold.ttf",
                     "weight": 700
                   }
                 ]
@@ -89,11 +71,26 @@
         }
       ],
       "@react-native-vector-icons/feather",
-      "@react-native-vector-icons/ionicons"
+      "@react-native-vector-icons/ionicons",
+      "expo-audio",
+      "expo-asset"
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "f44e15bc-a664-4a0d-9bff-2f4220d050b4"
+      }
+    },
+    "owner": "umerishere526s-team",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/f44e15bc-a664-4a0d-9bff-2f4220d050b4"
+    },
+    "backgroundColor": "#0E2E1E"
   }
 }

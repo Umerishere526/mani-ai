@@ -17,6 +17,9 @@ export interface Exercise {
   audioUrl: string | null;
 }
 
+/** The person's thumbs up or down on an exercise once it ends. */
+export type ExerciseRating = 'up' | 'down';
+
 /** A library topic; its id is the `category` its own exercises carry. */
 export interface Topic {
   id: string;

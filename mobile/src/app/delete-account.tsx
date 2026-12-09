@@ -22,7 +22,7 @@ export default function DeleteAccountScreen() {
     <AuthScreenShell title={en.deleteAccount.title} onBack={() => router.back()} backAccessibilityLabel={en.chat.goBackLabel}>
       {isConfirming ? (
         <>
-          <Text className="mb-8 font-sans-semibold text-base leading-6">{en.deleteAccount.confirmWarning}</Text>
+          <Text className="mb-8 font-body-semibold text-base leading-6">{en.deleteAccount.confirmWarning}</Text>
           <FormError message={remove.error ? errorMessage(remove.error) : null} />
           <PrimaryButton
             label={remove.isRunning ? en.deleteAccount.deleting : en.deleteAccount.confirm}

@@ -1,61 +1,74 @@
-// ABOUTME: Library screen — the client's topics in her order as gradient cards, each with its blurb, each opening
-// ABOUTME: its topic's exercises. Read from GET /v1/exercises/topics.
+// ABOUTME: Library Home (Phase 2 lookbook, screen 24): search over topics and exercises, suggested terms, Recently
+// ABOUTME: Used and Favorites, and the ten topics as square capsules; `recent=1` or `favorites=1` shows that list instead.
 
 import { useState } from "react";
-import { router } from "expo-router";
-import { Pressable, ScrollView, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
-import { AppHeader, CardGradient, Text } from "@/components/shared";
-import { LibraryLoading } from "@/components/exercises";
+import { router, useLocalSearchParams } from "expo-router";
+import { ScrollView, View } from "react-native";
+import { AppHeader, BottomNav, Text } from "@/components/shared";
+import { LibraryList, LibraryLoading, LibrarySearch, QuickAccess, SearchCapsules, SearchResults, TopicGrid } from "@/components/exercises";
+import { useFavorites } from "@/hooks/useFavorites";
 import { useLoad } from "@/hooks/useLoad";
-import { useResponsiveTypography } from "@/hooks/useResponsiveTypography";
-import { getTopics } from "@/lib/api/exercises";
+import { useRecentExercises } from "@/hooks/useRecentExercises";
+import { getExercises, getTopics } from "@/lib/api/exercises";
+import { countByTopic, searchLibrary } from "@/lib/library";
 import en from "@/dictionaries/en.json";
 
-export default function ExerciseCategoriesScreen() {
-  const typography = useResponsiveTypography();
-  const [isScrolled, setIsScrolled] = useState(false);
+export default function LibraryHomeScreen() {
+  const params = useLocalSearchParams<{ recent?: string; favorites?: string }>();
+  const [query, setQuery] = useState("");
   const topics = useLoad("topics", getTopics);
-
-  const handleScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    setIsScrolled(event.nativeEvent.contentOffset.y > 0);
-  };
+  const catalog = useLoad("catalog", getExercises);
+  const recent = useRecentExercises();
+  const favorites = useFavorites();
+  const list = params.recent === "1" ? "recent" : params.favorites === "1" ? "favorites" : null;
+  const searching = query.trim() !== "";
 
   return (
     <View className="flex-1 bg-primary-900">
-      <AppHeader hideBorder={!isScrolled} />
-      <ScrollView
-        className="flex-1 px-4 pt-4"
-        contentContainerStyle={{ paddingBottom: 16 }}
-        onScroll={handleScroll}
-        scrollEventThrottle={16}
-      >
-        {topics.data === null ? (
-          <LibraryLoading failed={topics.failed} onRetry={topics.retry} />
+      <AppHeader showBack={list !== null} onBack={() => router.back()} transparent />
+      <ScrollView className="flex-1 px-5 pt-2" contentContainerStyle={{ paddingBottom: 28 }} keyboardShouldPersistTaps="handled">
+        {list !== null ? (
+          catalog.data === null ? (
+            <LibraryLoading failed={catalog.failed} onRetry={catalog.retry} />
+          ) : (
+            <LibraryList
+              title={list === "recent" ? en.exercises.recentlyUsed : en.exercises.favorites}
+              ids={list === "recent" ? recent.ids : favorites.ids}
+              catalog={catalog.data}
+              emptyText={list === "recent" ? en.exercises.recentEmpty : en.exercises.favoritesEmpty}
+            />
+          )
         ) : (
-          <View className="gap-3">
-            {topics.data.map((topic) => (
-              <Pressable
-                key={topic.id}
-                onPress={() => router.push(`/exercises/${topic.id}`)}
-                className="overflow-hidden rounded-lg p-4 active:opacity-70"
-                accessibilityRole="button"
-                accessibilityLabel={topic.title}
-                accessibilityHint={topic.blurb}
-              >
-                <CardGradient />
-                <Text
-                  className="mb-1 font-sans-semibold text-white"
-                  style={{ fontSize: typography.body.fontSize, lineHeight: typography.body.lineHeight }}
-                >
-                  {topic.title}
-                </Text>
-                {topic.blurb ? <Text className="text-sm leading-5 text-white/80">{topic.blurb}</Text> : null}
-              </Pressable>
-            ))}
-          </View>
+          <>
+            <Text className="mb-3 font-serif text-[20px] leading-[28px] text-pearl" accessibilityRole="header">
+              {en.exercises.libraryTitle}
+            </Text>
+            <LibrarySearch query={query} onChange={setQuery} />
+            <View className="mt-3">
+              <SearchCapsules active={query} onPick={setQuery} />
+            </View>
+            {searching ? (
+              topics.data === null || catalog.data === null ? (
+                <LibraryLoading failed={topics.failed || catalog.failed} onRetry={() => { topics.retry(); catalog.retry(); }} />
+              ) : (
+                <SearchResults results={searchLibrary(query, topics.data, catalog.data)} />
+              )
+            ) : (
+              <>
+                <View className="my-3">
+                  <QuickAccess />
+                </View>
+                {topics.data === null ? (
+                  <LibraryLoading failed={topics.failed} onRetry={topics.retry} />
+                ) : (
+                  <TopicGrid topics={topics.data} counts={countByTopic(catalog.data ?? [])} />
+                )}
+              </>
+            )}
+          </>
         )}
-        <Text className="mt-6 text-center text-base text-white/70">{en.exercises.comingSoon}</Text>
       </ScrollView>
+      <BottomNav active="library" />
     </View>
   );
 }

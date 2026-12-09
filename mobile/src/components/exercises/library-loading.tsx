@@ -9,13 +9,15 @@ import en from '@/dictionaries/en.json';
 export interface LibraryLoadingProps {
   failed: boolean;
   onRetry: () => void;
+  /** The spinner's colour; the Library's green unless given, as on a topic's player. */
+  color?: string;
 }
 
-export function LibraryLoading({ failed, onRetry }: LibraryLoadingProps) {
+export function LibraryLoading({ failed, onRetry, color = colors.secondary[500] }: LibraryLoadingProps) {
   if (failed) return <LoadFailed onRetry={onRetry} />;
   return (
     <View className="items-center py-8">
-      <ActivityIndicator size="small" color={colors.secondary[500]} accessibilityLabel={en.exercises.loadingLabel} />
+      <ActivityIndicator size="small" color={color} accessibilityLabel={en.exercises.loadingLabel} />
     </View>
   );
 }

@@ -2,7 +2,7 @@
 // ABOUTME: so we can't tell whether they still need onboarding: retry, or sign out.
 
 import { View } from 'react-native';
-import { PrimaryButton, SecondaryButton, Text } from '@/components/shared';
+import { PrimaryButton, ScreenBackground, SecondaryButton, Text } from '@/components/shared';
 import en from '@/dictionaries/en.json';
 
 export interface ProfileLoadErrorProps {
@@ -13,6 +13,7 @@ export interface ProfileLoadErrorProps {
 export function ProfileLoadError({ onRetry, onSignOut }: ProfileLoadErrorProps) {
   return (
     <View className="flex-1 items-center justify-center gap-6 bg-primary-900 px-6">
+      <ScreenBackground />
       <Text className="text-center text-base leading-6" accessibilityRole="alert">
         {en.onboarding.profileLoadFailed}
       </Text>

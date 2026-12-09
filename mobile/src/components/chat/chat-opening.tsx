@@ -22,7 +22,7 @@ export function ChatOpening({ opening, defaultStyle, failed, onRetry, onSelect }
   if (!opening) {
     return (
       <View className="flex-1 items-center justify-center">
-        <ActivityIndicator color={colors.secondary[500]} accessibilityLabel={en.common.loading} />
+        <ActivityIndicator color={colors.sage} accessibilityLabel={en.common.loading} />
       </View>
     );
   }

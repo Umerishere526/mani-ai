@@ -1,18 +1,16 @@
-// ABOUTME: The message composer at the bottom of the chat screen — multiline input, send
-// ABOUTME: button, and an optional "Get Help" pill shown alongside it (not inside it).
+// ABOUTME: The message composer above the bottom nav: a multiline input in the tonal green with a pearl
+// ABOUTME: placeholder and the send button at its right edge.
 
 import { forwardRef, useCallback, useImperativeHandle, useRef } from 'react';
-import { Pressable, View, type TextInput as RNTextInput } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { View, type TextInputInstance } from 'react-native';
 import { colors } from '@/lib/tokens';
 import en from '@/dictionaries/en.json';
-import { Text, TextInput, SendButton } from '@/components/shared';
+import { TextInput, SendButton } from '@/components/shared';
 
 export interface ChatInputBarProps {
   value: string;
   onChangeText: (text: string) => void;
   onSend: () => void;
-  onGetHelp?: () => void;
   placeholder?: string;
   disabled?: boolean;
 }
@@ -22,11 +20,10 @@ export interface ChatInputBarRef {
 }
 
 export const ChatInputBar = forwardRef<ChatInputBarRef, ChatInputBarProps>(function ChatInputBar(
-  { value, onChangeText, onSend, onGetHelp, placeholder = en.chat.messagePlaceholder, disabled = false },
+  { value, onChangeText, onSend, placeholder = en.chat.messagePlaceholder, disabled = false },
   ref,
 ) {
-  const inputRef = useRef<RNTextInput>(null);
-  const insets = useSafeAreaInsets();
+  const inputRef = useRef<TextInputInstance>(null);
   const canSend = value.trim().length > 0 && !disabled;
 
   useImperativeHandle(ref, () => ({
@@ -38,39 +35,27 @@ export const ChatInputBar = forwardRef<ChatInputBarRef, ChatInputBarProps>(funct
   }, [canSend, onSend]);
 
   return (
-    <View className="px-4 pt-2" style={{ paddingBottom: Math.max(insets.bottom, 12) }}>
-      <View className="flex-row items-end gap-2">
-        <View className="flex-1 flex-row rounded-xl bg-primary-600 py-1.5 pl-4 pr-1">
-          <TextInput
-            ref={inputRef}
-            className="max-h-37.5 min-h-9 flex-1 py-2 text-base"
-            value={value}
-            onChangeText={onChangeText}
-            placeholder={placeholder}
-            placeholderTextColor={colors.primary[300]}
-            onSubmitEditing={handleSubmit}
-            returnKeyType="send"
-            editable={!disabled}
-            multiline
-            keyboardAppearance="dark"
-            accessibilityLabel={en.chat.messageInputLabel}
-            accessibilityHint={en.chat.messageInputHint}
-            style={{ textAlignVertical: 'center' }}
-          />
-          <View className="justify-end self-end pb-0.5">
-            <SendButton onPress={handleSubmit} disabled={!canSend} filled={canSend} />
-          </View>
+    <View className="px-4 pb-3 pt-2">
+      <View className="flex-row rounded-3xl bg-tonal py-1.5 pl-5 pr-1.5">
+        <TextInput
+          ref={inputRef}
+          className="max-h-37.5 min-h-9 flex-1 py-2 font-body text-[15px] text-pearl"
+          value={value}
+          onChangeText={onChangeText}
+          placeholder={placeholder}
+          placeholderTextColor={`${colors.pearl}99`}
+          onSubmitEditing={handleSubmit}
+          returnKeyType="send"
+          editable={!disabled}
+          multiline
+          keyboardAppearance="dark"
+          accessibilityLabel={en.chat.messageInputLabel}
+          accessibilityHint={en.chat.messageInputHint}
+          style={{ textAlignVertical: 'center' }}
+        />
+        <View className="justify-end self-end pb-0.5">
+          <SendButton onPress={handleSubmit} disabled={!canSend} filled={canSend} />
         </View>
-        {onGetHelp && (
-          <Pressable
-            onPress={onGetHelp}
-            className="min-h-12 justify-center rounded-full bg-primary-600 px-5 opacity-90 active:opacity-70"
-            accessibilityLabel={en.chat.getHelpLabel}
-            accessibilityRole="button"
-          >
-            <Text className="font-sans-medium text-sm">{en.chat.getHelp}</Text>
-          </Pressable>
-        )}
       </View>
     </View>
   );

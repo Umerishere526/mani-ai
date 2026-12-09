@@ -1,0 +1,1277 @@
+MANI Phase 2 Product Lookbook
+Purpose
+This lookbook establishes the visual direction and intended user experience for Phase 2 of
+MANI. It brings together our existing product, previously selected visual inspiration, proposed
+screen designs and approved copy into one cohesive reference.
+
+Our objective is to refine MANI's visual experience while preserving its established identity,
+simplicity and accessibility. Every design decision should contribute to a product that feels
+sophisticated, comforting, intuitive and consistent.
+
+The lookbook will establish what we want Muhammad to create, while allowing him to determine
+the appropriate technical approach.
+01 Product Design Direction
+1. Brand Identity
+Primary Brand Color: #0e2e1e
+
+
+
+
+The dark green remains the foundation of the MANI experience. We introduce variation through
+tonal gradients rather than replacing the brand color across different screens.
+
+The Library is the exception. Once users enter an individual Library topic, the visual
+environment becomes monochromatic in that topic's designated color.
+
+This allows us to introduce greater visual variety while maintaining a recognizable and
+consistent MANI identity.
+
+
+2. Typography
+Logo Typeface: Roca Two ONLY USE FOR LOGO
+
+Interface Typeface: ​
+HEADER FONT: LIBRE BAKERVILLE​
+BODY FONT: Avenir
+Example:  ​
+Meet MANI ​
+Emotional support made simple accessible and practice
+3. Visual Hierarchy Proposed Font sizes
+
+
+
+                            Font
+                 Element
+                            size
+
+
+Primary screen heading     20
+
+
+Section heading            12
+
+
+Library topic title        16
+
+
+Exercise title             15
+
+
+Body copy                  12
+
+
+Chat messages              12
+
+
+Primary action             12
+
+
+Secondary action           12
+
+
+Navigation labels          12
+
+
+Supporting information     12
+4. Backgrounds and Gradients
+The main MANI experience retains its dark green foundation, with gradience within.​
+Rather than using the same background treatment on every screen, we can vary the position of
+the gradient to complement the screen's content, composition, and visual focus.
+
+
+
+
+Gradient Tonal Color Family
+
+
+
+
+These are variations within the same color family, not separate brand colors.
+5. Movement and Animation
+Movement should contribute to the experience rather than function as decoration.
+
+The MANI Spirit remains a recognizable visual presence in the experiences where it appears.
+Its movement should feel organic, continuous, and calming.
+
+Transitions between screens should feel smooth and cohesive. Animation should not interfere
+with readability, navigation, or the user's ability to interact with MANI.
+
+The specific visual treatment, scale, color, and movement of the MANI Spirit will be addressed in
+its dedicated section of the lookbook.
+02: Library Color Palette
+Each Library topic will have its own designated color, allowing users to distinguish between
+topics while maintaining a cohesive overall Library experience.
+
+
+Color Direction
+Library Home
+​
+Purpose: Provide users with a central place to discover, search for, and access exercises
+across all ten Library topics, revisit previously used exercises, and access their favorites.
+
+
+
+Screen Copy
+
+Header: Library
+
+Search Bar: Search topics or exercises
+
+Rotating Search Capsules: Worry, Anxiety, Overthinking, Stress, Sleep
+
+Quick Access Capsules:
+
+    ●​ Recently Used
+    ●​ Favorites
+
+Library Topics and Color Assignments
+
+The ten Library topics are presented in a two-column grid of equally sized square capsules with
+rounded corners. Each topic has a designated color from the approved MANI color palette.
+
+Typography
+
+       Element                   Font                   Size
+
+
+Library header         Libre Baskerville Regular 20
+
+
+Topic titles           Libre Baskerville Regular 16
+
+
+Exercise count         Avenir                     10
+
+
+Search bar             Avenir                     12
+Search capsules       Avenir                     12
+
+
+Quick access
+                      Avenir                     12
+capsules
+
+
+Bottom navigation     Avenir                     12
+
+
+
+
+Visual Requirements
+
+   ●​ Background color: #0E2E1E.
+   ●​ Search bar background: #16432B.
+   ●​ Recently Used capsule: #205837.
+   ●​ Favorites capsule: #233C60.
+   ●​ All ten topic capsules must maintain a 1:1 square ratio with rounded corners.
+   ●​ Topic titles and exercise counts must be centered within each capsule.
+   ●​ Consistent spacing between capsules and along the screen margins.
+   ●​ No icons, dot formations, illustrations, gradients, or decorative elements within the topic
+      capsules.
+   ●​ No MANI Spirit on the Library Home screen.
+
+Functionality and Implementation Requirements
+
+Search Bar: Allows users to search for Library topics and individual exercises.
+
+Rotating Search Capsules: Horizontally scrollable suggested search terms. Selecting a
+capsule initiates a search for the corresponding term.
+
+Recently Used: Opens the user's previously accessed Library exercises.
+
+Favorites: Opens the user's saved Library exercises.
+
+Topic Capsules: Selecting a topic opens its corresponding individual topic screen, displaying
+the available exercises.
+
+Exercise Count: Displays the actual number of available exercises within each topic. The six-
+exercise count shown in the mockup is a placeholder and must reflect the final Library inventory.
+Scrolling: The Library content scrolls vertically while maintaining the square proportions of the
+topic capsules.
+
+Bottom Navigation
+
+Home, Chat, Library
+
+   ●​ Fixed at the bottom of the screen.
+   ●​ Library is identified as the active page through an underline.
+   ●​ Navigation remains accessible while the user scrolls through the Library Home screen.
+
+
+
+
+Exercise Types
+The Library will use six distinct animated dot formations to visually represent the six exercise
+types we offer: Breathing, Meditation, Visualization, Insight, Stories, and Movement.
+
+Each formation will have its own recognizable shape and movement pattern, remaining
+consistent throughout all ten Library topics. This establishes a unified visual language that
+allows users to recognize exercise types as they navigate the Library.
+
+Exercise Type Formations and Motion
+  Exercise
+                 Dot Formation                         Animation
+   Type
+
+
+Breathing    Concentric circles   Gently expands and contracts with the breath.
+
+
+                                  Dots gently shift while maintaining the overall
+Meditation   Soft square
+                                  formation.
+                Three-dimensional
+Visualization                            Slowly rotates, creating a sense of depth.
+                sphere
+
+
+Insight         Converging circles       Dots gradually move toward the center.
+
+
+Stories         Spiral                   Dots gradually unfold outward.
+
+
+Movement        Flowing wave             Dots move in a continuous, fluid wave.
+
+
+
+
+Color Application
+
+Each Library topic has an assigned color from the approved Library palette. The six dot
+formations within each topic will use monochromatic derivatives of that assigned color, creating
+subtle visual differentiation between exercise types while maintaining the topic's color identity.
+
+The formation and movement remain consistent across all topics. Only the color treatment
+changes.
+
+   Visual Requirements
+
+   ●​ Small, refined dots with subtle monochromatic ombré.
+   ●​ No illumination, glow, solid shapes, or illustrative icons.
+   ●​ No decorative waves or patterns in the background.
+   ●​ Gentle, fluid animation without abrupt transitions.
+   ●​ Consistent dot size, density, and visual proportions.
+   ●​ Exercise titles in Libre Baskerville.
+   ●​ Supporting information in Avenir.
+
+Individual Library Topic Screens
+Each topic has its own designated color palette while maintaining a consistent layout,
+typography, and visual identity throughout the Library.
+Each exercise capsule displays its designated dot formation, exercise title in Libre Baskerville,
+and duration in Avenir. The dot formations remain consistent across all topics, with colors
+varying according to the assigned palette. All dots should remain flat, without illumination or
+glow.
+
+The exercise titles and durations shown in the mockups are placeholders. The actual number of
+capsules, titles, and durations will reflect the available Library content.
+
+Functionality: Selecting an exercise opens its corresponding playback screen. The back arrow
+returns the user to the Library Home.
+
+
+Library Topics: TOO DARK CHANGE
+   1.​ Boundaries
+The Boundaries screen uses a deep forest-green monochromatic palette derived from its
+assigned Library Home color. Each exercise capsule uses a distinct shade of green while
+maintaining the topic's overall color identity.
+Anxiety
+The Anxiety screen uses a deep midnight-blue monochromatic palette derived from its assigned
+Library Home color. Each exercise capsule uses a distinct shade of blue while maintaining the
+topic's overall color identity.
+Building New Habits
+The Building New Habits screen uses a rich, dark-green monochromatic palette derived from its
+assigned Library Home color. Each exercise capsule uses a distinct shade of green while
+maintaining the topic's overall color identity.
+Burnout
+The Burnout screen uses a dark navy-blue monochromatic palette derived from its assigned
+Library Home color. Each exercise capsule uses a distinct shade of blue while maintaining the
+topic's overall color identity.
+Love & Relationships
+The Love & Relationships screen uses a rich green monochromatic palette derived from its
+assigned Library Home color. Each exercise capsule uses a distinct shade of green,
+progressing from deeper to warmer greens while maintaining the topic's overall color identity.
+Emotional Intelligence
+The Emotional Intelligence screen uses a rich, mid-tone blue monochromatic palette derived
+from its assigned Library Home color. Each exercise capsule uses a distinct shade of blue while
+maintaining the topic's overall color identity.
+Stress
+
+The Stress screen uses a distinct olive-green color scale to differentiate it from the other green
+Library topics. The original topic color remains unchanged on the Library Home, while the
+individual topic screen uses a darker green background to complement the olive-toned exercise
+capsules.
+Managing Worry
+The Managing Worry screen uses a muted, medium-blue monochromatic palette derived from
+its assigned Library Home color. Each exercise capsule uses a distinct shade of blue while
+maintaining the topic's overall color identity.
+Workplace Challenges
+The Workplace Challenges screen uses a deep teal monochromatic palette derived from its
+assigned Library Home color. Each exercise capsule uses a distinct shade of teal while
+maintaining the topic's overall color identity.
+Sleep
+The Sleep screen uses a softer, muted-blue monochromatic palette derived from its assigned
+Library Home color. Each exercise capsule uses a distinct shade of blue while maintaining the
+topic's overall color identity.
+Individual Exercise Screens
+Each Library exercise consists of three visual states: Before Playback, During Playback, and
+Exercise Completion. The layout and functionality remain consistent across all ten Library
+topics, while the color palette and dot formation correspond to the selected topic and exercise
+type.
+
+Typography
+
+      Element              Font              Size                 Weight
+
+
+Exercise title      Libre Baskerville 20                Regular
+
+
+Exercise
+                    Avenir            12                Regular
+description
+
+
+Playback timer      Avenir            10                Regular
+
+
+Bottom navigation   Avenir            12                Regular
+
+
+
+
+Screen Functionality
+
+Before Playback: The exercise title and description appear above the smaller dot formation.
+Both progress bars begin at 0%.
+
+During Playback: The description disappears, and the dot formation smoothly enlarges and
+animates according to the exercise type. Playback controls include play/pause, 15-second
+rewind, and 15-second forward. Both progress bars remain synchronized.
+Exercise Completion: Both progress bars reach 100%. The dot formation transitions into its
+resting state using the designated color shades. Playback controls are replaced with thumbs-up
+and thumbs-down feedback icons.
+
+Navigation
+
+The back arrow, top navigation bar, Get Help icon, Start Chat icon, and bottom navigation
+remain visible throughout all three states. Library remains underlined as the active section.
+
+Implementation Notes
+
+The exercise titles, descriptions, and durations displayed in the mockups are placeholders and
+must be replaced with the approved Library content we provided.
+
+Dot Formation: Completion State
+
+Upon completion of an exercise, the dot formation transitions from its primary color into four
+monochromatic shades to visually communicate its final movement into a resting state. The
+formation remains consistent with the selected exercise type, while the colors correspond to the
+designated Library topic.
+
+All dots remain flat, without illumination or glow.
+
+Individual Topic and Exercise Mockups
+
+Boundaries
+1. Breathing
+
+
+
+
+2. Meditation
+3. Visualization
+
+
+
+
+4. Insight
+5. Stories NEEDS TO CREATE TJE SPIRAL NOT THE SPIRAL GROWING BIGGER OR IN
+AND OUT
+6. Movement - ONE LINE THEN SECOND LINE FOURTH LINE COMES IN THEN ALL LINES
+
+
+
+
+MORE UP AND DOWN
+
+
+Anxiety
+
+The following colors apply to all six exercise sequences within Anxiety.
+1. Breathing
+
+
+
+
+2. Meditation
+3. Visualization
+
+
+
+
+4. Insight
+5. Stories
+
+
+             6.
+
+
+
+
+Movement
+Building New Habits
+
+The following colors apply to all six exercise sequences within Building New Habits.
+1. Breathing
+
+
+
+
+2. Meditation
+3. Visualization
+
+
+
+
+4. Insight
+5. Stories
+
+
+
+
+6. Movement
+Burnout
+
+The following colors apply to all six exercise sequences within Burnout.
+1. Breathing
+
+
+
+
+2. Meditation
+3. Visualization
+
+
+
+
+4. Insight
+5. Stories
+
+
+
+
+6. Movement
+Love & Relationships
+
+The following colors apply to all six exercise sequences within Love & Relationships.
+1. Breathing
+
+
+
+
+2. Meditation
+3. Visualization
+
+
+
+
+4. Insight
+5. Stories
+
+
+
+
+6. Movement
+Emotional Intelligence
+
+The following colors apply to all six exercise sequences within Emotional Intelligence.
+1. Breathing
+
+
+
+
+2. Meditation
+3. Visualization
+
+
+
+
+4. Insight
+5. Stories
+
+
+
+
+6. Movement
+Stress
+
+The following colors apply to all six exercise sequences within Stress.
+1. Breathing
+
+
+
+
+2. Meditation
+3. Visualization
+
+
+
+
+4. Insight
+5. Stories
+
+
+
+
+6. Movement
+Managing Worry
+
+The following colors apply to all six exercise sequences within Managing Worry.
+1. Breathing
+
+
+
+
+2. Meditation
+3. Visualization
+
+
+
+
+4. Insight
+5. Stories
+
+
+
+
+6. Movement
+Workplace Challenges
+
+The following colors apply to all six exercise sequences within Workplace Challenges.
+1. Breathing
+
+
+
+
+2. Meditation
+3. Visualization
+
+
+
+
+4. Insight
+5. Stories
+
+
+
+
+6. Movement
+Sleep
+
+The following colors apply to all six exercise sequences within Sleep.
+1. Breathing
+
+
+
+
+2. Meditation
+3. Visualization
+
+
+
+
+4. Insight
+5. Stories
+
+
+
+
+6. Movement
+03: mani | Complete Screen Sequence
+PART ONE: ONBOARDING SCREENS
+
+   1.​ Take a Deep Breath
+   2.​ Breathing Complete (100%)
+   3.​ Meet mani
+   4.​ Verify Your Age
+   5.​ We Care (Under 18 Only)
+   6.​ Terms & Privacy
+   7.​ What Should We Call You?
+   8.​ How Are You Feeling Now?
+   9.​ What Would You Like to Focus On?
+   10.​Your Personal Focus
+   11.​How mani Helps
+   12.​How Would You Like mani to Speak to You? (Directive, Reflective, Supportive)
+   13.​ MANI Helps You Stay Focused (Enable Notifications)
+   14.​ Membership / Access
+   15.​ Create an Account (Final Onboarding Screen)
+
+PART TWO: FIRST-TIME USER EXPERIENCE
+
+   16.​Welcome, [Name] / Let's Chat
+   17.​Chat Experience
+
+PART THREE: ACCOUNT ACCESS
+
+18 Welcome Back / Log In
+
+PART FOUR: RETURNING USER EXPERIENCE
+
+   19.​Take a Deep Breath
+   20.​Breathing Complete (100%)
+   21.​Home Screen
+
+PART FIVE: MAIN APP EXPERIENCE
+
+   22.​Lets begin chat
+   23.​Chat Screen
+   24.​Library Screen
+PART SIX: SAFETY SCREENS < still not created
+
+   25.​Get Help (911 and 988)
+   26.​24-Hour Chat Restriction
+   27.​Safety Re-entry
+
+
+Onboarding Navigation/Progress Bar
+Introduce a progress bar across all onboarding screens, beginning with Verify Your Age
+and ending with the final onboarding screen.
+
+Placement: Directly beneath the device status bar, extending across the screen with
+equal margins on both sides.
+
+Progression: The bar fills from left to right as the user advances through each
+onboarding step. If the user returns to a previous screen, the bar returns to that screen's
+progress level.
+
+Screen Requirements: The progress bar must be included in every onboarding screen
+following the splash screen. It reaches full completion on the final onboarding screen
+and is not carried into the Home screen.
+Screen 01: Take a deep breathe
+What we want
+Screen 02 Breathing Complete
+What we want
+
+
+
+
+The colors are off: ​
+The background is hex color #0e2e1e​
+The inner circle should be hex color #0e2e1e​
+The circle that is being completed i cannot find the hex color but its dark green ​
+The outer circle should be hex color #47664E
+Screen #1 The ux ui of this is you open app and you are greeted by this screen​
+Screen #2 it stays on this screen until it reaches 100 percent ​
+and then it allows you to start the app onboarding.this experience should last a minute not
+longer. ​
+
+Needs to be
+How are you
+feeling now?
+
+Needs breathing room in between the text and the circle
+Question to muhammad: can mani take u through the next screen automatically and slowly
+once the breathing circle is complete? If so that is what we want we want it on a timer, the
+breathing is 1 minute and it should be 3 seconds after its complete before moving into the
+splash.
+
+
+
+Screen 03 meet mani
+What We Want:
+Spirit is wrong we must have a spirit of mani approved before we begin designing screens.
+
+
+
+
+The current Splash Screen introduces MANI through its logo, tagline, existing Spirit treatment,
+and tap-to-continue action.
+
+Only mani has a ™ not the tagline.
+
+The line around the continue capsule subtly glows. Tap to continue changes color once
+pressed. It changes to the #1B3d2B
+
+What We Want:
+We want to keep the screen as is but we want the new font styles applied to all text types. We
+also want the tagline to sit on two lines. “Emotional support” sits on one line and “made simple ”
+sits underneath.
+
+New Copy
+
+Heading:​
+Meet Mani mani is lower case on every screen ​
+Font: Libre Baskerville, Regular, 20 pt
+
+Tagline:​
+Emotional Support​
+Made Simple™​
+Font: Avenir, 12 pt
+
+Primary Action:​
+Continue Button​
+Font: Avenir, 12 pt
+
+MANI Spirit Placement:​
+Above the heading, “Meet Mani.”
+
+Onboarding Progress Bar: Not present on the splash screen.
+Screen 04 verify your age ​
+What We Want:
+
+
+
+
+                                          ​
+
+
+New Copy
+
+Heading:​
+Verify Your Age​
+Font: Libre Baskerville, Regular, 20 pt
+Supporting Copy:​
+Your answers will help us shape the app around your needs​
+Font: Avenir 12 pt
+
+Age-Selection Capsules:
+
+Under 18​
+18-24​
+25-34​
+35-44​
+45-54​
+55-64​
+65+
+
+Font: Avenir, 12 pt
+
+MANI Spirit Placement:​
+Not present on this screen.
+
+Onboarding Progress Bar:: Introduced at the top of the screen, directly beneath the device
+status bar, marking the first step of onboarding.
+
+
+User Experience and Navigation
+Users must confirm that they meet MANI's minimum age requirement before continuing.
+
+Users under 18 proceed to We Care. Eligible users proceed to the next required onboarding
+screen.
+Screen 05 We care
+ What We Want:
+
+
+
+
+this screen is if they pick under 18
+
+The current screen explains that MANI is designed for adults and directs users under 18
+toward appropriate support.
+
+
+New Copy
+Heading:​
+We Care​
+Font: Libre Baskerville, Regular, 20 pt
+Body Text:​
+MANI is for adults 18 and older.​
+Font: Avenir 12 pt
+
+Capsule Action:​
+I Selected the Wrong Age​
+Font: Avenir, 12 pt
+
+MANI Spirit Placement:​
+Not present on this screen.
+
+Onboarding Progress Bar: Remains at the same progress level as the Verify Your Age screen,
+as the user has not advanced beyond age verification.
+Screen 06 Terms and privacy
+What We Want:
+
+
+
+
+The existing Terms & Privacy references provide a starting point for organizing important
+information into clear, readable sections.
+
+Capsule outline needs to be the same from splash for all capsules
+
+Everywhere that says mani needs to be lowercase
+
+The body text is a shade of green so it looks grey it is not white like the header text. And
+thats what well do everywhere we have copy it will never be white header on white body
+always white header on this green shade body throughout the whole app.
+
+
+New Copy
+Heading:​
+Terms & Privacy​
+Font: Libre Baskerville, Regular, 20 pt
+
+Subheading:​
+Your Data Is Yours​
+Font: Libre Baskerville, Regular, 18 pt
+
+Body Text:​
+We never sell your personal information or use it for advertising. We use what you share to
+personalize your experience and improve MANI.​
+Font: Avenir,12 pt
+
+Subheading:​
+What to Know About MANI​
+Font: Libre Baskerville, Regular, 18 pt
+
+Body Text:​
+MANI offers conversations and practical tools for emotional wellbeing. It is not a substitute for
+therapy, medical advice, or emergency care.
+
+By continuing, you agree to our Terms of Service and acknowledge our Privacy Policy.​
+Font: Avenir, 12 pt
+
+Capsule Action:​
+I Accept​
+Font: Avenir, 12 pt
+
+MANI Spirit Placement:​
+Not present on this screen.
+
+Copy Requirement:​
+Separate Terms & Privacy screen after sign-up.
+
+Onboarding Progress Bar:
+
+Remains at the same progress level as the Verify Your Age screen, as the user has not
+advanced beyond age verification.
+SCREEN 7 What should we call you
+What We Want:
+
+
+
+
+New Copy
+Heading:​
+What should MANI call you?​
+Font: Libre Baskerville, Regular, 20 pt
+
+Text Input Field:​
+Retain the existing typing space.​
+Font: Avenir, 12 pt
+
+Capsule Action:​
+Continue​
+Font: Avenir,, 12 pt
+
+MANI Spirit Placement:​
+Match the size and placement of the gradient in the third inspiration screenshot provided. We
+want the spirit to expand as though a user is entering MANI and inside or getting inside of the
+experience.
+
+Design Adjustments:​
+Move the Continue capsule lower on the screen. Retain the existing heading copy and add the
+Continue capsule beneath the text input field.
+
+Onboarding Progress Bar:
+
+Advances from the Create an account screen to reflect the terms and privacy stage.
+
+
+User Experience and Navigation
+The user enters their preferred name or nickname.
+
+MANI uses the entered name in relevant personalized greetings, interactions, and across the
+home, and chat. Selecting Continue takes the user to Support Area Selection.
+Screen 8 how are you feeling now ​
+The header “How are you feeling now?”
+Screen 9 what should we focus on
+The current screen presents selectable areas of support through circular icons and
+accompanying labels. Breathing room underneath continue and in between circles and the
+circle outlines should be extremely thin and minimal this might even be too thick and
+need the same illuminateipn around continue button from splash
+
+What We Want
+
+
+
+
+New Copy
+Heading:​
+What would you like to focus on?​
+Font: Libre Baskerville, Regular, 20 pt
+
+Supporting Text:​
+Choose as many areas as you like.​
+Font: Avenir, 12 pt
+
+Support Areas:
+
+   ●​ Sleep
+   ●​ Stress
+   ●​   Love & Relationships
+   ●​   Managing Worry
+   ●​   Anxiety
+   ●​   Boundaries
+   ●​   Burnout
+   ●​   Emotional Intelligence
+   ●​   Building New Habits
+   ●​   Workplace Challenges
+
+Font: Avenir, 12 pt
+
+Capsule Action:​
+Continue​
+Font: Avenir,, 12 pt
+
+Design direction
+   ●​ Give more space under continue
+   ●​ The three that are white are the selected topics so when you select a topic it turns ivory
+
+Onboarding Progress Bar:
+
+Advances from the Terms & Privacy screen to reflect the beginning of personalization.
+
+
+User Experience and Navigation
+Users select the areas they would like to focus on. Multiple selections are permitted.
+
+Selected topics remain visibly highlighted, and users can change their selections before
+continuing.
+Screen 10 your personal focus
+
+What We Want
+This has the right colors
+​
+
+
+
+
+The second screen does not have the right colors
+​
+
+
+
+
+​
+​
+The second screen does not have the right colors
+
+
+
+
+The second screen does not have the right colors
+The second screen does not have the right colors
+
+
+
+
+The second screen does not have the right colors​
+LAST SEQUENCE OF SCREEN 10 - THIS IS THE OMBRE COLORS WE
+WANT
+Screen 11 How MANI Helps
+What We Want
+
+
+
+
+Its purpose is to introduce MANI's support experience before users enter the main app.
+
+
+New Copy
+Heading:​
+How MANI Helps mani should be lower case in all screens and in all copy​
+Font: Libre Baskerville, Regular, 20 pt
+Subheading:​
+Conversations That Make a Difference:​
+Font: Libre Baskerville, Regular, 18 pt
+
+Body Text:​
+Talk through what's on your mind with guidance tailored to you.​
+Font: Avenir, 12 pt
+
+Subheading:​
+Practical Tools for Everyday Life:​
+Font: Libre Baskerville, Regular, 18 pt
+
+Body Text:​
+Explore guided exercises, breathing techniques, meditations, and resources for the areas you
+want to work on.​
+Font: Avenir, 12 pt
+
+Subheading:​
+Created With Expertise and Care:​
+Font: Libre Baskerville, Regular, 18 pt
+
+Body Text:​
+Designed with expert guidance to provide thoughtful, non-clinical emotional support.​
+Font: Avenir, 12 pt
+
+Capsule Action:​
+Continue​
+Font: Avenir, 12 pt
+
+MANI Spirit Placement:​
+Not present on this screen.
+
+The copy beneath headers are a diff shade than header
+
+Onboarding Progress Bar:​
+Remains directly beneath the device status bar and advances from the support area selection
+screen.
+​
+
+
+Screen 12 how would you like mani to speak to you
+Anywhere u see white outline it needs to be so so thin
+outline bc it needs to be almost invisible we dont want
+to see this white. We need the exact wording we alr
+shared with muhammad on directive, reflective, and
+supportive not these words.
+Screen 13 MANI Helps You Stay Focused
+(Enable Notifications)
+ What We Want:
+
+
+
+
+New Copy
+Heading:​
+MANI Helps You Stay Focused​
+Font: Libre Baskerville, Regular, 20 pt
+
+Body Text:​
+Receive daily insights and practical guidance to think clearly, make better decisions, and stay
+focused on your goals.​
+Font: Avenir, 12 pt
+
+Capsule Actions:​
+Enable Notifications​
+Not Now​
+Font: Avenir, 12 pt
+
+MANI Spirit Placement:​
+Not present on this screen.
+
+Onboarding Progress Bar:
+
+Advances from the support area selection screen.
+
+
+User Experience and Navigation
+Selecting Enable Notifications opens the device's native permission request.​
+Selecting Not Now, or declining the device permission request, allows onboarding to continue.
+Screen 14 Membership / Access
+Screen 14a​
+Screen 14b REDO COPY most popular
+instead of annual membership- Access chat ​
+Screen 14c
+
+
+
+
+The headline can be ivory white​
+The copy under headline should be light green like we have in the first screens
+Screen 15 Create an Account (Final
+Onboarding Screen)
+ What We Want:
+
+
+
+
+If they pick any age above 18
+
+
+New Copy WE NEED SMALLER ICONS THESE R HUGE
+Heading:​
+Create an account​
+Font: Libre Baskerville, Regular, 20 pt
+
+Capsule Options:
+
+Continue with Apple​
+Continue with Google​
+Continue with Facebook​
+Continue with Email
+Font: Avenir, 12 pt
+
+Body Text:​
+By continuing, you agree to our Terms of Service and Privacy Policy.​
+Font: Avenir, 12 pt
+
+Body Text:​
+Already have an account?​
+Font: Avenir, 12 pt
+
+Capsule Action:​
+Log in​
+Font: Avenir, 12 pt
+
+Onboarding Progress Bar:
+
+Advances from the Verify Your Age screen to reflect the account creation stage.
+PART TWO: FIRST-TIME USER EXPERIENCE
+Screen 16 Create an account
+What We Want:
+
+
+
+
+Outline of capsule not as thick / very thin line
+Screen 17 ​
+Chat Experience
+
+
+
+
+PART THREE:RETURNING USER EXPERIENCE
+​
+
+Screen 18 Welcome Back
+What We Want:
+
+
+
+
+Capsules to long shorten them so we have green space on the screen
+
+The current log in experience provides email-based authentication. The screenshot represents
+the existing account-access design rather than a separate Sign In screen.
+
+Welcome back experience should use the same visual language as Create an Account
+
+
+New Copy
+Heading:​
+Welcome back​
+Font: Libre Baskerville, Regular, 20 pt
+
+Capsule Options:
+
+Continue with Apple​
+Continue with Google​
+Continue with Email
+
+Font: Avenir,
+
+Body Text:​
+Don't have an account? Sign up​
+Font: Avenir,,
+Onboarding Progress Bar:
+
+Maintains the same progress level as the Create an account screen, as login is an alternative to
+account creation.
+
+
+
+
+PART FOUR: RETURNING USER EXPERIENCE
+Screen 19 Take a Deep Breath​
+See above for screen
+
+Screen 20 Breathing Complete (100%)​
+See above for screen
+
+Screen 21 Home Screen
+What We Want:             HOME SCREEN AND THEN WHEN COMES BACK
+
+
+
+Get help needs icon
+Create ombre w our greens
+Thin thin thin underline under active page not this thick line under
+home
+Navigation capsules to have these topics
+
+Burnout, boundaries, anxiety, declutter your mind, relax before sleep, worry, stress, stop the
+spiral, overthinking, building self awareness, relationships, managing emotions, overwhelm, self
+doubt, imposter syndrome, workplace challenges, building new habits, work life challenges.
+Decision making, calm your mind, regaining control, finding your balance, Strengthening Your
+Confidence, releasing relationship stress, Quieting Your Mind for Sleep,The Cost of Saying Yes
+
+​
+
+
+The Home screen provides users with direct access to Chat and the Library.
+
+Background: MANI's primary green, #0E2E1E.
+
+Typography: Libre Baskerville for headings and Avenir Bold for supporting text and capsules.
+
+Layout: Organize the content into distinct sections, maintaining sufficient spacing between each
+section without overcrowding the screen.
+
+MANI Spirit: Proposed placement alongside the personalized greeting, rather than occupying a
+substantial portion of the Home screen.
+
+Get Help: Replace the existing Get Help icon with the updated icon.
+Bottom Navigation: Home, Chat, Library.
+
+
+
+
+PART FIVE: MAIN APP EXPERIENCE
+Screen 22 chat lets chat
+What We Want:
+The current screen welcomes the user by name, displays the MANI Spirit, and provides a Begin
+action that leads into Chat.
+
+
+New Copy
+Heading:​
+Welcome [name]​
+Font: Libre Baskerville, Regular, 20 pt
+
+Capsule Action:​
+Lets Chat​
+Font: Avenir, 12 pt
+
+MANI Spirit Placement:​
+Large and centered above the heading, returning to its original size and placement on the Meet
+Mani screen.
+
+Onboarding Progress Bar:​
+Fully filled, indicating the final onboarding screen.
+
+
+User Experience and Navigation
+Selecting the capsule completes onboarding.
+Unlike the current MVP, the Phase 2 experience directs the user to Home rather than
+immediately opening Chat.
+
+From Home, the user can choose how they would like to engage with MANI.
+
+
+
+
+Screen 23 chatting with mani ​
+What we want
+Screen 24 library
+What we want
+PART SIX: SAFETY SCREENS
+Screen 25 Get Help (911 and 988)
+THE COLORS ARE RIGHT in SCREEN 1 BUT THE ELEMENTS ARE CORRECT Screen 2
+
+
+
+
+Screen 26 24-Hour Chat Restriction ​
+need copy
+Screen 27 Safety Re-entry ​
+need copy
+Screen 28 hamburger navigation​
+What we want
+Under home should be settings
+Change name
+Notifications
+Change email
+Change password
+Subscription management
+​
+​
+
+
+​
+We dont approve the current design
+We need to see the spirt ebfroe implementing in onboarding
+

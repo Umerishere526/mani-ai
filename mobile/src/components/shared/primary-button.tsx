@@ -31,15 +31,13 @@ export function PrimaryButton({
       accessibilityLabel={label}
       accessibilityState={{ disabled: disabled ?? false }}
       className={cn(
-        'items-center justify-center self-center rounded-full px-8 py-4',
-        disabled
-          ? 'border border-white/30 bg-transparent'
-          : 'bg-primary-400 active:opacity-90',
+        'items-center justify-center self-center rounded-full px-8 py-4 active:opacity-90',
+        disabled ? 'border border-white/30 bg-transparent' : 'bg-primary-400',
         className,
       )}
       {...props}
     >
-      <Text className={cn('font-sans-semibold text-white', disabled && 'text-white/40')}>
+      <Text className={cn('font-body-semibold text-white', disabled && 'text-white/40')}>
         {label}
       </Text>
     </Pressable>

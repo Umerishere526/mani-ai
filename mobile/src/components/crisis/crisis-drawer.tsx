@@ -2,7 +2,7 @@
 // ABOUTME: backdrop. Content lives in CrisisGuidance; this file is just the shell/animation.
 
 import { useEffect } from 'react';
-import { Modal, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@react-native-vector-icons/ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -46,7 +46,8 @@ export function CrisisDrawer({ visible, onClose }: CrisisDrawerProps) {
           className="overflow-hidden rounded-t-xl"
           style={[{ maxHeight: screenHeight * 0.9, paddingBottom: insets.bottom + 32 }, drawerStyle]}
         >
-          <LinearGradient colors={[colors.primary[500], colors.primary[700]]} className="absolute inset-0" />
+          {/* expo-linear-gradient ignores className, so the fill is a style; without it the sheet is see-through. */}
+          <LinearGradient colors={[colors.primary[500], colors.primary[700]]} style={StyleSheet.absoluteFill} />
 
           <View className="flex-row justify-end px-5 pt-5">
             <Pressable
