@@ -20,7 +20,7 @@ from mani.errors import ErrorCategory, ServiceError
 from mani.llm import client
 from tests.integration.fixtures import ALICE, ScriptedModel, claims_for, said
 
-OPENING = "Hi there, Al. It's MANI. How would you like me to speak with you today?"
+OPENING = "Hi there, Al. It's Mani. How would you like me to speak with you today?"
 
 
 @pytest.fixture

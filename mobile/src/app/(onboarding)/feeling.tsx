@@ -29,7 +29,10 @@ export default function FeelingScreen() {
   return (
     <OnboardingShell route={ROUTE} fit>
       <View className="flex-1">
-        <Heading className="text-center">{en.onboarding.feeling.title}</Heading>
+        {/* One line, as the mockup sets it, shrunk only as far as a narrow phone needs. */}
+        <Heading className="text-center" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+          {en.onboarding.feeling.title}
+        </Heading>
         {/* The circles take the space between the heading and Continue, less a margin either side that sizes them a
             little under that space, so the heading and Continue each have room from the rows. */}
         <View className="flex-1 py-8">

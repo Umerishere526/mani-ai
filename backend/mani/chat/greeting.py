@@ -36,7 +36,7 @@ def greeting(nickname: str | None, returning: bool) -> str:
     if returning:
         hello = f"Hi {nickname or DEFAULT_NAME}, good to see you again."
     else:
-        hello = f"Hi there, {nickname}. It's MANI." if nickname else "Hi there. It's MANI."
+        hello = f"Hi there, {nickname}. It's Mani." if nickname else "Hi there. It's Mani."
     return f"{hello} {STYLE_QUESTION}"
 
 
