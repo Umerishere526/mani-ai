@@ -11,6 +11,8 @@ export interface CapsuleButtonProps extends Omit<PressableProps, 'style'> {
   label: string;
   /** A second, smaller line under the label. */
   detail?: string;
+  /** The fewest lines the detail takes, so options whose details wrap differently stay the same height. */
+  detailLines?: number;
   /** Holds one line for the detail before it is known and keeps it to that line, so a card whose detail loads
    * afterwards does not grow when it arrives. */
   reserveDetailLine?: boolean;
@@ -26,8 +28,8 @@ export interface CapsuleButtonProps extends Omit<PressableProps, 'style'> {
   serifLabel?: boolean | 'bold';
   /** Classes for the label, for a capsule whose label the lookbook draws at another size. */
   labelClassName?: string;
-  /** One of the onboarding ombre's greens to fill the option with, inside a faint light green outline that brightens
-   * when the option is chosen. */
+  /** One of the onboarding ombre's greens to fill the option with, inside the faint outline; a chosen option's outline
+   * turns a thicker, brighter green (never white), as Manasa asked on the review call. */
   shade?: string;
   className?: string;
   style?: StyleProp<ViewStyle>;
@@ -43,6 +45,7 @@ const DETAIL_GAP = 4;
 export function CapsuleButton({
   label,
   detail,
+  detailLines,
   reserveDetailLine = false,
   icon,
   selected = false,
@@ -83,7 +86,7 @@ export function CapsuleButton({
       <Text
         numberOfLines={reserveDetailLine ? 1 : undefined}
         className={cn('mt-1 text-center font-body', isCard ? 'text-[15px]' : 'text-[14px]', 'text-muted')}
-        style={{ lineHeight: detailLine }}
+        style={{ lineHeight: detailLine, minHeight: detailLine * (detailLines ?? 1) }}
       >
         {detail ?? NO_BREAK_SPACE}
       </Text>
@@ -100,7 +103,7 @@ export function CapsuleButton({
         'items-center justify-center border px-6',
         isCard ? 'rounded-2xl py-5' : 'rounded-full py-3.5',
         isShaded
-          ? cn('active:opacity-80', selected ? 'border-pearl' : 'border-outline')
+          ? cn('active:opacity-80', selected ? 'border-2 border-primary-300' : 'border-outline')
           : isCard
             ? cn('bg-support active:bg-tonal', selected ? 'border-sage bg-tonal' : 'border-outline')
             : cn('border-outline active:bg-pressed', selected ? 'bg-pressed' : 'bg-transparent'),

@@ -20,7 +20,7 @@ export default function StyleScreen() {
     <OnboardingShell route={ROUTE}>
       <View className="flex-1">
         <HeadingLine />
-        <Heading bold>{en.onboarding.style.title}</Heading>
+        <Heading>{en.onboarding.style.title}</Heading>
         <BodyText className="mt-1 text-[17px] leading-[24px]">{en.onboarding.style.intro}</BodyText>
         <View className="mt-10 gap-5">
           {STYLES.map((option, index) => (
@@ -28,7 +28,9 @@ export default function StyleScreen() {
               key={option}
               className="py-2.5"
               shade={ladderShade(index, STYLES.length)}
-              serifLabel="bold"
+              serifLabel
+              labelClassName="text-[18px]"
+              detailLines={2}
               label={en.chat.styles[option].label}
               detail={en.chat.styles[option].description}
               selected={style === option}
