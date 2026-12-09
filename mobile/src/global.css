@@ -111,3 +111,24 @@
   --font-body-semibold: "Avenir-Heavy";
   --font-body-bold: "Avenir-Black";
 }
+
+/* The outline's width: the screen's thinnest line on a phone (one device pixel), half a point in a browser */
+@utility border-hairline {
+  border-width: 0.5px;
+  @media ios {
+    border-width: hairlineWidth();
+  }
+  @media android {
+    border-width: hairlineWidth();
+  }
+}
+
+@utility border-t-hairline {
+  border-top-width: 0.5px;
+  @media ios {
+    border-top-width: hairlineWidth();
+  }
+  @media android {
+    border-top-width: hairlineWidth();
+  }
+}

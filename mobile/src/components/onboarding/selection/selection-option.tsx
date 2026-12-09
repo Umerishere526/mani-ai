@@ -40,7 +40,7 @@ export function SelectionOption({ label, selected, onPress, shade, align = 'cent
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ selected }}
-      className={cn('justify-center border px-3', align === 'center' ? 'items-center' : 'items-start', fillClass(selected, shade !== undefined), className)}
+      className={cn('justify-center border-hairline px-3', align === 'center' ? 'items-center' : 'items-start', fillClass(selected, shade !== undefined), className)}
       style={[shade !== undefined ? { backgroundColor: shade } : null, style]}
     >
       <Text className={cn('font-body text-[13px] leading-[18px] text-pearl', align === 'center' && 'text-center', labelClassName)}>{label}</Text>

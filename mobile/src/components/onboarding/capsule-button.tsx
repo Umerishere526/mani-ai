@@ -81,7 +81,7 @@ export function CapsuleButton({
       accessibilityLabel={detail ? `${label}. ${detail}` : label}
       accessibilityState={{ disabled: disabled ?? false, selected }}
       className={cn(
-        'items-center justify-center border px-6',
+        'items-center justify-center border-hairline px-6',
         isCard ? 'rounded-2xl py-5' : 'rounded-full py-3.5',
         isShaded
           ? cn('active:opacity-80', selected ? 'border-pearl' : 'border-outline')

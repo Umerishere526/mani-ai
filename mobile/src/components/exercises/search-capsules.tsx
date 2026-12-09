@@ -20,7 +20,7 @@ export function SearchCapsules({ active, onPick }: SearchCapsulesProps) {
           <Pressable
             key={term}
             onPress={() => onPick(term)}
-            className={cn('h-8 justify-center rounded-full border px-3.5 active:bg-pressed', selected ? 'border-pearl bg-pearl' : 'border-outline')}
+            className={cn('h-8 justify-center rounded-full border-hairline px-3.5 active:bg-pressed', selected ? 'border-pearl bg-pearl' : 'border-outline')}
             accessibilityRole="button"
             accessibilityLabel={term}
             accessibilityHint={en.exercises.searchTermHint}
