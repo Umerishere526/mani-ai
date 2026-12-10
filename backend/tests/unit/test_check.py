@@ -162,6 +162,18 @@ def test_advice_before_the_situation_is_understood_is_named_unless_they_asked_fo
     assert check.problems(reply(ADVICE, "How did that go?"), too_early=True) == []
 
 
+def test_help_they_asked_for_outright_is_never_taken_out_as_early_advice():
+    """A Reflective chat of 2026-12-10: "Can you just tell me what to say to him next time?" in the understand phase
+    got the words, the reply recorded no request still open because it gave them, and the repair took every word out;
+    what reached them was one sentence and a question. The model's own reading that the message asks outright is what
+    tells asked-for help from advice nobody asked for."""
+    answering = advising('You could say, "I can start on it Monday, so it will not be ready Monday morning."',
+                         "How do you think he would respond?")
+    answering = answering.model_copy(update={"signals": answering.signals.model_copy(update={"asks_for_help": True})})
+    assert check.problems(answering, too_early=True) == []
+    assert len(check.problems(advising(), too_early=True)) == 1
+
+
 def test_a_repair_that_takes_early_advice_out_may_drop_the_wording_it_drafted_and_no_other_repair_may():
     drafted = advising('That sounds lonely. You could tell someone you trust, "I\'m feeling sad and could use company."')
     repaired = check.Repaired(text="That sounds lonely.", ask="How have you been confirming the requirements so far?")
