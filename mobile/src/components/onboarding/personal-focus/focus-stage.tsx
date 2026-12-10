@@ -3,7 +3,7 @@
 
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
-import { BodyText, Heading } from '@/components/onboarding';
+import { BodyText, Heading, HeadingLine } from '@/components/onboarding';
 import { SelectionGrid, type SelectionGridOption } from '@/components/onboarding/selection';
 
 export interface FocusStageProps<T extends string> {
@@ -25,6 +25,7 @@ export function FocusStage<T extends string>({ title, intro, options, selected, 
 
   return (
     <View className="flex-1">
+      <HeadingLine />
       <View className="gap-2">
         <Heading className="self-center text-center" style={{ maxWidth: 300 }}>
           {title}
@@ -35,7 +36,7 @@ export function FocusStage<T extends string>({ title, intro, options, selected, 
       <View className="min-h-0 flex-1 py-6">
         <SelectionGrid options={options} selected={selected} onPress={onPress} shape="tile" columns={COLUMNS} shading="ladder" tileAspect={tileAspect} />
       </View>
-      {note ? <BodyText className="mb-6 self-center text-center" style={{ maxWidth: 290 }}>{note}</BodyText> : null}
+      {note ? <BodyText className="mb-10 self-center text-center" style={{ maxWidth: 290 }}>{note}</BodyText> : null}
       {action}
     </View>
   );

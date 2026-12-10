@@ -1,5 +1,5 @@
-// ABOUTME: The Home screen's personalised greeting in the heading serif with mani's spirit small beside it,
-// ABOUTME: held invisible until it is known whether the person has chatted before, so the line never flips.
+// ABOUTME: The Home screen's personalised greeting in the heading serif, its last line (the name) with mani's spirit small
+// ABOUTME: beside it, held invisible until it is known whether the person has chatted before, so the line never flips.
 
 import { View } from 'react-native';
 import { Spirit } from '@/components/exercises';
@@ -15,11 +15,22 @@ export interface HomeGreetingProps {
 }
 
 export function HomeGreeting({ text, known }: HomeGreetingProps) {
+  const lines = text.split('\n');
+  const last = lines.pop();
 
   return (
-    <View className="flex-row items-center justify-between gap-4">
-      <Heading className={cn('flex-1', !known && 'opacity-0')}>{text}</Heading>
-      <Spirit size={SPIRIT_SIZE} />
+    <View className={cn(!known && 'opacity-0')} accessible accessibilityRole="header" accessibilityLabel={lines.concat(last ?? '').join(' ')}>
+      {lines.map((line) => (
+        <Heading key={line} accessibilityRole="text">
+          {line}
+        </Heading>
+      ))}
+      <View className="flex-row items-center justify-between gap-4">
+        <Heading accessibilityRole="text" className="flex-1">
+          {last}
+        </Heading>
+        <Spirit size={SPIRIT_SIZE} />
+      </View>
     </View>
   );
 }

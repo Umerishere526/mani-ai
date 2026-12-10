@@ -199,6 +199,8 @@
     },
     "howHelps": {
       "title": "How mani Helps",
+      "titleLead": "How",
+      "titleTail": "Helps",
       "sections": [
         {
           "title": "Conversations That Make a Difference:",
@@ -221,6 +223,7 @@
     },
     "notifications": {
       "title": "mani Helps You Stay Focused",
+      "titleTail": "Helps You Stay Focused",
       "body": "Receive daily insights and practical guidance to think clearly, make better decisions, and stay focused on your goals.",
       "enable": "Enable Notifications",
       "notNow": "Not Now"
@@ -291,7 +294,7 @@
   },
   "home": {
     "greetingFirst": "Hi {name}",
-    "greetingReturn": "Welcome back, {name}",
+    "greetingReturn": "Welcome back,\n{name}",
     "greetingFirstAnonymous": "Hi there",
     "greetingReturnAnonymous": "Welcome back",
     "prompt": "What's on your mind?",
@@ -344,6 +347,7 @@
     "startNewChat": "Start New Chat",
     "previousChats": "Previous Chats",
     "previousChatsHint": "Shows or hides your conversations",
+    "settingsHint": "Shows or hides your settings",
     "noChats": "No conversations yet",
     "library": "Library",
     "safety": "Safety",

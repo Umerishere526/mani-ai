@@ -15,7 +15,8 @@ export interface GetHelpIconProps {
 
 export function GetHelpIcon({ size, color }: GetHelpIconProps) {
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" accessible={false}>
+    // The drawing's ink runs from 4.6 to 21.9; the view box starts 1.25 down so it is centred, level with the icons beside it.
+    <Svg width={size} height={size} viewBox="0 1.25 24 24" accessible={false}>
       <G fill={color}>
         {/* The heart sits a little larger and lower than drawn, between the hands' fingertips. */}
         <Path d={HEART} transform="translate(12 9.6) scale(1.2) translate(-12 -8.6)" />

@@ -10,11 +10,12 @@ import { pushNextRoute } from '@/lib/onboarding/navigation';
 
 const ROUTE = '/(onboarding)/meet';
 const SPIRIT_OF_WIDTH = 0.6;
-/** Where the lookbook's splash places the spirit's centre, the heading's top and Continue's top, as shares of the
- * screen's height, so every phone height keeps its proportions. */
-const SPIRIT_CENTRE = '20%';
-const HEADING_TOP = '41.7%';
-const CONTINUE_TOP = '85.3%';
+/** Where the spirit's centre, the heading's top and Continue's top sit, as shares of the screen's height, so every
+ * phone height keeps its proportions: the lookbook's splash, with the spirit and text a little lower and Continue a
+ * little higher to close the gap between them, as Manasa asked on the review call. */
+const SPIRIT_CENTRE = '23%';
+const HEADING_TOP = '45%';
+const CONTINUE_TOP = '82%';
 
 export default function MeetScreen() {
   const { width } = useWindowDimensions();

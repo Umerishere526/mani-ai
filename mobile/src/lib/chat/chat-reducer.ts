@@ -20,7 +20,7 @@ export interface ChatState {
 export type ChatAction =
   | { type: 'reset'; threadId: string | null }
   | { type: 'loaded'; threadId: string; messages: Message[] }
-  | { type: 'styleChosen'; style: ConversationStyle; opener: Message | null }
+  | { type: 'styleChosen'; style: ConversationStyle; opening: Message[] }
   | { type: 'sendStarted'; pending: PendingSend; message: Message }
   | { type: 'retryStarted' }
   | { type: 'replied'; clientMessageId: string; threadId: string; reply: Message }
@@ -42,7 +42,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
     case 'loaded':
       return action.threadId === state.threadId ? { ...state, messages: action.messages } : state;
     case 'styleChosen':
-      return { ...state, style: action.style, messages: action.opener ? [...state.messages, action.opener] : state.messages };
+      return { ...state, style: action.style, messages: [...state.messages, ...action.opening] };
     case 'sendStarted': {
       if (state.sending) return state;
       // Writing something else instead of retrying sets the failed message aside.

@@ -11,6 +11,8 @@ const ROWS = 4;
 const PRESSED = 'active:opacity-80';
 /** The paired cards' names, smaller than the full-width cards' as the lookbook draws them. */
 const PAIRED_LABEL = 'text-[16px]';
+/** The exercise named under a card: a little smaller than the label, in the grey-green rather than white. */
+const EXERCISE_NAME = 'text-[13px] text-sage';
 
 const shade = (row: number) => ({ backgroundColor: ladderShade(row, ROWS) });
 
@@ -50,6 +52,7 @@ export function HomeActions({
         label={en.home.dailyPractice}
         detail={dailyPracticeTitle ?? undefined}
         reserveDetailLine
+        detailClassName={EXERCISE_NAME}
         onPress={onDailyPractice}
       />
       <View className="flex-row gap-3">
@@ -62,6 +65,7 @@ export function HomeActions({
           label={en.home.myFavorites}
           detail={favoriteTitle}
           reserveDetailLine
+          detailClassName={EXERCISE_NAME}
           onPress={onFavorites}
         />
         <CapsuleButton
@@ -73,6 +77,7 @@ export function HomeActions({
           label={en.home.recentlyUsed}
           detail={recentTitle}
           reserveDetailLine
+          detailClassName={EXERCISE_NAME}
           onPress={onRecentlyUsed}
         />
       </View>

@@ -1,6 +1,5 @@
-// ABOUTME: The ways into an account on Create an Account and Welcome Back: the social providers a screen lists
-// ABOUTME: (shown disabled, with one line under the group saying social sign-in is coming) and email, which opens the
-// ABOUTME: form. Each capsule carries its logo in a column at the left, Google's and Facebook's in their brand colours.
+// ABOUTME: The ways into an account on Create an Account and Welcome Back: the social providers (shown disabled, with one
+// ABOUTME: line under them saying they are coming) and email, which opens the form. Each label is centred with its logo.
 
 import { Ionicons } from '@react-native-vector-icons/ionicons';
 import type { ReactNode } from 'react';
@@ -44,6 +43,7 @@ export function ProviderOptions({ providers, onEmail, isEmailOpen = false }: Pro
           icon={LOGO_OF[provider]}
         />
       ))}
+      {providers.length > 0 ? <BodyText className="text-center text-[12px] leading-[16px]">{en.onboarding.account.comingSoon}</BodyText> : null}
       <CapsuleButton
         label={en.onboarding.account.email}
         labelClassName={LABEL_SIZE}
@@ -51,7 +51,6 @@ export function ProviderOptions({ providers, onEmail, isEmailOpen = false }: Pro
         icon={<Ionicons name="mail-outline" size={ICON_SIZE} color={colors.pearl} />}
         onPress={onEmail}
       />
-      {providers.length > 0 ? <BodyText className="text-center text-[12px] leading-[16px]">{en.onboarding.account.comingSoon}</BodyText> : null}
     </View>
   );
 }

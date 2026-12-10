@@ -3,7 +3,7 @@
 
 import { useState } from 'react';
 import { View } from 'react-native';
-import { BodyText, CapsuleButton, Heading, OnboardingShell } from '@/components/onboarding';
+import { BodyText, CapsuleButton, Heading, HeadingLine, OnboardingShell } from '@/components/onboarding';
 import { TextInput } from '@/components/shared';
 import en from '@/dictionaries/en.json';
 import { MEMBERSHIP_ROUTE } from '@/lib/onboarding/membership';
@@ -28,7 +28,7 @@ export function AccessCodeStage({ onBack }: AccessCodeStageProps) {
   return (
     <OnboardingShell route={MEMBERSHIP_ROUTE} onBack={onBack}>
       <View className="flex-1">
-        <View style={{ flex: 2 }} />
+        <HeadingLine />
         <Heading className="text-center">{en.onboarding.membership.activateTitle}</Heading>
         <BodyText className="mt-4 text-center text-[16px] leading-[24px]">{en.onboarding.membership.activateIntro}</BodyText>
         <TextInput

@@ -3,7 +3,7 @@
 
 import * as Notifications from 'expo-notifications';
 import { View } from 'react-native';
-import { BodyText, CapsuleButton, Heading, OnboardingShell } from '@/components/onboarding';
+import { BodyText, CapsuleButton, HeadingLine, LogoHeading, OnboardingShell } from '@/components/onboarding';
 import en from '@/dictionaries/en.json';
 import { useAsyncAction } from '@/hooks/useAsyncAction';
 import { pushNextRoute } from '@/lib/onboarding/navigation';
@@ -32,15 +32,15 @@ export default function NotificationsScreen() {
   return (
     <OnboardingShell route={ROUTE}>
       <View className="flex-1">
-        <View style={{ flex: 2 }} />
-        <Heading bold>{en.onboarding.notifications.title}</Heading>
-        <BodyText className="mt-5 text-[17px] leading-[26px]">{en.onboarding.notifications.body}</BodyText>
-        <View className="min-h-10" style={{ flex: 3 }} />
-        <View className="w-5/6 gap-3 self-center">
+        <HeadingLine />
+        <LogoHeading tail={en.onboarding.notifications.titleTail} accessibilityLabel={en.onboarding.notifications.title} />
+        <BodyText className="mt-6 text-[17px] leading-[26px]">{en.onboarding.notifications.body}</BodyText>
+        <View className="min-h-10" style={{ flex: 2 }} />
+        <View className="w-5/6 gap-5 self-center">
           <CapsuleButton label={en.onboarding.notifications.enable} disabled={enable.isRunning} onPress={() => enable.run()} />
           <CapsuleButton label={en.onboarding.notifications.notNow} disabled={enable.isRunning} onPress={notNow} />
         </View>
-        <View style={{ flex: 4 }} />
+        <View style={{ flex: 3 }} />
       </View>
     </OnboardingShell>
   );

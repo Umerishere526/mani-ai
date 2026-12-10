@@ -30,7 +30,6 @@ export default function NameScreen() {
           where the keyboard leaves less room, and the rest of a taller screen is the gradient's light part. */}
       <View className="flex-1">
         <View style={GAP} />
-        {/* A size down from the other headings keeps the question on one line on a 375-point phone. */}
         {/* At the shared heading size, shrunk only as far as one line needs on a narrow phone. */}
         <Heading numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
           {en.onboarding.name.title}

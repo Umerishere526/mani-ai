@@ -1,4 +1,4 @@
-// ABOUTME: The Library's colours exactly as the Phase 2 lookbook specifies them per topic: the Library Home colour,
+// ABOUTME: The Library's colours as the Phase 2 lookbook gives them per topic: the Library Home colour (palette A),
 // ABOUTME: the topic background, each exercise type's capsule (also its player's background), dot and completion colours.
 
 import type { FormationType } from './dot-formations';
@@ -8,7 +8,7 @@ import { colors } from './tokens';
 export type Shades = [string, string, string, string];
 
 export interface TopicPalette {
-  /** The topic's capsule on the Library Home. */
+  /** The topic's capsule on the Library Home, from the lookbook's "A · Previous palette" Library mockup. */
   home: string;
   /** The topic screen's background. */
   background: string;
@@ -64,7 +64,7 @@ const STRESS_COMPLETION = split<Shades>(['#C2D0B2', '#A0B38A', '#849B70', '#687F
 
 export const TOPIC_PALETTES: Record<string, TopicPalette> = {
   Boundaries: {
-    home: '#16432B',
+    home: '#19462C',
     background: '#16432B',
     capsules: byType(['#10351F', '#123A23', '#19482D', '#1D4D30', '#215335', '#255A39']),
     dots: same('#99CFAA'),
@@ -75,7 +75,7 @@ export const TOPIC_PALETTES: Record<string, TopicPalette> = {
     completion: same<Shades>(['#BCE1C7', '#99CFAA', '#78BD90', '#5DAA77']),
   },
   Anxiety: {
-    home: '#101E36',
+    home: '#1F5651',
     background: '#101E36',
     capsules: byType(['#0B1528', '#0D192F', '#14243E', '#172944', '#1B2E4B', '#203552']),
     dots: same('#A4BFDF'),
@@ -86,7 +86,7 @@ export const TOPIC_PALETTES: Record<string, TopicPalette> = {
     completion: same<Shades>(['#D1E1F3', '#A4BFDF', '#7C9FC9', '#567EAD']),
   },
   BuildingHabits: {
-    home: '#205837',
+    home: '#275D39',
     background: '#205837',
     capsules: byType(['#133521', '#163E27', '#19462C', '#1C4D30', '#286E45', '#25643F']),
     dots: same('#639474'),
@@ -97,7 +97,7 @@ export const TOPIC_PALETTES: Record<string, TopicPalette> = {
     completion: same<Shades>(['#99CFAA', '#78BD90', '#639474', '#487B59']),
   },
   Burnout: {
-    home: '#192C49',
+    home: '#2A6467',
     background: '#192C49',
     capsules: byType(['#112138', '#15263F', '#1D304D', '#203653', '#263C5B', '#2B4263']),
     dots: same('#ADC5E5'),
@@ -108,7 +108,7 @@ export const TOPIC_PALETTES: Record<string, TopicPalette> = {
     completion: same<Shades>(['#D6E4F5', '#ADC5E5', '#85A5D0', '#6086B8']),
   },
   LoveRelationships: {
-    home: '#2C6D45',
+    home: '#2A663E',
     background: '#2C6D45',
     capsules: byType(['#194A2C', '#205B35', '#27683D', '#32794A', '#388650', '#40935A']),
     dots: split('#83A27A', '#ABC19D'),
@@ -119,7 +119,7 @@ export const TOPIC_PALETTES: Record<string, TopicPalette> = {
     completion: LOVE_COMPLETION,
   },
   EmotionalIntelligence: {
-    home: '#233C60',
+    home: '#2F6670',
     background: '#233C60',
     capsules: byType(['#182B48', '#1D3253', '#273F64', '#2B466D', '#304D75', '#35547D']),
     dots: same('#C1D4ED'),
@@ -130,7 +130,7 @@ export const TOPIC_PALETTES: Record<string, TopicPalette> = {
     completion: same<Shades>(['#E0EAF7', '#C1D4ED', '#98B5DA', '#7396C4']),
   },
   Stress: {
-    home: '#398253',
+    home: '#346D4D',
     background: '#2C5F3F',
     capsules: byType(['#243E28', '#2C4C30', '#355A38', '#3E6840', '#487648', '#52844F']),
     dots: split('#849B70', '#A0B38A'),
@@ -141,7 +141,7 @@ export const TOPIC_PALETTES: Record<string, TopicPalette> = {
     completion: STRESS_COMPLETION,
   },
   ManagingWorry: {
-    home: '#304E77',
+    home: '#337181',
     background: '#304E77',
     capsules: byType(['#203957', '#264166', '#2B486E', '#34537D', '#395B86', '#40638F']),
     dots: same('#BCD1ED'),
@@ -152,7 +152,7 @@ export const TOPIC_PALETTES: Record<string, TopicPalette> = {
     completion: same<Shades>(['#DFEAF8', '#BCD1ED', '#94B2D9', '#7094C2']),
   },
   WorkplaceChallenges: {
-    home: '#196457',
+    home: '#3C7157',
     background: '#196457',
     capsules: byType(['#103D35', '#145044', '#175B4E', '#1B695A', '#207363', '#247C6B']),
     dots: same('#B0DED5'),
@@ -163,7 +163,7 @@ export const TOPIC_PALETTES: Record<string, TopicPalette> = {
     completion: same<Shades>(['#D4EEE8', '#B0DED5', '#85C6B9', '#5DAA9B']),
   },
   Sleep: {
-    home: '#405F8D',
+    home: '#42738D',
     background: '#405F8D',
     capsules: byType(['#2D486F', '#34527B', '#3A5985', '#446493', '#496C9D', '#5073A5']),
     dots: same('#CADCF2'),

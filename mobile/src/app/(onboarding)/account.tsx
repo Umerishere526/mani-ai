@@ -3,7 +3,7 @@
 
 import { router } from 'expo-router';
 import { View } from 'react-native';
-import { BodyText, CapsuleButton, Heading, OnboardingShell } from '@/components/onboarding';
+import { BodyText, CapsuleButton, Heading, HeadingLine, OnboardingShell } from '@/components/onboarding';
 import { ProviderOptions } from '@/components/onboarding/account';
 import { TermsAgreement } from '@/components/onboarding/terms';
 import en from '@/dictionaries/en.json';
@@ -31,12 +31,12 @@ export default function AccountScreen() {
     );
   }
 
-  // The lookbook's proportions: the heading a fifth of the way down, the providers, then Log In with the terms line
-  // directly under it, and three times the room above the block as below it.
+  // The heading on the line every onboarding screen shares, the providers, then Log In with the terms line directly
+  // under it, and the room left over below.
   return (
     <OnboardingShell route={ROUTE}>
       <View className="flex-1">
-        <View style={{ flex: 3 }} />
+        <HeadingLine />
         <Heading className="text-center">{en.onboarding.account.title}</Heading>
         <View className="mt-8">
           <ProviderOptions providers={['apple', 'google', 'facebook']} onEmail={() => router.push('/sign-up')} />

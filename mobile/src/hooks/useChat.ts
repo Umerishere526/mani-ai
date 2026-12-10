@@ -5,7 +5,7 @@ import { useEffect, useReducer } from 'react';
 import { randomUUID } from 'expo-crypto';
 import { getProfile } from '@/lib/api/profile';
 import { getMessages, getOpening } from '@/lib/api/threads';
-import { chatReducer, hasStarted, initialChatState, messagesFromWire } from '@/lib/chat';
+import { chatReducer, hasStarted, initialChatState, messagesFromWire, openingMessages } from '@/lib/chat';
 import type { ConversationStyle } from '@/types/chat';
 import { useChatSend, type ChatSendEvents } from './useChatSend';
 import { useLoad } from './useLoad';
@@ -28,11 +28,8 @@ export function useChat(initialThreadId: string | undefined, events: ChatSendEve
   const { send, retry } = useChatSend(state, dispatch, events);
 
   const chooseStyle = (style: ConversationStyle) => {
-    const opener = opening.data?.openers?.[style];
-    const message = opener
-      ? { id: randomUUID(), threadId: '', role: 'mani' as const, content: opener, createdAt: new Date().toISOString() }
-      : null;
-    dispatch({ type: 'styleChosen', style, opener: message });
+    const messages = opening.data ? openingMessages(opening.data, style, randomUUID, new Date().toISOString()) : [];
+    dispatch({ type: 'styleChosen', style, opening: messages });
   };
 
   const startNewThread = () => dispatch({ type: 'reset', threadId: null });

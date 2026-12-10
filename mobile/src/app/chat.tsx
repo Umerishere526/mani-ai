@@ -1,10 +1,10 @@
-// ABOUTME: Chat screen route: a new conversation's style picker, then the conversation, its composer and the
+// ABOUTME: Chat screen route: mani's greeting with the conversation styles it offers, then the conversation, its composer and the
 // ABOUTME: suggested-reply buttons, over the bottom nav; the safety pause blocks sending in every thread.
 
 import { useEffect, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, StatusBar, View } from "react-native";
 import { useLocalSearchParams, router } from "expo-router";
-import { AppHeader, BottomNav, NoiseOverlay, ScreenBackground } from "@/components/shared";
+import { AppHeader, BottomNav } from "@/components/shared";
 import { ChatConversation, ChatOpening, LoadFailed, type ChatInputBarRef } from "@/components/chat";
 import { useChat } from "@/hooks/useChat";
 import { useChatSafety } from "@/providers";
@@ -93,15 +93,14 @@ export default function ChatScreen() {
   };
 
   return (
+    // The plain mani green, with no glow or grain, as Manasa asked for the chat on the review call.
     <View className="flex-1 bg-primary-900">
-      <ScreenBackground />
       <StatusBar barStyle="light-content" />
       <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === "ios" ? "padding" : "height"}>
-        <AppHeader onNewChatPress={handleNewChat} />
+        <AppHeader transparent showBorder onNewChatPress={handleNewChat} />
         {renderBody()}
       </KeyboardAvoidingView>
       <BottomNav active="chat" />
-      <NoiseOverlay />
     </View>
   );
 }

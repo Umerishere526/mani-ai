@@ -1,5 +1,5 @@
-// ABOUTME: One Library Home topic: a square capsule in the topic's own colour with its title and how many exercises
-// ABOUTME: it holds, centred, nothing else (Phase 2 lookbook, Library Home); opens the topic's screen.
+// ABOUTME: One Library Home topic: a square capsule in the topic's own colour, its title centred and how many exercises
+// ABOUTME: it holds in the bottom-left corner, nothing else (lookbook, palette A's Library mockup); opens the topic's screen.
 
 import { Link } from 'expo-router';
 import { Pressable } from 'react-native';
@@ -26,7 +26,7 @@ export function TopicCapsule({ topic, count }: TopicCapsuleProps) {
         accessibilityHint={en.exercises.topicHint}
       >
         <Text className="text-center font-serif text-[16px] leading-[22px] text-pearl">{topic.title}</Text>
-        <Text className="mt-1.5 font-body text-[10px] text-pearl/80">{countLabel}</Text>
+        <Text className="absolute bottom-3 left-3 font-body text-[10px] text-pearl/80">{countLabel}</Text>
       </Pressable>
     </Link>
   );

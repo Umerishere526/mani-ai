@@ -2,7 +2,7 @@
 // ABOUTME: before the questions about them begin.
 
 import { View } from 'react-native';
-import { BodyText, CapsuleButton, Heading, OnboardingShell } from '@/components/onboarding';
+import { BodyText, CapsuleButton, Heading, HeadingLine, OnboardingShell } from '@/components/onboarding';
 import { TermsAgreement } from '@/components/onboarding/terms';
 import en from '@/dictionaries/en.json';
 import { pushNextRoute } from '@/lib/onboarding/navigation';
@@ -21,7 +21,8 @@ export default function TermsScreen() {
   return (
     <OnboardingShell route={ROUTE}>
       <View className="flex-1">
-        <Heading bold className="mt-3">
+        <HeadingLine />
+        <Heading bold>
           {en.onboarding.terms.title}
         </Heading>
         <Heading level={2} className="mt-8">
