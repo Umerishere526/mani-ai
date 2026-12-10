@@ -187,8 +187,10 @@ def test_a_question_is_anchored_to_their_situation_and_may_say_what_it_is_for():
     core = (PROMPTS_DIR / "mani.md").read_text()
     assert "anchored to their situation: what happened, what they did, what they think will happen" in core
     assert "Never ask what an outcome they fear would mean to them" in core
-    assert "When a question changes direction, begin it with a few words on what it is for" in core
-    assert "Not on every question, and never as an apology" in core
+    # "When a question changes direction" was never followed in two chats (2026-12-10); her lead-ins all hold back
+    # something the person expects.
+    assert "When your question holds back something they are expecting next, begin it with a few words that say so" in core
+    assert "Never as an apology" in core
     assert "taken as heard once they have said what the outcome they fear would do to them" in phases_section("understand")
 
 

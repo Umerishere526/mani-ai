@@ -45,7 +45,19 @@ Seen once after the fix: the same message got the words in that reply, with word
 Two fields written five days apart disagreed about what an empty value means. When a check reads a field the model
 fills in, read that field's description as the model is given it, and again whenever the description changes.
 
+## The lead-in, reworded the same day
+
+The rule now reads: when your question holds back something they are expecting next, begin it with a few words that
+say so. Two attempts to see it: "I want to work out how to deal with him" was read as an outright ask and answered at
+once, so nothing was held back; "I think I should just quit my job. Should I?" got "I can't tell you whether it's the
+right choice without knowing what's behind it", a sentence before the question, not a clause inside it. The purpose
+was met once; whether the rule caused it is not known.
+
+That landlord reply passed the early-advice check because of the fix above: the model marked it an outright ask.
+Fair here, and the case to watch.
+
 ## Open
 
-- The lead-in rule is in the prompt and not followed; see the third `failed` line.
+- The lead-in has not been seen in her "Before we..." form.
+- Pressed twice for a decision, a Reflective reply ran two bullet points together on one line.
 - A model that marks a message as an outright ask when it is not would now pass unasked advice. Not seen.

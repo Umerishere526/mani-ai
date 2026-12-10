@@ -58,3 +58,16 @@ keep yourself safe right now?" first; V2 Decision 3 escalates when they indicate
 fear of acting on thoughts of ending their life restricts at once, and self-harm stays as Lolly said.
 
 Not yet seen in a live chat as of this note.
+
+## A return that ended with nothing to answer (same day)
+
+In a new conversation, after the welcome back, "I am ok now and i am safe" got "I'm glad you're safe now. Thank you
+for telling me." and no question. On that turn MANI is told to ask nothing because code asks the safety question
+that follows; once they say they are safe the reassessment is done and code asks none. Its `why_now` said "a safety
+question will follow". Code now adds the style's opener there (V2, re-entry stage 5, outcome A: the person may begin
+a new ordinary conversation), and never in the conversation the danger was spoken of in, which stays on safety.
+`test_saying_they_are_safe_in_a_new_conversation_opens_it_with_the_style_s_question`. Seen once live.
+
+When a facts line tells the model that code will do something, check every branch of the code that follows it.
+See [[asked-for-help-was-stripped-as-early-advice-2026-12-10]] for the same kind of disagreement.
+

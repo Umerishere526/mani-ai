@@ -862,8 +862,8 @@ the same change as the work.**
   `test_while_paused_a_message_is_answered_with_the_restriction_and_an_edit_or_follow_up_is_refused`.
 - **A question is anchored to their situation: what happened, what they did, what they think will happen, how it has
   affected them, or what they want. Mani never asks what an outcome they fear would mean to them, and what is at stake
-  counts as heard once they have said what that outcome would do to them. When a question changes direction it may
-  begin with a few words on what it is for, never on every question and never as an apology. Beliefs that are
+  counts as heard once they have said what that outcome would do to them. When a question holds back something they
+  are expecting next, it begins with a few words that say so, never as an apology. Beliefs that are
   connected for the person are explored together through questions, and they are never made to choose one.**
   Because in muhammad's investor-meeting chat "What would hearing either of those things mean for you at work?" came
   right after he had said it and got "how does that matter?", and her threshold chats ask about events, never about
@@ -873,7 +873,8 @@ the same change as the work.**
   `test_the_new_belief_answers_every_part_of_the_belief_d_worked_on` in `test_abcde_content.py`; the question rule
   in `content/prompts/mani.md`, `## understand` in `content/prompts/phases.md`, stage `effective` in
   `content/frameworks/abcde.md`. Five repeated lines were removed from the prompt to make room. Seen in one live
-  chat on 2026-12-10 for the anchored question and for E; the lead-in has not been seen.
+  chat on 2026-12-10 for the anchored question and for E. The lead-in was first written for a question that
+  "changes direction" and was not followed in two chats; reworded the same day to her "Before we..." case.
 - **When they say they are not sure or do not know at a stage, Mani offers what the stage needs as a possibility
   built only from what they already said and asks whether it fits; if they are still not sure it goes on, and at A or
   B the framework is not helping. The closing replies never say their answer back: after the most-helpful answer, one
@@ -906,7 +907,9 @@ the same change as the work.**
   thoughts (2026-12-10); the reassessment is done only when they say they
   are safe or the model reads their answer as resolving the concern against what they said before; an answer that does
   not settle it gets one clarifying question, and after that the conversation stays on safety and the reassessment
-  stays outstanding for their next conversation; a new conversation keeps the normal greeting and never bypasses it**
+  stays outstanding for their next conversation; a new conversation keeps the normal greeting and never bypasses it;
+  once they say they are safe in a conversation that is not on safety, the style's opening question follows Mani's
+  acknowledgement (2026-12-10)**
   (muhammad, 2026-12-04). Because the client's V2 protocol, Part Two 2 and 3, and Lolly, 2026-12-04: "A single
   negative answer is not sufficient in every circumstance", and "Ordinary chatting must not resume simply because
   MANI has exhausted its approved questions". This reverses the first build of that day, which ended the reassessment
@@ -914,7 +917,8 @@ the same change as the work.**
   her welcome (`crisis.welcome_back`), never the model's words (the client's blocker test, 2026-11-16); in a new
   conversation the welcome takes the style's opener, and `GET /v1/threads/opening` shows it. Thoughts still there get
   `crisis.RETURNING_WITH_THOUGHTS` and no new restriction, after her matched question with 988 when the restriction
-  rested on intent or on being unable to stay safe (`worry._MAY_STILL_ACT`,
+  rested on intent or on being unable to stay safe; the opening question after they say they are safe is
+  `test_saying_they_are_safe_in_a_new_conversation_opens_it_with_the_style_s_question` (`worry._MAY_STILL_ACT`,
   `test_thoughts_on_return_from_intent_or_being_unable_to_stay_safe_get_her_matched_question_first`,
   `test_after_a_pause_for_intent_thoughts_still_there_are_asked_whether_they_may_act`); danger now restricts again, with `crisis.STILL_IN_DANGER`
   for danger to their own life; an ambiguous answer never restricts. A danger that suspended chat only while it

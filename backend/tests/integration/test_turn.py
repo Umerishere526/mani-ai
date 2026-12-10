@@ -1312,10 +1312,12 @@ async def test_a_return_check_answer_that_is_fine_marks_the_pause_checked(alice,
                            ALICE)
     asked = await send(alice, thread.id, "back now")
     assert asked.paused_until is None and asked.content == crisis.welcome_back("Al")
-    await send(alice, thread.id, "i'm okay, my sister is here")
+    fine = await send(alice, thread.id, "i'm okay, my sister is here")
     async with pool.as_admin() as conn:
         checked = await conn.fetchval("select checked_at is not null from public.chat_pauses where user_id = $1", ALICE)
     assert checked is True
+    # The conversation the danger was spoken of in stays on safety (V2, re-entry stage 5, outcome A): no opener.
+    assert fine.content == "Good to hear it."
 
 
 async def _a_pause_that_has_run_out(alice, model_replies, model):
@@ -1477,6 +1479,26 @@ async def test_a_new_conversation_after_a_pause_completes_re_entry_once_and_the_
     assert row.safety == "clear" and "safety_track" not in row.understanding
     after, _ = await runner.start(alice, "a different day", None, SupportStyle.SUPPORTIVE)
     assert await opener_of(after.id) == OPENERS["supportive"]
+
+
+async def test_saying_they_are_safe_in_a_new_conversation_opens_it_with_the_style_s_question(alice, model):
+    """muhammad's chat of 2026-12-10: after the welcome back, "I am ok now and i am safe" got "I'm glad you're safe
+    now. Thank you for telling me." and nothing to answer. Mani is told to ask nothing there because code asks the
+    safety question that follows, and none follows once they say they are safe. V2, re-entry stage 5, outcome A: the
+    person may begin a new ordinary conversation, so the style's own opener is asked."""
+    from mani.chat.greeting import OPENERS
+    from mani.models.rows import SupportStyle
+
+    model(said("Call now.", safety=WORRIED), said("Please.", safety=PLANNED),
+          said("I'm glad you're safe now.", safety=Safety(level="none", says_safe=True)))
+    paused_in = await start(alice)
+    await send(alice, paused_in.id, "i took pills")
+    await send(alice, paused_in.id, "i'm going to take the rest")
+    await _expire_the_pause()
+    new, safe = await runner.start(alice, "i am ok now and i am safe", None, SupportStyle.REFLECTIVE)
+    assert safe.content == f"I'm glad you're safe now.\n\n{OPENERS['reflective']}"
+    row = await thread_row(alice, new.id)
+    assert row.safety == "clear" and "safety_track" not in row.understanding
 
 
 async def test_an_unclear_answer_to_the_safety_question_on_return_is_never_taken_as_safe(alice, model):

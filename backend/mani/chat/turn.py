@@ -500,6 +500,11 @@ async def _apply(
                             decision)
     else:
         text, ask = written, reply.question.ask
+    style = ctx.thread.conversation_style
+    if judgment.pause_checked and not judgment.track and not ask.strip() and style is not None:
+        # A reassessment they completed in a conversation that is not on safety opens it as any conversation opens
+        # (V2, re-entry stage 5, outcome A): Mani was told to ask nothing, so the style's own question follows.
+        ask = OPENERS[style.value]
     # Every reply asks one question at most, its own, after its text; a guarded turn loses no statement. The open
     # chat, with no set, offer or safety worry in play, keeps the question it asked. An offer code refused leaves the
     # reply in the open chat: no buttons follow its lead-in.
