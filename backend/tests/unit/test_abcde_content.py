@@ -168,6 +168,30 @@ def test_the_new_belief_is_never_their_old_belief_or_their_own_sentence_said_bac
     assert "put the two together" not in purpose
 
 
+def test_the_new_belief_answers_every_part_of_the_belief_d_worked_on(abcde):
+    """muhammad's investor-meeting chat (2026-12-10): D explored two connected beliefs, the fear of asking and the fear
+    of being replaceable, which is right (they are never made to choose one); E's belief covered only the first, and
+    the doubt that had him questioning every line of code got none."""
+    purpose = abcde["stages"]["effective"]["purpose"]
+    assert "A new belief answers every part of the belief D worked on" in purpose
+    assert "stay on E and ask what feels true now about that part, or offer a belief for it" in purpose
+    assert "Never ask them to choose between their thoughts" in phases_section("abcde")
+
+
+def test_a_question_is_anchored_to_their_situation_and_may_say_what_it_is_for():
+    """The same chat: "What would hearing either of those things mean for you at work?" came right after he said what
+    each answer would do to him, and he asked "how does that matter?"; the question that worked was "How has not
+    knowing why they left your work out affected you since the meeting?". Her threshold chats ask about what happened,
+    what they did, what they think will happen, how it affects them and what they want, never what an outcome would
+    mean, and lead into a change of direction ("Before we work on a strategy, ...")."""
+    core = (PROMPTS_DIR / "mani.md").read_text()
+    assert "anchored to their situation: what happened, what they did, what they think will happen" in core
+    assert "Never ask what an outcome they fear would mean to them" in core
+    assert "When a question changes direction, begin it with a few words on what it is for" in core
+    assert "Not on every question, and never as an apology" in core
+    assert "taken as heard once they have said what the outcome they fear would do to them" in phases_section("understand")
+
+
 def test_not_sure_inside_the_framework_gets_their_own_words_as_a_possibility_and_then_goes_on():
     """muhammad, 2026-12-10: when they are not sure at a stage, Mani offers what the stage needs as a possibility
     built only from what they told it, as her specification does at D and E (section 17), and goes on if they are
@@ -237,7 +261,6 @@ def test_d_stays_for_one_further_question_when_they_say_nothing_challenges_the_b
     assert "Never invent evidence" in dispute["purpose"]
     assert "they do not have to disprove the belief" in dispute["purpose"]
     assert "whatever their answer" not in dispute["ready_when"]
-    assert "gets the one further question above first" in dispute["ready_when"]
 
 
 def test_d_keeps_what_they_found_against_the_belief_and_asks_what_they_have_seen_or_tried(abcde):

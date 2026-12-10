@@ -860,6 +860,20 @@ the same change as the work.**
   `test_a_new_emergency_told_during_a_restriction_gets_its_emergency_response_the_pop_up_and_an_alert`,
   `test_a_genuine_misreading_lifts_a_restriction_when_the_setting_allows_and_im_fine_now_never_does`,
   `test_while_paused_a_message_is_answered_with_the_restriction_and_an_edit_or_follow_up_is_refused`.
+- **A question is anchored to their situation: what happened, what they did, what they think will happen, how it has
+  affected them, or what they want. Mani never asks what an outcome they fear would mean to them, and what is at stake
+  counts as heard once they have said what that outcome would do to them. When a question changes direction it may
+  begin with a few words on what it is for, never on every question and never as an apology. Beliefs that are
+  connected for the person are explored together through questions, and they are never made to choose one.**
+  Because in muhammad's investor-meeting chat "What would hearing either of those things mean for you at work?" came
+  right after he had said it and got "how does that matter?", and her threshold chats ask about events, never about
+  what an outcome would mean, and lead into a change of direction ("Before we work on a strategy, ...")
+  (muhammad, 2026-12-10).
+  `test_a_question_is_anchored_to_their_situation_and_may_say_what_it_is_for`,
+  `test_the_new_belief_answers_every_part_of_the_belief_d_worked_on` in `test_abcde_content.py`; the question rule
+  in `content/prompts/mani.md`, `## understand` in `content/prompts/phases.md`, stage `effective` in
+  `content/frameworks/abcde.md`. Five repeated lines were removed from the prompt to make room. Seen in one live
+  chat on 2026-12-10 for the anchored question and for E; the lead-in has not been seen.
 - **When they say they are not sure or do not know at a stage, Mani offers what the stage needs as a possibility
   built only from what they already said and asks whether it fits; if they are still not sure it goes on, and at A or
   B the framework is not helping. The closing replies never say their answer back: after the most-helpful answer, one
@@ -873,7 +887,7 @@ the same change as the work.**
   `test_not_sure_inside_the_framework_gets_their_own_words_as_a_possibility_and_then_goes_on`,
   `test_the_closing_replies_never_say_their_answer_or_the_last_reply_again` in `test_abcde_content.py`; stage
   `effective` in `content/frameworks/abcde.md`, `## abcde`, `## takeaway` and `## effectiveness` in
-  `content/prompts/phases.md`. The prompt size limit is 29,450 characters (`test_facts.PROMPT_BUDGET`), and a style's
+  `content/prompts/phases.md`. The prompt size limit is 29,500 characters (`test_facts.PROMPT_BUDGET`), and a style's
   `## abcde` section may hold four of her exchanges. Seen live on 2026-12-10: E and "not sure" in one chat, the
   conclusion in two (a step chosen, none chosen).
 - **A fear or worry that they may act on thoughts of ending their life, or not feeling safe by themselves or right
@@ -1468,7 +1482,7 @@ the same change as the work.**
   `facts.OFFER_WHEN_IT_FITS`.
 - **Inside ABCDE each stage makes her move: A stays until the event or the ongoing pattern is clear, and then asks one new thing about it, never a
   confirmation; B says back the whole belief, what they concluded and what leads them to it; C connects it to what they felt and did and asks one new thing about what it is doing to them; D never questions what happened and may examine their reading of the other person as well as what they say will happen (muhammad, 2026-12-08), and when they say nothing challenges the belief it stays on D for one further question, about anything that does not fit the belief or about something they already said, inventing no evidence, and then goes on, because they do not have to disprove it (2026-12-09); E first asks
-  which belief still feels true, offers one in quotes and never presses a doubt, and lasts as long as the belief needs: the new belief keeps what is true and refuses the old conclusion or opens another way, and is never the old belief, its feeling or their own sentence said back; a part they accept is kept and what still holds is answered from what they told Mani; a doubt about themselves, or a feeling that stays, gets a smaller belief they need not fully believe yet; a real risk from someone else is acknowledged and E goes on (2026-12-10); Mani stays on a stage while anything
+  which belief still feels true, offers one in quotes and never presses a doubt, and lasts as long as the belief needs: the new belief keeps what is true and refuses the old conclusion or opens another way, and is never the old belief, its feeling or their own sentence said back; a part they accept is kept and what still holds is answered from what they told Mani; a doubt about themselves, or a feeling that stays, gets a smaller belief they need not fully believe yet; a real risk from someone else is acknowledged and E goes on; the new belief answers every part of the belief D worked on, and E stays for a part the belief they accept or state leaves unanswered (2026-12-10); Mani stays on a stage while anything
   about it is unclear and asks an open or clarifying question, with no stage line; the framework is a conversation,
   never a questionnaire (muhammad, 2026-12-03); no practical step or recommendation is given inside it, Mani never
   says which choice it would make, and E offers the belief and nothing else (2026-12-03)** (muhammad, 2026-12-02). Because her

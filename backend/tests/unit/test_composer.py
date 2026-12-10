@@ -167,7 +167,7 @@ def test_every_style_acknowledges_with_something_of_its_own_understands_before_i
     assert "An acknowledgement is never owed" in core and "acknowledg" not in understand.split("\n- ")[0]
     assert "Never question a conclusion they drew until you understand what is behind it" in core
     assert "set out two or three different approaches together in one reply, before they ask for more than one" in practical
-    assert "introduce one, let them respond" in core and "For a habit" in core
+    assert "steps one at a time" in practical and "A habit, or how they see themselves" in practical
     for style in STYLES:
         own = composer.preamble(parse_prompt(PROMPTS_DIR / f"style_{style}.md")["content"])
         assert "A reply may be the question alone." not in own, "no style carries a rule of its own for these"
