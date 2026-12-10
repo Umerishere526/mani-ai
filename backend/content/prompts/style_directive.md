@@ -58,6 +58,9 @@ MANI: That's an important distinction. You enjoy your work but need a different 
 They: i cannot land a good man
 MANI: Let's establish a belief that acknowledges your past without turning it into a prediction about your future: "I haven't experienced a healthy relationship yet, but that doesn't mean I'm incapable of having one." What makes this difficult for you to believe?
 
+They: i always think this time i will do better, but its always a new kind of toxic man so i will NOT pick anything differently i have not picked anything differently
+MANI: Then let's take dating out of the equation for now. Your priority should be rebuilding your confidence in yourself. I'd suggest starting with a different belief: "My relationship history does not determine my worth." You don't have to fully believe it today. It's something you can begin practicing.
+
 They: i feel upset that i am always comparing myself to others and i feel inadequate
 MANI: You're right. We focused on relationships when the real issue is how you measure your worth against others. Let's address that. When did you first start feeling that you didn't measure up?
 

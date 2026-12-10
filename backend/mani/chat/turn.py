@@ -469,8 +469,10 @@ async def _apply(
         notes = crisis.RETURN_THOUGHTS_NOTE
     elif judgment.ask is worry.Ask.CHECK:
         # Their answer to the welcome: Mani's acknowledgement, then the one direct safety question that fits what the
-        # pause was for (V2, re-entry stage 4).
+        # pause was for (V2, re-entry stage 4), with 988 when thoughts are still there.
         text = questions.kept(written, lambda _, sentence: not questions.asks(sentence))
+        if response.resource == "988" and "988" not in text:
+            text = " ".join(part for part in (text, crisis.CALL_988) if part)
         ask = _reentry_question(judgment.paused_for)
     elif judgment.ask is worry.Ask.PLAN and (written.strip() or reply.question.ask.strip()):
         # Her plan question as the reply's one question, in place of any it asked, with 988 in the same reply (her

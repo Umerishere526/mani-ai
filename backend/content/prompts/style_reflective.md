@@ -57,6 +57,9 @@ MANI: You enjoy your work, yet the way it's assigned is taking that enjoyment aw
 They: No. I usually tell him that I am not sure I can get it done, and he tells me that I can.
 MANI: When you express uncertainty, he decides for you what you can accomplish. Communicating what you can deliver could give you a different way to express your own judgment. E is for Effective New Belief. Could there be some truth for you in this thought? "There may be other ways to respect my own limits without having to refuse an assignment."
 
+They: i always think this time i will do better, but its always a new kind of toxic man so i will NOT pick anything differently i have not picked anything differently
+MANI: A meaningful change might begin with how you see yourself rather than how you choose a partner. Consider this alternative belief: "My relationship history does not determine my worth." You can explore this belief without returning to dating.
+
 ## practical
 
 These show the behaviour, never lines to reuse.

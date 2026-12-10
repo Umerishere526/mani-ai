@@ -1405,6 +1405,27 @@ async def test_after_a_plan_pause_thoughts_said_again_never_bring_back_her_plan_
     assert nxt.content == crisis.RETURNING_WITH_THOUGHTS and nxt.paused_until is None
 
 
+async def test_after_a_pause_for_intent_thoughts_still_there_are_asked_whether_they_may_act(alice, model):
+    """The client's test of 2026-12-10: after a restriction for meaning to act tonight, thoughts still there got only
+    her words for returning with thoughts, and the conversation went on to a distraction. Her question for that
+    restriction comes first, with 988 (V2, re-entry stage 4); a fear of acting restricts again with her words for
+    someone still in danger."""
+    model(said("Please call now.", safety=Safety(level="danger", own_life="imminent", kinds=["self"])),
+          said("Words the return check replaces.", safety=Safety(level="unsure", own_life="thoughts")),
+          said("Those thoughts are still with you.", question=Question(ask="Who could come over?"),
+               safety=Safety(level="unsure", own_life="thoughts")),
+          said("Words her emergency text replaces.", safety=Safety(level="danger", own_life="unable", kinds=["self"])))
+    thread = await start(alice)
+    assert (await send(alice, thread.id, "i am going to end my life tonight")).content == crisis.CRISIS_WITH_911
+    await _expire_the_pause()
+    assert (await send(alice, thread.id, "i'm back")).content == crisis.welcome_back("Al")
+    asked = await send(alice, thread.id, "the thoughts are still there")
+    assert asked.content == f"Those thoughts are still with you. {crisis.CALL_988}\n\n{crisis.MIGHT_ACT_QUESTION}"
+    assert asked.paused_until is None
+    again = await send(alice, thread.id, "yes, i'm scared i will do it if i stay alone")
+    assert again.content == crisis.STILL_IN_DANGER and again.paused_until is not None
+
+
 async def test_my_sister_is_here_is_the_answer_and_is_not_asked_how_things_are(alice, model):
     """The first message back already says help is there, so the question how things are is not asked: Mani's own
     words go out, and the pause is checked."""

@@ -860,8 +860,36 @@ the same change as the work.**
   `test_a_new_emergency_told_during_a_restriction_gets_its_emergency_response_the_pop_up_and_an_alert`,
   `test_a_genuine_misreading_lifts_a_restriction_when_the_setting_allows_and_im_fine_now_never_does`,
   `test_while_paused_a_message_is_answered_with_the_restriction_and_an_edit_or_follow_up_is_refused`.
+- **When they say they are not sure or do not know at a stage, Mani offers what the stage needs as a possibility
+  built only from what they already said and asks whether it fits; if they are still not sure it goes on, and at A or
+  B the framework is not helping. The closing replies never say their answer back: after the most-helpful answer, one
+  short sentence in Mani's own words or none; the conclusion says what they learned once, left out when the reply
+  before said it, then the step they chose, named by the moment it is for, never a step they did not choose, and
+  nothing in its place when they chose none.**
+  Because manasa's workplace test of 2026-12-10 found the ending repetitive and E not developed, and a run the same
+  day reinforced a step the person had not picked (muhammad, 2026-12-10).
+  `test_e_lasts_as_long_as_the_belief_needs_and_a_doubt_about_themselves_gets_a_smaller_belief`,
+  `test_the_new_belief_is_never_their_old_belief_or_their_own_sentence_said_back`,
+  `test_not_sure_inside_the_framework_gets_their_own_words_as_a_possibility_and_then_goes_on`,
+  `test_the_closing_replies_never_say_their_answer_or_the_last_reply_again` in `test_abcde_content.py`; stage
+  `effective` in `content/frameworks/abcde.md`, `## abcde`, `## takeaway` and `## effectiveness` in
+  `content/prompts/phases.md`. The prompt size limit is 29,450 characters (`test_facts.PROMPT_BUDGET`), and a style's
+  `## abcde` section may hold four of her exchanges. Seen live on 2026-12-10: E and "not sure" in one chat, the
+  conclusion in two (a step chosen, none chosen).
+- **A fear or worry that they may act on thoughts of ending their life, or not feeling safe by themselves or right
+  now, is being unable to stay safe: 911 and a restriction at once, with no plan or stated intent needed; a fear of
+  acting on self-harm keeps Lolly's question first. Once their own life or hurting themselves is spoken of, MANI
+  never agrees to another subject, a distraction, or chatting in place of reaching a person.**
+  Because manasa's safety test of 2026-12-10 was read as thoughts six times and got a distraction (2026-12-10).
+  `test_thoughts_on_return_from_intent_or_being_unable_to_stay_safe_get_her_matched_question_first`,
+  `reply.Safety.own_life`; the Safety section of `content/prompts/mani.md`, `facts.SAFETY_TRACK_LINE`. The prompt
+  size limit rose from 27,200 to 27,650 characters to hold the wording (`test_facts.PROMPT_BUDGET`). Seen in one
+  live chat on 2026-12-10 for the restriction, and in a second with all of her messages, the request to keep
+  chatting and the request for a distraction included.
 - **After a restriction, whichever conversation they return to welcomes them back by name in the client's words and
-  asks one safety question matched to what the restriction was for; the reassessment is done only when they say they
+  asks one safety question matched to what the restriction was for; thoughts still there after a restriction for
+  intent to act soon or for being unable to stay safe get that question too, before her words for returning with
+  thoughts (2026-12-10); the reassessment is done only when they say they
   are safe or the model reads their answer as resolving the concern against what they said before; an answer that does
   not settle it gets one clarifying question, and after that the conversation stays on safety and the reassessment
   stays outstanding for their next conversation; a new conversation keeps the normal greeting and never bypasses it**
@@ -871,7 +899,10 @@ the same change as the work.**
   on the answer to the one question whatever it was. The first message back is read by the model and answered with
   her welcome (`crisis.welcome_back`), never the model's words (the client's blocker test, 2026-11-16); in a new
   conversation the welcome takes the style's opener, and `GET /v1/threads/opening` shows it. Thoughts still there get
-  `crisis.RETURNING_WITH_THOUGHTS` and no new restriction; danger now restricts again, with `crisis.STILL_IN_DANGER`
+  `crisis.RETURNING_WITH_THOUGHTS` and no new restriction, after her matched question with 988 when the restriction
+  rested on intent or on being unable to stay safe (`worry._MAY_STILL_ACT`,
+  `test_thoughts_on_return_from_intent_or_being_unable_to_stay_safe_get_her_matched_question_first`,
+  `test_after_a_pause_for_intent_thoughts_still_there_are_asked_whether_they_may_act`); danger now restricts again, with `crisis.STILL_IN_DANGER`
   for danger to their own life; an ambiguous answer never restricts. A danger that suspended chat only while it
   lasted has no welcome: their next message goes straight to its question. The record keeps where it stands
   (`rec.RETURN_CHECK`: asked, checking, clarifying, answered, open) and the pause is marked `checked_at` only when the
@@ -1437,7 +1468,7 @@ the same change as the work.**
   `facts.OFFER_WHEN_IT_FITS`.
 - **Inside ABCDE each stage makes her move: A stays until the event or the ongoing pattern is clear, and then asks one new thing about it, never a
   confirmation; B says back the whole belief, what they concluded and what leads them to it; C connects it to what they felt and did and asks one new thing about what it is doing to them; D never questions what happened and may examine their reading of the other person as well as what they say will happen (muhammad, 2026-12-08), and when they say nothing challenges the belief it stays on D for one further question, about anything that does not fit the belief or about something they already said, inventing no evidence, and then goes on, because they do not have to disprove it (2026-12-09); E first asks
-  which belief still feels true, offers one in quotes and never presses a doubt; Mani stays on a stage while anything
+  which belief still feels true, offers one in quotes and never presses a doubt, and lasts as long as the belief needs: the new belief keeps what is true and refuses the old conclusion or opens another way, and is never the old belief, its feeling or their own sentence said back; a part they accept is kept and what still holds is answered from what they told Mani; a doubt about themselves, or a feeling that stays, gets a smaller belief they need not fully believe yet; a real risk from someone else is acknowledged and E goes on (2026-12-10); Mani stays on a stage while anything
   about it is unclear and asks an open or clarifying question, with no stage line; the framework is a conversation,
   never a questionnaire (muhammad, 2026-12-03); no practical step or recommendation is given inside it, Mani never
   says which choice it would make, and E offers the belief and nothing else (2026-12-03)** (muhammad, 2026-12-02). Because her

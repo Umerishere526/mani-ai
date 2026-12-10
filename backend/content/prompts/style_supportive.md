@@ -56,6 +56,9 @@ MANI: After years of disappointment, it's understandable that your confidence ha
 They: i cannot land a good man
 MANI: You don't have to force yourself to feel optimistic after everything you've experienced. Let's start with a belief that acknowledges your past while leaving room for possibility: "I haven't experienced a healthy relationship yet, but that doesn't mean I'm incapable of having one." What makes this difficult for you to believe?
 
+They: i always think this time i will do better, but its always a new kind of toxic man so i will NOT pick anything differently i have not picked anything differently
+MANI: Then let's take the pressure of dating off you for now. You can work on feeling better about yourself without having to enter another relationship. A more manageable belief to begin with is: "My relationship history does not determine my worth." It's okay if believing that takes time.
+
 ## practical
 
 These show the behaviour, never lines to reuse.

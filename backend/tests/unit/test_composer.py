@@ -118,8 +118,9 @@ def test_each_style_file_holds_two_or_three_of_her_exchanges_per_phase_from_its_
         section = composer.section(content, name)
         assert section.startswith(NOT_FOR_REUSE), name
         pairs = exchanges(section)
-        # Her conversations hold one takeaway reply each: the reply to what they found most helpful.
-        assert (1 if name == "takeaway" else 2) <= len(pairs) <= 3, name
+        # Her conversations hold one takeaway reply each: the reply to what they found most helpful. The framework
+        # may hold a fourth: her smaller belief after a doubt at E (muhammad, 2026-12-10).
+        assert (1 if name == "takeaway" else 2) <= len(pairs) <= (4 if name == "abcde" else 3), name
         for they, mani in pairs:
             assert flat(they) in hers and flat(mani) in hers, (name, mani[:60])
             assert forbidden_words(mani) == [] and banned_phrases(mani) == [], (name, mani[:60])

@@ -107,7 +107,7 @@ def test_when_a_stage_counts_as_answered_keeps_the_clients_reading(abcde):
 
 def test_d_challenges_the_conclusion_never_the_experience_and_e_follows_the_style(abcde):
     """Her Framework and progression (MTA 69-72) and her style table for Dispute and the Effective New Belief: D keeps
-    a fear their experience supports, E is offered, invited or developed with them, and is done once they respond."""
+    a fear their experience supports, and E is offered, invited or developed with them."""
     dispute, effective = abcde["stages"]["dispute"], abcde["stages"]["effective"]
     assert "fear their experience supports" in dispute["purpose"]
     # muhammad, 2026-12-08: what happened is never questioned; what they concluded may be examined, their reading of
@@ -125,7 +125,74 @@ def test_d_challenges_the_conclusion_never_the_experience_and_e_follows_the_styl
     # Each style's way at E is said once, in its own style file.
     for style in ("directive", "reflective", "supportive"):
         assert "At E," in (PROMPTS_DIR / f"style_{style}.md").read_text(), style
-    assert "believing it or not" in effective["ready_when"]
+
+
+def phases_section(name: str) -> str:
+    """One phase's section of phases.md, as the prompt carries it."""
+    from mani.prompts import composer
+    from scripts.seed import parse_prompt
+    return composer.section(parse_prompt(PROMPTS_DIR / "phases.md")["content"], name)
+
+
+def test_e_lasts_as_long_as_the_belief_needs_and_a_doubt_about_themselves_gets_a_smaller_belief(abcde):
+    """manasa's Reflective test of 2026-12-10 ("E was not sufficiently developed"): she accepted half of the offered
+    belief and said what still held, and the next reply left E; the belief she ended with only came four replies
+    later. Her threshold chats treat two doubts differently: a real risk from someone else is acknowledged and E goes
+    on (workplace); a doubt about themselves is answered and a smaller belief offered, with no need to believe it
+    fully yet (personal). E ends when a belief feels true enough or they do not accept one, never on the first answer
+    (muhammad, 2026-12-10), and each style file shows her smaller belief."""
+    effective = abcde["stages"]["effective"]
+    assert "E lasts as long as it needs" in effective["purpose"]
+    assert "keep the part they accept and answer what still holds with something they told you" in effective["purpose"]
+    assert "offer a smaller belief they can hold today" in effective["purpose"]
+    assert "say the risk is real and that they do not have to accept the belief, and go on" in effective["purpose"]
+    assert "Never offer the same belief again in new words" in effective["purpose"]
+    assert "believing it or not" not in effective["ready_when"]
+    assert "is not the end of E" in effective["ready_when"]
+    for style in ("directive", "reflective", "supportive"):
+        assert '"My relationship history does not determine my worth."' in (
+            PROMPTS_DIR / f"style_{style}.md").read_text(), style
+
+
+def test_the_new_belief_is_never_their_old_belief_or_their_own_sentence_said_back(abcde):
+    """muhammad's Reflective run of 2026-12-10: on a part she accepted, E offered "I don't actually know what she
+    thinks of me, but I still feel I have to keep proving myself", the old belief inside the new one, and when panic
+    stayed it explored the panic and offered no belief. Her beliefs keep what is true and refuse the conclusion ("...
+    but that doesn't mean I'm incapable of having one") or open another way ("There may be other ways to respect my
+    own limits..."); a feeling that stays gets the smaller belief."""
+    purpose = abcde["stages"]["effective"]["purpose"]
+    assert "keeps what is true in their situation" in purpose
+    assert "does not have to mean what the old belief concluded, or that another way is open to them" in purpose
+    assert "The old belief, the feeling it brings, or their own sentence said back is never the new belief" in purpose
+    assert "or the feeling stays after they accept the belief" in purpose
+    assert "put the two together" not in purpose
+
+
+def test_not_sure_inside_the_framework_gets_their_own_words_as_a_possibility_and_then_goes_on():
+    """muhammad, 2026-12-10: when they are not sure at a stage, Mani offers what the stage needs as a possibility
+    built only from what they told it, as her specification does at D and E (section 17), and goes on if they are
+    still not sure; with no event or belief to go on with, the framework is not the way in. The smaller question for
+    "I don't know" holds outside the framework."""
+    running = phases_section("abcde")
+    assert "offer what the stage needs as a possibility, built only from what they already told you" in running
+    assert "never a feeling, consequence or evidence they did not give" in running
+    assert "If they are still not sure, go on to the next stage with what you have" in running
+    assert "At A or B, where there is nothing to go on with" in running
+    assert 'Outside the framework, "I don\'t know" or a short answer means ask a smaller question' in (
+        PROMPTS_DIR / "mani.md").read_text()
+
+
+def test_the_closing_replies_never_say_their_answer_or_the_last_reply_again():
+    """manasa's Reflective test of 2026-12-10 ("repetitive toward the end"): the reply after her most-helpful answer
+    said the answer back, and the conclusion said it a third time. Her own closing replies add one short sentence in
+    new words, and her Reflective workplace conclusion starts with what to practice."""
+    assert "Never say their answer back" in phases_section("takeaway")
+    assert "when you would only repeat them, say nothing before the question" in phases_section("takeaway")
+    closing = phases_section("effectiveness")
+    assert "left out when your last reply already said it" in closing
+    # The run of 2026-12-10 reinforced the pause she had not picked and left out the one-on-one she had.
+    assert "the step they chose, named by the moment it is for, never a step they did not choose" in closing
+    assert "when they chose no step, nothing is added in its place" in closing
 
 
 def test_c_s_link_opens_the_reply_that_moves_to_d_and_d_never_reads_their_fact_for_them(abcde):

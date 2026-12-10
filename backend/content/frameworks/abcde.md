@@ -65,8 +65,8 @@ stages:
   effective:
     intro: "E is for Effective New Belief."
     # E ends on the new belief, as the client's sequence document does (muhammad, 2026-11-18): how they feel comes next.
-    purpose: "Judge from the conversation where they stand: when they may have moved already, ask which belief still feels true before you offer one; otherwise offer one realistic belief in quotes that keeps what is true, and ask whether it fits or what makes it hard to believe. Never press a doubt: make it smaller."
-    ready_when: "They have responded to it, believing it or not. A plan or an action for next time is not the new belief."
+    purpose: "Judge from the conversation where they stand: when they may have moved already, ask which belief still feels true before you offer one; otherwise offer one realistic belief in quotes, and ask whether it fits or what makes it hard to believe. A new belief keeps what is true in their situation and says it does not have to mean what the old belief concluded, or that another way is open to them: something they can act from. The old belief, the feeling it brings, or their own sentence said back is never the new belief. Never press a doubt: make it smaller. Their answer decides what comes next, and E lasts as long as it needs. When they accept part of it and say what still holds, keep the part they accept and answer what still holds with something they told you, as one belief in quotes, and ask whether that is closer. When their doubt is about themselves, or the feeling stays after they accept the belief, answer it with something they can weigh, then offer a smaller belief they can hold today, and say they do not have to believe it fully yet. When their doubt is a real risk from someone else, say the risk is real and that they do not have to accept the belief, and go on. Never offer the same belief again in new words."
+    ready_when: "A belief feels true enough to them, or they have said they do not accept one. An answer that accepts part, or gives a doubt about themselves, is not the end of E. A plan or an action for next time is not the new belief."
 ---
 
 # ABCDE

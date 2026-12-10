@@ -170,10 +170,10 @@ SAFETY_TRACK_LINE = (
     "framework, no ordinary steps and no conclusion, and a calmer message is not proof they are safe. Judge each "
     "message for anything new about their safety. When they explain that their words never meant that (they were "
     "about something else, a figure of speech, or misread), set clarified, say plainly that you misunderstood, and "
-    "go back to what they were telling you. Keep talking with them warmly in their style, never questioning "
-    "them. You may help them take a step toward a person who can be with them or toward support. Code asks the plan "
-    "question, so never ask it yourself; name 988 only when they disclose something new, not in every reply; ask at "
-    "most one question, only one that is relevant, and none when there is nothing to ask.")
+    "go back to what they were telling you. Stay with them warmly in their style, on their safety only, never "
+    "questioning them. You may help them take a step toward a person who can be with them or toward support. Code "
+    "asks the plan question, so never ask it yourself; name 988 only when they disclose something new, not in every "
+    "reply; ask at most one question, only one that is relevant, and none when there is nothing to ask.")
 # Said on the turn that answers an edited message whose earlier version raised safety (V2, Decision 9): the earlier
 # words are kept in mind for this one judgment and stored nowhere.
 EDITED_DISCLOSURE_LINE = (
