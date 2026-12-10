@@ -81,6 +81,15 @@ def test_the_safety_judgment_is_described_by_meaning_and_names_no_phrase_to_look
     assert "never from a word or a phrase" in fields["own_life"].description
 
 
+def test_the_offer_purpose_is_written_to_the_person_as_you():
+    """A Supportive chat of 2026-12-10: after Tell me more, her explanation said "The goal is to help you examine the
+    belief that asking for help makes them a bad daughter". Code puts the phrase after "to help you", and the
+    description spoke of the person as "them", so the model wrote the phrase about her."""
+    told = to_strict_json_schema(TurnReply)["$defs"]["Signals"]["properties"]["offer_purpose"]["description"]
+    assert 'said to them as "you" and "your", never "they" or "them"' in told
+    assert "as her own goal line does" in told and "evidence that you are inadequate" in told
+
+
 def test_the_offer_purpose_names_the_belief_in_their_words():
     """Her goal lines name what is examined: "to help you stop turning other people's experiences into evidence that
     you are inadequate"; ours said "explore those concerns"."""

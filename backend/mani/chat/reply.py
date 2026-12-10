@@ -156,7 +156,9 @@ class Signals(BaseModel):
         "They would rather keep talking than try the framework you offered." + THEIR_WORDS))
     offer_purpose: str = Field(default="", description=(
         "With action offer: what ABCDE would help them with, as a phrase that follows 'to help you': the belief or "
-        "pattern it would examine, in their words, never only their concerns."))
+        "pattern it would examine, in their words, never only their concerns. It is said to them as \"you\" and "
+        "\"your\", never \"they\" or \"them\", as her own goal line does: \"stop turning other people's "
+        "experiences into evidence that you are inadequate\"."))
 
 
 # `gather` marks the reply that gathers the plan worked through with them, which code follows with her question on
