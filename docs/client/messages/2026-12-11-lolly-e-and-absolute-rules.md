@@ -5,7 +5,7 @@
 - **Answers:** the question muhammad added to his end-of-day update of 2026-12-10, raised by manasa's reply
   ([the E correction confirmed](2026-12-11-manasa-e-feeling-remains.md)): what MANI does when the person accepts the
   new belief and the original feeling remains. It also responds to the list of changes in that update.
-- **Requirements drawn from it:** R373 to R381 in [requirements.md](../requirements.md).
+- **Requirements drawn from it:** R401 to R409 in [requirements.md](../requirements.md).
 - **What it overrides:** three Decisions in force of 2026-12-10; see "Conflicts with specs or Decisions in force" in
   [requirements.md](../requirements.md).
 - **Left out for privacy:** nothing.

@@ -4,7 +4,7 @@
   text; it follows her reply of the same day ([the E correction confirmed](2026-12-11-manasa-e-feeling-remains.md))
   and refers to "the direction Lolly provided in her email this morning"
   ([E and absolute rules](2026-12-11-lolly-e-and-absolute-rules.md)).
-- **Requirements drawn from it:** R384 in [requirements.md](../requirements.md); it restates R372 to R379.
+- **Requirements drawn from it:** R412 in [requirements.md](../requirements.md); it restates R400 to R407.
 - **Left out for privacy:** nothing.
 
 ## The message

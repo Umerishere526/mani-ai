@@ -459,13 +459,6 @@
     "searchPlaceholder": "Search topics or exercises",
     "searchLabel": "Search topics or exercises",
     "clearSearchLabel": "Clear search",
-    "searchTerms": [
-      "Worry",
-      "Anxiety",
-      "Overthinking",
-      "Stress",
-      "Sleep"
-    ],
     "searchTermHint": "Searches the library for this",
     "topicsHeading": "Topics",
     "exercisesHeading": "Exercises",
@@ -508,6 +501,7 @@
     "messageInputLabel": "Message input",
     "messageInputHint": "Type your message here",
     "messagePlaceholder": "Message",
+    "chooseStyleFirst": "Choose a style above to start",
     "getHelpLabel": "Get help",
     "getHelp": "Get Help",
     "goBackLabel": "Go back",

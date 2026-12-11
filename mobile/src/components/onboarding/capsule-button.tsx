@@ -18,8 +18,8 @@ export interface CapsuleButtonProps extends Omit<PressableProps, 'style'> {
   /** Holds one line for the detail before it is known and keeps it to that line, so a card whose detail loads
    * afterwards does not grow when it arrives. */
   reserveDetailLine?: boolean;
-  /** Drawn just before the label, the two centred together and the icon centred on the label's line, as the lookbook
-   * draws the sign-in providers. */
+  /** Drawn at the capsule's left, in the same place on every capsule so a stack of them lines its icons up in one
+   * column, centred on the label's line; the label stays centred in the capsule. */
   icon?: ReactNode;
   /** In the pressed green, for an option the person has chosen. */
   selected?: boolean;
@@ -71,12 +71,16 @@ export function CapsuleButton({
 
   const detailLine = DETAIL_LINE[shape];
   const isDetailWaiting = reserveDetailLine && !detail;
+  // A label beside an icon stays on its one line, shrinking a little if a large system text size would wrap it.
   const labelText = (
     <Text
+      numberOfLines={icon ? 1 : undefined}
+      adjustsFontSizeToFit={icon !== undefined}
       style={isDetailWaiting ? { transform: [{ translateY: (detailLine + DETAIL_GAP) / 2 }] } : undefined}
       className={cn(
         serifLabel ? cn(serifLabel === 'bold' ? 'font-serif-bold' : 'font-serif', 'text-[20px]') : isCard ? 'font-body text-[17px] font-semibold' : 'font-body text-[17px]',
         'text-pearl',
+        icon && 'shrink',
         labelClassName,
       )}
     >
@@ -117,9 +121,9 @@ export function CapsuleButton({
       {...props}
     >
       {icon ? (
-        <View className="flex-row items-center justify-center gap-3">
-          <View className="h-6 w-6 items-center justify-center">{icon}</View>
-          {labelText}
+        <View className="w-full flex-row items-center justify-center">
+          <View className="absolute left-0 h-6 w-6 items-center justify-center">{icon}</View>
+          <View className="shrink px-8">{labelText}</View>
         </View>
       ) : (
         labelText

@@ -2,7 +2,7 @@
 
 - **From:** Lolly (two emails to muhammad; the send times are not in the source material; muhammad gave them to
   Claude on 2026-12-11). Both read as dictated: "money" is MANI.
-- **Requirements drawn from it:** R382 and R383 in [requirements.md](../requirements.md).
+- **Requirements drawn from it:** R410 and R411 in [requirements.md](../requirements.md).
 - **What it overrides:** the Decision in force of 2026-12-04 on how a reply opens, and her threshold chats where
   they acknowledge on most replies; see "Conflicts with specs or Decisions in force" in
   [requirements.md](../requirements.md).

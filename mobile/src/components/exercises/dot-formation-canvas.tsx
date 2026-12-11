@@ -24,17 +24,19 @@ export interface DotFormationProps {
   /** Builds the formation again from its start each time this turns true (the player's playback); otherwise it
    * shows fully formed. */
   building?: boolean;
+  /** Its place among the exercises of its type in a topic, so no two of them look alike. */
+  variant?: number;
   /** Read out instead of the drawing; without one the formation is decorative. */
   accessibilityLabel?: string;
 }
 
-function DotFormationCanvas({ type, size, color, completion, playing = false, resting = false, building = false, accessibilityLabel }: DotFormationProps) {
+function DotFormationCanvas({ type, size, color, completion, playing = false, resting = false, building = false, variant = 0, accessibilityLabel }: DotFormationProps) {
   const { seconds, built, rest } = useFormationMotion(playing, resting, building);
   const moving = parseHex(color);
   const shades = completion.map(parseHex);
 
   const picture = useDerivedValue(() =>
-    createPicture((canvas) => drawDotFormation(canvas, { type, size, seconds: seconds.get(), built: built.get(), moving, completion: shades, rest: rest.get() }), { width: size, height: size }),
+    createPicture((canvas) => drawDotFormation(canvas, { type, size, seconds: seconds.get(), built: built.get(), variant, moving, completion: shades, rest: rest.get() }), { width: size, height: size }),
   );
 
   return (

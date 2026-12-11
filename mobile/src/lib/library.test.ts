@@ -1,8 +1,8 @@
-// ABOUTME: Tests the library's layout: topics two to a row with each one's exercise count, the title search, and a
-// ABOUTME: topic's own exercises first, then each subcategory's group in the backend's order.
+// ABOUTME: Tests the library's layout: topics two to a row with each one's exercise count, the title search, a topic's
+// ABOUTME: own exercises first, then each subcategory's group in the backend's order, and each exercise's place in its type.
 
 import type { Exercise, Topic } from '@/types/exercise';
-import { countByTopic, groupBySubcategory, inHomeOrder, pairs, searchLibrary } from './library';
+import { countByTopic, groupBySubcategory, inHomeOrder, pairs, searchLibrary, typeVariants } from './library';
 
 function exercise(id: string, subcategory: string | null, category = 'Stress', recorded = true): Exercise {
   return { id, title: id, description: '', subtitle: null, type: 'Breathing', category, subcategory,
@@ -22,6 +22,14 @@ describe('groupBySubcategory', () => {
 
   it('has no groups for an empty topic', () => {
     expect(groupBySubcategory([])).toEqual([]);
+  });
+});
+
+describe('typeVariants', () => {
+  it('numbers each exercise among those of its own type before it, from 0', () => {
+    const listed = [exercise('a', null), { ...exercise('b', null), type: 'Meditation' }, exercise('c', null),
+      { ...exercise('d', null), type: 'Meditation' }, exercise('e', 'Stress & Pressure')];
+    expect(Object.fromEntries(typeVariants(listed))).toEqual({ a: 0, b: 0, c: 1, d: 1, e: 2 });
   });
 });
 

@@ -94,10 +94,13 @@ ADVICE_TOO_EARLY = "The reply gives advice before MANI understands their situati
 
 def _advises_too_early(reply: TurnReply) -> bool:
     """Whether the reply's own account of itself is advice nobody asked for: its move is help, it reads their latest
-    message as no outright ask for help, and it records no request of theirs still open. A request this reply gives
-    in full is recorded as none open, so the reading of their message is what tells asked-for help apart."""
+    message as no outright ask for help, it records no request of theirs still open, and it does not find them ready
+    for steps, which moves the conversation to its practical phase on this very turn (Lolly's chat, 2026-12-11: the
+    help taken out left a question about what she had told). A request this reply gives in full is recorded as none
+    open, so the reading of their message is what tells asked-for help apart."""
     asked = reply.signals.asks_for_help or bool(reply.request_open.strip())
-    return reply.said.move.strip().lower() == "help" and reply.action == "none" and not asked
+    return (reply.said.move.strip().lower() == "help" and reply.action == "none" and not asked
+            and not reply.signals.ready_for_steps)
 
 
 def problems(reply: TurnReply, everything: str | None = None, *, owes_question: bool = False,

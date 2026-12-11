@@ -18,13 +18,15 @@ export interface ExerciseCapsuleProps {
   palette: TopicPalette;
   /** The capsule's side in points; the formation takes most of its width. */
   size: number;
+  /** Its place among the exercises of its type on the topic screen. */
+  variant: number;
 }
 
-export function ExerciseCapsule({ exercise, palette, size }: ExerciseCapsuleProps) {
+export function ExerciseCapsule({ exercise, palette, size, variant }: ExerciseCapsuleProps) {
   const type = formationType(exercise.type);
   return (
     <Pressable
-      onPress={() => router.push(playerRoute(exercise))}
+      onPress={() => router.push(playerRoute(exercise, variant))}
       disabled={!exercise.recorded}
       className="items-center justify-center rounded-[22px] px-2 active:opacity-85"
       style={{ width: size, height: size, backgroundColor: palette.capsules[type], opacity: exercise.recorded ? 1 : 0.6 }}
@@ -34,7 +36,7 @@ export function ExerciseCapsule({ exercise, palette, size }: ExerciseCapsuleProp
       accessibilityState={{ disabled: !exercise.recorded }}
     >
       <View importantForAccessibility="no-hide-descendants">
-        <DotFormation type={type} size={size * 0.62} color={palette.dots[type]} completion={palette.completion[type]} />
+        <DotFormation type={type} size={size * 0.62} color={palette.dots[type]} completion={palette.completion[type]} variant={variant} />
       </View>
       <Text className="mt-1 text-center font-serif text-[14px] leading-[18px]" style={{ color: LIBRARY_TEXT.title }} numberOfLines={2}>
         {exercise.title}

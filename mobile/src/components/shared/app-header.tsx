@@ -17,6 +17,10 @@ import { Text } from './text';
 import { Wordmark } from './wordmark';
 
 const GET_HELP_ROUTE = '/get-help' as Href;
+/** The Get Help icon as tall as the label's capital letters, so the two share a top and a bottom (Manasa, muhammad). */
+const GET_HELP_ICON = 13;
+/** Lowers the label by the little its letters sit above the middle of their line, so they meet the icon exactly. */
+const LABEL_ON_ICON = { transform: [{ translateY: 1 }] } as const;
 
 export interface AppHeaderProps {
   /** Optional title to display in center, in place of the wordmark */
@@ -102,13 +106,15 @@ export function AppHeader({
             {showGetHelp ? (
               <Pressable
                 onPress={() => router.push(GET_HELP_ROUTE)}
-                className="min-h-11 flex-row items-center gap-2 px-2 active:opacity-60"
+                className="mx-1 h-[21px] flex-row items-center gap-1.5 rounded-full border border-pearl/30 px-3 active:opacity-60"
+                hitSlop={8}
                 accessibilityLabel={en.chat.getHelpLabel}
                 accessibilityRole="button"
               >
-                <GetHelpIcon size={26} color={iconColor} />
-                {/* A line as tall as the icon, so Avenir's tall ascender does not push the word off the icon's centre. */}
-                <Text className="font-body text-[13px] leading-[26px]" style={{ color: iconColor }}>{en.chat.getHelp}</Text>
+                {/* A capsule as tall as the new-chat icon beside it, its top and bottom level with the icon's, so the bar reads as
+                    one navigation row. */}
+                <GetHelpIcon size={GET_HELP_ICON} color={iconColor} />
+                <Text className="font-body text-[12px] leading-[16px]" style={[{ color: iconColor }, LABEL_ON_ICON]}>{en.chat.getHelp}</Text>
               </Pressable>
             ) : null}
 

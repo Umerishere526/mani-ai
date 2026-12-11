@@ -1563,7 +1563,8 @@ the same change as the work.**
   quality is the same in every style (muhammad, 2026-12-04). The rules are in the shared prompts, never in one style's
   file: `mani.md` (Cadence: the opening line; the conclusion; steps one at a time for a habit only), `phases.md`
   (practical: the approaches). The reply's text may be empty when the question is enough (`reply.TurnReply.text`).
-  How a reply opens is the model's choice, made before the words (`reply.TurnReply.opening`); code does not judge it.
+  The line that shows Mani heard them is its own part of the reply and code decides whether it is shown
+  (`reply.TurnReply.acknowledgement`, the entry above).
   The echo check that named a line handing their message back and had it rewritten (`check.echoes`) was removed on
   2026-12-06: in two live Reflective chats it named interpretations that reused their key words, deleted two of them,
   and its rewrites came back closer to their words than the lines they replaced.

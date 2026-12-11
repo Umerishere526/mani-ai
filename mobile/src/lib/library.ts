@@ -3,9 +3,26 @@
 
 import type { Exercise, ExerciseGroup, Topic } from '@/types/exercise';
 
-/** The player for an exercise, carrying its topic and type so the player takes their colours before it loads. */
-export function playerRoute(exercise: Exercise) {
-  return { pathname: '/exercises/player/[id]' as const, params: { id: exercise.id, topic: exercise.category, type: exercise.type ?? '' } };
+/** The player for an exercise, carrying its topic and type so the player takes their colours before it loads, and
+ * its place among its topic's exercises of that type so its formation matches the one on the topic screen. */
+export function playerRoute(exercise: Exercise, variant = 0) {
+  return {
+    pathname: '/exercises/player/[id]' as const,
+    params: { id: exercise.id, topic: exercise.category, type: exercise.type ?? '', variant: String(variant) },
+  };
+}
+
+/** Each exercise's place among those of its type before it in the list, keyed by id: 0 for the first of a type. */
+export function typeVariants(exercises: Exercise[]): Map<string, number> {
+  const seen = new Map<string, number>();
+  const variants = new Map<string, number>();
+  for (const exercise of exercises) {
+    const type = exercise.type ?? '';
+    const place = seen.get(type) ?? 0;
+    variants.set(exercise.id, place);
+    seen.set(type, place + 1);
+  }
+  return variants;
 }
 
 /** The lookbook's Library Home grid, row by row: the green topics down the left column, the blue down the right. */

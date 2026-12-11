@@ -1,14 +1,14 @@
-// ABOUTME: A new chat before it has a conversation style, drawn as the chat itself: mani's greeting in its message
-// ABOUTME: bubble, then the styles it offers as capsules in the onboarding ombre; tapping one starts the conversation.
+// ABOUTME: A new chat before it has a conversation style, drawn as the chat itself: mani's greeting a size larger than
+// ABOUTME: its messages, then the styles it offers as small capsules in the onboarding ombre; tapping one starts it.
 
 import { ScrollView, View } from 'react-native';
 import en from '@/dictionaries/en.json';
 import { ladderShade } from '@/lib/onboarding/grid';
+import { fillTemplate } from '@/lib/utils';
 import type { StyleOption } from '@/types/chat-api';
-import type { ConversationStyle, Message } from '@/types/chat';
-import { AiDisclosure } from '@/components/shared';
+import type { ConversationStyle } from '@/types/chat';
+import { AiDisclosure, Text } from '@/components/shared';
 import { CapsuleButton } from '@/components/onboarding';
-import { MessageBubble } from './message-bubble';
 
 export interface ConversationStylePickerProps {
   greeting: string;
@@ -18,20 +18,26 @@ export interface ConversationStylePickerProps {
 }
 
 export function ConversationStylePicker({ greeting, options, defaultStyle, onSelect }: ConversationStylePickerProps) {
-  const message: Message = { id: 'opening-greeting', threadId: '', role: 'mani', content: greeting, createdAt: '' };
-
-  // Laid out like the conversation that follows, so choosing a style reads as answering mani and the greeting stays put.
+  // Laid out like the conversation that follows, so choosing a style reads as answering mani and the greeting stays put;
+  // the greeting a size larger and the capsules smaller (Manasa), set a little below the greeting (muhammad).
   return (
     <ScrollView className="flex-1" contentContainerClassName="grow py-2">
-      <MessageBubble message={message} />
-      <View className="mt-2 gap-3 px-4" accessibilityLabel={en.chat.styleOptionsLabel}>
+      <Text
+        className="my-2 px-4 font-body text-[18px] leading-[26px] text-pearl"
+        accessibilityLabel={fillTemplate(en.chat.maniMessageLabel, { message: greeting })}
+      >
+        {greeting}
+      </Text>
+      <View className="mt-12 gap-2.5 px-4" accessibilityLabel={en.chat.styleOptionsLabel}>
         {options.map((option, index) => (
           <CapsuleButton
             key={option.style}
             shade={ladderShade(index, options.length)}
             label={option.label}
             detail={en.chat.styles[option.style].description}
-            detailLines={2}
+            className="py-2.5"
+            labelClassName="text-[15px]"
+            detailClassName="text-[12px]"
             selected={option.style === defaultStyle}
             onPress={() => onSelect(option.style)}
           />

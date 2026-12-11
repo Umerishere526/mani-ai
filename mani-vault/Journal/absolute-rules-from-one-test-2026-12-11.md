@@ -21,7 +21,7 @@ person who still holds part of the old belief is not the same as a person who ac
 feeling remains. She passed the second case to Lolly.
 
 Lolly answered the same day, and went further than the question. Both emails are in `docs/client/messages/`
-(2026-12-11), with R372 to R381.
+(2026-12-11), with R400 to R409.
 
 ## What she decided for E
 

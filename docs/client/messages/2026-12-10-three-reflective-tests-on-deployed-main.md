@@ -6,7 +6,7 @@
   ending on an ask for help, a changed belief said back first) were on the branch
   `fix/practical-requests-wait-for-practical-phase` (PR #69) and not in what she tested.
 - **The three conversations:** pasted by muhammad from the admin view, in full below. Each is a fictional scenario.
-- **Requirements drawn from it:** R357 to R371 in [requirements.md](../requirements.md).
+- **Requirements drawn from it:** R385 to R399 in [requirements.md](../requirements.md).
 - **Left out for privacy:** email addresses; nothing else. The transcripts name the tester's first name in MANI's
   greeting.
 

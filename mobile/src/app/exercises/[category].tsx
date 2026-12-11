@@ -9,7 +9,7 @@ import { BottomNav, Text } from "@/components/shared";
 import { ExerciseCapsule, LibraryLoading } from "@/components/exercises";
 import { useLoad } from "@/hooks/useLoad";
 import { getTopicExercises } from "@/lib/api/exercises";
-import { groupBySubcategory, pairs } from "@/lib/library";
+import { groupBySubcategory, pairs, typeVariants } from "@/lib/library";
 import { LIBRARY_TEXT, topicPalette } from "@/lib/library-palette";
 import en from "@/dictionaries/en.json";
 
@@ -27,6 +27,7 @@ export default function ExerciseCategoryScreen() {
   const { width } = useWindowDimensions();
   const exercises = useLoad(category ?? null, () => getTopicExercises(category ?? ""));
   const groups = groupBySubcategory(exercises.data ?? []);
+  const variants = typeVariants(groups.flatMap((group) => group.exercises));
   const palette = topicPalette(category ?? "");
   const capsuleSize = (width - SCREEN_PADDING * 2 - GAP) / 2;
 
@@ -58,7 +59,7 @@ export default function ExerciseCategoryScreen() {
               {pairs(group.exercises).map((row) => (
                 <View key={row[0]?.id ?? ""} className="flex-row" style={{ gap: GAP }}>
                   {row.map((exercise) => (
-                    <ExerciseCapsule key={exercise.id} exercise={exercise} palette={palette} size={capsuleSize} />
+                    <ExerciseCapsule key={exercise.id} exercise={exercise} palette={palette} size={capsuleSize} variant={variants.get(exercise.id) ?? 0} />
                   ))}
                 </View>
               ))}

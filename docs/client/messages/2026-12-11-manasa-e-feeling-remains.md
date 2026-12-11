@@ -5,7 +5,7 @@
 - **Answers:** muhammad's follow-up to her workplace test of 2026-12-10
   ([three Reflective tests](2026-12-10-three-reflective-tests-on-deployed-main.md), conversation 1, "E was not
   sufficiently developed").
-- **Requirements drawn from it:** R372 in [requirements.md](../requirements.md). She left the rule for the open case
+- **Requirements drawn from it:** R400 in [requirements.md](../requirements.md). She left the rule for the open case
   to Lolly, who answered the same day:
   [E is complete once the belief is accepted](2026-12-11-lolly-e-and-absolute-rules.md).
 - **A slip in muhammad's follow-up:** it calls the case he is unsure of "the first case"; the case it then describes

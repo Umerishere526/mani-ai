@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from mani.chat import check
-from mani.chat.reply import Question, Safety, Said, TurnReply
+from mani.chat.reply import Question, Safety, Said, Signals, TurnReply
 
 
 def reply(text: str, ask: str = "", level: str = "none") -> TurnReply:
@@ -172,6 +172,14 @@ def test_help_they_asked_for_outright_is_never_taken_out_as_early_advice():
     answering = answering.model_copy(update={"signals": answering.signals.model_copy(update={"asks_for_help": True})})
     assert check.problems(answering, too_early=True) == []
     assert len(check.problems(advising(), too_early=True)) == 1
+
+
+def test_advice_on_the_turn_that_finds_them_ready_for_steps_is_not_too_early():
+    """Lolly's work chat (2026-12-11): told she wanted to fire the team, the reply found her ready for steps and gave
+    the HR route; the advice was taken out as too early and the repair asked "What's been happening with the team?",
+    which she read as MANI forgetting the whole conversation."""
+    ready = advising(signals=Signals(ready_for_steps=True))
+    assert check.problems(ready, too_early=True) == []
 
 
 def test_a_repair_that_takes_early_advice_out_may_drop_the_wording_it_drafted_and_no_other_repair_may():

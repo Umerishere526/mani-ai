@@ -13,7 +13,7 @@ export type MainTab = 'home' | 'chat' | 'library' | 'help';
 
 // The tabs spread evenly over the width as the lookbook draws them; the bar sits snug over the home indicator, and the
 // active tab's underline is the thinnest line the screen draws.
-const UNDERLINE = { height: StyleSheet.hairlineWidth * 2 } as const;
+const UNDERLINE = { height: StyleSheet.hairlineWidth } as const;
 const BOTTOM_SPACE = 4;
 
 const TABS: { tab: MainTab; href: Href; label: string }[] = [

@@ -1,5 +1,5 @@
-// ABOUTME: The row of suggested search terms under the Library Home's search field, scrolling sideways; tapping
-// ABOUTME: one searches for it.
+// ABOUTME: The row of suggested search terms under the Library Home's search field, the same themes as Home's "What's
+// ABOUTME: on your mind?" row (Lolly, 2026-12-11), scrolling sideways; tapping one searches for it.
 
 import { Pressable, ScrollView } from 'react-native';
 import { Text } from '@/components/shared';
@@ -14,7 +14,7 @@ export interface SearchCapsulesProps {
 export function SearchCapsules({ active, onPick }: SearchCapsulesProps) {
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2" className="-mx-5 px-5" keyboardShouldPersistTaps="handled">
-      {en.exercises.searchTerms.map((term) => {
+      {en.home.themes.map((term) => {
         const selected = term === active;
         return (
           <Pressable
