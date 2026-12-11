@@ -105,12 +105,13 @@ export function AppHeader({
             {showGetHelp ? (
               <Pressable
                 onPress={() => router.push(GET_HELP_ROUTE)}
-                className="mx-1 h-7 flex-row items-center gap-1.5 rounded-full border border-pearl/30 px-3 active:opacity-60"
+                className="mx-1 h-[21px] flex-row items-center gap-1.5 rounded-full border border-pearl/30 px-3 active:opacity-60"
                 hitSlop={8}
                 accessibilityLabel={en.chat.getHelpLabel}
                 accessibilityRole="button"
               >
-                {/* A capsule as tall as the menu icon and the logo beside it, so the bar reads as one navigation row. */}
+                {/* A capsule as tall as the new-chat icon beside it, its top and bottom level with the icon's, so the bar reads as
+                    one navigation row. */}
                 <GetHelpIcon size={GET_HELP_ICON} color={iconColor} />
                 <Text className="font-body text-[12px] leading-[16px]" style={[{ color: iconColor }, LABEL_ON_ICON]}>{en.chat.getHelp}</Text>
               </Pressable>

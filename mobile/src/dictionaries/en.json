@@ -459,13 +459,6 @@
     "searchPlaceholder": "Search topics or exercises",
     "searchLabel": "Search topics or exercises",
     "clearSearchLabel": "Clear search",
-    "searchTerms": [
-      "Worry",
-      "Anxiety",
-      "Overthinking",
-      "Stress",
-      "Sleep"
-    ],
     "searchTermHint": "Searches the library for this",
     "topicsHeading": "Topics",
     "exercisesHeading": "Exercises",
