@@ -1,5 +1,5 @@
 // ABOUTME: The ways into an account on Create an Account and Welcome Back: the social providers (shown disabled, with one
-// ABOUTME: line under them saying they are coming) and email, which opens the form. Each label is centred with its logo.
+// ABOUTME: line under them saying they are coming) and email, which opens the form. Logos in one column, labels centred.
 
 import { Ionicons } from '@react-native-vector-icons/ionicons';
 import type { ReactNode } from 'react';
