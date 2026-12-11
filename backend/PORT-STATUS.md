@@ -1538,24 +1538,26 @@ the same change as the work.**
   `test_im_not_sure_yet_then_too_soon_to_tell_closes_with_what_they_take_with_them`,
   `test_someone_still_unsure_who_adds_nothing_more_gets_the_conclusion_and_is_not_asked_how_they_feel_again`.
 - **The line that shows Mani heard them is its own part of the reply (`acknowledgement`), and code decides whether it
-  is shown: in Directive and Supportive in Mani's first two replies, in Reflective never, and in every style when the
-  conversation is on safety. What the instructions require Mani to say back or take in (a changed belief, a corrected
+  is shown: in Supportive always, in Directive in Mani's first two replies, in Reflective never, and in every style
+  when the conversation is on safety. What the instructions require Mani to say back or take in (a changed belief, a corrected
   understanding, what they learned, what they want before an offer) and its response to something heavy they just
   said (a loss, a death, a judgment about themselves, a fear) are part of the text and always shown; something heavy
   is taken up before anything else, in every phase and inside the framework.**
   Because Lolly asked on 2026-12-11 for the summaries to stop after the first or second exchange, five wording rules
   had not made them short, and her Reflective chats open on a question alone or one line that adds something
-  (2026-12-11).
+  (2026-12-11). Supportive shows it always because her Supportive threshold chats open nearly every reply with one
+  short warm line, conclusion included, and two chats of 2026-12-11 hid that line (2026-12-11). In Supportive the line gives warmth
+  or understanding, never only their facts said back, and the text does not repeat it (`style_supportive.md`).
   `reply.shows_acknowledgement`, `reply.as_sent`, `runner.run`; Cadence in `content/prompts/mani.md`;
   `test_the_acknowledgement_is_shown_in_the_first_two_replies_and_hidden_after`,
+  `test_supportive_shows_the_acknowledgement_in_every_reply`,
   `test_reflective_never_shows_the_acknowledgement_outside_safety` in `test_reply.py`. Seen live 2026-12-11 in all
   three styles. Known side effect, seen once in about 70 replies: a text whose first sentence points back at the
   hidden line. In the reply that moves a stage, the response to something heavy takes the place of the sentence on
   what their answer showed (`## abcde` in `content/prompts/phases.md`;
   `test_c_s_link_opens_the_reply_that_moves_to_d_and_d_never_reads_their_fact_for_them` in `test_abcde_content.py`).
-  Seen live on 2026-12-11 in one Directive chat, at the move from A to B. Seen once the same day: "I'm glad you feel
-  better." written as the acknowledgement at the conclusion and hidden, where Lolly's workplace chat opens its
-  conclusion with that line; not yet decided.
+  Seen live on 2026-12-11 in one Directive chat, at the move from A to B. In Directive the glad line stays hidden at the conclusion; her
+  Directive conclusions have none.
 - **In every style a reply may acknowledge or paraphrase what they said, in Mani's own words and with something of its
   own, never as their message handed back; a conclusion they drew is not questioned until Mani understands what is
   behind it; and with another person or a decision, two or three approaches are set out together before they ask.**

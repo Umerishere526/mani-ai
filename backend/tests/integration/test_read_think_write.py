@@ -192,12 +192,12 @@ async def test_an_empty_pool_refuses_quickly_as_busy_instead_of_hanging(alice, m
 
 async def test_the_acknowledgement_reaches_the_person_in_the_first_two_replies_only(alice, model):
     """Lolly, 2026-12-11: the summaries repeated her on every reply, and after the first or second exchange they are
-    to go. The third reply is sent without its acknowledgement, and the trace keeps what Mani wrote and that it was
-    not shown."""
+    to go. In Directive the third reply is sent without its acknowledgement, and the trace keeps what Mani wrote and
+    that it was not shown."""
     heard = ("That has been wearing on you.", "The tasks keep coming with no say from you.", "Months of this is a lot.")
     model(*(said(f"Here is what stands out, {n}.", acknowledgement=line, question={"ask": f"What happened, {n}?"})
             for n, line in zip(("one", "two", "three"), heard)))
-    thread = await start(alice)
+    thread = await start(alice, style="Directive")
 
     for message in ("work has been hard lately", "my manager keeps adding tasks", "since the spring"):
         sent = await runner.send(alice, thread.id, message)

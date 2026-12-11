@@ -217,12 +217,17 @@ ACKNOWLEDGED_REPLIES = 2
 UNACKNOWLEDGED_STYLE = "reflective"
 
 
+# Her Supportive chats open nearly every reply, through to the conclusion, with one short warm line
+# (mani-threshold-workplace-chat and mani-personal-threshold-chat, Supportive), so Supportive always shows it.
+ALWAYS_ACKNOWLEDGED_STYLE = "supportive"
+
+
 def shows_acknowledgement(reply: TurnReply, *, style: str, their_messages: int, on_safety: bool) -> bool:
     """Whether the person sees this reply's acknowledgement: whenever the conversation is on safety or their message
-    speaks of danger; otherwise in Mani's first ACKNOWLEDGED_REPLIES replies to their own messages, and never in
-    Reflective."""
+    speaks of danger; otherwise always in Supportive, in Directive in Mani's first ACKNOWLEDGED_REPLIES replies to
+    their own messages, and never in Reflective."""
     spoken = reply.safety.level != "none" or reply.safety.own_life != "none" or reply.safety.self_harm != "none"
-    if on_safety or spoken:
+    if on_safety or spoken or style == ALWAYS_ACKNOWLEDGED_STYLE:
         return True
     return style != UNACKNOWLEDGED_STYLE and their_messages <= ACKNOWLEDGED_REPLIES
 

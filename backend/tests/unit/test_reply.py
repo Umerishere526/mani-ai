@@ -108,10 +108,18 @@ def test_the_acknowledgement_is_shown_in_the_first_two_replies_and_hidden_after(
     both = "That left you carrying it alone. The timing is the part you can raise."
     for style, their_messages in (("directive", 1), ("supportive", 2)):
         assert as_sent(_written(), style=style, their_messages=their_messages, on_safety=False).text == both
-    later = as_sent(_written(), style="supportive", their_messages=3, on_safety=False)
+    later = as_sent(_written(), style="directive", their_messages=3, on_safety=False)
     assert later.text == "The timing is the part you can raise."
     # What Mani wrote is kept for the trace.
     assert later.acknowledgement == "That left you carrying it alone."
+
+
+def test_supportive_shows_the_acknowledgement_in_every_reply():
+    """Her Supportive chats keep one short warm line through the framework and at the conclusion ("I'm glad you're
+    feeling better."); two chats of 2026-12-11 hid that line and five like it."""
+    both = "That left you carrying it alone. The timing is the part you can raise."
+    for their_messages in (1, 3, 17):
+        assert as_sent(_written(), style="supportive", their_messages=their_messages, on_safety=False).text == both
 
 
 def test_a_safety_conversation_always_shows_the_acknowledgement():

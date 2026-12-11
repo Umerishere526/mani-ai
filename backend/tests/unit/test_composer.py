@@ -171,6 +171,11 @@ def test_every_style_acknowledges_with_something_of_its_own_understands_before_i
     for style in STYLES:
         own = composer.preamble(parse_prompt(PROMPTS_DIR / f"style_{style}.md")["content"])
         assert "A reply may be the question alone." not in own, "no style carries a rule of its own for these"
+    # Supportive's line is always shown (reply.ALWAYS_ACKNOWLEDGED_STYLE). A chat of 2026-12-11 showed two lines that
+    # only said her facts back and two that the text then repeated.
+    supportive = composer.preamble(parse_prompt(PROMPTS_DIR / "style_supportive.md")["content"])
+    assert "It is never only the facts they just told you, said back" in supportive
+    assert "Your text goes on from it and never says the same thing again" in supportive
 
 
 def test_when_a_safety_question_is_asked_and_how_follows_her_v2_protocol():
