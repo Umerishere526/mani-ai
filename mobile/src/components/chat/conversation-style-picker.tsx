@@ -19,7 +19,7 @@ export interface ConversationStylePickerProps {
 
 export function ConversationStylePicker({ greeting, options, defaultStyle, onSelect }: ConversationStylePickerProps) {
   // Laid out like the conversation that follows, so choosing a style reads as answering mani and the greeting stays put;
-  // the greeting a size larger and the capsules smaller, as Manasa asked.
+  // the greeting a size larger and the capsules smaller (Manasa), set a little below the greeting (muhammad).
   return (
     <ScrollView className="flex-1" contentContainerClassName="grow py-2">
       <Text
@@ -28,7 +28,7 @@ export function ConversationStylePicker({ greeting, options, defaultStyle, onSel
       >
         {greeting}
       </Text>
-      <View className="mt-2 gap-2.5 px-4" accessibilityLabel={en.chat.styleOptionsLabel}>
+      <View className="mt-12 gap-2.5 px-4" accessibilityLabel={en.chat.styleOptionsLabel}>
         {options.map((option, index) => (
           <CapsuleButton
             key={option.style}

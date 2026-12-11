@@ -17,9 +17,10 @@ import { Text } from './text';
 import { Wordmark } from './wordmark';
 
 const GET_HELP_ROUTE = '/get-help' as Href;
-const GET_HELP_ICON = 18;
-/** Lowers the Get Help label so the bottom of its letters lines up with the bottom of the icon, as Manasa asked. */
-const LABEL_ON_ICON = { transform: [{ translateY: 2 }] } as const;
+/** The Get Help icon as tall as the label's capital letters, so the two share a top and a bottom (Manasa, muhammad). */
+const GET_HELP_ICON = 13;
+/** Lowers the label by the little its letters sit above the middle of their line, so they meet the icon exactly. */
+const LABEL_ON_ICON = { transform: [{ translateY: 1 }] } as const;
 
 export interface AppHeaderProps {
   /** Optional title to display in center, in place of the wordmark */
