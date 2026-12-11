@@ -71,12 +71,16 @@ export function CapsuleButton({
 
   const detailLine = DETAIL_LINE[shape];
   const isDetailWaiting = reserveDetailLine && !detail;
+  // A label beside an icon stays on its one line, shrinking a little if a large system text size would wrap it.
   const labelText = (
     <Text
+      numberOfLines={icon ? 1 : undefined}
+      adjustsFontSizeToFit={icon !== undefined}
       style={isDetailWaiting ? { transform: [{ translateY: (detailLine + DETAIL_GAP) / 2 }] } : undefined}
       className={cn(
         serifLabel ? cn(serifLabel === 'bold' ? 'font-serif-bold' : 'font-serif', 'text-[20px]') : isCard ? 'font-body text-[17px] font-semibold' : 'font-body text-[17px]',
         'text-pearl',
+        icon && 'shrink',
         labelClassName,
       )}
     >
