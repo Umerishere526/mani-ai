@@ -1539,7 +1539,7 @@ the same change as the work.**
   `test_someone_still_unsure_who_adds_nothing_more_gets_the_conclusion_and_is_not_asked_how_they_feel_again`.
 - **The line that shows Mani heard them is its own part of the reply (`acknowledgement`), and code decides whether it
   is shown: in Supportive always, in Directive in Mani's first two replies, in Reflective never, and in every style
-  when the conversation is on safety. What the instructions require Mani to say back or take in (a changed belief, a corrected
+  when the conversation is on safety or they have just corrected Mani. What the instructions require Mani to say back or take in (a changed belief, a corrected
   understanding, what they learned, what they want before an offer) and its response to something heavy they just
   said (a loss, a death, a judgment about themselves, a fear) are part of the text and always shown; something heavy
   is taken up before anything else, in every phase and inside the framework.**
@@ -1551,6 +1551,7 @@ the same change as the work.**
   `reply.shows_acknowledgement`, `reply.as_sent`, `runner.run`; Cadence in `content/prompts/mani.md`;
   `test_the_acknowledgement_is_shown_in_the_first_two_replies_and_hidden_after`,
   `test_supportive_shows_the_acknowledgement_in_every_reply`,
+  `test_a_correction_shows_the_acknowledgement_in_every_style`,
   `test_reflective_never_shows_the_acknowledgement_outside_safety` in `test_reply.py`. Seen live 2026-12-11 in all
   three styles. Known side effect, seen once in about 70 replies: a text whose first sentence points back at the
   hidden line. In the reply that moves a stage, the response to something heavy takes the place of the sentence on

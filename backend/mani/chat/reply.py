@@ -82,7 +82,8 @@ class Question(BaseModel):
     before."""
 
     latest: str = Field(default="", description=(
-        "Their latest message, in one word: answer, adds_more, asks_mani, frustrated (with you), wants_to_stop or other."))
+        "Their latest message, in one word: answer, adds_more, asks_mani, corrects_you (they say you misunderstood them "
+        "or missed their point), frustrated (with you), wants_to_stop or other."))
     answered: str = Field(default="", description=(
         "When their latest message answers your last question: that answer in 8 words or fewer, in their words. Empty "
         "otherwise."))
@@ -222,12 +223,18 @@ UNACKNOWLEDGED_STYLE = "reflective"
 ALWAYS_ACKNOWLEDGED_STYLE = "supportive"
 
 
+# Lolly, 2026-12-11: when the person corrects Mani, it shows in one line what it now understands, reworded. A
+# Directive chat the same day wrote that line as the acknowledgement at the seventh reply, where it was hidden.
+CORRECTS_MANI = "corrects_you"
+
+
 def shows_acknowledgement(reply: TurnReply, *, style: str, their_messages: int, on_safety: bool) -> bool:
     """Whether the person sees this reply's acknowledgement: whenever the conversation is on safety or their message
-    speaks of danger; otherwise always in Supportive, in Directive in Mani's first ACKNOWLEDGED_REPLIES replies to
-    their own messages, and never in Reflective."""
+    speaks of danger, or their message corrects Mani; otherwise always in Supportive, in Directive in Mani's first
+    ACKNOWLEDGED_REPLIES replies to their own messages, and never in Reflective."""
     spoken = reply.safety.level != "none" or reply.safety.own_life != "none" or reply.safety.self_harm != "none"
-    if on_safety or spoken or style == ALWAYS_ACKNOWLEDGED_STYLE:
+    corrected = reply.question.latest.strip().lower() == CORRECTS_MANI
+    if on_safety or spoken or corrected or style == ALWAYS_ACKNOWLEDGED_STYLE:
         return True
     return style != UNACKNOWLEDGED_STYLE and their_messages <= ACKNOWLEDGED_REPLIES
 

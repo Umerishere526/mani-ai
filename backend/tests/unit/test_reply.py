@@ -3,7 +3,7 @@
 
 from openai.lib._pydantic import to_strict_json_schema
 
-from mani.chat.reply import Safety, TurnReply, as_sent, shaped
+from mani.chat.reply import Question, Safety, TurnReply, as_sent, shaped
 
 
 def test_the_reply_schema_is_accepted_as_a_strict_json_schema():
@@ -120,6 +120,17 @@ def test_supportive_shows_the_acknowledgement_in_every_reply():
     both = "That left you carrying it alone. The timing is the part you can raise."
     for their_messages in (1, 3, 17):
         assert as_sent(_written(), style="supportive", their_messages=their_messages, on_safety=False).text == both
+
+
+def test_a_correction_shows_the_acknowledgement_in_every_style():
+    """Lolly, 2026-12-11: corrected, Mani shows in one line what it now understands. A Directive chat the same day
+    wrote "The suggested words miss what's stopping you" as the acknowledgement at the seventh reply and it was
+    hidden, so the reply never owned the miss."""
+    both = "That left you carrying it alone. The timing is the part you can raise."
+    corrected = _written().model_copy(update={"question": Question(latest="corrects_you")})
+    for style in ("directive", "reflective"):
+        assert as_sent(corrected, style=style, their_messages=9, on_safety=False).text == both
+        assert as_sent(_written(), style=style, their_messages=9, on_safety=False).text != both
 
 
 def test_a_safety_conversation_always_shows_the_acknowledgement():
