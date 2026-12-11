@@ -18,6 +18,8 @@ import { Wordmark } from './wordmark';
 
 const GET_HELP_ROUTE = '/get-help' as Href;
 const GET_HELP_ICON = 18;
+/** Lowers the Get Help label so the bottom of its letters lines up with the bottom of the icon, as Manasa asked. */
+const LABEL_ON_ICON = { transform: [{ translateY: 2 }] } as const;
 
 export interface AppHeaderProps {
   /** Optional title to display in center, in place of the wordmark */
@@ -110,7 +112,7 @@ export function AppHeader({
               >
                 {/* A capsule as tall as the menu icon and the logo beside it, so the bar reads as one navigation row. */}
                 <GetHelpIcon size={GET_HELP_ICON} color={iconColor} />
-                <Text className="font-body text-[12px] leading-[16px]" style={{ color: iconColor }}>{en.chat.getHelp}</Text>
+                <Text className="font-body text-[12px] leading-[16px]" style={[{ color: iconColor }, LABEL_ON_ICON]}>{en.chat.getHelp}</Text>
               </Pressable>
             ) : null}
 

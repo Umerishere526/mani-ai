@@ -1,11 +1,11 @@
-// ABOUTME: Holds the breathing timing: the ring fills over exactly one minute, the screen moves on three seconds after
+// ABOUTME: Holds the breathing timing: the ring fills over exactly forty seconds, the screen moves on three seconds after
 // ABOUTME: the ring is full, and the question fades fully in, and has time to be read, before the screen fades out.
 
 import { BREATH_DURATION_MS, COMPLETE_HOLD_MS, LEAVE_MS, QUESTION_ARRIVE_MS } from './breathing';
 
 describe('breathing timing', () => {
-  it('fills over one minute', () => {
-    expect(BREATH_DURATION_MS).toBe(60_000);
+  it('fills over forty seconds', () => {
+    expect(BREATH_DURATION_MS).toBe(40_000);
   });
 
   it('moves on three seconds after the ring is full', () => {

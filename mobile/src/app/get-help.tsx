@@ -15,7 +15,8 @@ export default function GetHelpScreen() {
     <View className="flex-1 bg-primary-900">
       <ScreenBackground />
       <AppHeader hideBorder showGetHelp={false} />
-      <ScrollView className="flex-1 px-5 pt-2" contentContainerStyle={{ paddingBottom: 28 }}>
+      {/* The text starts well under the bar, so the screen sits balanced rather than high, as Manasa asked. */}
+      <ScrollView className="flex-1 px-5 pt-10" contentContainerStyle={{ paddingBottom: 28 }}>
         <Text className="font-serif text-[26px] leading-[34px] text-pearl" accessibilityRole="header">
           {copy.title}
         </Text>
