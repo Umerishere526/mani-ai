@@ -59,8 +59,8 @@ describe('formationDots', () => {
     expect(lines(0)).toBe(1);
     expect(lines(1.5)).toBeLessThan(lines(4));
     expect(lines(FORMED_SECONDS)).toBe(5);
-    const flat = formationDots('movement', SIZE, 2, 4).filter((dot) => dot.shade === 0);
-    expect(new Set(flat.map((dot) => dot.y.toFixed(6))).size).toBe(1);
+    const still = (seconds: number) => formationDots('movement', SIZE, seconds, 4).map((dot) => dot.y);
+    still(2).forEach((y, i) => expect(still(5)[i]).toBeCloseTo(y));
   });
 
   it.each(FORMATION_TYPES)('draws each later %s of a topic a little denser and never like the one before', (type) => {

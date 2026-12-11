@@ -194,19 +194,21 @@ function stories(c: number, R: number, seconds: number, built: number, v: Variat
   return dots;
 }
 
-/** Parallel lines across the square, given as WAVE_POINTS points each, line after line: they come in one after
- * another as it is built, then a wave rises and rolls along them together. */
+/** Lines across the square, given as WAVE_POINTS points each, line after line, as Lolly's wave in the lookbook draws
+ * them: spread apart at one side and gathered into a bundle at the other, each a little out of step with the next so
+ * they cross. They come in one after another as it is built, then a wave rises and rolls along them together. */
 function movement(c: number, R: number, seconds: number, built: number, v: Variation): Dot[] {
   'worklet';
   const lines = count(5, v);
   const swell = clamp01((built - lines * LINE_SECONDS) / SWELL_SECONDS);
   const dots: Dot[] = [];
   for (let line = 0; line < lines; line++) {
-    const offset = (line - (lines - 1) / 2) * R * WAVE_GAP;
+    const place = line - (lines - 1) / 2;
     const scale = clamp01((built - (line - 1) * LINE_SECONDS) / LINE_SECONDS);
     for (let i = 0; i < WAVE_POINTS; i++) {
       const across = i / (WAVE_POINTS - 1);
-      const wave = R * 0.3 * swell * Math.cos(Math.PI * across - (TAU * seconds) / 10 + v.turn);
+      const offset = place * R * WAVE_GAP * (1.3 - 1.1 * across);
+      const wave = R * 0.3 * swell * Math.cos(Math.PI * across - (TAU * seconds) / 10 + v.turn + place * 0.3);
       dots.push({ x: c - R + 2 * R * across, y: c + offset + wave, shade: line / (lines - 1), scale });
     }
   }
