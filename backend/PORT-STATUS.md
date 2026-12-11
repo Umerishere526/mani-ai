@@ -880,7 +880,7 @@ the same change as the work.**
 - **When they say they are not sure or do not know at a stage, Mani judges what would help: a clearer or smaller
   question, encouragement, a possibility built only from what they already said, or leaving them with what they have
   recognized; it never asks the same thing again, and at A or B the framework is not helping. The closing replies never say their answer back: after the most-helpful answer, one
-  short sentence in Mani's own words or none; the conclusion says what they learned once, left out when the reply
+  short sentence in Mani's own words or none; the conclusion says what they learned once, left out only when the reply
   before said it, then the step they chose, named by the moment it is for, never a step they did not choose, and
   nothing in its place when they chose none.**
   Because Lolly's email of 2026-12-11 says uncertainty needs contextual judgment and no automatic response;
@@ -891,10 +891,11 @@ the same change as the work.**
   `test_not_sure_inside_the_framework_is_met_with_judgment_and_never_the_same_question`,
   `test_the_closing_replies_never_say_their_answer_or_the_last_reply_again` in `test_abcde_content.py`; stage
   `effective` in `content/frameworks/abcde.md`, `## abcde`, `## takeaway` and `## effectiveness` in
-  `content/prompts/phases.md`. The prompt size limit is 30,000 characters (`test_facts.PROMPT_BUDGET`, raised from 29,750 on 2026-12-11), and the reply that ends the framework may be 2,450 longer (`ENDING_REPLY_BUDGET`, raised from 2,300 on 2026-12-11), and a style's
+  `content/prompts/phases.md`. The prompt size limit is 30,050 characters (`test_facts.PROMPT_BUDGET`, raised from 29,750 on 2026-12-11), and the reply that ends the framework may be 2,450 longer (`ENDING_REPLY_BUDGET`, raised from 2,300 on 2026-12-11), and a style's
   `## abcde` section may hold four of her exchanges. Seen live on 2026-12-10: E and "not sure" in one chat, the
   conclusion in two (a step chosen, none chosen). Seen live on 2026-12-11 for an accepted belief with the feeling
-  remaining; the other cases not yet.
+  remaining; the other cases not yet. Seen live on 2026-12-11 in one Directive chat: the conclusion said what they
+  learned when the reply before had not.
 - **A fear or worry that they may act on thoughts of ending their life, or not feeling safe by themselves or right
   now, is being unable to stay safe: 911 and a restriction at once, with no plan or stated intent needed; a fear of
   acting on self-harm keeps Lolly's question first. Once their own life or hurting themselves is spoken of, MANI
@@ -1549,7 +1550,12 @@ the same change as the work.**
   `test_the_acknowledgement_is_shown_in_the_first_two_replies_and_hidden_after`,
   `test_reflective_never_shows_the_acknowledgement_outside_safety` in `test_reply.py`. Seen live 2026-12-11 in all
   three styles. Known side effect, seen once in about 70 replies: a text whose first sentence points back at the
-  hidden line.
+  hidden line. In the reply that moves a stage, the response to something heavy takes the place of the sentence on
+  what their answer showed (`## abcde` in `content/prompts/phases.md`;
+  `test_c_s_link_opens_the_reply_that_moves_to_d_and_d_never_reads_their_fact_for_them` in `test_abcde_content.py`).
+  Seen live on 2026-12-11 in one Directive chat, at the move from A to B. Seen once the same day: "I'm glad you feel
+  better." written as the acknowledgement at the conclusion and hidden, where Lolly's workplace chat opens its
+  conclusion with that line; not yet decided.
 - **In every style a reply may acknowledge or paraphrase what they said, in Mani's own words and with something of its
   own, never as their message handed back; a conclusion they drew is not questioned until Mani understands what is
   behind it; and with another person or a decision, two or three approaches are set out together before they ask.**
