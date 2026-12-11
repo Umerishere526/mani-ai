@@ -229,7 +229,9 @@ def test_the_closing_replies_never_say_their_answer_or_the_last_reply_again():
     assert "Never say their answer back" in phases_section("takeaway")
     assert "when you would only repeat them, say nothing before the question" in phases_section("takeaway")
     closing = phases_section("effectiveness")
-    assert "left out when your last reply already said it" in closing
+    # A Directive chat (2026-12-11): the reply before the conclusion was a question alone, and the conclusion still
+    # left out what they learned.
+    assert "left out only when your last reply said it" in closing
     # The run of 2026-12-10 reinforced the pause she had not picked and left out the one-on-one she had.
     assert "the step they chose, named by the moment it is for, never a step they did not choose" in closing
     assert "when they chose no step, nothing is added in its place" in closing
@@ -246,6 +248,9 @@ def test_c_s_link_opens_the_reply_that_moves_to_d_and_d_never_reads_their_fact_f
     assert "Once both are told, link the belief" not in consequence
     moving = phases_section("abcde")
     assert "what they already told you for this stage in a few words, left out when an earlier reply said it" in moving
+    # A Directive chat (2026-12-11): "my mother was the only person who ever believed I was good at this", said at B,
+    # got an analytical line while the caring one was written where the person never saw it.
+    assert "never the answer said back; after something heavy, your response to it" in moving
     assert "is said as they gave it: never tell them it is a reason to worry" in stages["dispute"]["purpose"]
 
 
