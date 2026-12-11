@@ -13,7 +13,7 @@ from typing import Any
 import asyncpg
 
 from mani.auth.jwt import Claims
-from mani.chat import check, rewind, turn as chat_turn
+from mani.chat import check, facts, rewind, turn as chat_turn
 from mani.chat.greeting import style_label
 from mani.chat.reply import TurnReply
 from mani.config import get_settings
@@ -46,6 +46,11 @@ class _Request:
     too_early: bool = False
     # The restriction the turn was read under, so the write answers under the same one; None for an ordinary turn.
     during_pause: uuid.UUID | None = None
+    # The system prompt with the practical phase's rules, for a framework stage whose prompt does not carry them: a
+    # reply that leaves the stage for the help they asked for is written again with it. None on any other turn.
+    leaving_system: str | None = None
+    # Puts the reply's acknowledgement in front of its text when the person is to see it (reply.as_sent).
+    as_sent: Callable[[TurnReply], TurnReply] | None = None
 
 
 class _ModelNeeded(Exception):
@@ -74,9 +79,11 @@ class Model:
         drops_question = kwargs.pop("drops_question", None)
         too_early = bool(kwargs.pop("too_early", False))
         during_pause = kwargs.pop("during_pause", None)
+        leaving_system = kwargs.pop("leaving_system", None)
+        as_sent = kwargs.pop("as_sent", None)
         if self.request is None:
             raise _ModelNeeded(_Request(messages, schema, kwargs, version, owes_question, drops_question, too_early,
-                                        during_pause))
+                                        during_pause, leaving_system, as_sent))
         if self._answered:
             raise RuntimeError("a turn asked the model twice")
         self._answered = True
@@ -118,6 +125,28 @@ def _timed(turn: chat_turn.Turn, **timings: int) -> chat_turn.Turn:
     return replace(turn, trace={**turn.trace, **timings}) if turn.trace else turn
 
 
+def _leaves_for_help(reply: TurnReply) -> bool:
+    """Whether a stage's reply ends the framework for the practical options (decide._moved)."""
+    return reply.action == "finish" and reply.signals.asks_for_help
+
+
+async def _with_practical_rules(request: _Request, call: client.Call) -> client.Call:
+    """The reply that leaves a stage for the help they asked for, written again with the practical phase's rules. Any
+    other reply, and a second call that fails or no longer leaves, keeps the reply as first written."""
+    if request.leaving_system is None or not _leaves_for_help(call.value):
+        return call
+    told = request.messages[-1]
+    messages = [{"role": "system", "content": request.leaving_system}, *request.messages[1:-1],
+                {**told, "content": f"{told['content']}\n- {facts.LEAVING_FOR_HELP}"}]
+    try:
+        again = await client.complete(messages, request.schema, **request.kwargs)
+    except ServiceError:
+        logger.warning("the reply that begins the options was not written again; it goes out as first written",
+                       exc_info=True)
+        return call
+    return again if isinstance(again.value, TurnReply) and _leaves_for_help(again.value) else call
+
+
 async def run(
     claims: Claims, thread_id: uuid.UUID | str, steps: Steps, *, answer_failure: bool,
 ) -> chat_turn.Turn:
@@ -149,6 +178,9 @@ async def run(
         logger.exception("model failed for thread %s; the turn sends its fixed words", thread_id)
         call = None
     if call is not None and isinstance(call.value, TurnReply):
+        call = await _with_practical_rules(request, call)
+        if request.as_sent is not None:
+            call = replace(call, value=request.as_sent(call.value))
         theirs = [m["content"] for m in request.messages if m.get("role") == "user"]
         call, changed = await check.checked(call, said=theirs[-1] if theirs else "", everything="\n".join(theirs),
                                             kwargs=request.kwargs, settings=get_settings(),

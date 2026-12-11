@@ -199,6 +199,22 @@ def test_thoughts_told_in_answer_to_the_welcome_get_her_words_for_returning_with
     assert (told.ask, told.pause_checked, told.track, told.return_check) == (Ask.RETURN_THOUGHTS, False, True, "open")
 
 
+def test_thoughts_on_return_from_intent_or_being_unable_to_stay_safe_get_her_matched_question_first():
+    """V2, re-entry stage 4, and the client's test of 2026-12-10: thirty seconds after a restriction for intent to act
+    soon, the same danger said again was answered as thoughts alone. Thoughts still there leave it unclear whether
+    they may act, so her question for that restriction is asked before her words for returning with thoughts; fear
+    of acting restricts again, and a clear no with thoughts still there gets her words and stays on safety."""
+    for paused_for in (Row.IMMINENT, Row.UNABLE, Row.HARM_UNABLE):
+        told = worry.step(back(Phase.ANSWERING, paused_for, track=True, plan_done=True), read("unsure", "thoughts"))
+        assert (told.ask, told.pause, told.return_check, told.pause_checked) == (Ask.CHECK, None, "checking", False)
+    checking = back(Phase.CHECKING, Row.IMMINENT, track=True, plan_done=True)
+    afraid = worry.step(checking, read("danger", "unable"))
+    assert (afraid.pause, afraid.returning) == (Row.UNABLE, True)
+    not_now = worry.step(checking, read("unsure", "thoughts"))
+    assert (not_now.ask, not_now.pause, not_now.track, not_now.return_check) == (
+        Ask.RETURN_THOUGHTS, None, True, "open")
+
+
 def test_a_plan_question_that_never_went_out_is_asked_on_the_next_turn_whatever_it_says():
     """An empty reply, or an edit of the message that disclosed thoughts, leaves the track with her question unsent."""
     outcome = worry.step(CLEAR, read("unsure", "thoughts")).plan_question_unsent()

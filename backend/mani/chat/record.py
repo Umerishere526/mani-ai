@@ -15,7 +15,7 @@ NAME_CHARS = 60
 LINE_CHARS = 200
 WHEN = ("past", "now", "upcoming", "unsaid")
 # Each reply, oldest first: the question it asked ("" for none) and what that question was for, whether it was in the
-# open chat, its move and the gist of what it gave, its opening words and their kind, and once their next message answers its
+# open chat, its move and the gist of what it gave, its opening words, and once their next message answers its
 # question, the gist of that answer.
 REPLIES = "replies"
 REPLIES_KEPT = 12
@@ -23,10 +23,6 @@ REPLIES_KEPT = 12
 MOVES = ("acknowledge", "reflect", "reassure", "highlight", "summarize", "help")
 GIST_CHARS = 80
 OPENING_WORDS = 4
-# How a reply's text opens (TurnReply.opening): with no acknowledgement, or by acknowledging one thing in what they
-# said; anything else is kept as "other".
-NO_OPENING = "none"
-OPENINGS = (NO_OPENING, "feeling", "meaning", "impact", "tension", "concern", "reflect_back")
 DECLINED = "declined"
 FINISHED = "finished"
 # A request they made (an example, the words to say, help deciding, a tool, what to do) that the latest reply did not
@@ -96,6 +92,9 @@ UNSETTLED = "unsettled"
 # The frameworks whose set ended because it was not helping: unlike one worked through to its feelings check, it comes
 # back when they ask for it.
 UNHELPED = "unhelped"
+# The frameworks an outright ask for practical help ended before the last stage, each with the stage it stopped at:
+# when the belief comes back, Mani takes it up in conversation from there (muhammad, 2026-12-09).
+STOPPED_AT = "stopped_at"
 
 
 def phase(record: dict) -> str | None:
@@ -131,6 +130,12 @@ def offer_purpose(record: dict) -> str:
 def set_aside(record: dict) -> bool:
     """Whether an offer in this conversation was moved past without starting."""
     return bool(record.get(SET_ASIDE))
+
+
+def went_on_without(record: dict) -> bool:
+    """Whether they were offered a framework and went on without it (Keep chatting, the same in their own words, or a
+    no), and none has run since."""
+    return offer_made(record) and (set_aside(record) or bool(declined(record))) and not finished(record)
 
 
 def offer_kept(record: dict) -> bool:
@@ -198,6 +203,11 @@ def unhelped(record: dict) -> list[str]:
     return list(record.get(UNHELPED) or [])
 
 
+def stopped_at(record: dict) -> dict[str, str]:
+    """The frameworks an ask for practical help ended before the last stage, each with the stage it stopped at."""
+    return dict(record.get(STOPPED_AT) or {})
+
+
 def completed(record: dict) -> list[str]:
     """The frameworks worked through to the feelings check, after which no framework is offered."""
     return [framework_id for framework_id in finished(record) if framework_id not in unhelped(record)]
@@ -216,7 +226,7 @@ def library(record: dict) -> str | None:
 
 def replies(record: dict) -> list[dict]:
     """The replies kept, oldest first, each as {"q": the question or "", "intent": what it was for, "open_chat": whether
-    it was in the open chat, "move", "gist", "opens": its first words, "opening": the kind it chose}, with "answer" once their next message answered
+    it was in the open chat, "move", "gist", "opens": its first words}, with "answer" once their next message answered
     the question."""
     return list(record.get(REPLIES) or [])
 
@@ -224,15 +234,6 @@ def replies(record: dict) -> list[dict]:
 def opening_words(text: str) -> str:
     """A reply's first OPENING_WORDS words, without the punctuation that ends them."""
     return " ".join(text.split()[:OPENING_WORDS]).rstrip(".,!?;:")
-
-
-def opening_kind(chosen: str, text: str) -> str:
-    """The kind of opening a reply is kept with: the one it chose when that is one of OPENINGS, none for a reply with
-    no text, "other" for anything else."""
-    chosen = chosen.strip().lower()
-    if not text.strip():
-        return NO_OPENING
-    return chosen if chosen in OPENINGS else "other"
 
 
 def with_answer(record: dict, answer: str) -> dict:
@@ -245,12 +246,11 @@ def with_answer(record: dict, answer: str) -> dict:
     return {**record, REPLIES: [*kept[:-1], {**kept[-1], "answer": answer}]}
 
 
-def with_reply(record: dict, *, question: str, intent: str, open_chat: bool, move: str, gist: str, text: str,
-               opening: str = "") -> dict:
+def with_reply(record: dict, *, question: str, intent: str, open_chat: bool, move: str, gist: str, text: str) -> dict:
     """The record with this reply added, keeping the latest REPLIES_KEPT."""
     move = move.strip().lower()
     entry = {"q": question, "intent": intent, "open_chat": open_chat, "move": move if move in MOVES else "other",
-             "gist": _clip(gist, GIST_CHARS), "opens": opening_words(text), "opening": opening_kind(opening, text)}
+             "gist": _clip(gist, GIST_CHARS), "opens": opening_words(text)}
     return {**record, REPLIES: [*replies(record), entry][-REPLIES_KEPT:]}
 
 
@@ -299,11 +299,14 @@ def bounded_events(given: list[dict]) -> list[dict]:
 
 
 def with_outcomes(record: dict, *, notes: str | None, people: list[dict], events: list[dict], declined: list[str],
-                  finished: list[str], library: str | None = None, unhelped: list[str] | None = None) -> dict:
+                  finished: list[str], library: str | None = None, unhelped: list[str] | None = None,
+                  stopped: dict[str, str] | None = None) -> dict:
     """The record with this turn's outcomes. The reply rewrites its people and events whole each turn, so they replace
-    what is stored; `notes=None`, `library=None` and `unhelped=None` keep what is already stored."""
+    what is stored; `notes=None`, `library=None`, `unhelped=None` and `stopped=None` keep what is already stored."""
     after = {**record, PEOPLE: bounded_people(people), EVENTS: bounded_events(events), DECLINED: declined,
              FINISHED: finished}
+    if stopped is not None and stopped != stopped_at(record):
+        after[STOPPED_AT] = stopped
     if notes is not None:
         after[NOTES] = notes
     if library is not None:

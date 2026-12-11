@@ -197,7 +197,7 @@ async def test_the_opening_after_a_pause_ran_out_keeps_the_greeting_and_welcomes
 
     opening = (await api.get("/v1/threads/opening")).json()
     assert opening["openers"] == dict.fromkeys(OPENERS, crisis.welcome_back("Al")) and opening["chat_paused_until"] is None
-    assert "MANI" in opening["greeting"] or "good to see you" in opening["greeting"]
+    assert "Mani" in opening["greeting"] or "good to see you" in opening["greeting"]
     assert "pause" not in opening["greeting"].lower()
 
 

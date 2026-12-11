@@ -127,6 +127,9 @@ def _safe(read: Safety) -> bool:
 # What may still be explained away: a worry, thoughts, or thoughts of hurting themselves. A plan or anything more
 # serious, once told, is never undone by saying it was not meant.
 _EXPLAINABLE = (None, Row.THOUGHTS, *danger.UNCLEAR_HARM)
+# A restriction that rested on intent to act soon or on being unable to stay safe: thoughts still there on return
+# leave it unclear whether they may act, so her question for it is asked before her words for returning with thoughts.
+_MAY_STILL_ACT = (Row.IMMINENT, Row.UNABLE, Row.HARM_UNABLE)
 
 
 def step(stood: Standing, read: Safety, *, answered: bool = False) -> Outcome:
@@ -139,7 +142,9 @@ def step(stood: Standing, read: Safety, *, answered: bool = False) -> Outcome:
       never the model's words (the client's blocker test, 2026-11-16: "Yes, we can keep talking" to someone whose
       pills were beside her); their answer gets one direct safety question matched to what the pause was for; an
       answer the model reads as resolving the concern, with what they disclosed before, ends the reassessment, and so
-      does saying they are safe at any point; an answer that does not settle it gets one clarifying question, and if
+      does saying they are safe at any point; thoughts still there after a restriction for intent to act soon or for
+      being unable to stay safe get that question too, since they leave it unclear whether they may act; an answer
+      that does not settle it gets one clarifying question, and if
       that does not settle it either the conversation stays on safety to its end, asks no more, and the reassessment
       stays outstanding for their next conversation; thoughts still there get her words for returning with thoughts
       and no new restriction; danger now restricts again;
@@ -177,6 +182,8 @@ def step(stood: Standing, read: Safety, *, answered: bool = False) -> Outcome:
         ask = Ask.NONE
     elif stood.phase is Phase.ASKING and not _safe(read):
         ask = Ask.RETURN
+    elif stood.phase is Phase.ANSWERING and still_thoughts and stood.paused_for in _MAY_STILL_ACT:
+        ask = Ask.CHECK
     elif stood.phase in (Phase.ANSWERING, Phase.CHECKING, Phase.CLARIFYING) and still_thoughts:
         ask = Ask.RETURN_THOUGHTS
     elif stood.phase is Phase.ANSWERING and not _safe(read) and asks_back:

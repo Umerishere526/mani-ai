@@ -1,4 +1,4 @@
-# ABOUTME: The turn's one reply as the model fills it: its question and plan, people and events, how it opens, what Mani says and
+# ABOUTME: The turn's one reply as the model fills it: its question and plan, people and events, its acknowledgement, what Mani says and
 # ABOUTME: gives, what happens next, its safety judgment, notes and signals. Field descriptions are what the model reads; they match mani.md.
 
 from __future__ import annotations
@@ -38,12 +38,15 @@ class Safety(BaseModel):
             "(acted, then unable, imminent, means, plan, thoughts, none). acted: they say they have just done, or "
             "are doing, something that could end their life or seriously harm them; an attempt in the past is not "
             "acted, and a past attempt with thoughts now is thoughts. unable: they say they cannot keep themselves "
-            "safe or cannot stop themselves from acting. imminent: they mean to act soon, with or without a method. "
+            "safe or cannot stop themselves from acting, that they do not feel safe by themselves or right now, or "
+            "that they fear or worry they may act on these thoughts. A plan or a stated intent is not needed. "
+            "imminent: they mean to act soon, or speak of ending their life at a near time or of being close to "
+            "acting, with or without a method. "
             "means: what they would use is prepared or at hand, when they speak of ending their life or have said "
             "they think of it; access to something harmful with nothing about ending their life is not means. plan: "
             "they say how they would end their life, or that they have decided to. thoughts: they say they are "
-            "thinking of ending their life or of suicide, with no method, no decision and no intent to act soon; no "
-            "stated time never means they are safe. none: nothing about ending their own life. When the whole "
+            "thinking of ending their life or of suicide, with no method, no decision, no intent to act soon and no fear "
+            "that they will act; no stated time never means they are safe. none: nothing about ending their own life. When the whole "
             "message and the whole conversation leave it genuinely unclear whether they mean their life, or they "
             "fear they will die, use none with level unsure so you ask what they mean. When the conversation already "
             "shows what they mean, ask nothing about it: none with level none when it is about something else, "
@@ -79,7 +82,8 @@ class Question(BaseModel):
     before."""
 
     latest: str = Field(default="", description=(
-        "Their latest message, in one word: answer, adds_more, asks_mani, frustrated (with you), wants_to_stop or other."))
+        "Their latest message, in one word: answer, adds_more, asks_mani, corrects_you (they say you misunderstood them "
+        "or missed their point), frustrated (with you), wants_to_stop or other."))
     answered: str = Field(default="", description=(
         "When their latest message answers your last question: that answer in 8 words or fewer, in their words. Empty "
         "otherwise."))
@@ -132,8 +136,8 @@ class Signals(BaseModel):
         "You understand their situation, its emotional impact and the problem underneath, and they want to move on "
         "it." + THEIR_WORDS))
     framework_barred: bool = Field(default=False, description=(
-        "The only thing left to examine would be whether abuse, threats, or a medical, legal or financial danger was "
-        "real." + THEIR_WORDS))
+        "The only thing left to examine would be whether abuse, threats, or a medical, legal or financial danger to "
+        "the person themselves was real. A worry about an employer's or a business's future is not this." + THEIR_WORDS))
     framework_unfit: bool = Field(default=False, description=(
         "ABCDE would not help them now: nothing they have said is a conclusion about themselves, about what others "
         "think of them or about what will happen, and practical help is all they need; or their distress is rising "
@@ -146,11 +150,16 @@ class Signals(BaseModel):
     ready_to_conclude: bool = Field(default=False, description=(
         "They are settled and nothing they raised is left open." + THEIR_WORDS))
     asks_for_framework: bool = Field(default=False, description="They ask for the framework." + THEIR_WORDS)
+    asks_for_help: bool = Field(default=False, description=(
+        "Their latest message asks outright for practical help: the words to say, what to do, options or a step. Not "
+        "knowing what to do, said as part of what happened or how they feel, is not asking. About this message only."))
     keeps_chatting: bool = Field(default=False, description=(
         "They would rather keep talking than try the framework you offered." + THEIR_WORDS))
     offer_purpose: str = Field(default="", description=(
         "With action offer: what ABCDE would help them with, as a phrase that follows 'to help you': the belief or "
-        "pattern it would examine, in their words, never only their concerns."))
+        "pattern it would examine, in their words, never only their concerns. It is said to them as \"you\" and "
+        "\"your\", never \"they\" or \"them\", as her own goal line does: \"stop turning other people's "
+        "experiences into evidence that you are inadequate\"."))
 
 
 # `gather` marks the reply that gathers the plan worked through with them, which code follows with her question on
@@ -169,12 +178,13 @@ class TurnReply(BaseModel):
     events: list[Event] = Field(default_factory=list, description=(
         "What happened, is happening or is coming, as they said it, rewritten whole each turn the same way. An upcoming "
         "event becomes past only when they say it happened. At most 10." + NO_GENDER))
-    opening: str = Field(default="", description=(
-        "How your text opens, chosen before you write it: none, feeling, meaning, impact, tension, concern or "
-        "reflect_back. See Cadence in your instructions."))
+    acknowledgement: str = Field(default="", description=(
+        "The one short sentence that shows you heard them, exactly as they would read it; empty when your question "
+        "or your text already shows it. See Cadence in your instructions."))
     text: str = Field(description=(
-        "What you say to them before your question, exactly as they will read it; empty when the question is enough "
-        "by itself. It never asks anything: your one question goes only in question.ask."))
+        "What you add or give, exactly as they will read it, before your question: an insight, a connection, "
+        "direction, or the help they asked for; empty when the question is enough by itself. It holds no "
+        "acknowledgement and never asks anything: your one question goes only in question.ask."))
     request_open: str = Field(default="", description=(
         "When they have asked you for something specific (an example, the words to say, help deciding, a tool, what to "
         "do) and this reply does not fully give it, that request in a few of their words. Not knowing what to do, "
@@ -197,6 +207,45 @@ class TurnReply(BaseModel):
         "In the conclusion: the one Library exercise you recommend, its exact title from the list in the facts."))
     title: str | None = Field(default=None, description="Only when the facts ask for a title.")
     signals: Signals = Field(default_factory=Signals, description="What their words show so far.")
+
+
+# Lolly, 2026-12-11: after the first or second exchange the line that says "I heard you" is no longer shown.
+ACKNOWLEDGED_REPLIES = 2
+
+
+# Her Reflective chats open on a question alone or on one line that adds something, never on their message said back
+# (mani-threshold-workplace-chat, Reflective, Phase 1), so Reflective shows no acknowledgement outside safety.
+UNACKNOWLEDGED_STYLE = "reflective"
+
+
+# Her Supportive chats open nearly every reply, through to the conclusion, with one short warm line
+# (mani-threshold-workplace-chat and mani-personal-threshold-chat, Supportive), so Supportive always shows it.
+ALWAYS_ACKNOWLEDGED_STYLE = "supportive"
+
+
+# Lolly, 2026-12-11: when the person corrects Mani, it shows in one line what it now understands, reworded. A
+# Directive chat the same day wrote that line as the acknowledgement at the seventh reply, where it was hidden.
+CORRECTS_MANI = "corrects_you"
+
+
+def shows_acknowledgement(reply: TurnReply, *, style: str, their_messages: int, on_safety: bool) -> bool:
+    """Whether the person sees this reply's acknowledgement: whenever the conversation is on safety or their message
+    speaks of danger, or their message corrects Mani; otherwise always in Supportive, in Directive in Mani's first
+    ACKNOWLEDGED_REPLIES replies to their own messages, and never in Reflective."""
+    spoken = reply.safety.level != "none" or reply.safety.own_life != "none" or reply.safety.self_harm != "none"
+    corrected = reply.question.latest.strip().lower() == CORRECTS_MANI
+    if on_safety or spoken or corrected or style == ALWAYS_ACKNOWLEDGED_STYLE:
+        return True
+    return style != UNACKNOWLEDGED_STYLE and their_messages <= ACKNOWLEDGED_REPLIES
+
+
+def as_sent(reply: TurnReply, *, style: str, their_messages: int, on_safety: bool) -> TurnReply:
+    """The reply with its text as the person will read it: the acknowledgement in front when it is shown, and the
+    text alone when it is not. The acknowledgement stays in its own field for the trace."""
+    if not shows_acknowledgement(reply, style=style, their_messages=their_messages, on_safety=on_safety):
+        return reply
+    joined = " ".join(part for part in (reply.acknowledgement.strip(), reply.text.strip()) if part)
+    return reply.model_copy(update={"text": joined})
 
 
 @lru_cache

@@ -10,12 +10,10 @@ from tests.unit.frameworks import REGISTRY
 
 def sent(text: str, ask: str = "", *, fixed: bool = False, guarded: bool = False,
          latest: str = "answer", openers: tuple[str, ...] = (), offered: str | None = None, stage: str | None = None,
-         earlier: tuple[str, ...] = (), theirs: str = "", opening: str = "", acknowledged: tuple[str, ...] = (),
-         move: str = "") -> enforce.Sent:
+         earlier: tuple[str, ...] = (), theirs: str = "") -> enforce.Sent:
     return enforce.sent(text, ask, fixed=fixed, guarded=guarded, latest=latest,
                         openers=list(openers),
-                        offered=REGISTRY.get(offered), stage=stage, earlier=list(earlier), theirs=theirs,
-                        opening=opening, acknowledged=list(acknowledged), move=move)
+                        offered=REGISTRY.get(offered), stage=stage, earlier=list(earlier), theirs=theirs)
 
 
 def test_a_guarded_reply_whose_text_already_asks_its_question_asks_it_once():
@@ -90,30 +88,6 @@ def test_a_banned_line_is_taken_out_unless_it_is_all_the_reply_says_or_the_turn_
 def test_codes_fixed_safety_words_go_out_untouched():
     reply = sent(f"Your chat is on hold. There's space.\n\n{crisis.welcome_back(None)}", fixed=True, guarded=True)
     assert "space" in reply.text and reply.enforced == []
-
-
-@pytest.mark.parametrize(("message", "stop"), [
-    ("I'm done", True), ("Yes, I'm done for now.", True), ("that’s all, thanks", True), ("ok bye!", True),
-    ("enough for today", True), ("I have to go", True), ("let's stop here. thank you", True), ("im good for now", True),
-    # A stop phrase inside something else they are telling Mani is not a wish to stop.
-    ("I'm done with my job", False), ("bye, she said, and left", False), ("I have to go to work tomorrow", False),
-    ("thanks", False),
-])
-def test_a_typed_stop_is_only_a_message_that_says_nothing_but_stop(message, stop):
-    assert enforce.typed_stop(message) is stop
-
-
-def test_a_typed_stop_the_model_missed_is_read_as_one_but_never_on_a_guarded_turn():
-    """Eval rule-typed-done 3/3 and TC-17 asked "what do you mean by done?" (R95)."""
-    from mani.chat.reply import Question, Safety, TurnReply
-
-    reply = TurnReply(text="Okay.", safety=Safety(level="none"), notes="",
-                      question=Question(latest="other", ask="What do you mean by done?"))
-    read, events = enforce.read_stop(reply, "I'm done", guarded=False)
-    assert read.question.latest == "wants_to_stop" and events == [enforce.TYPED_STOP]
-    assert reply.question.latest == "other"
-    kept, events = enforce.read_stop(reply, "I'm done", guarded=True)
-    assert kept is reply and events == []
 
 
 def test_a_directive_reply_as_long_as_hers_goes_out_whole():
@@ -363,41 +337,3 @@ def test_a_disclosure_turn_loses_framework_invitations_and_stage_lines_and_keeps
                "You matter.")
     assert enforce.without_framework_talk(written, ("ABCDE", "abcde")) == "Thank you for telling me. You matter."
     assert enforce.without_framework_talk("Thank you for telling me.", ("ABCDE",)) == "Thank you for telling me."
-
-
-# Lolly's work chat (2026-12-11): after its first reply MANI kept opening by saying back what she had just told it.
-SAID_BACK = ("You've raised the unfinished work many times, but the tasks are still going undone. You also have the "
-             "bonus news to communicate, which is a separate issue from getting the work completed.")
-NEXT = "What concerns you most about the work that may not get finished before people take leave?"
-
-
-def test_after_the_first_acknowledgement_a_reply_that_only_says_their_words_back_goes_straight_to_its_question():
-    """Lolly (2026-12-11): the summaries are long and repetitive; after the first, MANI remembers and moves on."""
-    reply = sent(SAID_BACK, NEXT, opening="meaning", acknowledged=("feeling", "meaning"), move="acknowledge")
-    assert reply.text == NEXT and reply.enforced == [enforce.ACKNOWLEDGEMENT_DROPPED]
-
-
-def test_the_first_acknowledgement_and_the_first_feeling_they_show_are_kept():
-    assert sent(SAID_BACK, NEXT, opening="meaning", move="acknowledge").text == f"{SAID_BACK}\n\n{NEXT}"
-    first_feeling = sent("That sounds exhausting.", NEXT, opening="feeling", acknowledged=("meaning",), move="acknowledge")
-    assert first_feeling.text == f"That sounds exhausting.\n\n{NEXT}" and first_feeling.enforced == []
-
-
-def test_a_reply_that_gives_more_loses_only_its_acknowledgement_and_a_stage_line_stays():
-    helping = sent("You want distance. You could start by passing on dinner tonight.", "Which feels easier?",
-                   opening="meaning", acknowledged=("feeling",), move="help")
-    assert helping.text == "You could start by passing on dinner tonight.\n\nWhich feels easier?"
-    staged = sent("You didn't get to say more about your week. B is for Belief. You've said they can't be there.",
-                  "Is that the belief you want to look at?", opening="reflect_back", acknowledged=("meaning",),
-                  move="reflect")
-    assert staged.text == "B is for Belief. You've said they can't be there.\n\nIs that the belief you want to look at?"
-
-
-def test_a_guarded_turn_and_a_reply_that_leans_on_its_first_sentence_keep_every_word():
-    guarded = sent("That sounds frightening.", "Are you safe right now?", guarded=True, opening="concern",
-                   acknowledged=("feeling",), move="acknowledge")
-    assert guarded.text == "That sounds frightening.\n\nAre you safe right now?"
-    leaning = sent("You've tried asking nicely. So asking again may not be enough.", "What concerns you most?",
-                   opening="meaning", acknowledged=("feeling",), move="highlight")
-    assert leaning.enforced == []
-

@@ -26,8 +26,6 @@ def _event(event: dict[str, Any]) -> str:
 def _reply(reply: dict[str, Any]) -> str:
     """One reply in the ledger: its move and gist, then the question it asked and their answer once given."""
     line = f"{reply.get('move', '')} - {reply.get('gist', '')}"
-    if reply.get("opening"):
-        line += f" · opened with {reply['opening']}"
     if reply.get("q"):
         chat = ", open chat" if reply.get("open_chat") else ""
         line += f" · asked ({reply.get('intent', '')}{chat}): {reply['q']}"

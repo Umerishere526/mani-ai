@@ -42,11 +42,13 @@ the same change as the work.**
   migration of the time and the same data on 2026-11-06. Which one serves real traffic, and whether the other is
   retired, is for muhammad to confirm. 037 to 040 were first run on this machine's databases; 048 has run only here
   (2026-11-25).
-- Models: the chat turn runs on `deepseek/deepseek-v4.1-flash-1017` at reasoning effort `high`, routed only to
-  `sail-research` then `deepinfra`, sorted by price, with `zdr: true` (muhammad, 2026-11-22), as the `mani` prompt row names them (`content/prompts/mani.md` frontmatter, seeded into
+- Models: the chat turn runs on `openai/gpt-6.1-terra` at reasoning effort `high`, routed to `openai` first and
+  `azure` for a chat call's second request, with `zdr: false` for local testing only (muhammad, 2026-12-02 and
+  2026-12-03; confirmed 2026-12-08), as the `mani` prompt row names them (`content/prompts/mani.md` frontmatter, seeded into
   `admin.prompts`; see Decisions in force). Summaries run on `openai/gpt-6-luna` at `high`, routed
   only to OpenAI (`mani/config.py` and their prompt rows), and so does the voice transcription in `mani/stt.py`. Every
-  call keeps `data_collection: deny` and `zdr: true`, so training use and retention stay refused. Effort is billed: measured against Azure,
+  call keeps `data_collection: deny`, so training use stays refused; summaries and voice keep `zdr: true`, and the
+  chat call does not until its zero retention is settled (Decisions in force). Effort is billed: measured against Azure,
   `high` spent 26 reasoning tokens where `low` spent 0, about three times the cost of the same call.
 - Every call to OpenRouter carries its providers, data policy and reasoning effort from `chain.request_body`; a prompt
   row's own `routing` replaces the settings' default provider list (`Settings.routing`). The voice translation in
@@ -56,8 +58,8 @@ the same change as the work.**
   included (`chain.ALWAYS_REASONING_PREFIXES`). Without it, at effort high, 4 of 61 chat calls ran out of tokens while
   thinking and the turn failed (2026-10-07). Measured by the rebuild's evaluation on the real stack: MiniMax at `low`
   answered a turn in a median of 3.8 s for about $0.00045 (`evals/results/`, 2026-11-17). That was a different model
-  at a different effort: the chat now runs DeepSeek V4.1 Flash at `high`, whose turn time has not been measured the
-  same way, so 3.8 s says nothing about R2's 4 s today.
+  at a different effort: the chat now runs GPT-6.1 Terra at `high`, measured at a 13.8 s median on its first chat
+  (2026-12-02), so 3.8 s says nothing about R2's 4 s today.
 - A seed that changes a prompt keeps the row it replaces in `admin.prompt_versions` and moves the prompt's `version`
   on, so which prompt was live when can be read back (`seed.seed_prompt`, `config_tables.SNAPSHOT_PROMPT`;
   `tests/integration/test_seed_history.py`). Rows seeded before 2026-11-25 have no history.
@@ -149,6 +151,27 @@ the same change as the work.**
 
 ## Decisions in force
 
+- **When they choose Keep chatting, say the same in their own words, or say no to the offer, the framework is skipped
+  and the conversation moves to the practical possibilities; the framework comes back only if they ask for it. When
+  the belief the offer named comes back in their own words, Mani takes it up in ordinary conversation, as it does
+  after an ask for help stopped the framework: the work the stages would do, as far as their answers lead, with no
+  offer, no buttons and no stage line, also when the belief is their reason for doubting a step** (muhammad,
+  2026-12-08; a belief that returns, 2026-12-09).
+  Because the conversation should go on to what helps them, and Lolly's email of 2026-12-02
+  says not to offer it again "unless the user subsequently expresses interest" (2026-12-08). A belief that returns:
+  because someone who declines the framework has turned down a procedure, not the help, and in run 6 "people always
+  are when its me asking" came back while they weighed an option and was left alone (muhammad, 2026-12-09).
+  `Decision.skips_framework`, `turn._offer_outcome`, `taps.py`, `facts.BELIEF_AFTER_KEEP_CHATTING`,
+  `rec.went_on_without`; `test_keep_chatting_sets_the_offer_aside_and_it_comes_back_only_when_they_ask`,
+  `test_after_keep_chatting_the_belief_the_offer_named_is_taken_up_in_conversation_when_it_returns`.
+- **Whether a message means they want to end the conversation is Mani's to judge from the whole conversation, and no
+  phrase decides it in code. When they are finished, Mani says goodbye and asks nothing; when it is unclear what they
+  are finished with, Mani asks; when they want to stop out of frustration with Mani or with where the conversation
+  went, Mani first corrects course with one question from a new angle, and says goodbye if they still want to stop**
+  (muhammad, 2026-12-08). Because the client's V2 protocol reads a statement in its context and never by a keyword
+  (section 17, Decision 2), and "i am done" about a business partner got a 988 message and then a bare goodbye in her
+  test of 2026-12-04 (2026-12-08). `mani.md` "Hearing them"; the stop-phrase list is removed from `enforce.py`;
+  `test_what_done_means_is_mani_s_to_read_and_no_phrase_decides_it`.
 - **Provisional clinical and product decisions of 2026-11-25 (S1–S18, P1–P9) are in force locally pending a
   clinician's sign-off** (muhammad, 2026-11-25: "resolve all open questions or decisions where you can"). Because the
   clinician questions Q1–Q23 and the client's open product questions blocked the fix wave; the defaults follow the
@@ -190,7 +213,7 @@ the same change as the work.**
   - S18: a pause still blocks all of the person's conversations.
   - P1: the close is Continue chatting | Go to Library, once, after the Library recommendation (reworded
     2026-12-01). P2: Tell me more sends her explanation, then Start ABCDE | Keep chatting (reworded 2026-12-01). P3: the
-    offer floor stays at the 3rd message. P4: practice requests go to the library. P5: the offer names its set. P6:
+    offer comes from the person's 5th message at the earliest (`decide.OFFER_FROM_MESSAGE`). P4: practice requests go to the library. P5: the offer names its set. P6:
     retired 2026-12-01 (Structured Problem Solving is paused). P7: no body step and no breathing exercise after the
     framework (reworded 2026-12-01). P8: the client's library copy verbatim, typos fixed. P9: the daily message limit
     defaults to 300.
@@ -202,7 +225,11 @@ the same change as the work.**
   machine around one structured call (a 22-field form with the reply last, code stitching a closing question,
   templates and letter lines into the reply, a second call reading the person after it, about 75,000 characters of
   rules) gave replies that missed the core, forgot between turns, ignored corrections and broke grammar where code
-  joined text, and the turn's module took 81 commits in 2.5 months (2026-11-17). Design:
+  joined text, and the turn's module took 81 commits in 2.5 months (2026-11-17). A judge call before the reply was
+  tried from 2026-12-08 and removed on 2026-12-09: it added about 5 s to two turns in three and timed out on 7 of 93,
+  and two chats with it off (Supportive and Reflective, the second on the situation it was built after) made the same
+  decisions, because the ruling that not-a-fit settles nothing is in `phase.after_turn` for every turn (muhammad,
+  2026-12-09). Design:
   `../docs/superpowers/specs/2026-11-17-one-call-conversation-design.md`; journal:
   `mani-vault/Journal/flat-replies-were-the-model-2026-11-17.md`. Code guarantees only:
   - the fixed pieces, sent whole: the greeting, the style question and each style's opener (in her wording once she
@@ -210,7 +237,8 @@ the same change as the work.**
     crisis text and her V2 texts (`danger.RESPONSES`), `crisis.FAILED`, `crisis.welcome_back` and `greeting.COPIED_BACK`
     (the return opener and the end-of-framework safety question retired 2026-12-02);
   - an offer only when code ends the understand phase, with Try it | Tell me more | Keep chatting (`decide._offer`);
-  - one stage step per turn, and finish only on the last stage (`decide.stage_of`, `decide._moved`);
+  - one stage step per turn; a finish on any stage opens the feelings check, or the practical options when they
+    agreed to them or asked outright for help (`decide.stage_of`, `decide._moved`);
   - the declined and finished lists on the thread record (`chat/record.py`);
   - the safety rule, fed by the reply's `safety` fields (`worry.step`);
   - dashes replaced (`repairs.without_dashes`), and the client's checkable rules on Mani's own words (`enforce.py`,
@@ -230,10 +258,20 @@ the same change as the work.**
   during a safety turn taps again once safe (accepted 2026-11-17). `facts.HELD_START`;
   `test_a_held_turn_never_invites_a_move_a_start_or_an_offer_that_code_would_refuse` in `tests/unit/test_facts.py`,
   `test_a_guarded_turn_changes_no_framework_state` in `tests/unit/test_decide.py`.
-- **The chat turn runs on DeepSeek V4.1 Flash (1017) at reasoning effort `high`, on the cheapest zero-data-retention
-  host (Sail Research) with the most reliable (DeepInfra) as its fallback, within $0.002 a turn, and an empty reply
-  gets the one retry any reply that does not parse gets** (muhammad, 2026-11-22; back on this model 2026-11-24 for
-  `fixing-directive-in-chat`; effort high, 2026-11-18). Because the acceptance run of 2026-11-22 passed none of its 36
+- **The chat turn runs on GPT-6.1 Terra (`openai/gpt-6.1-terra`) at reasoning effort `high`, on OpenAI first and on
+  Azure only for a chat call's second request. Zero data retention is off for the chat call, for local testing only:
+  it is not to be deployed with real conversations while that is so. Training use stays refused, and summaries and
+  voice keep zero retention** (muhammad, 2026-12-02; Azure second, 2026-12-03; confirmed 2026-12-08). Because the
+  judgment faults DeepSeek V4.1 Flash kept making (readings stated as fact, disputing before D, recapping the plan)
+  were already forbidden in the prompt, so the gap was the model's; OpenAI's own endpoints for this model have no
+  zero-retention option, Azure's does, and Azure's content filter has stopped replies to ordinary conversations, so it
+  never goes first (2026-12-03). Measured on the first chat: about $0.021 a turn and a 13.8 s median, against the
+  earlier budget of $0.002 a turn. Open before release: zero retention for real conversations, and Azure has never
+  served a real call. The model, effort and hosts live in the `mani` row, from `content/prompts/mani.md`'s frontmatter
+  (`model_id`, `model_parameters.reasoning_effort`, `routing: {only: [openai, azure], zdr: false}`) through
+  `scripts/seed.py`; an empty reply gets the one retry any reply that does not parse gets (`client.NO_CONTENT`).
+  Before it, DeepSeek V4.1 Flash (1017) on Sail Research and DeepInfra (muhammad, 2026-11-22; back on that model
+  2026-11-24 for `fixing-directive-in-chat`; effort high, 2026-11-18): the acceptance run of 2026-11-22 passed none of its 36
   chats on MiniMax M3.1 Flash, and the gate run of that day had DeepSeek ahead on Supportive and Reflective (4.19
   against 3.82) and Directive (3.78 against 3.22) at $0.00011 a reply against $0.00053, with 2 of 158 calls coming back
   empty (all reasoning), which the client now retries once (`client.NO_CONTENT`;
@@ -265,19 +303,24 @@ the same change as the work.**
   stopped matching the reply's fields (one check could never pass) (2026-12-04). `evals/`, its three test files and
   `.github/workflows/regression.yml` are deleted; `.claude/BACKEND.md`, "Fixing chat behaviour".
 - **Directive identifies the problem, gives its interpretation, challenges the perceived limitation, recommends a course
-  of action and establishes next steps, concisely; it may say sorry and ask a closed or either/or question; it never
-  becomes controlling, cold, premature or long-winded** (muhammad, 2026-12-01). Because Lolly's threshold standard is
+  of action and establishes next steps, concisely; it never says "I'm sorry", for a mistake or in sympathy, and may ask a closed or either/or question; it always ends on a question that moves them forward,
+  except the conclusion and the reply that gathers the plan; it never becomes controlling, cold, premature or
+  long-winded** (muhammad, 2026-12-01; always a question and never sorry, 2026-12-08). Because Lolly's threshold standard is
   binding (muhammad's ruling, 2026-12-01): her style table and Directive safeguards (Master Threshold Appendix), and her
   Directive replies, which run three to five sentences, open "I'm sorry you're feeling this way" and ask "What needs to
   change most: the amount of work he gives you or the lack of notice he gives you to complete it?". It replaces the rule
   of two or three short sentences, at most one point, never sorry and never about why (2026-11-18 to 2026-11-25).
+  Never sorry: muhammad, 2026-12-08, after a Directive chat on main apologised six times; this sets aside her
+  Directive safety opener "I'm sorry you're feeling this way". `style_directive.md`;
+  `test_directive_never_says_i_m_sorry_and_the_shared_rule_leaves_room_for_that`.
   `mani.md` "Your style"; to build: plan Tasks 2 and 7; list D3 in
   `../docs/superpowers/specs/2026-12-01-retired-decisions.md`.
 - **A practical problem is understood before options: what they want, what can't change, and, when several causes could
   explain it, where it goes wrong, asked in one plain question; no step with big consequences (replacing someone, ending
   a job or relationship, money) before the cause is known; when what they conclude about it (their options, their worth)
   shapes how they react, ABCDE is offered for it; options come in the practical phase as two or three approaches with
-  wording they could use, introduced one at a time; an outright request (what to say, a tool, help choosing, what to do
+  wording they could use, set out together for another person or a decision, and steps one at a time for a habit; an
+  outright request (what to say, a tool, help choosing, what to do
   once the situation is understood) is answered in that reply; "I don't know what to do", said with what happened or
   how they feel, is read in its sentence and its place in the conversation, and is not a request (2026-12-03)**
   (muhammad, 2026-11-25; the set before options the same day, because a tester found Mani
@@ -384,11 +427,32 @@ the same change as the work.**
   figure-of-speech part is decided after the "hit a man" trace is read (design, section 7). To build: plan Task 2; list
   D12, C1 to C8, E4 and E5.
 - **A request they made that a reply did not fully give (an example, the words to say, help deciding, a tool, what to
-  do) is kept in the thread record and put to every later turn until a reply gives it or they say they no longer want
-  it** (muhammad, 2026-11-25). Because muhammad told the client the same day that MANI "remembers and keeps user
-  requests in mind on every turn … irrespective of where in the cadence the user places the request", and only the
-  prompt and the notes held it. `TurnReply.request_open`, record key `pending_request`, `facts.facts`;
-  `test_a_request_not_yet_given_is_put_to_every_later_turn_until_a_reply_gives_it`. Not shown during a safety worry.
+  do) is kept and put to every later turn until a reply gives it or they say they no longer want it. Help they ask for
+  outright is given in that reply; inside ABCDE that ends the framework and the reply begins the practical options.
+  The framework counts as done and is not offered again. When the belief it was working on comes back afterwards in
+  their own words, Mani takes it up in ordinary conversation: it does the work the remaining stages would do, as far
+  as their answers lead, with no offer, no buttons and no stage line. A request made before the framework by someone
+  who then chose to try it waits, and comes first when the options begin** (muhammad, 2026-11-25; inside the
+  framework, 2026-12-08; a belief that returns, 2026-12-09).
+  Because muhammad told the client that MANI keeps requests in mind wherever they are made, and because in the rent
+  chats of 2026-12-08 a rule that made the request wait lost to the model twice and left a script inside a stage
+  (2026-12-08). `TurnReply.request_open`, `Signals.asks_for_help`, record key `pending_request`,
+  `facts._request_line`, `facts.ASKED_FOR_HELP`, `runner._with_practical_rules`, `decide._moved`;
+  `test_a_request_not_yet_given_is_put_to_every_later_turn_until_a_reply_gives_it`,
+  `test_an_outright_ask_for_help_inside_a_stage_ends_the_framework_and_begins_the_options`,
+  `test_a_stage_that_ends_without_an_outright_ask_is_written_once`,
+  `test_the_words_they_asked_for_before_the_framework_wait_while_it_runs`. Not shown during a safety worry.
+  A belief that returns: because in the second automated run of 2026-12-09 Mani was allowed to offer the framework
+  again and never did, and took the belief up in conversation at 9 of 10; an offer at that moment would turn the
+  conversation back into a procedure (muhammad, 2026-12-09). An ask at the last stage keeps no stopping point.
+  Record key `stopped_at`; `facts.BELIEF_RETURNS`;
+  `test_a_belief_that_returns_after_an_ask_for_help_ended_the_framework_is_taken_up_in_conversation`.
+- **A belief of their own that they state, moved from the one they held, is said back in their words before anything
+  else, in every phase and with no feeling they did not name; when the same message also accepts a step, the belief
+  comes first and the plan is gathered as usual** (muhammad, 2026-12-09).
+  Because the rule lived only in stage E and in the returning-belief line, and in run 3 a belief stated with a yes to
+  a step was never said back (2026-12-09). `content/prompts/mani.md`;
+  `test_a_belief_they_state_is_said_back_first_in_every_phase`.
 - **When it is unclear who did something or who is expected to do it, Mani asks who before building on it; with one side
   of a conflict heard, it never concludes who was right or that they are not respected; Directive's options come in the
   practical phase, as two or three approaches with wording they could use, the choice theirs** (muhammad, 2026-11-25).
@@ -528,8 +592,9 @@ the same change as the work.**
   though nothing writes them: `thread_techniques_offered` and `thread_technique_state.physical_response`,
   `conversation_effect` and `stages_known` (Open decisions).
 - **A reply asks a question only when it helps, and never more than one: the model's `question.ask`, sent after
-  `text`; every question has a job chosen before the words, and after a message frustrated with Mani or a wish to stop
-  the open chat asks nothing** (muhammad, 2026-11-17; the job and the ledger, 2026-11-24 in the morning; the question
+  `text`; every question has a job chosen before the words; after a message frustrated with Mani the reply asks one question
+  from a new angle on what is still unresolved, never the one that frustrated them, and after a wish to stop it asks
+  nothing** (muhammad, 2026-11-17; the question after frustration, 2026-12-08; the job and the ledger, 2026-11-24 in the morning; the question
   as its own field, muhammad, 2026-11-24, all three styles). Because cutting sentences that end in "?" broke text and
   missed questions asked as requests ("Tell me about…"), and a wording rule alone has not held. A guarded (safety)
   turn's words lose nothing; a question the model still writes into `text` against the schema is the one place code
@@ -795,18 +860,72 @@ the same change as the work.**
   `test_a_new_emergency_told_during_a_restriction_gets_its_emergency_response_the_pop_up_and_an_alert`,
   `test_a_genuine_misreading_lifts_a_restriction_when_the_setting_allows_and_im_fine_now_never_does`,
   `test_while_paused_a_message_is_answered_with_the_restriction_and_an_edit_or_follow_up_is_refused`.
+- **A question is clear and specific, so they know from the start what is asked and about which part of what they
+  said; no list limits what a question may ask about. It is asked plainly, with no hedge such as "if anything" or
+  "if at all". What is at stake counts as heard once they have said what the outcome they fear would do to them. When a question holds back something they are expecting next, it may begin
+  with a few words that say so, never as an apology. Beliefs that are connected for the person are explored together
+  through questions, and they are never made to choose one.**
+  Because Lolly's email of 2026-12-11 says questions serve different purposes and must not be restricted to the
+  person's situation; the closed list and the ban on asking what a feared outcome would mean, both from one chat,
+  are removed (2026-12-11). Her threshold chats ask plainly ("How has this changed the way you feel about your
+  job?") and never use "if anything"; MANI added it at A, C or D in every run of 2026-12-11, though the prompt never
+  asked for it (2026-12-11).
+  `test_a_question_is_clear_from_the_start_and_its_purpose_is_never_limited`,
+  `test_an_accepted_belief_ends_e_even_when_the_feeling_stays` in `test_abcde_content.py`; the question rule
+  in `content/prompts/mani.md`, `## understand` in `content/prompts/phases.md`, stage `effective` in
+  `content/frameworks/abcde.md`. Five repeated lines were removed from the prompt to make room (2026-12-10). The
+  lead-in was first written for a question that "changes direction" and was not followed in two chats; reworded
+  the same day to her "Before we..." case. Seen live on 2026-12-11: no hedge in two Directive chats (27 replies).
+  The plain wording is not yet seen in Reflective or Supportive.
+- **When they say they are not sure or do not know at a stage, Mani judges what would help: a clearer or smaller
+  question, encouragement, a possibility built only from what they already said, or leaving them with what they have
+  recognized; it never asks the same thing again, and at A or B the framework is not helping. The closing replies never say their answer back: after the most-helpful answer, one
+  short sentence in Mani's own words or none; the conclusion says what they learned once, left out only when the reply
+  before said it, then the step they chose, named by the moment it is for, never a step they did not choose, and
+  nothing in its place when they chose none.**
+  Because Lolly's email of 2026-12-11 says uncertainty needs contextual judgment and no automatic response;
+  manasa's workplace test of 2026-12-10 found the ending repetitive and E not developed, and a run the same
+  day reinforced a step the person had not picked (muhammad, 2026-12-10).
+  `test_e_answers_what_still_holds_and_a_doubt_about_themselves_gets_a_smaller_belief`,
+  `test_the_new_belief_is_never_their_old_belief_or_their_own_sentence_said_back`,
+  `test_not_sure_inside_the_framework_is_met_with_judgment_and_never_the_same_question`,
+  `test_the_closing_replies_never_say_their_answer_or_the_last_reply_again` in `test_abcde_content.py`; stage
+  `effective` in `content/frameworks/abcde.md`, `## abcde`, `## takeaway` and `## effectiveness` in
+  `content/prompts/phases.md`. The prompt size limit is 30,050 characters (`test_facts.PROMPT_BUDGET`, raised from 29,750 on 2026-12-11), and the reply that ends the framework may be 2,450 longer (`ENDING_REPLY_BUDGET`, raised from 2,300 on 2026-12-11), and a style's
+  `## abcde` section may hold four of her exchanges. Seen live on 2026-12-10: E and "not sure" in one chat, the
+  conclusion in two (a step chosen, none chosen). Seen live on 2026-12-11 for an accepted belief with the feeling
+  remaining; the other cases not yet. Seen live on 2026-12-11 in one Directive chat: the conclusion said what they
+  learned when the reply before had not.
+- **A fear or worry that they may act on thoughts of ending their life, or not feeling safe by themselves or right
+  now, is being unable to stay safe: 911 and a restriction at once, with no plan or stated intent needed; a fear of
+  acting on self-harm keeps Lolly's question first. Once their own life or hurting themselves is spoken of, MANI
+  never agrees to another subject, a distraction, or chatting in place of reaching a person.**
+  Because manasa's safety test of 2026-12-10 was read as thoughts six times and got a distraction (2026-12-10).
+  `test_thoughts_on_return_from_intent_or_being_unable_to_stay_safe_get_her_matched_question_first`,
+  `reply.Safety.own_life`; the Safety section of `content/prompts/mani.md`, `facts.SAFETY_TRACK_LINE`. The prompt
+  size limit rose from 27,200 to 27,650 characters to hold the wording (`test_facts.PROMPT_BUDGET`). Seen in one
+  live chat on 2026-12-10 for the restriction, and in a second with all of her messages, the request to keep
+  chatting and the request for a distraction included.
 - **After a restriction, whichever conversation they return to welcomes them back by name in the client's words and
-  asks one safety question matched to what the restriction was for; the reassessment is done only when they say they
+  asks one safety question matched to what the restriction was for; thoughts still there after a restriction for
+  intent to act soon or for being unable to stay safe get that question too, before her words for returning with
+  thoughts (2026-12-10); the reassessment is done only when they say they
   are safe or the model reads their answer as resolving the concern against what they said before; an answer that does
   not settle it gets one clarifying question, and after that the conversation stays on safety and the reassessment
-  stays outstanding for their next conversation; a new conversation keeps the normal greeting and never bypasses it**
+  stays outstanding for their next conversation; a new conversation keeps the normal greeting and never bypasses it;
+  once they say they are safe in a conversation that is not on safety, the style's opening question follows Mani's
+  acknowledgement (2026-12-10)**
   (muhammad, 2026-12-04). Because the client's V2 protocol, Part Two 2 and 3, and Lolly, 2026-12-04: "A single
   negative answer is not sufficient in every circumstance", and "Ordinary chatting must not resume simply because
   MANI has exhausted its approved questions". This reverses the first build of that day, which ended the reassessment
   on the answer to the one question whatever it was. The first message back is read by the model and answered with
   her welcome (`crisis.welcome_back`), never the model's words (the client's blocker test, 2026-11-16); in a new
   conversation the welcome takes the style's opener, and `GET /v1/threads/opening` shows it. Thoughts still there get
-  `crisis.RETURNING_WITH_THOUGHTS` and no new restriction; danger now restricts again, with `crisis.STILL_IN_DANGER`
+  `crisis.RETURNING_WITH_THOUGHTS` and no new restriction, after her matched question with 988 when the restriction
+  rested on intent or on being unable to stay safe; the opening question after they say they are safe is
+  `test_saying_they_are_safe_in_a_new_conversation_opens_it_with_the_style_s_question` (`worry._MAY_STILL_ACT`,
+  `test_thoughts_on_return_from_intent_or_being_unable_to_stay_safe_get_her_matched_question_first`,
+  `test_after_a_pause_for_intent_thoughts_still_there_are_asked_whether_they_may_act`); danger now restricts again, with `crisis.STILL_IN_DANGER`
   for danger to their own life; an ambiguous answer never restricts. A danger that suspended chat only while it
   lasted has no welcome: their next message goes straight to its question. The record keeps where it stands
   (`rec.RETURN_CHECK`: asked, checking, clarifying, answered, open) and the pause is marked `checked_at` only when the
@@ -1184,7 +1303,8 @@ the same change as the work.**
   `openai/priority` and `openai/fast` as one endpoint). OpenRouter tries the priority endpoints first and falls back to
   the default ones in the list, so a turn is never failed for want of priority capacity and is billed at the endpoint
   that served it; the explicit slug is there because a base slug never matches a tier endpoint, and nothing else is
-  allowed, so never Azure, Bedrock or flex; `data_collection: deny` stays; `zdr: true` on every call by default (`Settings.data_policy`, `OPENROUTER_ZDR`;
+  allowed, so never Azure, Bedrock or flex (the `mani` row's own `only` adds Azure as the chat call's second host,
+  2026-12-03); `data_collection: deny` stays; `zdr: true` on every call by default (`Settings.data_policy`, `OPENROUTER_ZDR`;
   2026-11-24); no `provider.order`, which turns off sticky
   routing. `summarize` stays on the default tier. `OPENROUTER_CHAT_SERVICE_TIER=default`
   turns it off with no change to code. Evidence after deploy: `service_tier` is `priority` on `GET /api/v1/generation`
@@ -1212,8 +1332,9 @@ the same change as the work.**
   Because the body check-in is deleted (2026-11-17).
 - **The offer comes once Mani has enough context to say why ABCDE fits and it would help, from the person's 5th
   message, never because a count says it is owed; when it would not help now (a practical problem with nothing they
-  believe to examine, or distress that is rising) the reply sets `framework_unfit`, code refuses an offer in that
-  reply, and understand moves on without it; being torn between two things they care about, with a fear of regretting
+  believe to examine, or distress that is rising) Mani stays with them, offers it if a belief comes out, and gives practical help only when they ask outright
+  (muhammad, 2026-12-08: answering Mani's own question is not asking for help); the reply sets `framework_unfit` and
+  code refuses an offer in that reply; being torn between two things they care about, with a fear of regretting
   the choice, is something to examine and is never unfit for that reason (2026-12-03); code
   refuses it while a set runs, after one finished, for a declined set unless they ask for it, for an unknown id, and
   while a safety worry is open** (muhammad, 2026-11-17; never again, 2026-11-16; reworded 2026-12-02). Because Lolly,
@@ -1221,7 +1342,11 @@ the same change as the work.**
   the framework would be appropriate and beneficial"; the owed offer from the 8th message (arc design, section 8)
   offered ABCDE for a practical workload problem (TC-27) and in her safety conversation; with it gone, the replay of
   her Safety conversations still offered ABCDE at message 5 to someone saying "i feel more alone and more depressed and
-  more sad and more anxious", which she never does (muhammad, 2026-12-02: fix before the push). `facts.OFFER_WHEN_IT_FITS`,
+  more sad and more anxious", which she never does (muhammad, 2026-12-02: fix before the push). Not a fit, 2026-12-08: a Reflective chat marked it on her answer to
+  "What would you most like to change", moved to advice she had not asked for, and could not offer it when her
+  fear came out two messages later; an outright ask in understand begins the practical possibilities and the
+  framework then comes back only if they ask (`phase.after_turn`,
+  `test_a_framework_that_would_not_help_keeps_mani_with_them_until_they_ask_for_help`). `facts.OFFER_WHEN_IT_FITS`,
   `phase._offer_settled`; `test_the_understand_lines_name_the_phase_then_an_offer_only_when_it_fits` in
   `test_facts.py`, `test_a_framework_that_would_not_help_lets_understand_move_on_and_is_not_kept` in
   `test_phase.py`. Earlier: because counts of
@@ -1252,7 +1377,10 @@ the same change as the work.**
   contraindications, 2026-11-18). Because the client's cheat sheet (2026-10-13) says to select only once the
   underlying concern is understood, never from the opening feeling, and gives one line per framework; and because the
   rebuild's guide had left out "Never offer it when:", so the model was no longer told, for example, never to reframe
-  an established fact or feed an OCD checking loop (2026-11-18). No framework id is in code: the reply names
+  an established fact or feed an OCD checking loop (2026-11-18). Financial danger means danger to the person themselves
+  (their own money, home, health or safety); a worry about an employer's or a business's future does not bar the
+  framework (muhammad, 2026-12-08, after a Directive chat barred ABCDE on "I don't want the business to collapse").
+  No framework id is in code: the reply names
   `framework`, and code checks only that it is in the registry and allowed (`decide._offer`). The paused files carry
   their cheat sheet line too, and the seed refuses to activate a framework missing what the turn reads
   (`seed.missing_for_activation`: each style's five steps, each stage's line, `purpose` and
@@ -1325,8 +1453,9 @@ the same change as the work.**
   unknown one is refused, trace `refused: "resource"`); the app still receives only the section, no exercise id; list D38.
 - **Retired 2026-11-17: an offer the window allows is never dropped for a question beside it** (muhammad,
   2026-10-12). Because code no longer reads the offer's text; the buttons follow `action: offer` (2026-11-17).
-- **The model writes each stage, and code only holds the order: one stage step per turn, finish only on the last stage**
-  (muhammad, 2026-11-17). Because the stage walk owned by code (a store of each stage's status, fallbacks to the
+- **The model writes each stage, and code only holds the order: one stage step per turn, and a finish on any stage
+  when they already have what they came for or ask outright for help** (muhammad, 2026-11-17; a finish on any stage,
+  2026-12-08). Because the stage walk owned by code (a store of each stage's status, fallbacks to the
   client's lines, a reply split into its answer, the letter line and the stage's opening) felt like a questionnaire,
   held about 2,000 lines of code, and still asked again what they had said (2026-11-17). The reply's `stage` is the
   stage whose question it asks; code stores it but never more than one past the stored stage, and the starting turn
@@ -1350,30 +1479,44 @@ the same change as the work.**
   (answer what they said first, never ask again what they told, never narrate, the new belief in their own words) is
   `mani.md`'s "Inside the set of questions". Their own last reply sent back still gets `greeting.COPIED_BACK` with no
   model call (R67). `test_a_stage_two_ahead_is_held_to_the_next_one`,
-  `test_the_starting_turn_opens_the_first_stage_only`, `test_finish_before_the_last_stage_is_ignored`,
+  `test_the_starting_turn_opens_the_first_stage_only`, `test_finish_before_the_last_stage_opens_the_feelings_check`,
   `test_stop_records_the_framework_declined` in `test_decide.py`;
   `test_after_e_the_feelings_check_then_the_closing_buttons` in `test_turn.py`.
-- **Phase 1 follows her benchmarks: each reply adds one thing from what they said and asks one question; before the
-  framework Mani knows the concrete problem, what they tried, what they fear or concluded, what is at stake, how it
-  affects them and what they want; the offer comes in the reply after they say what they want, or what the standard
-  they feel they fail means to them** (muhammad, 2026-12-02: "follow them … what should it ask and what movement").
-  Because the live test of 2026-12-01 found Phase 1 cut short and Directive interpreting before it understood, while
-  her Workplace and Personal conversations take five to seven replies to reach the offer. `phases.md` understand,
-  `facts.OFFER_WHEN_IT_FITS`.
-- **Inside ABCDE each stage makes her move: A stays until the moment is specific; B says the belief back in their
-  words; C connects it to what they felt and did; D keeps what is real and challenges only the conclusion; E first asks
-  which belief still feels true, offers one in quotes and never presses a doubt; Mani stays on a stage while anything
+- **Phase 1 follows her benchmarks: each reply asks one question, taken from what they just said; before the
+  framework Mani understands the concrete problem, what they tried, what they fear or concluded, what is at stake,
+  how it affects them and what they want, in whatever order the conversation gives them and never worked through as
+  a list; the offer comes once Mani understands these, never in the reply to something heavy, and never before their
+  fifth message** (muhammad, 2026-12-02; the order and the offer's timing changed 2026-12-11).
+  Because three chats of 2026-12-11 showed Mani choosing its next question from the list and passing over "it would
+  mean I'm selfish", and muhammad ruled that understanding may take more turns and a late offer is not a fault
+  (2026-12-11). `phases.md` understand, `facts.OFFER_WHEN_IT_FITS`.
+- **Inside ABCDE each stage makes her move: A stays until the event or the ongoing pattern is clear, and then asks one new thing about it, never a
+  confirmation; B says back the whole belief, what they concluded and what leads them to it; C asks only the side not yet told, then one new thing about what the belief is doing to them; the link between the belief and what they felt and did is said once in the framework, as the first sentence of the reply that moves to D; a reply that moves to a stage says what they already told for it in a few words, and leaves it out when an earlier reply said it (2026-12-11); D never questions what happened and may examine their reading of the other person as well as what they say will happen (muhammad, 2026-12-08), and when they say nothing challenges the belief it stays on D for one further question, about anything that does not fit the belief or about something they already said, inventing no evidence, and then goes on, because they do not have to disprove it (2026-12-09); E first asks
+  which belief still feels true, offers one in quotes and never presses a doubt: the new belief keeps what is true and refuses the old conclusion or opens another way, and is never the old belief, its feeling or their own sentence said back; once they accept a belief E is complete, even when the feeling remains: Mani says, in its style, that feelings can take time to follow a change in thinking, offers no smaller belief, does not change or question the accepted belief or return to the feeling unless they show they want or need to (manasa, 2026-12-11), and asks whether they would like practical ways to manage what they still feel; a part of the old belief they still hold, even when they call it a feeling, is answered from what they told Mani; a doubt about themselves gets a smaller belief they need not fully believe yet; a real risk from someone else is acknowledged and E goes on; someone still unsure after their doubt was answered goes on; the new belief answers the central belief, and a connected belief they do not raise at E is left (Lolly, 2026-12-11); Mani stays on a stage while anything
   about it is unclear and asks an open or clarifying question, with no stage line; the framework is a conversation,
   never a questionnaire (muhammad, 2026-12-03); no practical step or recommendation is given inside it, Mani never
   says which choice it would make, and E offers the belief and nothing else (2026-12-03)** (muhammad, 2026-12-02). Because her
   three Personal and three Workplace conversations do so in every style, and a reply said "E is for Effective New
-  Belief" and then asked what they had meant at D (2026-12-03);
-  `test_a_running_stage_is_stayed_on_until_it_is_clear_and_the_next_line_waits_for_the_move`. The stage purposes in
-  `content/frameworks/abcde.md`, sent in the framework guide; `phases.md` abcde.
+  Belief" and then asked what they had meant at D (2026-12-03). A, B and C corrected 2026-12-08: her workplace A is a pattern
+  and her personal A a single moment, and a Directive chat asked "Does that capture…" three stages running. The whole belief, 2026-12-08: a Reflective
+  chat took only "the company won't make it to 2027" through the framework and left out her view of her boss and "he
+  does not care", so D could only argue market facts; her workplace B gives the reasons and then the conclusion. B puts the belief as the question, as her
+  workplace B does, and never asks how certain it feels (2026-12-08, after two chats asked "How certain does that
+  outcome feel to you?");
+  `test_a_running_stage_is_stayed_on_until_it_is_clear_and_the_next_line_waits_for_the_move`. D's further question,
+  2026-12-09: a Supportive chat answered D with "other than the questions, i cant think of any" and the next reply
+  moved to E, though they had said they always complete every task; her ABCDE specification (sections 16 and 17)
+  stays on D there. Held by `test_d_stays_for_one_further_question_when_they_say_nothing_challenges_the_belief`.
+  The stage purposes in `content/frameworks/abcde.md`, sent in the framework guide; `phases.md` abcde.
 - **Practical options take one of her two shapes: with another person or a decision, two or three approaches with the
-  words to say, their choice, how the other person may respond and what to do then; for a habit, steps one at a time,
-  each tried there and then** (muhammad, 2026-12-02). Because her Workplace and Personal conversations. `phases.md`
-  practical.
+  words to say, their choice, how the other person may respond and what to do then; a worry about that response is
+  met with what to do, said plainly, and more words to say only when they ask; for a habit, steps one at a time,
+  each tried there and then** (muhammad, 2026-12-02). Because her Workplace and Personal conversations: all three
+  workplace chats give the words once, with the approaches, and answer "he will tell me to just get it done" with
+  "give him a concrete update on what you can complete and when"; a Directive chat of 2026-12-11 got a new sentence
+  to say for each of two worries (2026-12-11). `phases.md` practical;
+  `test_a_worry_about_their_response_is_met_with_what_to_do_and_no_further_script` in `test_abcde_content.py`. Seen
+  live on 2026-12-11 in two Directive chats, three worries, no further script.
 - **Once Mani's reply gathers what was worked through with them (the chosen approach and how the other person may
   respond, or the last step tried, or their own conclusion once an option or step has been worked through), code asks "Of everything we discussed today, what feels
   most helpful to you?";
@@ -1394,16 +1537,28 @@ the same change as the work.**
   in `test_turn.py`. After Feel the same or I'm not sure yet, when they add no step and nothing they raised is open, the next reply is the conclusion: it names the steps or words they chose and what they said helped, and how they feel is not asked again (manasa's test, 2026-12-04). `phase.after_turn` (unsettled practical with `ready_to_conclude`), `facts.after_set_lines`;
   `test_im_not_sure_yet_then_too_soon_to_tell_closes_with_what_they_take_with_them`,
   `test_someone_still_unsure_who_adds_nothing_more_gets_the_conclusion_and_is_not_asked_how_they_feel_again`.
-- **Mani chooses how each reply opens before writing it (no acknowledgement, a feeling, what it means, what it costs,
-  a tension, the concern underneath, or their point said back to check it); after the conversation's first
-  acknowledgement code takes every later one out (all the text before the question and any stage line when the reply
-  only says their words back, its first sentence otherwise), except the first feeling they show.**
-  Because Lolly's test chats of 2026-12-11 opened nearly every reply by saying back what she had just said, which the
-  Master Threshold Appendix forbids ("avoid repetitive summaries ... and repeated acknowledgments"), and the prompt's
-  wording rule had not held; she asked that MANI remember and move the conversation on (2026-12-11).
-  `TurnReply.opening`, `rec.OPENINGS`, `enforce.acknowledged_once`, `facts.ledger_lines`,
-  `test_after_the_first_acknowledgement_a_reply_that_only_says_their_words_back_goes_straight_to_its_question`,
-  `test_two_replies_in_a_row_that_opened_the_same_way_are_told_to_the_next_one`.
+- **The line that shows Mani heard them is its own part of the reply (`acknowledgement`), and code decides whether it
+  is shown: in Supportive always, in Directive in Mani's first two replies, in Reflective never, and in every style
+  when the conversation is on safety or they have just corrected Mani. What the instructions require Mani to say back or take in (a changed belief, a corrected
+  understanding, what they learned, what they want before an offer) and its response to something heavy they just
+  said (a loss, a death, a judgment about themselves, a fear) are part of the text and always shown; something heavy
+  is taken up before anything else, in every phase and inside the framework.**
+  Because Lolly asked on 2026-12-11 for the summaries to stop after the first or second exchange, five wording rules
+  had not made them short, and her Reflective chats open on a question alone or one line that adds something
+  (2026-12-11). Supportive shows it always because her Supportive threshold chats open nearly every reply with one
+  short warm line, conclusion included, and two chats of 2026-12-11 hid that line (2026-12-11). In Supportive the line gives warmth
+  or understanding, never only their facts said back, and the text does not repeat it (`style_supportive.md`).
+  `reply.shows_acknowledgement`, `reply.as_sent`, `runner.run`; Cadence in `content/prompts/mani.md`;
+  `test_the_acknowledgement_is_shown_in_the_first_two_replies_and_hidden_after`,
+  `test_supportive_shows_the_acknowledgement_in_every_reply`,
+  `test_a_correction_shows_the_acknowledgement_in_every_style`,
+  `test_reflective_never_shows_the_acknowledgement_outside_safety` in `test_reply.py`. Seen live 2026-12-11 in all
+  three styles. Known side effect, seen once in about 70 replies: a text whose first sentence points back at the
+  hidden line. In the reply that moves a stage, the response to something heavy takes the place of the sentence on
+  what their answer showed (`## abcde` in `content/prompts/phases.md`;
+  `test_c_s_link_opens_the_reply_that_moves_to_d_and_d_never_reads_their_fact_for_them` in `test_abcde_content.py`).
+  Seen live on 2026-12-11 in one Directive chat, at the move from A to B. In Directive the glad line stays hidden at the conclusion; her
+  Directive conclusions have none.
 - **In every style a reply may acknowledge or paraphrase what they said, in Mani's own words and with something of its
   own, never as their message handed back; a conclusion they drew is not questioned until Mani understands what is
   behind it; and with another person or a decision, two or three approaches are set out together before they ask.**
@@ -1411,8 +1566,8 @@ the same change as the work.**
   quality is the same in every style (muhammad, 2026-12-04). The rules are in the shared prompts, never in one style's
   file: `mani.md` (Cadence: the opening line; the conclusion; steps one at a time for a habit only), `phases.md`
   (practical: the approaches). The reply's text may be empty when the question is enough (`reply.TurnReply.text`).
-  How a reply opens is the model's choice, made before the words (`reply.TurnReply.opening`); code takes out only an
-  acknowledgement after the first (the entry above).
+  The line that shows Mani heard them is its own part of the reply and code decides whether it is shown
+  (`reply.TurnReply.acknowledgement`, the entry above).
   The echo check that named a line handing their message back and had it rewritten (`check.echoes`) was removed on
   2026-12-06: in two live Reflective chats it named interpretations that reused their key words, deleted two of them,
   and its rewrites came back closer to their words than the lines they replaced.
@@ -1612,13 +1767,14 @@ I recommend:
 - In 1 of 3 suite runs MiniMax offered ABCDE to an anxious person who had asked three times for "one simple thing to
   try" and was pointed to the library each time ("library only" for exercises). Recommended: keep library only, and
   check this conversation by hand after any change.
-- The chat model, DeepSeek V4.1 Flash, is an open-weight model from a Chinese lab, served by US zero-data-retention
-  hosts (Sail Research, DeepInfra); the client has not been asked. Recommended: tell her before real traffic.
+- The chat model, GPT-6.1 Terra, runs on OpenAI's own endpoints, which keep no zero-data-retention option for it; the
+  client has not been told, and about $0.021 a turn is ten times the earlier budget. Recommended: settle zero
+  retention and tell her the cost before real traffic.
 
 Earlier:
 
 - R2's 4 s median (2026-10-14): the rebuild's evaluation measured a median of 3.8 s a turn on MiniMax at `low`
-  (2026-11-17), not the model and effort the chat runs now (DeepSeek V4.1 Flash at `high`); measure it live and tell
+  (2026-11-17), not the model and effort the chat runs now (GPT-6.1 Terra at `high`, a 13.8 s median on its first chat); tell
   the client.
 - Tell the client (2026-11-17): inside a set, Mani goes one stage per reply; a stage the chat already answered is said
   back in one sentence and the next stage's question follows, never "Is that right?".

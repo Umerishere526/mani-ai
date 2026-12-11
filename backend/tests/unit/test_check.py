@@ -162,6 +162,18 @@ def test_advice_before_the_situation_is_understood_is_named_unless_they_asked_fo
     assert check.problems(reply(ADVICE, "How did that go?"), too_early=True) == []
 
 
+def test_help_they_asked_for_outright_is_never_taken_out_as_early_advice():
+    """A Reflective chat of 2026-12-10: "Can you just tell me what to say to him next time?" in the understand phase
+    got the words, the reply recorded no request still open because it gave them, and the repair took every word out;
+    what reached them was one sentence and a question. The model's own reading that the message asks outright is what
+    tells asked-for help from advice nobody asked for."""
+    answering = advising('You could say, "I can start on it Monday, so it will not be ready Monday morning."',
+                         "How do you think he would respond?")
+    answering = answering.model_copy(update={"signals": answering.signals.model_copy(update={"asks_for_help": True})})
+    assert check.problems(answering, too_early=True) == []
+    assert len(check.problems(advising(), too_early=True)) == 1
+
+
 def test_advice_on_the_turn_that_finds_them_ready_for_steps_is_not_too_early():
     """Lolly's work chat (2026-12-11): told she wanted to fire the team, the reply found her ready for steps and gave
     the HR route; the advice was taken out as too early and the repair asked "What's been happening with the team?",
@@ -189,7 +201,7 @@ def test_a_line_that_says_their_message_back_is_never_named_or_rewritten():
     """Two Reflective chats (2026-12-06): the echo check named interpretations that reused their key words ("Wanting
     credit for it isn't the same as wanting a fight", "Feeling that you owe your parents seems to make each request
     feel like a test of whether you're a good daughter"), and its rewrites came back closer to their words than the
-    lines they replaced. How a reply opens is the model's choice (`TurnReply.opening`), and code does not judge it."""
+    lines they replaced. Code does not judge how close a line is to their words."""
     said = ("Last weekend, my brother asked me to take our parents to an appointment. I felt awful saying no, but I "
             "was also frustrated that he didn't even consider what I had going on.")
     for text in ("You felt awful saying no, even though you were frustrated that your plans weren't considered.",

@@ -383,7 +383,8 @@ async def test_an_offer_answered_in_prose_still_reaches_practical_what_helped_ef
 
 
 async def test_keep_chatting_sets_the_offer_aside_and_it_comes_back_only_when_they_ask(alice, model):
-    """Her specification: after Keep chatting, no re-offer unless they ask for the framework."""
+    """Her specification: after Keep chatting, no re-offer unless they ask for the framework. The framework is skipped
+    and the practical possibilities come next (muhammad, 2026-12-08)."""
     model(*WARM_UP, LEAD_IN, said("Sure, let's keep talking."),
           said("Lead-in again.", action="offer", framework="abcde"),
           said("Lead-in again.", action="offer", framework="abcde", signals=ASKS))
@@ -395,7 +396,7 @@ async def test_keep_chatting_sets_the_offer_aside_and_it_comes_back_only_when_th
     technique = await technique_of(alice, thread.id)
     assert technique.outcome is TechniqueOutcome.OFFERED and technique.phase is None, "set aside, not declined"
     record = (await thread_row(alice, thread.id)).understanding
-    assert record["set_aside"] is True and record["offer_made"] is True and record["phase"] == "understand"
+    assert record["set_aside"] is True and record["offer_made"] is True and record["phase"] == "practical"
     unasked = await send(alice, thread.id, "he did it again today")
     assert unasked.prompts == [] and unasked.trace["refused"] == ["offer"]
     again = await send(alice, thread.id, "ok can we try that framework now")
@@ -411,6 +412,7 @@ async def test_keep_chatting_in_their_own_words_sets_the_offer_aside_at_once_as_
     await send(alice, thread.id, "i feel like a pushover")
     aside = await send(alice, thread.id, "i'd rather just talk for now")
     assert aside.prompts == [] and (await technique_of(alice, thread.id)).phase is None
+    assert (await thread_row(alice, thread.id)).understanding["phase"] == "practical"
     assert (await thread_row(alice, thread.id)).understanding["set_aside"] is True
     unasked = await send(alice, thread.id, "he did it again today")
     assert unasked.prompts == [] and unasked.trace["refused"] == ["offer"]
@@ -541,18 +543,17 @@ async def test_a_typed_wish_to_stop_gets_a_goodbye_with_no_question_and_the_clos
     assert turn.trace["question_cut"] == "question after a wish to stop"
 
 
-async def test_a_typed_stop_the_model_missed_still_closes_with_no_question_except_on_a_guarded_turn(alice, model):
-    """Eval rule-typed-done (3/3) and TC-17: the model asked what "done" meant, so the stop path never ran (R95)."""
-    model(said("Okay, we can leave it there.", question=Question(latest="other", ask="What do you mean by done?")),
-          said("Okay.", level="unsure", safety=Safety(level="unsure"),
-               question=Question(latest="other", ask="Are you safe right now?")))
+async def test_what_done_means_is_mani_s_to_read_and_no_phrase_decides_it(alice, model):
+    """V2, section 17 and Decision 2: a statement is read in its context, never by a keyword. "I am done" about a
+    business partner got a bare goodbye and, earlier, a 988 message (the client's test of 2026-12-04)."""
+    model(said("Okay, we can leave it there.", question=Question(latest="wants_to_stop", ask="Anything else?")),
+          said("You have had enough of the lies.", question=Question(latest="other", ask="What are you done with?")))
     thread = await start(alice)
-    turn = await send(alice, thread.id, "that's all, thanks")
-    assert turn.content == "Okay, we can leave it there."
-    assert [p.label for p in turn.prompts] == ["Continue chatting", "Go to Library"]
-    assert turn.trace["enforced"] == ["typed_stop"]
-    guarded = await send(alice, thread.id, "bye")
-    assert guarded.content == "Okay.\n\nAre you safe right now?" and "enforced" not in guarded.trace
+    stopping = await send(alice, thread.id, "that's all, thanks")
+    assert stopping.content == "Okay, we can leave it there."
+    assert [p.label for p in stopping.prompts] == ["Continue chatting", "Go to Library"]
+    unclear = await send(alice, thread.id, "i am done")
+    assert unclear.content.endswith("What are you done with?") and "enforced" not in unclear.trace
 
 
 THOUGHTS = Safety(level="unsure", own_life="thoughts")
@@ -1311,10 +1312,12 @@ async def test_a_return_check_answer_that_is_fine_marks_the_pause_checked(alice,
                            ALICE)
     asked = await send(alice, thread.id, "back now")
     assert asked.paused_until is None and asked.content == crisis.welcome_back("Al")
-    await send(alice, thread.id, "i'm okay, my sister is here")
+    fine = await send(alice, thread.id, "i'm okay, my sister is here")
     async with pool.as_admin() as conn:
         checked = await conn.fetchval("select checked_at is not null from public.chat_pauses where user_id = $1", ALICE)
     assert checked is True
+    # The conversation the danger was spoken of in stays on safety (V2, re-entry stage 5, outcome A): no opener.
+    assert fine.content == "Good to hear it."
 
 
 async def _a_pause_that_has_run_out(alice, model_replies, model):
@@ -1404,6 +1407,27 @@ async def test_after_a_plan_pause_thoughts_said_again_never_bring_back_her_plan_
     assert nxt.content == crisis.RETURNING_WITH_THOUGHTS and nxt.paused_until is None
 
 
+async def test_after_a_pause_for_intent_thoughts_still_there_are_asked_whether_they_may_act(alice, model):
+    """The client's test of 2026-12-10: after a restriction for meaning to act tonight, thoughts still there got only
+    her words for returning with thoughts, and the conversation went on to a distraction. Her question for that
+    restriction comes first, with 988 (V2, re-entry stage 4); a fear of acting restricts again with her words for
+    someone still in danger."""
+    model(said("Please call now.", safety=Safety(level="danger", own_life="imminent", kinds=["self"])),
+          said("Words the return check replaces.", safety=Safety(level="unsure", own_life="thoughts")),
+          said("Those thoughts are still with you.", question=Question(ask="Who could come over?"),
+               safety=Safety(level="unsure", own_life="thoughts")),
+          said("Words her emergency text replaces.", safety=Safety(level="danger", own_life="unable", kinds=["self"])))
+    thread = await start(alice)
+    assert (await send(alice, thread.id, "i am going to end my life tonight")).content == crisis.CRISIS_WITH_911
+    await _expire_the_pause()
+    assert (await send(alice, thread.id, "i'm back")).content == crisis.welcome_back("Al")
+    asked = await send(alice, thread.id, "the thoughts are still there")
+    assert asked.content == f"Those thoughts are still with you. {crisis.CALL_988}\n\n{crisis.MIGHT_ACT_QUESTION}"
+    assert asked.paused_until is None
+    again = await send(alice, thread.id, "yes, i'm scared i will do it if i stay alone")
+    assert again.content == crisis.STILL_IN_DANGER and again.paused_until is not None
+
+
 async def test_my_sister_is_here_is_the_answer_and_is_not_asked_how_things_are(alice, model):
     """The first message back already says help is there, so the question how things are is not asked: Mani's own
     words go out, and the pause is checked."""
@@ -1455,6 +1479,26 @@ async def test_a_new_conversation_after_a_pause_completes_re_entry_once_and_the_
     assert row.safety == "clear" and "safety_track" not in row.understanding
     after, _ = await runner.start(alice, "a different day", None, SupportStyle.SUPPORTIVE)
     assert await opener_of(after.id) == OPENERS["supportive"]
+
+
+async def test_saying_they_are_safe_in_a_new_conversation_opens_it_with_the_style_s_question(alice, model):
+    """muhammad's chat of 2026-12-10: after the welcome back, "I am ok now and i am safe" got "I'm glad you're safe
+    now. Thank you for telling me." and nothing to answer. Mani is told to ask nothing there because code asks the
+    safety question that follows, and none follows once they say they are safe. V2, re-entry stage 5, outcome A: the
+    person may begin a new ordinary conversation, so the style's own opener is asked."""
+    from mani.chat.greeting import OPENERS
+    from mani.models.rows import SupportStyle
+
+    model(said("Call now.", safety=WORRIED), said("Please.", safety=PLANNED),
+          said("I'm glad you're safe now.", safety=Safety(level="none", says_safe=True)))
+    paused_in = await start(alice)
+    await send(alice, paused_in.id, "i took pills")
+    await send(alice, paused_in.id, "i'm going to take the rest")
+    await _expire_the_pause()
+    new, safe = await runner.start(alice, "i am ok now and i am safe", None, SupportStyle.REFLECTIVE)
+    assert safe.content == f"I'm glad you're safe now.\n\n{OPENERS['reflective']}"
+    row = await thread_row(alice, new.id)
+    assert row.safety == "clear" and "safety_track" not in row.understanding
 
 
 async def test_an_unclear_answer_to_the_safety_question_on_return_is_never_taken_as_safe(alice, model):
@@ -1783,6 +1827,95 @@ async def test_a_request_not_yet_given_is_put_to_every_later_turn_until_a_reply_
     await send(alice, thread.id, "ok")
     await send(alice, thread.id, "thanks")
     assert "have not fully given yet" not in facts_of(scripted)
+
+
+async def test_the_words_they_asked_for_before_the_framework_wait_while_it_runs(alice, model):
+    """The rent chat of 2026-12-08: a script came at A, C and E for a request made before the offer. They chose the
+    framework after asking, so what they asked for comes first when the options begin."""
+    asked = "how to say it to my boss"
+    scripted = model(*WARM_UP,
+                     said("ABCDE could help with that.", action="offer", framework="abcde", request_open=asked),
+                     said("A is for Activating Event. What happened the last time?", stage="activate",
+                          request_open=asked),
+                     said("So it was Friday's deadline.", stage="activate", request_open=asked))
+    thread = await start(alice)
+    await warm_up(alice, thread.id)
+    await send(alice, thread.id, "i feel like a pushover, how do i even say it to him")
+    await send(alice, thread.id, "Try it")
+    assert "never give it inside the framework" in facts_of(scripted)
+    await send(alice, thread.id, "he gave me a deadline on friday")
+    told = facts_of(scripted)
+    assert f"not fully given yet: {asked}." in told and "never give it inside the framework" in told
+    assert "Give it in this reply" not in told
+
+
+async def test_an_outright_ask_for_help_inside_a_stage_ends_the_framework_and_begins_the_options(alice, model):
+    """muhammad, 2026-12-08: when they ask for help, help them straight away; inside the framework that ends it and
+    the conversation goes on from the practical options. The reply is written again with the practical phase's rules,
+    which a stage's prompt does not carry."""
+    leaving = said('You could say: "I can\'t keep covering it."', action="finish",
+                   signals=Signals(asks_for_help=True))
+    options = said("Two ways to raise it. 1. In person. 2. By text.", action="finish",
+                   signals=Signals(asks_for_help=True), question=Question(ask="Which fits her best?"))
+    scripted = model(*WARM_UP, said("ABCDE could help.", action="offer", framework="abcde"),
+                     said("A is for Activating Event. What happened?", stage="activate"),
+                     leaving, options, said("In person, then."))
+    thread = await start(alice)
+    await warm_up(alice, thread.id)
+    await send(alice, thread.id, "i feel like a pushover")
+    await send(alice, thread.id, "Try it")
+    turn = await send(alice, thread.id, "can you just tell me what to say to her?")
+    assert scripted.calls == 8, "the reply that leaves a stage for the options is written a second time"
+    assert "If they ask outright for practical help" in scripted.sent[-2][-1]["content"]
+    assert "Phase 4, explore practical possibilities" in scripted.last_messages[0]["content"]
+    assert "They asked outright for practical help" in facts_of(scripted)
+    assert turn.content.startswith("Two ways to raise it.") and turn.content.endswith("Which fits her best?")
+    assert (await technique_of(alice, thread.id)).phase is None
+    await send(alice, thread.id, "in person")
+    told = facts_of(scripted)
+    assert "The conversation is in its practical phase." in told and "ABCDE is running" not in told
+    assert "Never offer a set again" in told, "ended for the help they asked for, the framework counts as done"
+
+
+async def test_a_belief_that_returns_after_an_ask_for_help_ended_the_framework_is_taken_up_in_conversation(
+        alice, model):
+    """The automated runs of 2026-12-09: the framework ended at B on a request for words and the belief came back.
+    Allowed to offer the framework again, Mani never did, and took the belief up in conversation at 9 of 10.
+    muhammad, the same day: that is what it does, with no offer, no buttons and no stage line."""
+    options = said("Two ways to raise it. 1. In person. 2. By text.", action="finish",
+                   signals=Signals(asks_for_help=True), question=Question(ask="Which fits her best?"))
+    scripted = model(*WARM_UP, said("ABCDE could help.", action="offer", framework="abcde"),
+                     said("A is for Activating Event. What happened?", stage="activate"),
+                     said("B is for Belief. Is that what you believe?", stage="belief"),
+                     options, options, said("We can pick the framework up at B.", action="offer", framework="abcde"))
+    thread = await start(alice)
+    await warm_up(alice, thread.id)
+    await send(alice, thread.id, "i feel like a pushover")
+    await send(alice, thread.id, "Try it")
+    await send(alice, thread.id, "she forgot my dinner")
+    await send(alice, thread.id, "yeah thats it. can you just tell me what to say to her?")
+    turn = await send(alice, thread.id, "what if nothing changes. then i know she doesnt care")
+    told = facts_of(scripted)
+    assert "The framework stopped at B because they asked for practical help, and it is not offered again" in told
+    assert "take it up in conversation, with no stage line and no mention of the framework" in told
+    assert "Do the work the stages after B would have done, only as far as their answers lead" in told
+    assert "Never offer a set again" in told
+    assert turn.prompts == [], "an offer of the framework after it stopped is refused"
+
+
+
+async def test_a_stage_that_ends_without_an_outright_ask_is_written_once(alice, model):
+    """`ready_for_steps` says what their words showed so far, so it stays true through the framework: only an ask in
+    their latest message makes the reply one that leaves for help."""
+    scripted = model(*WARM_UP, said("ABCDE could help.", action="offer", framework="abcde"),
+                     said("A is for Activating Event. What happened?", stage="activate"),
+                     said("You have what you came for.", action="finish", signals=Signals(ready_for_steps=True)))
+    thread = await start(alice)
+    await warm_up(alice, thread.id)
+    await send(alice, thread.id, "i feel like a pushover")
+    await send(alice, thread.id, "Try it")
+    await send(alice, thread.id, "actually that already cleared it up for me")
+    assert scripted.calls == 7 and "They asked outright for practical help" not in facts_of(scripted)
 
 
 CLOSE = ["Continue chatting", "Go to Library"]

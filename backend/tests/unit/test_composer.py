@@ -70,7 +70,7 @@ def test_a_section_is_the_text_under_its_heading_and_nothing_when_it_is_absent()
 
 
 STYLES = ("directive", "reflective", "supportive")
-SECTIONS = ("understand", "offer", "abcde", "practical", "conclusion", "safety")
+SECTIONS = ("understand", "offer", "abcde", "practical", "takeaway", "conclusion", "safety")
 NOT_FOR_REUSE = "These show the behaviour, never lines to reuse."
 HERS = pathlib.Path(__file__).resolve().parents[3] / "docs/client/attachments/2026-12-01-threshold-standard"
 CONVERSATIONS = ("mani-threshold-workplace-chat.txt", "mani-personal-threshold-chat.txt",
@@ -118,7 +118,9 @@ def test_each_style_file_holds_two_or_three_of_her_exchanges_per_phase_from_its_
         section = composer.section(content, name)
         assert section.startswith(NOT_FOR_REUSE), name
         pairs = exchanges(section)
-        assert 2 <= len(pairs) <= 3, name
+        # Her conversations hold one takeaway reply each: the reply to what they found most helpful. The framework
+        # may hold a fourth: her smaller belief after a doubt at E (muhammad, 2026-12-10).
+        assert (1 if name == "takeaway" else 2) <= len(pairs) <= (4 if name == "abcde" else 3), name
         for they, mani in pairs:
             assert flat(they) in hers and flat(mani) in hers, (name, mani[:60])
             assert forbidden_words(mani) == [] and banned_phrases(mani) == [], (name, mani[:60])
@@ -161,14 +163,19 @@ def test_every_style_acknowledges_with_something_of_its_own_understands_before_i
     core = parse_prompt(PROMPTS_DIR / "mani.md")["content"]
     phases = parse_prompt(PROMPTS_DIR / "phases.md")["content"]
     understand, practical = composer.section(phases, "understand"), composer.section(phases, "practical")
-    assert "Acknowledge the experience, not the whole message" in core
-    assert "An acknowledgement is never owed" in core and "acknowledg" not in understand.split("\n- ")[0]
+    assert "on the one thing that matters most in what they just said, never their message said back" in core
+    assert "Leave it empty whenever your question" in core and "acknowledg" not in understand.split("\n- ")[0]
     assert "Never question a conclusion they drew until you understand what is behind it" in core
     assert "set out two or three different approaches together in one reply, before they ask for more than one" in practical
-    assert "introduce one, let them respond" in core and "For a habit" in core
+    assert "steps one at a time" in practical and "A habit, or how they see themselves" in practical
     for style in STYLES:
         own = composer.preamble(parse_prompt(PROMPTS_DIR / f"style_{style}.md")["content"])
         assert "A reply may be the question alone." not in own, "no style carries a rule of its own for these"
+    # Supportive's line is always shown (reply.ALWAYS_ACKNOWLEDGED_STYLE). A chat of 2026-12-11 showed two lines that
+    # only said her facts back and two that the text then repeated.
+    supportive = composer.preamble(parse_prompt(PROMPTS_DIR / "style_supportive.md")["content"])
+    assert "It is never only the facts they just told you, said back" in supportive
+    assert "Your text goes on from it and never says the same thing again" in supportive
 
 
 def test_when_a_safety_question_is_asked_and_how_follows_her_v2_protocol():
@@ -196,4 +203,34 @@ def test_the_offer_names_the_belief_or_pattern_it_would_examine():
     phases = parse_prompt(PROMPTS_DIR / "phases.md")["content"]
     understand = composer.section(phases, "understand")
     assert "your style may first name the pattern" not in understand
-    assert "first name, in one sentence, the belief or pattern" in understand
+    assert "then name, in one sentence, the whole belief their words show" in understand
+    assert "first take in what they just said, then" in understand
+
+
+def test_a_worry_added_once_stakes_and_effect_are_heard_is_taken_in_not_opened():
+    """A Directive chat (2026-12-08): a fifth question about what they fear, on a worry whose cause they had told,
+    drew "dont u already know it?". Nothing they told is asked for again, and no item is owed a question."""
+    understand = composer.section(parse_prompt(PROMPTS_DIR / "phases.md")["content"], "understand")
+    assert "what they already told you is never asked for again" in understand
+    assert "the next question is what they want" not in understand
+    assert "asked about only when you cannot tell what they want without it" in understand
+
+
+def test_directive_never_says_i_m_sorry_and_the_shared_rule_leaves_room_for_that():
+    """muhammad, 2026-12-08, after a Directive chat on main apologised six times: in Directive the phrase is not
+    used, for a mistake or in sympathy. The shared rule on being corrected must not allow what the style rules out."""
+    core = parse_prompt(PROMPTS_DIR / "mani.md")["content"]
+    directive = composer.preamble(parse_prompt(PROMPTS_DIR / "style_directive.md")["content"])
+    assert 'Directive never says "I\'m sorry"' in directive
+    assert "is fine" not in directive.split('Directive never says "I\'m sorry"')[1]
+    assert "unless your style rules the apology out" in core
+
+
+def test_a_question_never_reads_as_if_mani_forgot_and_a_thin_message_gets_no_filler():
+    """muhammad, 2026-12-08: a general question their earlier answer covers "makes it look like MANI has forgotten
+    things"; "for you" was asked of a concern she held for the company; and "We can take this one thing at a time"
+    is filler."""
+    core = parse_prompt(PROMPTS_DIR / "mani.md")["content"]
+    assert "say what you know of it and ask for the one new thing by name" in core
+    assert "never word it as if it were about them" in core
+    assert "never a line about how the conversation will go or what you will do together" in core

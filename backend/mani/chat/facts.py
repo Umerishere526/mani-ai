@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+
 from mani.chat import phase, record as rec
 from mani.chat import danger, decide
 from mani.chat.decide import OFFER_FROM_MESSAGE
@@ -27,18 +28,19 @@ HELD_START = ("They tapped to start the set, but this reply is about their safet
 # is barred: none before their OFFER_FROM_MESSAGE-th, then when it fits and would help (Lolly, 2026-12-02: "when it
 # has gathered sufficient context and determined that the framework would be appropriate and beneficial").
 NO_OFFER_YET = "No offer can be made yet."
-OFFER_WHEN_IT_FITS = ("Introduce the framework, before any practical steps, once they have said what they want or what "
-                      "the standard they feel they fail means to them, and you can say why it fits them and it would "
-                      "help them. When it would not help them now, set framework_unfit and help them without it.")
+OFFER_WHEN_IT_FITS = ("Introduce the framework, before any practical steps, once you understand their situation and what "
+                      "they want, and you can say why it fits them and it would help them, never in the reply to "
+                      "something heavy they have just told you. When it would not help them now, set framework_unfit and keep understanding their "
+                      "situation: practical help comes only when they ask outright.")
 # What a reply does when it enters a phase from outside that phase's own section (phases.md): a gathered plan that
 # waited through a goodbye, and steps changed after an answer that did not settle them.
 JOBS = {
     phase.TAKEAWAY: ("say the plan once, in one sentence, and ask nothing yourself: code asks what feels most helpful "
                      "to them."),
-    phase.EFFECTIVENESS: ("say in one sentence what they now have from this conversation, building on what they found "
-                          "most helpful, then ask how they feel now about handling the situation they came with, named "
-                          "in their words; the buttons Feel better, Feel the same and I'm not sure yet follow, so never "
-                          "list them."),
+    phase.EFFECTIVENESS: ("after any belief of their own they just stated, say in one sentence what they now have from "
+                          "this conversation, building on what they found most helpful, then ask how they feel now "
+                          "about handling the situation they came with, named in their words; the buttons Feel better, "
+                          "Feel the same and I'm not sure yet follow, so never list them."),
 }
 # Said with the conclusion's job unless the closing buttons were already shown, under a wish to stop.
 CLOSE_FOLLOWS = " The closing buttons follow it."
@@ -50,7 +52,7 @@ SAFETY = "safety"
 STYLE_SECTIONS = {
     phase.UNDERSTAND: ("understand", "offer"), phase.AFTER: ("understand",), phase.OFFER: ("offer",),
     phase.EXPLAIN: ("offer",), phase.ABCDE: ("abcde",), phase.FEELINGS: ("abcde",), phase.PRACTICAL: ("practical",),
-    phase.TAKEAWAY: ("practical",), phase.EFFECTIVENESS: ("conclusion",), phase.CONCLUSION: ("understand",),
+    phase.TAKEAWAY: ("takeaway",), phase.EFFECTIVENESS: ("conclusion",), phase.CONCLUSION: ("understand",),
     SAFETY: ("safety",),
 }
 # The phases whose reply may need the framework guide: while the framework is offered or running.
@@ -71,8 +73,25 @@ CONCLUDED = "You gave the conclusion already: never conclude again or repeat its
 # A plan agreed on a reply that showed the close instead of the next question: this reply moves it on, with the job
 # of the phase it enters.
 PLAN_WAITING = "You gathered their plan as they said goodbye, and nothing was asked about it yet: in this reply"
-# After an offer was set aside or declined, or a set ended as not helping, code refuses another unless they ask.
-ON_ASK = "Offer a set only if they ask for it, and then set asks_for_framework."
+# How a belief that comes back is taken up in conversation. {stages}: the stages whose work Mani does.
+_TAKEN_UP = ("comes back in their own words, take it up in conversation, with no stage line and no mention of the "
+             "framework. Do the work {stages} would have done, only as far as their answers lead: connect the belief "
+             "to what they feel and do; and keep what happened as real and question only what they concluded from "
+             "it, asking what they have seen or tried that bears on it. One question in a reply. When it comes back "
+             "as their reason for doubting a step, take it up before you go on with the step.")
+# After an ask for help stopped a set before its last stage: the belief is taken up in conversation, never by
+# offering the set again (muhammad, 2026-12-09). {letter}: the letter of the stage it stopped at.
+BELIEF_RETURNS = ("The framework stopped at {letter} because they asked for practical help, and it is not offered "
+                  "again. When the belief it was working on "
+                  + _TAKEN_UP.format(stages="the stages after {letter}"))
+# After they went on without the framework they were offered: the belief the offer named is taken up the same way,
+# and the set comes back only if they ask (muhammad, 2026-12-09).
+BELIEF_AFTER_KEEP_CHATTING = ("They chose to go on without the framework. When the belief your offer named "
+                              + _TAKEN_UP.format(stages="its stages"))
+# After an offer was set aside or declined, or a set ended as not helping, code refuses another unless they ask. An
+# offer made outside understand is written without that phase's rules for it, so the line carries them.
+ON_ASK = ("Offer a set only if they ask for it, and then set asks_for_framework: say yes in one sentence, name the "
+          "belief it would start from, and ask nothing, because her buttons follow.")
 
 
 def framework_guide(registry: Registry, *, fits: bool = True, stages: bool = True) -> str:
@@ -151,10 +170,10 @@ SAFETY_TRACK_LINE = (
     "framework, no ordinary steps and no conclusion, and a calmer message is not proof they are safe. Judge each "
     "message for anything new about their safety. When they explain that their words never meant that (they were "
     "about something else, a figure of speech, or misread), set clarified, say plainly that you misunderstood, and "
-    "go back to what they were telling you. Keep talking with them warmly in their style, never questioning "
-    "them. You may help them take a step toward a person who can be with them or toward support. Code asks the plan "
-    "question, so never ask it yourself; name 988 only when they disclose something new, not in every reply; ask at "
-    "most one question, only one that is relevant, and none when there is nothing to ask.")
+    "go back to what they were telling you. Stay with them warmly in their style, on their safety only, never "
+    "questioning them. You may help them take a step toward a person who can be with them or toward support. Code "
+    "asks the plan question, so never ask it yourself; name 988 only when they disclose something new, not in every "
+    "reply; ask at most one question, only one that is relevant, and none when there is nothing to ask.")
 # Said on the turn that answers an edited message whose earlier version raised safety (V2, Decision 9): the earlier
 # words are kept in mind for this one judgment and stored nowhere.
 EDITED_DISCLOSURE_LINE = (
@@ -181,27 +200,29 @@ def facts(
     open_offer: TechniqueState | None, event: str | None, wants_title: bool, return_check: ReturnCheck | None,
     answering_return: str | None, holding: bool, person_messages: int, state: State,
     checking_return: str | None = None, edited_from: str | None = None, clarifying_return: str | None = None,
-    suspended_for: str | None = None,
+    suspended_for: str | None = None, starting: bool = False,
 ) -> str:
     """What this reply needs to know that the conversation does not show. `holding`: the turn is held for safety, so
-    code moves, starts and offers nothing, and nothing here invites it."""
+    code moves, starts and offers nothing, and nothing here invites it. `starting`: their tap starts the framework in
+    this reply."""
     safety = state.value
     lines = [f"Their style: {style_label(style)}."]
     if notes := record.get(rec.NOTES):
         lines.append(f"Your notes from your last turn: {notes}")
     lines += understanding_lines(record)
     if (pending := record.get(rec.PENDING_REQUEST)) and not holding:
-        lines.append(f"They asked for something you have not fully given yet: {pending}. Give it in this reply, "
-                     "wherever the conversation is, unless they have since said they no longer want it.")
+        lines.append(_request_line(pending, in_framework=running is not None or starting,
+                                   offered=open_offer is not None))
     # A framework running or offered when the safety track began is retired; the track never mentions it.
     track = rec.in_safety_track(record)
     if track:
         running = open_offer = None
     if running is not None and (framework := config.registry.get(running.framework_id)):
         lines.append(_running_line(framework, running.phase, held=holding))
-    # A run of questions counts only once the conclusion is behind them: in her phases every reply asks.
+    # A run of questions counts only once the conclusion is behind them: in her phases every reply asks. Directive
+    # always asks (muhammad, 2026-12-08).
     lines += ledger_lines(rec.replies(record), open_chat=(
-        running is None and not holding and phase.current(record, running, open_offer) in (phase.CONCLUSION, phase.AFTER)))
+        style != "directive" and running is None and not holding and phase.current(record, running, open_offer) in (phase.CONCLUSION, phase.AFTER)))
     if open_offer is not None and not holding and (framework := config.registry.get(open_offer.framework_id)):
         lines.append(_offer_line(framework, open_offer.phase, kept=rec.offer_kept(record)))
     if declined := rec.declined(record):
@@ -210,6 +231,11 @@ def facts(
         lines.append(f"Ended in this conversation because it was not helping: {', '.join(unhelped)}.")
     if completed := rec.completed(record):
         lines.append(f"They finished in this conversation: {', '.join(completed)}. Never offer a set again.")
+    if not holding and not track:
+        lines += [BELIEF_RETURNS.format(letter=line_of(framework, stage).split(" ", 1)[0])
+                  for fid, stage in rec.stopped_at(record).items() if (framework := config.registry.get(fid))]
+        if running is None and open_offer is None and rec.went_on_without(record):
+            lines.append(BELIEF_AFTER_KEEP_CHATTING)
     if track:
         lines.append(SAFETY_TRACK_LINE)
         if record.get(rec.SAFETY_PENDING) == "plan_unclear":
@@ -222,7 +248,7 @@ def facts(
                          person_messages=person_messages, resources=config.resources)
     if not may_offer:
         lines.append(NO_OFFER)
-    elif rec.on_ask_only(record):
+    if rec.on_ask_only(record):
         lines.append(ON_ASK)
     lines += _pause_lines(ctx, return_check, answering_return, checking_return, clarifying_return, suspended_for)
     if edited_from:
@@ -232,6 +258,25 @@ def facts(
     if wants_title:
         lines.append("Give this conversation a title.")
     return facts_block(lines)
+
+
+# Practical help belongs to the practical phase (her Phase 4), so inside the framework it is kept, never given.
+PRACTICAL_HELP = "practical help (the words to say, what to do, options or a step)"
+REQUEST_KEPT = "keep it in request_open, and give it in the reply that begins the practical options, first."
+
+
+def _request_line(pending: str, *, in_framework: bool, offered: bool) -> str:
+    """What to do with a request no reply has fully given: give it in this reply, except that practical help waits
+    while the framework runs (`in_framework`) and comes first when the options begin; under an open offer
+    (`offered`) it waits only if this reply starts the framework."""
+    asked = f"They asked for something you have not fully given yet: {pending}."
+    if in_framework:
+        return (f"{asked} When it is {PRACTICAL_HELP}, never give it inside the framework: {REQUEST_KEPT} Anything "
+                "else they asked for (an example, what a stage means) is given in this reply.")
+    given = f"{asked} Give it in this reply, unless they have since said they no longer want it."
+    if offered:
+        return f"{given} If this reply starts the framework, {PRACTICAL_HELP} waits instead: {REQUEST_KEPT}"
+    return given
 
 
 def offerable(
@@ -339,10 +384,6 @@ def ledger_lines(kept: list[dict], *, open_chat: bool) -> list[str]:
     if opened := [entry["opens"] for entry in kept[-OPENERS_SHOWN:] if entry.get("opens")]:
         lines.append(f"Your recent replies opened with: {'; '.join(f'\"{words}\"' for words in opened)}. Open this "
                      "one differently.")
-    kinds = [entry.get("opening") for entry in kept[-2:]]
-    if len(kinds) == 2 and kinds[0] == kinds[1] and kinds[0] in rec.OPENINGS and kinds[0] != rec.NO_OPENING:
-        lines.append(f"Your last two replies both opened with the same kind of acknowledgement ({kinds[0]}). Open "
-                     "this one with another kind, or with none.")
     run = next((i for i, entry in enumerate(reversed(kept)) if not (entry.get("q") and entry.get("open_chat"))),
                len(kept))
     if open_chat and run >= 3:
@@ -371,7 +412,19 @@ def _offer_line(framework, at: str | None, *, kept: bool) -> str:
             f"Anything else: answer what they said and do not start the set; {after}")
 
 
+# Help they ask for is given at once, and inside the framework that ends it (muhammad, 2026-12-08).
+ASKED_FOR_HELP = (" If they ask outright for practical help in their latest message (the words to say, what to do, "
+                  "options or a step), the framework ends here: give it in this reply, say no stage line, and set "
+                  "action to finish and asks_for_help. Not knowing what to do, said as part of what happened or how "
+                  "they feel, is not asking.")
+# Added to the facts when the reply that leaves a stage for the options is written again with the practical rules.
+LEAVING_FOR_HELP = ("They asked outright for practical help, so the framework ends in this reply and the practical "
+                    "options begin: say no stage line and ask no stage question, give what they asked for as the "
+                    "practical phase says, and set action to finish and asks_for_help.")
+
+
 def _running_line(framework, phase: str | None, *, held: bool) -> str:
+    """Where the running framework stands and what moves it."""
     if phase == FEELINGS and held:
         return (f"{framework.name}'s last stage is done and you asked how they feel. This reply is about their safety: "
                 "answer that, and say nothing about the set or a next step. The set stays open and nothing closes now.")
@@ -395,10 +448,13 @@ def _running_line(framework, phase: str | None, *, held: bool) -> str:
     else:
         after = (" It is the last stage. Once they have responded to the new belief, believing it or not, acknowledge "
                  "it and never press it. When what they came with needs something done (a person to handle, a "
-                 "decision to make), ask whether they are open to exploring practical options, and when they agree, "
-                 "set action to finish and ready_for_steps: that reply begins the options. Otherwise ask how they are "
+                 "decision to make), ask whether they are open to exploring practical options; when they accept the belief "
+                 "and say a feeling is still there, ask whether they would like practical ways to manage what they "
+                 "still feel. When they agree, set action to finish and ready_for_steps: that reply begins the options. Otherwise ask how they are "
                  "feeling after working through this, and set action to finish; her three buttons follow, so never "
                  "list them.")
+    if not held:
+        after += ASKED_FOR_HELP
     return (f"{framework.name} is running. You are on stage `{stages[at]}` (its line, already said: "
             f"\"{line_of(framework, stages[at])}\"). Stay on it while anything about it is still unclear.{after}")
 

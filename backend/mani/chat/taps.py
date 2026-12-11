@@ -100,8 +100,9 @@ def tap_event(tapped: SmartPrompt | None, registry: Registry, offer: TechniqueSt
         ))
     if offered is not None and tapped.decline:
         return TapEvent(set_aside=True, fact=(
-            f"They chose to keep talking instead of trying {offered.name}. Carry on with them in the open chat; offer "
-            "it again only if they ask for it."))
+            f"They chose to keep talking instead of trying {offered.name}. The framework is skipped and the "
+            "conversation moves on to practical possibilities: carry on with them toward those, and offer it again "
+            "only if they ask for it."))
     if offered is not None and label == TELL_ME_MORE and offer.phase != STEPS:
         return TapEvent(explain=offered)
     if label == CONTINUE_CHATTING:

@@ -107,10 +107,14 @@ def test_when_a_stage_counts_as_answered_keeps_the_clients_reading(abcde):
 
 def test_d_challenges_the_conclusion_never_the_experience_and_e_follows_the_style(abcde):
     """Her Framework and progression (MTA 69-72) and her style table for Dispute and the Effective New Belief: D keeps
-    a fear their experience supports, E is offered, invited or developed with them, and is done once they respond."""
+    a fear their experience supports, and E is offered, invited or developed with them."""
     dispute, effective = abcde["stages"]["dispute"], abcde["stages"]["effective"]
-    assert "conclusion" in dispute["purpose"] and "fear their experience supports" in dispute["purpose"]
-    assert "responded" in dispute["ready_when"]
+    assert "fear their experience supports" in dispute["purpose"]
+    # muhammad, 2026-12-08: what happened is never questioned; what they concluded may be examined, their reading of
+    # the other person included (a chat disputed only "no company in 2027" and left "he does not care" out).
+    assert "What happened is never questioned; challenge only what they concluded from it" in dispute["purpose"]
+    assert "their reading of what the other person thinks or cares about" in dispute["purpose"]
+    assert "weighed the challenge" in dispute["ready_when"]
     # A Reflective chat of 2026-12-06: "Could keeping your plans have meant respecting your own time, rather than
     # being a bad daughter?" asked her to agree with the new view; her own Reflective D names it and asks about what
     # they have done. "Your brother is responsible for calling you selfish" said her rule in words nobody uses: her
@@ -121,7 +125,133 @@ def test_d_challenges_the_conclusion_never_the_experience_and_e_follows_the_styl
     # Each style's way at E is said once, in its own style file.
     for style in ("directive", "reflective", "supportive"):
         assert "At E," in (PROMPTS_DIR / f"style_{style}.md").read_text(), style
-    assert "believing it or not" in effective["ready_when"]
+
+
+def phases_section(name: str) -> str:
+    """One phase's section of phases.md, as the prompt carries it."""
+    from mani.prompts import composer
+    from scripts.seed import parse_prompt
+    return composer.section(parse_prompt(PROMPTS_DIR / "phases.md")["content"], name)
+
+
+def test_e_answers_what_still_holds_and_a_doubt_about_themselves_gets_a_smaller_belief(abcde):
+    """manasa's Reflective test of 2026-12-10 ("E was not sufficiently developed"): she accepted half of the offered
+    belief and said what still held, and the next reply left E; the belief she ended with only came four replies
+    later. Her threshold chats treat two doubts differently: a real risk from someone else is acknowledged and E goes
+    on (workplace); a doubt about themselves is answered and a smaller belief offered, with no need to believe it
+    fully yet (personal). Each style file shows her smaller belief. Lolly, 2026-12-11: E never pressures or prolongs,
+    and being unsure is a legitimate place to go on from."""
+    effective = abcde["stages"]["effective"]
+    assert "E lasts as long as it needs" not in effective["purpose"]
+    assert "once" not in effective["ready_when"], "a count is a gate (muhammad, 2026-12-10)"
+    assert "they are still unsure after their doubt was answered" in effective["ready_when"]
+    assert "keep the part they accept and answer what still holds with something they told you" in effective["purpose"]
+    assert "offer a smaller belief they can hold today" in effective["purpose"]
+    assert "say the risk is real and that they do not have to accept the belief, and go on" in effective["purpose"]
+    assert "Never offer the same belief again in new words" in effective["purpose"]
+    assert "believing it or not" not in effective["ready_when"]
+    assert "An answer that accepts part and says what still holds is not yet the end of E" in effective["ready_when"]
+    for style in ("directive", "reflective", "supportive"):
+        assert '"My relationship history does not determine my worth."' in (
+            PROMPTS_DIR / f"style_{style}.md").read_text(), style
+
+
+def test_the_new_belief_is_never_their_old_belief_or_their_own_sentence_said_back(abcde):
+    """muhammad's Reflective run of 2026-12-10: on a part she accepted, E offered "I don't actually know what she
+    thinks of me, but I still feel I have to keep proving myself", the old belief inside the new one, and when panic
+    stayed it explored the panic and offered no belief. Her beliefs keep what is true and refuse the conclusion ("...
+    but that doesn't mean I'm incapable of having one") or open another way ("There may be other ways to respect my
+    own limits...")."""
+    purpose = abcde["stages"]["effective"]["purpose"]
+    assert "keeps what is true in their situation" in purpose
+    assert "does not have to mean what the old belief concluded, or that another way is open to them" in purpose
+    assert "The old belief, the feeling it brings, or their own sentence said back is never the new belief" in purpose
+    assert "put the two together" not in purpose
+
+
+def test_an_accepted_belief_ends_e_even_when_the_feeling_stays(abcde):
+    """Lolly, 2026-12-11: thinking, feeling and behavior do not change together. Once they accept the new belief E is
+    complete; when the feeling remains MANI says feelings can take time to follow, offers no smaller belief, does not
+    change or question the belief, does not return to the feeling unless they want to, and asks permission to bring
+    practical options for what they still feel. A part of the old belief they still hold is another case (manasa,
+    2026-12-11), and a shift in the central belief is enough: connected beliefs need not all be resolved."""
+    effective = abcde["stages"]["effective"]
+    purpose = effective["purpose"]
+    assert "When they accept the belief, E is done, even when the feeling is still there" in purpose
+    assert "feelings can take time to follow a change in thinking" in purpose
+    assert "never offer a smaller belief, change or question the belief they accepted" in purpose
+    assert "or go back into the feeling unless they show they want or need to" in purpose
+    assert "or the feeling stays after they accept the belief" not in purpose
+    assert 'A "feeling that" they must do something is part of the old belief' in purpose
+    assert "the belief at the center of what D worked on" in purpose
+    assert "a connected belief they do not raise here is left" in purpose
+    assert "They accept a belief" in effective["ready_when"]
+    assert "Never ask them to choose between their thoughts" in phases_section("abcde")
+
+
+def test_a_question_is_clear_from_the_start_and_its_purpose_is_never_limited():
+    """muhammad's investor-meeting chat (2026-12-10): "What would hearing either of those things mean for you at
+    work?" came right after he said what each answer would do to him, because what is at stake was not counted as
+    heard. Lolly, 2026-12-11: questions serve different purposes (gathering, self-awareness, challenging, clarifying,
+    moving forward), so no list limits what a question may ask about. Her threshold chats ask plainly ("How has this
+    changed the way you feel about your job?") and never hedge with "if anything". Her lead-ins ("Before we work on a strategy,
+    ...") hold back something the person expects."""
+    core = (PROMPTS_DIR / "mani.md").read_text()
+    assert "so they know from the start what you are asking and about which part of what they told you" in core
+    assert 'Ask it plainly, with no hedge such as "if anything" or "if at all"' in core
+    assert "anchored to their situation" not in core
+    assert "Never ask what an outcome they fear would mean to them" not in core
+    assert "When your question holds back something they are expecting next, you may begin it with a few words" in core
+    assert "Never as an apology" in core
+    assert "taken as heard once they have said what the outcome they fear would do to them" in phases_section("understand")
+
+
+def test_not_sure_inside_the_framework_is_met_with_judgment_and_never_the_same_question():
+    """Lolly, 2026-12-11: uncertainty sometimes needs clarification, sometimes encouragement, and sometimes leaving
+    the person with what they have recognized, so no single response is automatic. A possibility is built only from
+    what they told MANI, as her specification does at D and E (section 17); with no event or belief to go on with,
+    the framework is not the way in. The smaller question for "I don't know" holds outside the framework."""
+    running = phases_section("abcde")
+    assert "judge what would help: a clearer or smaller question, encouragement, a possibility built only from" in running
+    assert "or leaving them with what they have recognized" in running
+    assert "Never ask the same thing again" in running
+    assert "never a feeling, consequence or evidence they did not give" in running
+    assert "When the stage has what it can get, go on to the next stage with what you have" in running
+    assert "At A or B, where there is nothing to go on with" in running
+    assert 'Outside the framework, "I don\'t know" or a short answer means ask a smaller question' in (
+        PROMPTS_DIR / "mani.md").read_text()
+
+
+def test_the_closing_replies_never_say_their_answer_or_the_last_reply_again():
+    """manasa's Reflective test of 2026-12-10 ("repetitive toward the end"): the reply after her most-helpful answer
+    said the answer back, and the conclusion said it a third time. Her own closing replies add one short sentence in
+    new words, and her Reflective workplace conclusion starts with what to practice."""
+    assert "Never say their answer back" in phases_section("takeaway")
+    assert "when you would only repeat them, say nothing before the question" in phases_section("takeaway")
+    closing = phases_section("effectiveness")
+    # A Directive chat (2026-12-11): the reply before the conclusion was a question alone, and the conclusion still
+    # left out what they learned.
+    assert "left out only when your last reply said it" in closing
+    # The run of 2026-12-10 reinforced the pause she had not picked and left out the one-on-one she had.
+    assert "the step they chose, named by the moment it is for, never a step they did not choose" in closing
+    assert "when they chose no step, nothing is added in its place" in closing
+
+
+def test_c_s_link_opens_the_reply_that_moves_to_d_and_d_never_reads_their_fact_for_them(abcde):
+    """A Directive chat (2026-12-08): "i slack off tasks... i lose focus" was never tied to the deadline they fear
+    missing, and a perfect deadline record was told back as "a reason to worry". A Directive chat (2026-12-11): the
+    link was said on entering C and again on entering D, and B restated the event A had just stated."""
+    stages = abcde["stages"]
+    consequence = stages["consequence"]["purpose"]
+    assert "how what they did can feed it, is said once in the whole framework" in consequence
+    assert "as the first sentence of the reply that moves to D" in consequence
+    assert "Once both are told, link the belief" not in consequence
+    moving = phases_section("abcde")
+    assert "what they already told you for this stage in a few words, left out when an earlier reply said it" in moving
+    # A Directive chat (2026-12-11): "my mother was the only person who ever believed I was good at this", said at B,
+    # got an analytical line while the caring one was written where the person never saw it.
+    assert "never the answer said back; after something heavy, your response to it" in moving
+    assert "is said as they gave it: never tell them it is a reason to worry" in stages["dispute"]["purpose"]
 
 
 def test_no_stage_forbids_a_yes_or_no_check():
@@ -140,11 +270,24 @@ def test_c_asks_only_the_side_not_yet_told_and_then_links_the_belief_to_what_the
     you feel?" both times, because the stage told it to ask what else the belief affects. Her threshold chats ask
     only the side not yet told, then say the link: the belief, the feeling, what they did, and how that can feed the
     belief."""
-    consequence = abcde["stages"]["consequence"]
-    told = " ".join((consequence["purpose"], consequence["reach"]))
+    told = abcde["stages"]["consequence"]["purpose"]
     assert "what else the belief affects" not in told
     assert "Ask only about the side they have not told" in told
-    assert "link the belief to what they felt and what they did" in told
+    assert "The link between the belief and what they felt and did" in told
+
+
+def test_d_stays_for_one_further_question_when_they_say_nothing_challenges_the_belief(abcde):
+    """A Supportive test chat (2026-12-09): asked what other response from work seemed possible, they said "other than
+    the questions, i cant think of any", and the next reply moved to E, though they had said they were always the one
+    who completes every task. Her ABCDE specification (section 17, D, no contrary evidence) stays on D: nothing comes
+    to mind yet, has anything happened that does not fit the belief, or how does something they already said fit it,
+    with no evidence invented; and (section 16) they do not have to disprove the belief."""
+    dispute = abcde["stages"]["dispute"]
+    assert "accept that nothing comes to mind yet and stay on D" in dispute["purpose"]
+    assert "point to one thing they already told you and ask how it fits" in dispute["purpose"]
+    assert "Never invent evidence" in dispute["purpose"]
+    assert "they do not have to disprove the belief" in dispute["purpose"]
+    assert "whatever their answer" not in dispute["ready_when"]
 
 
 def test_d_keeps_what_they_found_against_the_belief_and_asks_what_they_have_seen_or_tried(abcde):
@@ -157,3 +300,51 @@ def test_d_keeps_what_they_found_against_the_belief_and_asks_what_they_have_seen
     assert "Never take away what they found that challenges it" in dispute["purpose"]
     reflective = (PROMPTS_DIR / "style_reflective.md").read_text()
     assert "ask what they have seen or tried that bears on it" in reflective
+
+
+def test_a_stage_already_clear_asks_something_new_and_never_for_a_confirmation_or_a_choice():
+    """A Directive chat of 2026-12-08 asked "Does that capture…" at A, B and C, asked for one example three times in
+    the first phase, and asked the person to choose between two thoughts after she refused to rank. Her stages ask
+    one new thing ("What needs to change most…", "Is this beginning to affect how you feel about your job overall?")."""
+    from mani.prompts import composer
+    from scripts.seed import PROMPTS_DIR, parse_prompt
+    phases = parse_prompt(PROMPTS_DIR / "phases.md")["content"]
+    understand, abcde = composer.section(phases, "understand"), composer.section(phases, "abcde")
+    assert "ask once for one recent example" in understand and "never ask them to single one thing out again" in understand
+    assert "Never ask them to choose between their thoughts." in abcde and "ask which to look at" not in abcde
+    assert "left out when their answer was only a yes or a no" in abcde
+    guide = (PROMPTS_DIR.parent / "frameworks" / "abcde.md").read_text()
+    assert "Never ask them to confirm what they already said." in guide
+    assert "Never ask whether the connection fits." in guide
+    assert "they've chosen the one" not in guide
+    # B puts the belief as the question; two chats asked "How certain does that outcome feel to you?" there.
+    assert "Put it to them as the question: whether that is what they believe" in guide
+    # The whole belief, never only its last part (muhammad, 2026-12-08): the reasons they give and what they conclude.
+    assert "say the whole of it back in their words" in guide and "never only its last part" in guide
+    assert "Thoughts that belong together, one being the reason for another, are one belief" in abcde
+    # C asks for one named thing beyond what they told: "How is this affecting how you feel?" drew "I'm stressed"
+    # in three chats.
+    assert "Never ask how they feel in general when they have told you." in guide
+    assert "never ask how certain or how true it feels" in guide
+
+
+def test_a_worry_about_an_employer_s_future_does_not_bar_the_framework():
+    """A Directive chat of 2026-12-08 barred ABCDE on "i don't want the business to collapse": the exclusion's
+    financial danger is the person's own (muhammad). The guide and the signal the model sets must say the same."""
+    from mani.chat.reply import Signals
+    from scripts.seed import PROMPTS_DIR
+    guide = (PROMPTS_DIR.parent / "frameworks" / "abcde.md").read_text()
+    assert "A worry about what may happen to an employer or a business is not this danger" in guide
+    barred = Signals.model_fields["framework_barred"].description
+    assert "to the person themselves" in barred and "business's future is not this" in barred
+
+
+def test_a_worry_about_their_response_is_met_with_what_to_do_and_no_further_script():
+    """Her three workplace threshold chats give the words once, with the approaches; when the person then says "I
+    still think he will tell me to just get it done", MANI describes what to do ("give him a concrete update on what
+    you can complete and when") and writes no further sentence to say. muhammad's Directive chat of 2026-12-11 got a
+    quoted sentence for each of two worries. Words they ask for outright are still given."""
+    practical = phases_section("practical")
+    assert "what to do if they do, said as what to do" in practical
+    assert "write more words to say only when they ask" in practical
+    assert "When they ask outright for something (an example, the words to say" in (PROMPTS_DIR / "mani.md").read_text()

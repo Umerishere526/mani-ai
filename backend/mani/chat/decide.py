@@ -35,6 +35,9 @@ class Decision:
     finished: list[str] = field(default_factory=list)
     # The finished frameworks whose set ended because it was not helping (rec.UNHELPED).
     unhelped: list[str] = field(default_factory=list)
+    # The frameworks an ask for practical help ended before the last stage, with the stage each stopped at
+    # (rec.STOPPED_AT).
+    stopped_at: dict[str, str] = field(default_factory=dict)
     # This reply ended a running set: by its feelings answer, or by saying it was not helping.
     ended_set: bool = False
     # This reply agrees the plan: code asks what feels most helpful in place of its question.
@@ -49,6 +52,9 @@ class Decision:
     offer_purpose: str | None = None
     # An open offer they moved past without starting it.
     set_aside: bool = False
+    # They chose to keep talking or said no to the offer: the framework is skipped and the practical possibilities
+    # come next (muhammad, 2026-12-08).
+    skips_framework: bool = False
     # An open offer answered with neither one of her labels nor a clear no, kept open once with its buttons again.
     kept_open: bool = False
     # The phase keys this reply moves on the record (phase.after_turn); empty while the phase holds.
@@ -57,7 +63,8 @@ class Decision:
     @classmethod
     def kept(cls, record: dict) -> Decision:
         """A decision that changes nothing: the record's frameworks declined, finished and ended as not helping."""
-        return cls(declined=rec.declined(record), finished=rec.finished(record), unhelped=rec.unhelped(record))
+        return cls(declined=rec.declined(record), finished=rec.finished(record), unhelped=rec.unhelped(record),
+                   stopped_at=rec.stopped_at(record))
 
     @property
     def concludes(self) -> bool:
@@ -247,9 +254,15 @@ def _moved(base: Decision, reply: TurnReply, framework: Framework, running: Tech
     # A finish with ready_for_steps ends the set for the practical options they agreed to explore (her Workplace
     # conversations); any other finish opens the feelings check, on any stage: they may have what they came for before
     # the last one.
-    if reply.action == "finish" and reply.signals.ready_for_steps:
+    # Help they asked for outright ends the set on any stage, and it counts as done: no framework is offered again
+    # (muhammad, 2026-12-08). Before the last stage, where it stopped is kept: when the belief comes back, Mani takes
+    # it up in conversation from there (muhammad, 2026-12-09).
+    if reply.action == "finish" and (reply.signals.ready_for_steps or reply.signals.asks_for_help):
+        cut_short = reply.signals.asks_for_help and running.phase != stages_of(framework)[-1]
+        stopped = {**base.stopped_at, framework.id: running.phase} if cut_short else base.stopped_at
         return dataclasses.replace(base, finished=_with(base.finished, framework.id), retire_technique=True,
-                                   unhelped=[fid for fid in base.unhelped if fid != framework.id], ended_set=True)
+                                   unhelped=[fid for fid in base.unhelped if fid != framework.id], ended_set=True,
+                                   stopped_at=stopped)
     if reply.action == "finish":
         return dataclasses.replace(base, technique=running.model_copy(update={"phase": FEELINGS}),
                                    prompts=feelings_buttons())
@@ -262,16 +275,18 @@ def _moved(base: Decision, reply: TurnReply, framework: Framework, running: Tech
 def _answered_offer(base: Decision, open_offer: TechniqueState, reply: TurnReply, registry: Registry, *,
                     record: dict, tapped_aside: bool, count_after: int) -> Decision:
     """An open offer answered without starting it: a clear no declines it, and Keep chatting, tapped, typed or said in
-    their own words (Lolly, 2026-12-02), retires it with no buttons. Any other answer keeps it open once, at the same step with the same buttons under the reply that answers
+    their own words (Lolly, 2026-12-02), or an outright ask for practical help, retires it with no buttons. Any other answer keeps it open once, at the same step with the same buttons under the reply that answers
     it; the next such answer retires it (spec 5.3). Declined or retired, it is set aside, so no offer comes again unless
     they ask."""
     if reply.action == "stop":
-        return dataclasses.replace(base, set_aside=True, declined=_with(base.declined, open_offer.framework_id),
+        return dataclasses.replace(base, set_aside=True, skips_framework=True,
+                                   declined=_with(base.declined, open_offer.framework_id),
                                    technique=open_offer.model_copy(
                                        update={"outcome": TechniqueOutcome.DECLINED, "phase": None}))
     framework = registry.get(open_offer.framework_id)
-    if tapped_aside or reply.signals.keeps_chatting or rec.offer_kept(record) or framework is None:
-        return dataclasses.replace(base, set_aside=True, retire_technique=True)
+    skips = tapped_aside or reply.signals.keeps_chatting or reply.signals.asks_for_help
+    if skips or rec.offer_kept(record) or framework is None:
+        return dataclasses.replace(base, set_aside=True, retire_technique=True, skips_framework=skips)
     return dataclasses.replace(
         base, kept_open=True, prompts=start_buttons(framework) if open_offer.phase == STEPS else offer_buttons(),
         technique=open_offer.model_copy(update={"at_message_count": count_after}))

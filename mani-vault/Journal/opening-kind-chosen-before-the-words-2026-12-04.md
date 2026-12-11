@@ -4,6 +4,7 @@ summary: Restating before every question is treated as a design fault; the model
 failed:
   - "Tried a wording rule in phases.md ('a line that only gives their message back is left out'); failed live the same day because the reply's shape has a slot for words before the question and nothing made the model decide what kind of opening it was writing"
 ---
+> Superseded 2026-12-11 — see [[acknowledgement-is-its-own-field-2026-12-11]]
 
 # The kind of opening is chosen before the words (2026-12-04)
 

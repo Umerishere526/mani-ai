@@ -9,7 +9,6 @@ from difflib import SequenceMatcher
 
 from mani.chat import questions, record as rec
 from mani.chat.repairs import sent_text
-from mani.chat.reply import TurnReply
 from mani.chat.techniques import stages_of
 from mani.models.rows import Framework
 
@@ -37,20 +36,6 @@ PLAIN_WORDS = {
 # Every form, longest first so "landed on" wins over "landed" and "landscape" over "land".
 _FORMS = sorted(PLAIN_WORDS, key=len, reverse=True)
 _FORBIDDEN = re.compile(rf"\b(?:(a|an)(\s+))?({'|'.join(re.escape(form) for form in _FORMS)})\b", re.IGNORECASE)
-
-# A message that is only a wish to stop (R95; Lolly 2026-11-17: respect a clear request to stop without asking another
-# question), with apostrophes left out. It only lets someone leave: it never judges safety and never holds on a
-# guarded turn.
-STOP_PHRASES = frozenset({
-    "im done", "i am done", "thats all", "that is all", "bye", "bye bye", "goodbye", "good bye", "good night",
-    "goodnight", "enough for today", "i have to go", "i need to go", "i gotta go", "gotta go", "lets stop",
-    "lets stop here", "im good for now", "i am good for now",
-})
-# What may come with a stop in the same message and leave it a stop: "ok, I'm done for now. thanks!"
-_STOP_ENDINGS = (" for now", " for today", " now", " here", " then")
-_COURTESIES = frozenset({"ok", "okay", "alright", "all right", "yes", "yeah", "yep", "no", "nope", "thanks",
-                         "thank you", "thanks mani", "thank you mani", "cheers", "take care", "see you", "cool"})
-_CLAUSE = re.compile(r"[.,!?;:\n]+")
 
 # Words that open a sentence leaning on the one before it, so it cannot follow a cut: "So what would you try?"
 _LEANS_BACK = ("and", "but", "so", "because", "which", "then", "or", "also", "that's why", "this is why")
@@ -95,9 +80,7 @@ _VERDICT = re.compile(
     r"|\w+ fits)[.!]$", re.IGNORECASE)
 # Enforcement events, as the turn trace records them under `enforced`. A word swap is recorded with its word.
 REPEATED_QUESTION = "repeated_question"
-TYPED_STOP = "typed_stop"
 OPENER_DROPPED = "opener_dropped"
-ACKNOWLEDGEMENT_DROPPED = "acknowledgement_dropped"
 SECOND_QUESTION_REMOVED = "second_question_removed"
 OPENER_REPEATED_KEPT = "opener_repeated_kept"
 FORBIDDEN_WORD = "forbidden_word"
@@ -326,36 +309,6 @@ def without_banned_lines(text: str, ask: str, *, guarded: bool) -> tuple[str, li
     return cut, [*events, *([BANNED_LINE_KEPT] if banned_phrases(f"{_own_words(cut)} {ask}") else [])]
 
 
-def _stop_clause(clause: str) -> bool:
-    """Whether one clause is a stop phrase, with a courtesy before it ("ok bye") or an ending after it allowed."""
-    first, _, rest = clause.partition(" ")
-    if first in _COURTESIES and rest and _stop_clause(rest):
-        return True
-    for ending in ("", *_STOP_ENDINGS):
-        if clause.endswith(ending) and clause[: len(clause) - len(ending)].strip() in STOP_PHRASES:
-            return True
-    return False
-
-
-def typed_stop(message: str) -> bool:
-    """Whether their message is only a wish to stop: a stop phrase, with nothing beside it but a courtesy ("ok",
-    "thanks"). "I'm done with my job" and "bye, she said" are not one."""
-    plain = message.lower().replace("’", "'").replace("'", "")
-    clauses = [" ".join(re.sub(r"[^a-z ]", " ", clause).split()) for clause in _CLAUSE.split(plain)]
-    clauses = [clause for clause in clauses if clause]
-    return (any(_stop_clause(clause) for clause in clauses)
-            and all(_stop_clause(clause) or clause in _COURTESIES for clause in clauses))
-
-
-def read_stop(reply: TurnReply, message: str, *, guarded: bool) -> tuple[TurnReply, list[str]]:
-    """The reply read as a wish to stop when their message typed one and the model did not read it so, and the event.
-    A guarded turn is never read this way: a stop phrase only lets someone leave, and never settles a worry."""
-    if guarded or reply.question.latest.strip().lower() == questions.WANTS_TO_STOP or not typed_stop(message):
-        return reply, []
-    question = reply.question.model_copy(update={"latest": questions.WANTS_TO_STOP})
-    return reply.model_copy(update={"question": question}), [TYPED_STOP]
-
-
 def _leans_back(sentence: str) -> bool:
     plain = sentence.lower().replace("’", "'")
     return any(plain == word or plain.startswith(f"{word} ") or plain.startswith(f"{word},") for word in _LEANS_BACK)
@@ -385,35 +338,6 @@ def fresh_opener(text: str, openers: list[str], *, guarded: bool) -> tuple[str, 
     return dropped[0].upper() + dropped[1:], [OPENER_DROPPED]
 
 
-# The moves (TurnReply.said.move) of a reply whose text only says back what they told it.
-_ONLY_SAYS_BACK = frozenset({"acknowledge", "reflect", "summarize"})
-
-
-def acknowledged_once(text: str, asked: str, *, opening: str, earlier: list[str], move: str,
-                      guarded: bool) -> tuple[str, list[str]]:
-    """The reply without its acknowledgement once the conversation has had one (`earlier`: the opening kinds of MANI's
-    replies so far), and the event, so it goes straight to what moves them on (Lolly, 2026-12-11; the Master Threshold
-    Appendix: no repetitive summaries or repeated acknowledgments). The first feeling they show still gets its one line.
-    A reply that only says their words back keeps just its question and any stage line; one that gives more loses only
-    its first sentence, unless the next leans on it. A guarded turn, a reply with no question and one that opens with
-    none keep every word."""
-    given = [kind for kind in earlier if kind in rec.OPENINGS and kind != rec.NO_OPENING]
-    if (guarded or not asked or opening not in rec.OPENINGS or opening == rec.NO_OPENING or not given
-            or (opening == "feeling" and "feeling" not in given)):
-        return text, []
-    sentences = questions.sentences(text)
-    stage = next((i for i, sentence in enumerate(sentences) if STAGE_LINE.match(sentence)), len(sentences))
-    if move.strip().lower() in _ONLY_SAYS_BACK:
-        dropped = questions.kept(text, lambda place, sentence: place >= stage or sentence == asked)
-    elif stage == 0 or questions.asks(sentences[0]) or _leans_back(sentences[1] if len(sentences) > 1 else ""):
-        return text, []
-    else:
-        dropped = questions.kept(text, lambda place, _: place > 0)
-    if dropped == text or not dropped.strip():
-        return text, []
-    return dropped[0].upper() + dropped[1:], [ACKNOWLEDGEMENT_DROPPED]
-
-
 def one_question(text: str, asked: str) -> tuple[str, str, list[str]]:
     """The reply held to its first question, the question it asks, and the event, when it still asks more than one:
     the question it chose may itself ask two, and the second usually follows on from the first ("What do you mean? Do
@@ -440,13 +364,10 @@ def repeats(text: str, ask: str) -> bool:
 
 
 def sent(text: str, ask: str, *, fixed: bool, guarded: bool, latest: str, openers: list[str],
-         offered: Framework | None, stage: str | None, earlier: list[str], theirs: str, opening: str = "",
-         acknowledged: list[str] | None = None, move: str = "") -> Sent:
+         offered: Framework | None, stage: str | None, earlier: list[str], theirs: str) -> Sent:
     """The model's words as the person receives them (repairs.sent_text), with the client's rules enforced: each
     forbidden word swapped for a plain one unless the person wrote it themselves (`theirs`, their messages), each
-    banned line taken out, an acknowledgement after the conversation's first (`opening`, this reply's kind; `acknowledged`,
-    the kinds before it; `move`, what it gives) dropped, a stock opening that repeats one of the conversation's
-    `openers` dropped; a second question
+    banned line taken out, a stock opening that repeats one of the conversation's `openers` dropped; a second question
     left in it is taken out; a figurative phrase is recorded; and a reply at the offer of a set (`offered`: its
     lead-in, or the reply its five steps follow) begins none of its stages. A guarded turn keeps every statement and
     asks one question, its last, and a question it chose that the text already asks is not asked twice. Text that
@@ -476,8 +397,6 @@ def sent(text: str, ask: str, *, fixed: bool, guarded: bool, latest: str, opener
     text, asked, cut = sent_text(text, ask, guarded=guarded, latest=latest)
     text, asked, extra = one_question(text, asked)
     enforced += extra
-    text, once = acknowledged_once(text, asked, opening=opening, earlier=acknowledged or [], move=move, guarded=guarded)
-    enforced += once
     text, opened = fresh_opener(text, openers, guarded=guarded)
     enforced += opened
     enforced += figurative(text)
