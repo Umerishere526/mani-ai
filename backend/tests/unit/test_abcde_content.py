@@ -134,21 +134,22 @@ def phases_section(name: str) -> str:
     return composer.section(parse_prompt(PROMPTS_DIR / "phases.md")["content"], name)
 
 
-def test_e_lasts_as_long_as_the_belief_needs_and_a_doubt_about_themselves_gets_a_smaller_belief(abcde):
+def test_e_answers_what_still_holds_and_a_doubt_about_themselves_gets_a_smaller_belief(abcde):
     """manasa's Reflective test of 2026-12-10 ("E was not sufficiently developed"): she accepted half of the offered
     belief and said what still held, and the next reply left E; the belief she ended with only came four replies
     later. Her threshold chats treat two doubts differently: a real risk from someone else is acknowledged and E goes
     on (workplace); a doubt about themselves is answered and a smaller belief offered, with no need to believe it
-    fully yet (personal). E ends when a belief feels true enough or they do not accept one, never on the first answer
-    (muhammad, 2026-12-10), and each style file shows her smaller belief."""
+    fully yet (personal). Each style file shows her smaller belief. Lolly, 2026-12-11: E never pressures or prolongs,
+    and being unsure is a legitimate place to go on from."""
     effective = abcde["stages"]["effective"]
-    assert "E lasts as long as it needs" in effective["purpose"]
+    assert "E lasts as long as it needs" not in effective["purpose"]
+    assert "they are still unsure after you answered a doubt once" in effective["ready_when"]
     assert "keep the part they accept and answer what still holds with something they told you" in effective["purpose"]
     assert "offer a smaller belief they can hold today" in effective["purpose"]
     assert "say the risk is real and that they do not have to accept the belief, and go on" in effective["purpose"]
     assert "Never offer the same belief again in new words" in effective["purpose"]
     assert "believing it or not" not in effective["ready_when"]
-    assert "is not the end of E" in effective["ready_when"]
+    assert "An answer that accepts part and says what still holds is not yet the end of E" in effective["ready_when"]
     for style in ("directive", "reflective", "supportive"):
         assert '"My relationship history does not determine my worth."' in (
             PROMPTS_DIR / f"style_{style}.md").read_text(), style
@@ -159,50 +160,60 @@ def test_the_new_belief_is_never_their_old_belief_or_their_own_sentence_said_bac
     thinks of me, but I still feel I have to keep proving myself", the old belief inside the new one, and when panic
     stayed it explored the panic and offered no belief. Her beliefs keep what is true and refuse the conclusion ("...
     but that doesn't mean I'm incapable of having one") or open another way ("There may be other ways to respect my
-    own limits..."); a feeling that stays gets the smaller belief."""
+    own limits...")."""
     purpose = abcde["stages"]["effective"]["purpose"]
     assert "keeps what is true in their situation" in purpose
     assert "does not have to mean what the old belief concluded, or that another way is open to them" in purpose
     assert "The old belief, the feeling it brings, or their own sentence said back is never the new belief" in purpose
-    assert "or the feeling stays after they accept the belief" in purpose
     assert "put the two together" not in purpose
 
 
-def test_the_new_belief_answers_every_part_of_the_belief_d_worked_on(abcde):
-    """muhammad's investor-meeting chat (2026-12-10): D explored two connected beliefs, the fear of asking and the fear
-    of being replaceable, which is right (they are never made to choose one); E's belief covered only the first, and
-    the doubt that had him questioning every line of code got none."""
-    purpose = abcde["stages"]["effective"]["purpose"]
-    assert "A new belief answers every part of the belief D worked on" in purpose
-    assert "stay on E and ask what feels true now about that part, or offer a belief for it" in purpose
+def test_an_accepted_belief_ends_e_even_when_the_feeling_stays(abcde):
+    """Lolly, 2026-12-11: thinking, feeling and behavior do not change together. Once they accept the new belief E is
+    complete; when the feeling remains MANI says feelings can take time to follow, offers no smaller belief, does not
+    change or question the belief, does not return to the feeling unless they want to, and asks permission to bring
+    practical options for what they still feel. A part of the old belief they still hold is another case (manasa,
+    2026-12-11), and a shift in the central belief is enough: connected beliefs need not all be resolved."""
+    effective = abcde["stages"]["effective"]
+    purpose = effective["purpose"]
+    assert "When they accept the belief, E is done, even when the feeling is still there" in purpose
+    assert "feelings can take time to follow a change in thinking" in purpose
+    assert "never offer a smaller belief, change or question the belief they accepted" in purpose
+    assert "or go back into the feeling unless they ask to" in purpose
+    assert "or the feeling stays after they accept the belief" not in purpose
+    assert 'A "feeling that" they must do something is part of the old belief' in purpose
+    assert "the belief at the center of what D worked on" in purpose
+    assert "a connected belief they do not raise here is left" in purpose
+    assert "They accept a belief" in effective["ready_when"]
     assert "Never ask them to choose between their thoughts" in phases_section("abcde")
 
 
-def test_a_question_is_anchored_to_their_situation_and_may_say_what_it_is_for():
-    """The same chat: "What would hearing either of those things mean for you at work?" came right after he said what
-    each answer would do to him, and he asked "how does that matter?"; the question that worked was "How has not
-    knowing why they left your work out affected you since the meeting?". Her threshold chats ask about what happened,
-    what they did, what they think will happen, how it affects them and what they want, never what an outcome would
-    mean, and lead into a change of direction ("Before we work on a strategy, ...")."""
+def test_a_question_is_clear_from_the_start_and_its_purpose_is_never_limited():
+    """muhammad's investor-meeting chat (2026-12-10): "What would hearing either of those things mean for you at
+    work?" came right after he said what each answer would do to him, because what is at stake was not counted as
+    heard. Lolly, 2026-12-11: questions serve different purposes (gathering, self-awareness, challenging, clarifying,
+    moving forward), so no list limits what a question may ask about. Her lead-ins ("Before we work on a strategy,
+    ...") hold back something the person expects."""
     core = (PROMPTS_DIR / "mani.md").read_text()
-    assert "anchored to their situation: what happened, what they did, what they think will happen" in core
-    assert "Never ask what an outcome they fear would mean to them" in core
-    # "When a question changes direction" was never followed in two chats (2026-12-10); her lead-ins all hold back
-    # something the person expects.
-    assert "When your question holds back something they are expecting next, begin it with a few words that say so" in core
+    assert "so they know from the start what you are asking and about which part of what they told you" in core
+    assert "anchored to their situation" not in core
+    assert "Never ask what an outcome they fear would mean to them" not in core
+    assert "When your question holds back something they are expecting next, you may begin it with a few words" in core
     assert "Never as an apology" in core
     assert "taken as heard once they have said what the outcome they fear would do to them" in phases_section("understand")
 
 
-def test_not_sure_inside_the_framework_gets_their_own_words_as_a_possibility_and_then_goes_on():
-    """muhammad, 2026-12-10: when they are not sure at a stage, Mani offers what the stage needs as a possibility
-    built only from what they told it, as her specification does at D and E (section 17), and goes on if they are
-    still not sure; with no event or belief to go on with, the framework is not the way in. The smaller question for
-    "I don't know" holds outside the framework."""
+def test_not_sure_inside_the_framework_is_met_with_judgment_and_never_the_same_question():
+    """Lolly, 2026-12-11: uncertainty sometimes needs clarification, sometimes encouragement, and sometimes leaving
+    the person with what they have recognized, so no single response is automatic. A possibility is built only from
+    what they told MANI, as her specification does at D and E (section 17); with no event or belief to go on with,
+    the framework is not the way in. The smaller question for "I don't know" holds outside the framework."""
     running = phases_section("abcde")
-    assert "offer what the stage needs as a possibility, built only from what they already told you" in running
+    assert "judge what would help: a clearer or smaller question, encouragement, a possibility built only from" in running
+    assert "or leaving them with what they have recognized" in running
+    assert "Never ask the same thing again" in running
     assert "never a feeling, consequence or evidence they did not give" in running
-    assert "If they are still not sure, go on to the next stage with what you have" in running
+    assert "When the stage has what it can get, go on to the next stage with what you have" in running
     assert "At A or B, where there is nothing to go on with" in running
     assert 'Outside the framework, "I don\'t know" or a short answer means ask a smaller question' in (
         PROMPTS_DIR / "mani.md").read_text()

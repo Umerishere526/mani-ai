@@ -290,7 +290,7 @@ LONGEST_SUMMARY = ("The user is dealing with a manager who hands out work at the
 
 # Raised from 24,000 for the rules of 2026-12-08; the repetition found that day was about 340 characters (muhammad).
 # 27,200 holds D's further question when they say nothing challenges the belief (muhammad, 2026-12-09).
-PROMPT_BUDGET = 29_500
+PROMPT_BUDGET = 29_750
 # The reply that ends the framework and begins the options is written with the framework's rules and the practical
 # phase's together: one reply in a conversation (muhammad agreed the ceiling, 2026-12-04). It rises with
 # PROMPT_BUDGET, since it carries the same framework rules.
@@ -425,6 +425,7 @@ def test_the_last_stage_asks_how_they_feel_and_the_check_in_presumes_no_success(
     last = facts_for(ctx(), running=running("abcde", "effective"))
     assert "ask how they are feeling after working through this" in last and "set action to finish" in last
     assert "open to exploring practical options" in last and "ready_for_steps" in last, "her Workplace E"
+    assert "say a feeling is still there, ask whether they would like practical ways to manage" in last, "Lolly, 12-11"
     assert "believing it or not" in last and "in their own words" not in last, "her E: they respond to the alternative"
     check_in = facts_for(ctx(), running=running("abcde", "feelings_check"))
     assert "never calling the set a success" in check_in and "force no question" in check_in

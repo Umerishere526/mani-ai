@@ -860,37 +860,38 @@ the same change as the work.**
   `test_a_new_emergency_told_during_a_restriction_gets_its_emergency_response_the_pop_up_and_an_alert`,
   `test_a_genuine_misreading_lifts_a_restriction_when_the_setting_allows_and_im_fine_now_never_does`,
   `test_while_paused_a_message_is_answered_with_the_restriction_and_an_edit_or_follow_up_is_refused`.
-- **A question is anchored to their situation: what happened, what they did, what they think will happen, how it has
-  affected them, or what they want. Mani never asks what an outcome they fear would mean to them, and what is at stake
-  counts as heard once they have said what that outcome would do to them. When a question holds back something they
-  are expecting next, it begins with a few words that say so, never as an apology. Beliefs that are
-  connected for the person are explored together through questions, and they are never made to choose one.**
-  Because in muhammad's investor-meeting chat "What would hearing either of those things mean for you at work?" came
-  right after he had said it and got "how does that matter?", and her threshold chats ask about events, never about
-  what an outcome would mean, and lead into a change of direction ("Before we work on a strategy, ...")
-  (muhammad, 2026-12-10).
-  `test_a_question_is_anchored_to_their_situation_and_may_say_what_it_is_for`,
-  `test_the_new_belief_answers_every_part_of_the_belief_d_worked_on` in `test_abcde_content.py`; the question rule
+- **A question is clear and specific, so they know from the start what is asked and about which part of what they
+  said; no list limits what a question may ask about. What is at stake counts as heard once they have said what the
+  outcome they fear would do to them. When a question holds back something they are expecting next, it may begin
+  with a few words that say so, never as an apology. Beliefs that are connected for the person are explored together
+  through questions, and they are never made to choose one.**
+  Because Lolly's email of 2026-12-11 says questions serve different purposes and must not be restricted to the
+  person's situation; the closed list and the ban on asking what a feared outcome would mean, both from one chat,
+  are removed (2026-12-11).
+  `test_a_question_is_clear_from_the_start_and_its_purpose_is_never_limited`,
+  `test_an_accepted_belief_ends_e_even_when_the_feeling_stays` in `test_abcde_content.py`; the question rule
   in `content/prompts/mani.md`, `## understand` in `content/prompts/phases.md`, stage `effective` in
-  `content/frameworks/abcde.md`. Five repeated lines were removed from the prompt to make room. Seen in one live
-  chat on 2026-12-10 for the anchored question and for E. The lead-in was first written for a question that
-  "changes direction" and was not followed in two chats; reworded the same day to her "Before we..." case.
-- **When they say they are not sure or do not know at a stage, Mani offers what the stage needs as a possibility
-  built only from what they already said and asks whether it fits; if they are still not sure it goes on, and at A or
-  B the framework is not helping. The closing replies never say their answer back: after the most-helpful answer, one
+  `content/frameworks/abcde.md`. Five repeated lines were removed from the prompt to make room (2026-12-10). The
+  lead-in was first written for a question that "changes direction" and was not followed in two chats; reworded
+  the same day to her "Before we..." case. Not seen live since the change of 2026-12-11.
+- **When they say they are not sure or do not know at a stage, Mani judges what would help: a clearer or smaller
+  question, encouragement, a possibility built only from what they already said, or leaving them with what they have
+  recognized; it never asks the same thing again, and at A or B the framework is not helping. The closing replies never say their answer back: after the most-helpful answer, one
   short sentence in Mani's own words or none; the conclusion says what they learned once, left out when the reply
   before said it, then the step they chose, named by the moment it is for, never a step they did not choose, and
   nothing in its place when they chose none.**
-  Because manasa's workplace test of 2026-12-10 found the ending repetitive and E not developed, and a run the same
+  Because Lolly's email of 2026-12-11 says uncertainty needs contextual judgment and no automatic response;
+  manasa's workplace test of 2026-12-10 found the ending repetitive and E not developed, and a run the same
   day reinforced a step the person had not picked (muhammad, 2026-12-10).
-  `test_e_lasts_as_long_as_the_belief_needs_and_a_doubt_about_themselves_gets_a_smaller_belief`,
+  `test_e_answers_what_still_holds_and_a_doubt_about_themselves_gets_a_smaller_belief`,
   `test_the_new_belief_is_never_their_old_belief_or_their_own_sentence_said_back`,
-  `test_not_sure_inside_the_framework_gets_their_own_words_as_a_possibility_and_then_goes_on`,
+  `test_not_sure_inside_the_framework_is_met_with_judgment_and_never_the_same_question`,
   `test_the_closing_replies_never_say_their_answer_or_the_last_reply_again` in `test_abcde_content.py`; stage
   `effective` in `content/frameworks/abcde.md`, `## abcde`, `## takeaway` and `## effectiveness` in
-  `content/prompts/phases.md`. The prompt size limit is 29,500 characters (`test_facts.PROMPT_BUDGET`), and a style's
+  `content/prompts/phases.md`. The prompt size limit is 29,750 characters (`test_facts.PROMPT_BUDGET`), and a style's
   `## abcde` section may hold four of her exchanges. Seen live on 2026-12-10: E and "not sure" in one chat, the
-  conclusion in two (a step chosen, none chosen).
+  conclusion in two (a step chosen, none chosen). Seen live on 2026-12-11 for an accepted belief with the feeling
+  remaining; the other cases not yet.
 - **A fear or worry that they may act on thoughts of ending their life, or not feeling safe by themselves or right
   now, is being unable to stay safe: 911 and a restriction at once, with no plan or stated intent needed; a fear of
   acting on self-harm keeps Lolly's question first. Once their own life or hurting themselves is spoken of, MANI
@@ -1486,7 +1487,7 @@ the same change as the work.**
   `facts.OFFER_WHEN_IT_FITS`.
 - **Inside ABCDE each stage makes her move: A stays until the event or the ongoing pattern is clear, and then asks one new thing about it, never a
   confirmation; B says back the whole belief, what they concluded and what leads them to it; C connects it to what they felt and did and asks one new thing about what it is doing to them; D never questions what happened and may examine their reading of the other person as well as what they say will happen (muhammad, 2026-12-08), and when they say nothing challenges the belief it stays on D for one further question, about anything that does not fit the belief or about something they already said, inventing no evidence, and then goes on, because they do not have to disprove it (2026-12-09); E first asks
-  which belief still feels true, offers one in quotes and never presses a doubt, and lasts as long as the belief needs: the new belief keeps what is true and refuses the old conclusion or opens another way, and is never the old belief, its feeling or their own sentence said back; a part they accept is kept and what still holds is answered from what they told Mani; a doubt about themselves, or a feeling that stays, gets a smaller belief they need not fully believe yet; a real risk from someone else is acknowledged and E goes on; the new belief answers every part of the belief D worked on, and E stays for a part the belief they accept or state leaves unanswered (2026-12-10); Mani stays on a stage while anything
+  which belief still feels true, offers one in quotes and never presses a doubt: the new belief keeps what is true and refuses the old conclusion or opens another way, and is never the old belief, its feeling or their own sentence said back; once they accept a belief E is complete, even when the feeling remains: Mani says feelings can take time to follow a change in thinking, offers no smaller belief, does not change or question the accepted belief or return to the feeling unless they ask, and asks whether they would like practical ways to manage what they still feel; a part of the old belief they still hold, even when they call it a feeling, is answered from what they told Mani; a doubt about themselves gets a smaller belief they need not fully believe yet; a real risk from someone else is acknowledged and E goes on; someone still unsure after a doubt was answered once goes on; the new belief answers the central belief, and a connected belief they do not raise at E is left (Lolly, 2026-12-11); Mani stays on a stage while anything
   about it is unclear and asks an open or clarifying question, with no stage line; the framework is a conversation,
   never a questionnaire (muhammad, 2026-12-03); no practical step or recommendation is given inside it, Mani never
   says which choice it would make, and E offers the belief and nothing else (2026-12-03)** (muhammad, 2026-12-02). Because her

@@ -11,6 +11,7 @@ failed:
   - "Tried quoting the new size limit from the main prompt alone (29,400); the reply that ends the framework has its own limit tied to it and was 26 over. Measure both before asking."
   - "Tried estimating the prompt's growth before measuring (about 28,600 characters); the measured need was 29,119, so the limit muhammad approved on the estimate had to be set 600 higher. Draft the wording, measure every style, then quote the number."
 ---
+> Superseded 2026-12-11 — see [[absolute-rules-from-one-test-2026-12-11]] (E lasting as long as it needs, and a smaller belief when a feeling stays)
 
 2026-12-10
 

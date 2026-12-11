@@ -452,8 +452,9 @@ def _running_line(framework, phase: str | None, *, held: bool) -> str:
     else:
         after = (" It is the last stage. Once they have responded to the new belief, believing it or not, acknowledge "
                  "it and never press it. When what they came with needs something done (a person to handle, a "
-                 "decision to make), ask whether they are open to exploring practical options, and when they agree, "
-                 "set action to finish and ready_for_steps: that reply begins the options. Otherwise ask how they are "
+                 "decision to make), ask whether they are open to exploring practical options; when they accept the belief "
+                 "and say a feeling is still there, ask whether they would like practical ways to manage what they "
+                 "still feel. When they agree, set action to finish and ready_for_steps: that reply begins the options. Otherwise ask how they are "
                  "feeling after working through this, and set action to finish; her three buttons follow, so never "
                  "list them.")
     if not held:

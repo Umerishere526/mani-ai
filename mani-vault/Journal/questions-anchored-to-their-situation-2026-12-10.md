@@ -7,6 +7,7 @@ failed:
   - "Tried explaining the bad question as fear versus want (a 'what would it mean' question is fine about a want, wrong about a fear) and proposed that rule; wrong because her threshold chats do ask about feared outcomes ('What do you think would happen if you were more direct about the deadline?'). The trace showed the cause: MANI was working down the opening checklist to 'what it puts at stake' and did not count his answer as given. Read the trace and her questions before proposing a rule."
   - "Tried rating D down for moving between two connected beliefs (the fear of asking, the fear of being replaceable); muhammad corrected it: connected beliefs are explored together through questions and the person is never made to choose. The real gap was E, whose belief covered only one of them."
 ---
+> Superseded 2026-12-11 — see [[absolute-rules-from-one-test-2026-12-11]] (the closed list of what a question may ask, the ban on asking what a feared outcome would mean, and E covering every belief)
 2026-12-10
 
 # Questions anchored to their situation, and E covering every belief
