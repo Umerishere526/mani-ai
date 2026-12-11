@@ -1395,11 +1395,14 @@ the same change as the work.**
   `test_im_not_sure_yet_then_too_soon_to_tell_closes_with_what_they_take_with_them`,
   `test_someone_still_unsure_who_adds_nothing_more_gets_the_conclusion_and_is_not_asked_how_they_feel_again`.
 - **Mani chooses how each reply opens before writing it (no acknowledgement, a feeling, what it means, what it costs,
-  a tension, the concern underneath, or their point said back to check it); code tells it when two replies in a row
-  opened the same kind; nothing is blocked and no count limits acknowledgements.**
-  Because a wording rule alone did not stop a paraphrase before every question in the live replay of 2026-12-04, and
-  choosing a question's job before its words is what fixed mechanical questions (2026-12-04).
-  `TurnReply.opening`, `rec.OPENINGS`, `facts.ledger_lines`,
+  a tension, the concern underneath, or their point said back to check it); after the conversation's first
+  acknowledgement code takes every later one out (all the text before the question and any stage line when the reply
+  only says their words back, its first sentence otherwise), except the first feeling they show.**
+  Because Lolly's test chats of 2026-12-11 opened nearly every reply by saying back what she had just said, which the
+  Master Threshold Appendix forbids ("avoid repetitive summaries ... and repeated acknowledgments"), and the prompt's
+  wording rule had not held; she asked that MANI remember and move the conversation on (2026-12-11).
+  `TurnReply.opening`, `rec.OPENINGS`, `enforce.acknowledged_once`, `facts.ledger_lines`,
+  `test_after_the_first_acknowledgement_a_reply_that_only_says_their_words_back_goes_straight_to_its_question`,
   `test_two_replies_in_a_row_that_opened_the_same_way_are_told_to_the_next_one`.
 - **In every style a reply may acknowledge or paraphrase what they said, in Mani's own words and with something of its
   own, never as their message handed back; a conclusion they drew is not questioned until Mani understands what is
@@ -1408,7 +1411,8 @@ the same change as the work.**
   quality is the same in every style (muhammad, 2026-12-04). The rules are in the shared prompts, never in one style's
   file: `mani.md` (Cadence: the opening line; the conclusion; steps one at a time for a habit only), `phases.md`
   (practical: the approaches). The reply's text may be empty when the question is enough (`reply.TurnReply.text`).
-  How a reply opens is the model's choice, made before the words (`reply.TurnReply.opening`); code does not judge it.
+  How a reply opens is the model's choice, made before the words (`reply.TurnReply.opening`); code takes out only an
+  acknowledgement after the first (the entry above).
   The echo check that named a line handing their message back and had it rewritten (`check.echoes`) was removed on
   2026-12-06: in two live Reflective chats it named interpretations that reused their key words, deleted two of them,
   and its rewrites came back closer to their words than the lines they replaced.

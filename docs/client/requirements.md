@@ -408,6 +408,7 @@ R1 to R55 were superseded on 2026-11-03 by muhammad ([friendship review](message
 | R380 | A better mani spirit; the current one "looks like an orbit". | [Lolly call](messages/2026-12-11-lolly-review-call.md), Later | open | Not for the MVP. |
 | R381 | A call with her on Monday 2026-12-14 before the app goes to the investor; it does not have to be perfect. | [Lolly call](messages/2026-12-11-lolly-review-call.md), Timing | open |  |
 | R382 | In a much better place by the end of next week, before Emma's leave. | [Lolly call](messages/2026-12-11-lolly-review-call.md), Timing | open |  |
+| R383 | Chat: after the first exchange, no summarising of what the person just said; MANI keeps it in memory and moves the conversation forward. MANI must not lose track mid-conversation and ask again what it was already told. | [Lolly call](messages/2026-12-11-lolly-review-call.md), How chat feedback is handled (her emails of 2026-12-11) | built | 2026-12-11: code takes out every acknowledgement after the first (the first feeling she shows keeps one line); the "What's been happening with the team?" repeat was the reply check cutting advice on the turn the model found her ready for steps, now fixed. |
 
 ## Open questions for the client
 

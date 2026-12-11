@@ -10,10 +10,12 @@ from tests.unit.frameworks import REGISTRY
 
 def sent(text: str, ask: str = "", *, fixed: bool = False, guarded: bool = False,
          latest: str = "answer", openers: tuple[str, ...] = (), offered: str | None = None, stage: str | None = None,
-         earlier: tuple[str, ...] = (), theirs: str = "") -> enforce.Sent:
+         earlier: tuple[str, ...] = (), theirs: str = "", opening: str = "", acknowledged: tuple[str, ...] = (),
+         move: str = "") -> enforce.Sent:
     return enforce.sent(text, ask, fixed=fixed, guarded=guarded, latest=latest,
                         openers=list(openers),
-                        offered=REGISTRY.get(offered), stage=stage, earlier=list(earlier), theirs=theirs)
+                        offered=REGISTRY.get(offered), stage=stage, earlier=list(earlier), theirs=theirs,
+                        opening=opening, acknowledged=list(acknowledged), move=move)
 
 
 def test_a_guarded_reply_whose_text_already_asks_its_question_asks_it_once():
@@ -361,3 +363,41 @@ def test_a_disclosure_turn_loses_framework_invitations_and_stage_lines_and_keeps
                "You matter.")
     assert enforce.without_framework_talk(written, ("ABCDE", "abcde")) == "Thank you for telling me. You matter."
     assert enforce.without_framework_talk("Thank you for telling me.", ("ABCDE",)) == "Thank you for telling me."
+
+
+# Lolly's work chat (2026-12-11): after its first reply MANI kept opening by saying back what she had just told it.
+SAID_BACK = ("You've raised the unfinished work many times, but the tasks are still going undone. You also have the "
+             "bonus news to communicate, which is a separate issue from getting the work completed.")
+NEXT = "What concerns you most about the work that may not get finished before people take leave?"
+
+
+def test_after_the_first_acknowledgement_a_reply_that_only_says_their_words_back_goes_straight_to_its_question():
+    """Lolly (2026-12-11): the summaries are long and repetitive; after the first, MANI remembers and moves on."""
+    reply = sent(SAID_BACK, NEXT, opening="meaning", acknowledged=("feeling", "meaning"), move="acknowledge")
+    assert reply.text == NEXT and reply.enforced == [enforce.ACKNOWLEDGEMENT_DROPPED]
+
+
+def test_the_first_acknowledgement_and_the_first_feeling_they_show_are_kept():
+    assert sent(SAID_BACK, NEXT, opening="meaning", move="acknowledge").text == f"{SAID_BACK}\n\n{NEXT}"
+    first_feeling = sent("That sounds exhausting.", NEXT, opening="feeling", acknowledged=("meaning",), move="acknowledge")
+    assert first_feeling.text == f"That sounds exhausting.\n\n{NEXT}" and first_feeling.enforced == []
+
+
+def test_a_reply_that_gives_more_loses_only_its_acknowledgement_and_a_stage_line_stays():
+    helping = sent("You want distance. You could start by passing on dinner tonight.", "Which feels easier?",
+                   opening="meaning", acknowledged=("feeling",), move="help")
+    assert helping.text == "You could start by passing on dinner tonight.\n\nWhich feels easier?"
+    staged = sent("You didn't get to say more about your week. B is for Belief. You've said they can't be there.",
+                  "Is that the belief you want to look at?", opening="reflect_back", acknowledged=("meaning",),
+                  move="reflect")
+    assert staged.text == "B is for Belief. You've said they can't be there.\n\nIs that the belief you want to look at?"
+
+
+def test_a_guarded_turn_and_a_reply_that_leans_on_its_first_sentence_keep_every_word():
+    guarded = sent("That sounds frightening.", "Are you safe right now?", guarded=True, opening="concern",
+                   acknowledged=("feeling",), move="acknowledge")
+    assert guarded.text == "That sounds frightening.\n\nAre you safe right now?"
+    leaning = sent("You've tried asking nicely. So asking again may not be enough.", "What concerns you most?",
+                   opening="meaning", acknowledged=("feeling",), move="highlight")
+    assert leaning.enforced == []
+

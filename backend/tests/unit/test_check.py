@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from mani.chat import check
-from mani.chat.reply import Question, Safety, Said, TurnReply
+from mani.chat.reply import Question, Safety, Said, Signals, TurnReply
 
 
 def reply(text: str, ask: str = "", level: str = "none") -> TurnReply:
@@ -160,6 +160,14 @@ def test_advice_before_the_situation_is_understood_is_named_unless_they_asked_fo
         "the live replay of manasa's chat (2026-12-04): the suggestion was removed and the question still asked "
         "\"Would something like that sound natural coming from you?\"")
     assert check.problems(reply(ADVICE, "How did that go?"), too_early=True) == []
+
+
+def test_advice_on_the_turn_that_finds_them_ready_for_steps_is_not_too_early():
+    """Lolly's work chat (2026-12-11): told she wanted to fire the team, the reply found her ready for steps and gave
+    the HR route; the advice was taken out as too early and the repair asked "What's been happening with the team?",
+    which she read as MANI forgetting the whole conversation."""
+    ready = advising(signals=Signals(ready_for_steps=True))
+    assert check.problems(ready, too_early=True) == []
 
 
 def test_a_repair_that_takes_early_advice_out_may_drop_the_wording_it_drafted_and_no_other_repair_may():

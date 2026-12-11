@@ -6,7 +6,7 @@
 - **What it answers:** Home's layout, the top bar's Get Help, the bottom bar's underline, which Library palette, how
   the exercise-type formations should look and move, what waits on her, the rules for chat feedback, and the timing
   before the investor.
-- **Requirements drawn from it:** R357 to R382 in [requirements.md](../requirements.md).
+- **Requirements drawn from it:** R357 to R383 in [requirements.md](../requirements.md).
 - **What it overrides:** from Manasa's [review call](2026-12-09-review-call-in-expo-go.md), "Welcome back" lower with
   the name beside the spirit (R346, and R344's spirit beside the greeting) and palette A for the Library (R354). See
   "Conflicts" in requirements.md.
@@ -51,8 +51,23 @@
 20. Chat feedback goes through a call: discuss, agree what to implement and what to keep for later, build it, then she
     tests again. No long lists by email.
 21. Push back and say no when feedback does not pass the threshold.
-22. Make only the one chat change from the question muhammad asked her on the call. Her email, muhammad's question and
-    her answer are still to be added here.
+22. Make only the one chat change from the question muhammad asked her on the call: her two emails below (R383).
+
+### Her emails after the call (2026-12-11, 12:14 and 12:18 ET)
+
+> In threshold, the first part, the active listening part, is supposed to be like a highlight of what was said, but in
+> the chats that I'm having there's no highlight; it's very much detail and repetitive of what I just said. After the
+> first time the user speaks and it does this summarizing, we need to get rid of all the summarizing and just get to
+> the part that moves the conversation forward. The summaries are really long and they're becoming annoying, so
+> they're not replicating what is in the threshold. Remove them after the first or second exchange; keep that "I've
+> heard you" part not seen to the user, but MANI has to remember, and then it has to move to the next question.
+
+> Also in the test chat that I just had, MANI completely in the middle of the conversation lost memory. It asked what
+> I was stressed about, and I had to say I told you already, and then it repeated in a long paragraph everything I
+> said. Memory, we have to make sure it has, and the repetitiveness of the summaries. I'm feeling very strongly to take
+> out the repetitiveness from the chat conversation in the app.
+
+(Lightly cleaned of dictation errors: "money" is MANI.)
 
 ## Later, not for the MVP
 

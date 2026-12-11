@@ -97,6 +97,7 @@ _VERDICT = re.compile(
 REPEATED_QUESTION = "repeated_question"
 TYPED_STOP = "typed_stop"
 OPENER_DROPPED = "opener_dropped"
+ACKNOWLEDGEMENT_DROPPED = "acknowledgement_dropped"
 SECOND_QUESTION_REMOVED = "second_question_removed"
 OPENER_REPEATED_KEPT = "opener_repeated_kept"
 FORBIDDEN_WORD = "forbidden_word"
@@ -384,6 +385,35 @@ def fresh_opener(text: str, openers: list[str], *, guarded: bool) -> tuple[str, 
     return dropped[0].upper() + dropped[1:], [OPENER_DROPPED]
 
 
+# The moves (TurnReply.said.move) of a reply whose text only says back what they told it.
+_ONLY_SAYS_BACK = frozenset({"acknowledge", "reflect", "summarize"})
+
+
+def acknowledged_once(text: str, asked: str, *, opening: str, earlier: list[str], move: str,
+                      guarded: bool) -> tuple[str, list[str]]:
+    """The reply without its acknowledgement once the conversation has had one (`earlier`: the opening kinds of MANI's
+    replies so far), and the event, so it goes straight to what moves them on (Lolly, 2026-12-11; the Master Threshold
+    Appendix: no repetitive summaries or repeated acknowledgments). The first feeling they show still gets its one line.
+    A reply that only says their words back keeps just its question and any stage line; one that gives more loses only
+    its first sentence, unless the next leans on it. A guarded turn, a reply with no question and one that opens with
+    none keep every word."""
+    given = [kind for kind in earlier if kind in rec.OPENINGS and kind != rec.NO_OPENING]
+    if (guarded or not asked or opening not in rec.OPENINGS or opening == rec.NO_OPENING or not given
+            or (opening == "feeling" and "feeling" not in given)):
+        return text, []
+    sentences = questions.sentences(text)
+    stage = next((i for i, sentence in enumerate(sentences) if STAGE_LINE.match(sentence)), len(sentences))
+    if move.strip().lower() in _ONLY_SAYS_BACK:
+        dropped = questions.kept(text, lambda place, sentence: place >= stage or sentence == asked)
+    elif stage == 0 or questions.asks(sentences[0]) or _leans_back(sentences[1] if len(sentences) > 1 else ""):
+        return text, []
+    else:
+        dropped = questions.kept(text, lambda place, _: place > 0)
+    if dropped == text or not dropped.strip():
+        return text, []
+    return dropped[0].upper() + dropped[1:], [ACKNOWLEDGEMENT_DROPPED]
+
+
 def one_question(text: str, asked: str) -> tuple[str, str, list[str]]:
     """The reply held to its first question, the question it asks, and the event, when it still asks more than one:
     the question it chose may itself ask two, and the second usually follows on from the first ("What do you mean? Do
@@ -410,10 +440,13 @@ def repeats(text: str, ask: str) -> bool:
 
 
 def sent(text: str, ask: str, *, fixed: bool, guarded: bool, latest: str, openers: list[str],
-         offered: Framework | None, stage: str | None, earlier: list[str], theirs: str) -> Sent:
+         offered: Framework | None, stage: str | None, earlier: list[str], theirs: str, opening: str = "",
+         acknowledged: list[str] | None = None, move: str = "") -> Sent:
     """The model's words as the person receives them (repairs.sent_text), with the client's rules enforced: each
     forbidden word swapped for a plain one unless the person wrote it themselves (`theirs`, their messages), each
-    banned line taken out, a stock opening that repeats one of the conversation's `openers` dropped; a second question
+    banned line taken out, an acknowledgement after the conversation's first (`opening`, this reply's kind; `acknowledged`,
+    the kinds before it; `move`, what it gives) dropped, a stock opening that repeats one of the conversation's
+    `openers` dropped; a second question
     left in it is taken out; a figurative phrase is recorded; and a reply at the offer of a set (`offered`: its
     lead-in, or the reply its five steps follow) begins none of its stages. A guarded turn keeps every statement and
     asks one question, its last, and a question it chose that the text already asks is not asked twice. Text that
@@ -443,6 +476,8 @@ def sent(text: str, ask: str, *, fixed: bool, guarded: bool, latest: str, opener
     text, asked, cut = sent_text(text, ask, guarded=guarded, latest=latest)
     text, asked, extra = one_question(text, asked)
     enforced += extra
+    text, once = acknowledged_once(text, asked, opening=opening, earlier=acknowledged or [], move=move, guarded=guarded)
+    enforced += once
     text, opened = fresh_opener(text, openers, guarded=guarded)
     enforced += opened
     enforced += figurative(text)
