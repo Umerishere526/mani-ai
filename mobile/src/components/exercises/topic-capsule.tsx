@@ -1,5 +1,5 @@
 // ABOUTME: One Library Home topic: a square capsule in the topic's own colour, its title centred and how many exercises
-// ABOUTME: it holds in the bottom-left corner, nothing else (lookbook, palette A's Library mockup); opens the topic's screen.
+// ABOUTME: it holds in the bottom-left corner, nothing else (the lookbook's Library mockups); opens the topic's screen.
 
 import { Link } from 'expo-router';
 import { Pressable } from 'react-native';

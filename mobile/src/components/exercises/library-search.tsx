@@ -1,4 +1,4 @@
-// ABOUTME: The Library Home's search field: a magnifier and the query in Avenir inside a thin outline, as palette A's mockup draws it, and a
+// ABOUTME: The Library Home's search field: a magnifier and the query in Avenir inside a thin outline, as the lookbook's mockups draw it, and a
 // ABOUTME: clear button once something is typed.
 
 import { Pressable, View } from 'react-native';
