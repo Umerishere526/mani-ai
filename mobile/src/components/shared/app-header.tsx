@@ -17,6 +17,7 @@ import { Text } from './text';
 import { Wordmark } from './wordmark';
 
 const GET_HELP_ROUTE = '/get-help' as Href;
+const GET_HELP_ICON = 18;
 
 export interface AppHeaderProps {
   /** Optional title to display in center, in place of the wordmark */
@@ -102,13 +103,14 @@ export function AppHeader({
             {showGetHelp ? (
               <Pressable
                 onPress={() => router.push(GET_HELP_ROUTE)}
-                className="min-h-11 flex-row items-center gap-2 px-2 active:opacity-60"
+                className="mx-1 h-7 flex-row items-center gap-1.5 rounded-full border border-pearl/30 px-3 active:opacity-60"
+                hitSlop={8}
                 accessibilityLabel={en.chat.getHelpLabel}
                 accessibilityRole="button"
               >
-                <GetHelpIcon size={26} color={iconColor} />
-                {/* A line as tall as the icon, so Avenir's tall ascender does not push the word off the icon's centre. */}
-                <Text className="font-body text-[13px] leading-[26px]" style={{ color: iconColor }}>{en.chat.getHelp}</Text>
+                {/* A capsule as tall as the menu icon and the logo beside it, so the bar reads as one navigation row. */}
+                <GetHelpIcon size={GET_HELP_ICON} color={iconColor} />
+                <Text className="font-body text-[12px] leading-[16px]" style={{ color: iconColor }}>{en.chat.getHelp}</Text>
               </Pressable>
             ) : null}
 
