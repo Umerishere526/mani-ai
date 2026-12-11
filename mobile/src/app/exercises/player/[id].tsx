@@ -21,7 +21,7 @@ const MAX_FORMATION_SIZE = 360;
 const SKIP_SECONDS = 15;
 
 export default function ExercisePlayerScreen() {
-  const { id, topic, type: typeName } = useLocalSearchParams<{ id: string; topic?: string; type?: string }>();
+  const { id, topic, type: typeName, variant } = useLocalSearchParams<{ id: string; topic?: string; type?: string; variant?: string }>();
   const { width, height } = useWindowDimensions();
   const loaded = useLoad(id ?? null, () => getExercise(id ?? ""));
   const exercise = loaded.data;
@@ -71,6 +71,7 @@ export default function ExercisePlayerScreen() {
           <View className="flex-1 items-center justify-center">
             <PlayerFormation
               type={type}
+              variant={Number(variant ?? 0)}
               color={palette.dots[type]}
               completion={palette.completion[type]}
               size={formationSize}

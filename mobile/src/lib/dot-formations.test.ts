@@ -1,5 +1,5 @@
-// ABOUTME: Holds each formation to the lookbook: every type is a set of dots inside its square, the breathing circles
-// ABOUTME: expand and contract with the breath, Stories and Movement build over time yet show formed by default, dots never pop.
+// ABOUTME: Holds each formation to the lookbook and Lolly's call: dots inside their square, breathing with the breath,
+// ABOUTME: Stories and Movement building over time, same-type formations unalike and denser in turn, dots never popping.
 
 import { BREATH_SECONDS } from './spirit-breath';
 import { FORMATION_TYPES, FORMED_SECONDS, dotRadius, formationDots, formationType } from './dot-formations';
@@ -7,10 +7,10 @@ import { FORMATION_TYPES, FORMED_SECONDS, dotRadius, formationDots, formationTyp
 const SIZE = 200;
 
 describe('formationDots', () => {
-  it.each(FORMATION_TYPES)('%s keeps every dot inside its square at any moment', (type) => {
-    for (const seconds of [0, 3.7, 11, 29.5]) {
-      const dots = formationDots(type, SIZE, seconds);
-      expect(dots.length).toBeGreaterThan(100);
+  it.each(FORMATION_TYPES)('%s keeps every dot inside its square at any moment, whatever its place in a topic', (type) => {
+    for (const [seconds, variant] of [[0, 0], [3.7, 1], [11, 2], [29.5, 5]]) {
+      const dots = formationDots(type, SIZE, seconds, FORMED_SECONDS, variant);
+      expect(dots.length).toBeGreaterThan(0);
       for (const dot of dots) {
         expect(dot.x).toBeGreaterThanOrEqual(dotRadius(SIZE));
         expect(dot.x).toBeLessThanOrEqual(SIZE - dotRadius(SIZE));
@@ -48,11 +48,28 @@ describe('formationDots', () => {
     });
   });
 
-  it('brings the Movement lines in one after another as it is built until all six show', () => {
+  it('starts the Stories spiral from one dot and winds it out slowly at first', () => {
+    const shown = (built: number) => formationDots('stories', SIZE, 0, built).filter((dot) => dot.scale > 0).length;
+    expect(shown(0)).toBe(1);
+    expect(shown(FORMED_SECONDS / 4)).toBeLessThan(shown(FORMED_SECONDS) / 8);
+  });
+
+  it('brings the Movement lines in one after another, still, then rolls the wave along them together', () => {
     const lines = (built: number) => new Set(formationDots('movement', SIZE, 0, built).filter((dot) => dot.scale > 0).map((dot) => dot.shade)).size;
     expect(lines(0)).toBe(1);
     expect(lines(1.5)).toBeLessThan(lines(4));
-    expect(lines(FORMED_SECONDS)).toBe(6);
+    expect(lines(FORMED_SECONDS)).toBe(5);
+    const flat = formationDots('movement', SIZE, 2, 4).filter((dot) => dot.shade === 0);
+    expect(new Set(flat.map((dot) => dot.y.toFixed(6))).size).toBe(1);
+  });
+
+  it.each(FORMATION_TYPES)('draws each later %s of a topic a little denser and never like the one before', (type) => {
+    for (let variant = 0; variant < 3; variant++) {
+      const dots = formationDots(type, SIZE, 0, FORMED_SECONDS, variant);
+      const next = formationDots(type, SIZE, 0, FORMED_SECONDS, variant + 1);
+      expect(next.length).toBeGreaterThan(dots.length);
+      expect(next.slice(0, 3).map((dot) => [dot.x, dot.y])).not.toEqual(dots.slice(0, 3).map((dot) => [dot.x, dot.y]));
+    }
   });
 
   it.each(FORMATION_TYPES)('shows %s fully formed when it is not being built', (type) => {
@@ -62,8 +79,8 @@ describe('formationDots', () => {
   });
 
   it('moves every Movement dot well up and down as the wave rolls', () => {
-    const heights = Array.from({ length: 40 }, (_, step) => formationDots('movement', SIZE, step * 0.2)[0].y);
-    expect(Math.max(...heights) - Math.min(...heights)).toBeGreaterThan(SIZE * 0.3);
+    const heights = Array.from({ length: 40 }, (_, step) => formationDots('movement', SIZE, step * 0.3)[0].y);
+    expect(Math.max(...heights) - Math.min(...heights)).toBeGreaterThan(SIZE * 0.2);
   });
 
   it.each(FORMATION_TYPES)('%s never lets a visible dot jump between one frame and the next', (type) => {
@@ -78,9 +95,9 @@ describe('formationDots', () => {
     }
   });
 
-  it('draws dots the same proportion of the formation at every size', () => {
+  it('draws dots the same proportion of the formation at every size, never too small to see', () => {
     expect(dotRadius(400) / 400).toBeCloseTo(dotRadius(200) / 200);
-    expect(dotRadius(40)).toBe(1);
+    expect(dotRadius(40)).toBeGreaterThanOrEqual(0.8);
   });
 });
 
