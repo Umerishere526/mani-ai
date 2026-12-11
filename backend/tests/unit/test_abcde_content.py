@@ -193,10 +193,12 @@ def test_a_question_is_clear_from_the_start_and_its_purpose_is_never_limited():
     """muhammad's investor-meeting chat (2026-12-10): "What would hearing either of those things mean for you at
     work?" came right after he said what each answer would do to him, because what is at stake was not counted as
     heard. Lolly, 2026-12-11: questions serve different purposes (gathering, self-awareness, challenging, clarifying,
-    moving forward), so no list limits what a question may ask about. Her lead-ins ("Before we work on a strategy,
+    moving forward), so no list limits what a question may ask about. Her threshold chats ask plainly ("How has this
+    changed the way you feel about your job?") and never hedge with "if anything". Her lead-ins ("Before we work on a strategy,
     ...") hold back something the person expects."""
     core = (PROMPTS_DIR / "mani.md").read_text()
     assert "so they know from the start what you are asking and about which part of what they told you" in core
+    assert 'Ask it plainly, with no hedge such as "if anything" or "if at all"' in core
     assert "anchored to their situation" not in core
     assert "Never ask what an outcome they fear would mean to them" not in core
     assert "When your question holds back something they are expecting next, you may begin it with a few words" in core
@@ -324,3 +326,14 @@ def test_a_worry_about_an_employer_s_future_does_not_bar_the_framework():
     assert "A worry about what may happen to an employer or a business is not this danger" in guide
     barred = Signals.model_fields["framework_barred"].description
     assert "to the person themselves" in barred and "business's future is not this" in barred
+
+
+def test_a_worry_about_their_response_is_met_with_what_to_do_and_no_further_script():
+    """Her three workplace threshold chats give the words once, with the approaches; when the person then says "I
+    still think he will tell me to just get it done", MANI describes what to do ("give him a concrete update on what
+    you can complete and when") and writes no further sentence to say. muhammad's Directive chat of 2026-12-11 got a
+    quoted sentence for each of two worries. Words they ask for outright are still given."""
+    practical = phases_section("practical")
+    assert "what to do if they do, said as what to do" in practical
+    assert "write more words to say only when they ask" in practical
+    assert "When they ask outright for something (an example, the words to say" in (PROMPTS_DIR / "mani.md").read_text()

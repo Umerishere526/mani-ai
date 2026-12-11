@@ -861,19 +861,22 @@ the same change as the work.**
   `test_a_genuine_misreading_lifts_a_restriction_when_the_setting_allows_and_im_fine_now_never_does`,
   `test_while_paused_a_message_is_answered_with_the_restriction_and_an_edit_or_follow_up_is_refused`.
 - **A question is clear and specific, so they know from the start what is asked and about which part of what they
-  said; no list limits what a question may ask about. What is at stake counts as heard once they have said what the
-  outcome they fear would do to them. When a question holds back something they are expecting next, it may begin
+  said; no list limits what a question may ask about. It is asked plainly, with no hedge such as "if anything" or
+  "if at all". What is at stake counts as heard once they have said what the outcome they fear would do to them. When a question holds back something they are expecting next, it may begin
   with a few words that say so, never as an apology. Beliefs that are connected for the person are explored together
   through questions, and they are never made to choose one.**
   Because Lolly's email of 2026-12-11 says questions serve different purposes and must not be restricted to the
   person's situation; the closed list and the ban on asking what a feared outcome would mean, both from one chat,
-  are removed (2026-12-11).
+  are removed (2026-12-11). Her threshold chats ask plainly ("How has this changed the way you feel about your
+  job?") and never use "if anything"; MANI added it at A, C or D in every run of 2026-12-11, though the prompt never
+  asked for it (2026-12-11).
   `test_a_question_is_clear_from_the_start_and_its_purpose_is_never_limited`,
   `test_an_accepted_belief_ends_e_even_when_the_feeling_stays` in `test_abcde_content.py`; the question rule
   in `content/prompts/mani.md`, `## understand` in `content/prompts/phases.md`, stage `effective` in
   `content/frameworks/abcde.md`. Five repeated lines were removed from the prompt to make room (2026-12-10). The
   lead-in was first written for a question that "changes direction" and was not followed in two chats; reworded
-  the same day to her "Before we..." case. Not seen live since the change of 2026-12-11.
+  the same day to her "Before we..." case. Seen live on 2026-12-11: no hedge in two Directive chats (27 replies).
+  The plain wording is not yet seen in Reflective or Supportive.
 - **When they say they are not sure or do not know at a stage, Mani judges what would help: a clearer or smaller
   question, encouragement, a possibility built only from what they already said, or leaving them with what they have
   recognized; it never asks the same thing again, and at A or B the framework is not helping. The closing replies never say their answer back: after the most-helpful answer, one
@@ -888,7 +891,7 @@ the same change as the work.**
   `test_not_sure_inside_the_framework_is_met_with_judgment_and_never_the_same_question`,
   `test_the_closing_replies_never_say_their_answer_or_the_last_reply_again` in `test_abcde_content.py`; stage
   `effective` in `content/frameworks/abcde.md`, `## abcde`, `## takeaway` and `## effectiveness` in
-  `content/prompts/phases.md`. The prompt size limit is 29,750 characters (`test_facts.PROMPT_BUDGET`), and a style's
+  `content/prompts/phases.md`. The prompt size limit is 29,750 characters (`test_facts.PROMPT_BUDGET`), and the reply that ends the framework may be 2,450 longer (`ENDING_REPLY_BUDGET`, raised from 2,300 on 2026-12-11), and a style's
   `## abcde` section may hold four of her exchanges. Seen live on 2026-12-10: E and "not sure" in one chat, the
   conclusion in two (a step chosen, none chosen). Seen live on 2026-12-11 for an accepted belief with the feeling
   remaining; the other cases not yet.
@@ -1504,9 +1507,14 @@ the same change as the work.**
   stays on D there. Held by `test_d_stays_for_one_further_question_when_they_say_nothing_challenges_the_belief`.
   The stage purposes in `content/frameworks/abcde.md`, sent in the framework guide; `phases.md` abcde.
 - **Practical options take one of her two shapes: with another person or a decision, two or three approaches with the
-  words to say, their choice, how the other person may respond and what to do then; for a habit, steps one at a time,
-  each tried there and then** (muhammad, 2026-12-02). Because her Workplace and Personal conversations. `phases.md`
-  practical.
+  words to say, their choice, how the other person may respond and what to do then; a worry about that response is
+  met with what to do, said plainly, and more words to say only when they ask; for a habit, steps one at a time,
+  each tried there and then** (muhammad, 2026-12-02). Because her Workplace and Personal conversations: all three
+  workplace chats give the words once, with the approaches, and answer "he will tell me to just get it done" with
+  "give him a concrete update on what you can complete and when"; a Directive chat of 2026-12-11 got a new sentence
+  to say for each of two worries (2026-12-11). `phases.md` practical;
+  `test_a_worry_about_their_response_is_met_with_what_to_do_and_no_further_script` in `test_abcde_content.py`. Seen
+  live on 2026-12-11 in two Directive chats, three worries, no further script.
 - **Once Mani's reply gathers what was worked through with them (the chosen approach and how the other person may
   respond, or the last step tried, or their own conclusion once an option or step has been worked through), code asks "Of everything we discussed today, what feels
   most helpful to you?";

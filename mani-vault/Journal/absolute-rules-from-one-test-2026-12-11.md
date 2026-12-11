@@ -67,6 +67,28 @@ back, said feelings can take time to follow a change in thinking, offered no sma
 wanted practical ways to manage it; on yes the framework closed and one step began. The other reworded rules were
 not exercised.
 
+## Two habits found by reading her chats
+
+An outside evaluation of muhammad's Directive chat (2026-12-11) raised many points. Most contradicted her design
+(the stage lines, connected beliefs taken together, D's job, an accepted belief ending E). Two were checked against
+her threshold chats and held:
+
+- **"What, if anything, ..."** appears nowhere in her chats and nowhere in our prompt; the model added it at A, C or
+  D in every run. Claude's guess, untested: the many "never assume, never invent" lines make it hedge. The question
+  rule now says to ask plainly, naming "if anything" and "if at all" (it used both).
+- **A script for every worry.** Her three workplace chats give words once, with the approaches; a worry about the
+  other person's response gets what to do, described. The practical rule now says so, with words on request.
+
+Both were seen live the same day in two Directive chats: 27 replies with no hedge, three worries with no further
+script. Reflective and Supportive not yet.
+
+Claude agreed with the evaluation that a goal put as a yes or no ("Is your goal to ...?") was a leading question.
+Wrong: her own workplace chat asks it that way ("Is finding a way to protect both your well-being and your career
+what you want?"). Read her chats before agreeing with a criticism, not only before proposing a rule.
+
+Sizes: the two additions put the ending reply 130 over, so its allowance above the main limit rose from 2,300 to
+2,450. Reflective has about 25 characters spare on each; the next addition needs room made first.
+
 ## Open
 
 - E's end condition first said "still unsure after you answered a doubt once". muhammad ruled on 2026-12-10 that a

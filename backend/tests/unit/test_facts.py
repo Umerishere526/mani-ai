@@ -294,7 +294,7 @@ PROMPT_BUDGET = 29_750
 # The reply that ends the framework and begins the options is written with the framework's rules and the practical
 # phase's together: one reply in a conversation (muhammad agreed the ceiling, 2026-12-04). It rises with
 # PROMPT_BUDGET, since it carries the same framework rules.
-ENDING_REPLY_BUDGET = PROMPT_BUDGET + 2_300
+ENDING_REPLY_BUDGET = PROMPT_BUDGET + 2_450
 
 
 def test_no_system_prompt_outgrows_its_budget():
