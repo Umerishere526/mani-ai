@@ -69,8 +69,8 @@ not exercised.
 
 ## Open
 
-- E's end condition says "still unsure after you answered a doubt once". muhammad ruled on 2026-12-10 that a count
-  is a gate; this "once" is one. It was approved with the rest of the wording on 2026-12-11 and is worth raising
-  again if E is seen leaving too early or staying too long.
+- E's end condition first said "still unsure after you answered a doubt once". muhammad ruled on 2026-12-10 that a
+  count is a gate, so on 2026-12-11 it was reworded to "still unsure after their doubt was answered", with no
+  number. Not seen live: watch whether E leaves too early or stays too long.
 - One reply in that run got no answer from the model for 45 seconds and the fallback line was shown; the same
   message sent again worked. Cause not found.

@@ -143,7 +143,8 @@ def test_e_answers_what_still_holds_and_a_doubt_about_themselves_gets_a_smaller_
     and being unsure is a legitimate place to go on from."""
     effective = abcde["stages"]["effective"]
     assert "E lasts as long as it needs" not in effective["purpose"]
-    assert "they are still unsure after you answered a doubt once" in effective["ready_when"]
+    assert "once" not in effective["ready_when"], "a count is a gate (muhammad, 2026-12-10)"
+    assert "they are still unsure after their doubt was answered" in effective["ready_when"]
     assert "keep the part they accept and answer what still holds with something they told you" in effective["purpose"]
     assert "offer a smaller belief they can hold today" in effective["purpose"]
     assert "say the risk is real and that they do not have to accept the belief, and go on" in effective["purpose"]
