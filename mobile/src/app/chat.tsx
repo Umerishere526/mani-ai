@@ -1,15 +1,16 @@
-// ABOUTME: Chat screen route: mani's greeting with the conversation styles it offers, then the conversation, its composer and the
+// ABOUTME: Chat screen route: mani's greeting with the conversation styles it offers over the message box, then the conversation, its composer and the
 // ABOUTME: suggested-reply buttons, over the bottom nav; the safety pause blocks sending in every thread.
 
 import { useEffect, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, StatusBar, View } from "react-native";
 import { useLocalSearchParams, router } from "expo-router";
 import { AppHeader, BottomNav } from "@/components/shared";
-import { ChatConversation, ChatOpening, LoadFailed, type ChatInputBarRef } from "@/components/chat";
+import { ChatConversation, ChatInputBar, ChatOpening, LoadFailed, type ChatInputBarRef } from "@/components/chat";
 import { useChat } from "@/hooks/useChat";
 import { useChatSafety } from "@/providers";
 import { promptAction } from "@/lib/chat";
 import type { SmartPrompt } from "@/types/chat";
+import en from "@/dictionaries/en.json";
 
 export default function ChatScreen() {
   const params = useLocalSearchParams<{ threadId?: string; requestNewThread?: string; opener?: string }>();
@@ -64,14 +65,20 @@ export default function ChatScreen() {
 
   const renderBody = () => {
     if (!chat.started) {
+      // The message box shows under the styles before one is chosen, so the opening reads as the chat itself (Manasa).
       return (
-        <ChatOpening
-          opening={chat.opening}
-          defaultStyle={chat.defaultStyle}
-          failed={chat.loadFailed}
-          onRetry={chat.reload}
-          onSelect={chat.chooseStyle}
-        />
+        <>
+          <ChatOpening
+            opening={chat.opening}
+            defaultStyle={chat.defaultStyle}
+            failed={chat.loadFailed}
+            onRetry={chat.reload}
+            onSelect={chat.chooseStyle}
+          />
+          {chat.loadFailed ? null : (
+            <ChatInputBar value="" onChangeText={setInputValue} onSend={() => undefined} placeholder={en.chat.chooseStyleFirst} disabled />
+          )}
+        </>
       );
     }
     if (chat.loadFailed) return <LoadFailed onRetry={chat.reload} />;

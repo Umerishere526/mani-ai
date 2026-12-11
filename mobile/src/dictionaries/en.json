@@ -501,6 +501,7 @@
     "messageInputLabel": "Message input",
     "messageInputHint": "Type your message here",
     "messagePlaceholder": "Message",
+    "chooseStyleFirst": "Choose a style above to start",
     "getHelpLabel": "Get help",
     "getHelp": "Get Help",
     "goBackLabel": "Go back",
