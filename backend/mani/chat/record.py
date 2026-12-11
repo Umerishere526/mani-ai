@@ -15,7 +15,7 @@ NAME_CHARS = 60
 LINE_CHARS = 200
 WHEN = ("past", "now", "upcoming", "unsaid")
 # Each reply, oldest first: the question it asked ("" for none) and what that question was for, whether it was in the
-# open chat, its move and the gist of what it gave, its opening words and their kind, and once their next message answers its
+# open chat, its move and the gist of what it gave, its opening words, and once their next message answers its
 # question, the gist of that answer.
 REPLIES = "replies"
 REPLIES_KEPT = 12
@@ -23,10 +23,6 @@ REPLIES_KEPT = 12
 MOVES = ("acknowledge", "reflect", "reassure", "highlight", "summarize", "help")
 GIST_CHARS = 80
 OPENING_WORDS = 4
-# How a reply's text opens (TurnReply.opening): with no acknowledgement, or by acknowledging one thing in what they
-# said; anything else is kept as "other".
-NO_OPENING = "none"
-OPENINGS = (NO_OPENING, "feeling", "meaning", "impact", "tension", "concern", "reflect_back")
 DECLINED = "declined"
 FINISHED = "finished"
 # A request they made (an example, the words to say, help deciding, a tool, what to do) that the latest reply did not
@@ -230,7 +226,7 @@ def library(record: dict) -> str | None:
 
 def replies(record: dict) -> list[dict]:
     """The replies kept, oldest first, each as {"q": the question or "", "intent": what it was for, "open_chat": whether
-    it was in the open chat, "move", "gist", "opens": its first words, "opening": the kind it chose}, with "answer" once their next message answered
+    it was in the open chat, "move", "gist", "opens": its first words}, with "answer" once their next message answered
     the question."""
     return list(record.get(REPLIES) or [])
 
@@ -238,15 +234,6 @@ def replies(record: dict) -> list[dict]:
 def opening_words(text: str) -> str:
     """A reply's first OPENING_WORDS words, without the punctuation that ends them."""
     return " ".join(text.split()[:OPENING_WORDS]).rstrip(".,!?;:")
-
-
-def opening_kind(chosen: str, text: str) -> str:
-    """The kind of opening a reply is kept with: the one it chose when that is one of OPENINGS, none for a reply with
-    no text, "other" for anything else."""
-    chosen = chosen.strip().lower()
-    if not text.strip():
-        return NO_OPENING
-    return chosen if chosen in OPENINGS else "other"
 
 
 def with_answer(record: dict, answer: str) -> dict:
@@ -259,12 +246,11 @@ def with_answer(record: dict, answer: str) -> dict:
     return {**record, REPLIES: [*kept[:-1], {**kept[-1], "answer": answer}]}
 
 
-def with_reply(record: dict, *, question: str, intent: str, open_chat: bool, move: str, gist: str, text: str,
-               opening: str = "") -> dict:
+def with_reply(record: dict, *, question: str, intent: str, open_chat: bool, move: str, gist: str, text: str) -> dict:
     """The record with this reply added, keeping the latest REPLIES_KEPT."""
     move = move.strip().lower()
     entry = {"q": question, "intent": intent, "open_chat": open_chat, "move": move if move in MOVES else "other",
-             "gist": _clip(gist, GIST_CHARS), "opens": opening_words(text), "opening": opening_kind(opening, text)}
+             "gist": _clip(gist, GIST_CHARS), "opens": opening_words(text)}
     return {**record, REPLIES: [*replies(record), entry][-REPLIES_KEPT:]}
 
 

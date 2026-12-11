@@ -180,7 +180,7 @@ def test_an_accepted_belief_ends_e_even_when_the_feeling_stays(abcde):
     assert "When they accept the belief, E is done, even when the feeling is still there" in purpose
     assert "feelings can take time to follow a change in thinking" in purpose
     assert "never offer a smaller belief, change or question the belief they accepted" in purpose
-    assert "or go back into the feeling unless they ask to" in purpose
+    assert "or go back into the feeling unless they show they want or need to" in purpose
     assert "or the feeling stays after they accept the belief" not in purpose
     assert 'A "feeling that" they must do something is part of the old belief' in purpose
     assert "the belief at the center of what D worked on" in purpose
@@ -237,9 +237,15 @@ def test_the_closing_replies_never_say_their_answer_or_the_last_reply_again():
 
 def test_c_s_link_opens_the_reply_that_moves_to_d_and_d_never_reads_their_fact_for_them(abcde):
     """A Directive chat (2026-12-08): "i slack off tasks... i lose focus" was never tied to the deadline they fear
-    missing, and a perfect deadline record was told back as "a reason to worry"."""
+    missing, and a perfect deadline record was told back as "a reason to worry". A Directive chat (2026-12-11): the
+    link was said on entering C and again on entering D, and B restated the event A had just stated."""
     stages = abcde["stages"]
-    assert "that link is the first sentence of the reply that moves to D" in stages["consequence"]["purpose"]
+    consequence = stages["consequence"]["purpose"]
+    assert "how what they did can feed it, is said once in the whole framework" in consequence
+    assert "as the first sentence of the reply that moves to D" in consequence
+    assert "Once both are told, link the belief" not in consequence
+    moving = phases_section("abcde")
+    assert "what they already told you for this stage in a few words, left out when an earlier reply said it" in moving
     assert "is said as they gave it: never tell them it is a reason to worry" in stages["dispute"]["purpose"]
 
 
@@ -262,7 +268,7 @@ def test_c_asks_only_the_side_not_yet_told_and_then_links_the_belief_to_what_the
     told = abcde["stages"]["consequence"]["purpose"]
     assert "what else the belief affects" not in told
     assert "Ask only about the side they have not told" in told
-    assert "link the belief to what they felt and what they did" in told
+    assert "The link between the belief and what they felt and did" in told
 
 
 def test_d_stays_for_one_further_question_when_they_say_nothing_challenges_the_belief(abcde):

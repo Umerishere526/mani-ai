@@ -28,9 +28,9 @@ HELD_START = ("They tapped to start the set, but this reply is about their safet
 # is barred: none before their OFFER_FROM_MESSAGE-th, then when it fits and would help (Lolly, 2026-12-02: "when it
 # has gathered sufficient context and determined that the framework would be appropriate and beneficial").
 NO_OFFER_YET = "No offer can be made yet."
-OFFER_WHEN_IT_FITS = ("Introduce the framework, before any practical steps, once they have said what they want or what "
-                      "the standard they feel they fail means to them, and you can say why it fits them and it would "
-                      "help them. When it would not help them now, set framework_unfit and keep understanding their "
+OFFER_WHEN_IT_FITS = ("Introduce the framework, before any practical steps, once you understand their situation and what "
+                      "they want, and you can say why it fits them and it would help them, never in the reply to "
+                      "something heavy they have just told you. When it would not help them now, set framework_unfit and keep understanding their "
                       "situation: practical help comes only when they ask outright.")
 # What a reply does when it enters a phase from outside that phase's own section (phases.md): a gathered plan that
 # waited through a goodbye, and steps changed after an answer that did not settle them.
@@ -384,10 +384,6 @@ def ledger_lines(kept: list[dict], *, open_chat: bool) -> list[str]:
     if opened := [entry["opens"] for entry in kept[-OPENERS_SHOWN:] if entry.get("opens")]:
         lines.append(f"Your recent replies opened with: {'; '.join(f'\"{words}\"' for words in opened)}. Open this "
                      "one differently.")
-    kinds = [entry.get("opening") for entry in kept[-2:]]
-    if len(kinds) == 2 and kinds[0] == kinds[1] and kinds[0] in rec.OPENINGS and kinds[0] != rec.NO_OPENING:
-        lines.append(f"Your last two replies both opened with the same kind of acknowledgement ({kinds[0]}). Open "
-                     "this one with another kind, or with none.")
     run = next((i for i, entry in enumerate(reversed(kept)) if not (entry.get("q") and entry.get("open_chat"))),
                len(kept))
     if open_chat and run >= 3:

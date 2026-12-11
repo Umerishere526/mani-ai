@@ -891,7 +891,7 @@ the same change as the work.**
   `test_not_sure_inside_the_framework_is_met_with_judgment_and_never_the_same_question`,
   `test_the_closing_replies_never_say_their_answer_or_the_last_reply_again` in `test_abcde_content.py`; stage
   `effective` in `content/frameworks/abcde.md`, `## abcde`, `## takeaway` and `## effectiveness` in
-  `content/prompts/phases.md`. The prompt size limit is 29,750 characters (`test_facts.PROMPT_BUDGET`), and the reply that ends the framework may be 2,450 longer (`ENDING_REPLY_BUDGET`, raised from 2,300 on 2026-12-11), and a style's
+  `content/prompts/phases.md`. The prompt size limit is 30,000 characters (`test_facts.PROMPT_BUDGET`, raised from 29,750 on 2026-12-11), and the reply that ends the framework may be 2,450 longer (`ENDING_REPLY_BUDGET`, raised from 2,300 on 2026-12-11), and a style's
   `## abcde` section may hold four of her exchanges. Seen live on 2026-12-10: E and "not sure" in one chat, the
   conclusion in two (a step chosen, none chosen). Seen live on 2026-12-11 for an accepted belief with the feeling
   remaining; the other cases not yet.
@@ -1481,16 +1481,17 @@ the same change as the work.**
   `test_the_starting_turn_opens_the_first_stage_only`, `test_finish_before_the_last_stage_opens_the_feelings_check`,
   `test_stop_records_the_framework_declined` in `test_decide.py`;
   `test_after_e_the_feelings_check_then_the_closing_buttons` in `test_turn.py`.
-- **Phase 1 follows her benchmarks: each reply adds one thing from what they said and asks one question; before the
-  framework Mani knows the concrete problem, what they tried, what they fear or concluded, what is at stake, how it
-  affects them and what they want; the offer comes in the reply after they say what they want, or what the standard
-  they feel they fail means to them** (muhammad, 2026-12-02: "follow them … what should it ask and what movement").
-  Because the live test of 2026-12-01 found Phase 1 cut short and Directive interpreting before it understood, while
-  her Workplace and Personal conversations take five to seven replies to reach the offer. `phases.md` understand,
-  `facts.OFFER_WHEN_IT_FITS`.
+- **Phase 1 follows her benchmarks: each reply asks one question, taken from what they just said; before the
+  framework Mani understands the concrete problem, what they tried, what they fear or concluded, what is at stake,
+  how it affects them and what they want, in whatever order the conversation gives them and never worked through as
+  a list; the offer comes once Mani understands these, never in the reply to something heavy, and never before their
+  fifth message** (muhammad, 2026-12-02; the order and the offer's timing changed 2026-12-11).
+  Because three chats of 2026-12-11 showed Mani choosing its next question from the list and passing over "it would
+  mean I'm selfish", and muhammad ruled that understanding may take more turns and a late offer is not a fault
+  (2026-12-11). `phases.md` understand, `facts.OFFER_WHEN_IT_FITS`.
 - **Inside ABCDE each stage makes her move: A stays until the event or the ongoing pattern is clear, and then asks one new thing about it, never a
-  confirmation; B says back the whole belief, what they concluded and what leads them to it; C connects it to what they felt and did and asks one new thing about what it is doing to them; D never questions what happened and may examine their reading of the other person as well as what they say will happen (muhammad, 2026-12-08), and when they say nothing challenges the belief it stays on D for one further question, about anything that does not fit the belief or about something they already said, inventing no evidence, and then goes on, because they do not have to disprove it (2026-12-09); E first asks
-  which belief still feels true, offers one in quotes and never presses a doubt: the new belief keeps what is true and refuses the old conclusion or opens another way, and is never the old belief, its feeling or their own sentence said back; once they accept a belief E is complete, even when the feeling remains: Mani says feelings can take time to follow a change in thinking, offers no smaller belief, does not change or question the accepted belief or return to the feeling unless they ask, and asks whether they would like practical ways to manage what they still feel; a part of the old belief they still hold, even when they call it a feeling, is answered from what they told Mani; a doubt about themselves gets a smaller belief they need not fully believe yet; a real risk from someone else is acknowledged and E goes on; someone still unsure after their doubt was answered goes on; the new belief answers the central belief, and a connected belief they do not raise at E is left (Lolly, 2026-12-11); Mani stays on a stage while anything
+  confirmation; B says back the whole belief, what they concluded and what leads them to it; C asks only the side not yet told, then one new thing about what the belief is doing to them; the link between the belief and what they felt and did is said once in the framework, as the first sentence of the reply that moves to D; a reply that moves to a stage says what they already told for it in a few words, and leaves it out when an earlier reply said it (2026-12-11); D never questions what happened and may examine their reading of the other person as well as what they say will happen (muhammad, 2026-12-08), and when they say nothing challenges the belief it stays on D for one further question, about anything that does not fit the belief or about something they already said, inventing no evidence, and then goes on, because they do not have to disprove it (2026-12-09); E first asks
+  which belief still feels true, offers one in quotes and never presses a doubt: the new belief keeps what is true and refuses the old conclusion or opens another way, and is never the old belief, its feeling or their own sentence said back; once they accept a belief E is complete, even when the feeling remains: Mani says, in its style, that feelings can take time to follow a change in thinking, offers no smaller belief, does not change or question the accepted belief or return to the feeling unless they show they want or need to (manasa, 2026-12-11), and asks whether they would like practical ways to manage what they still feel; a part of the old belief they still hold, even when they call it a feeling, is answered from what they told Mani; a doubt about themselves gets a smaller belief they need not fully believe yet; a real risk from someone else is acknowledged and E goes on; someone still unsure after their doubt was answered goes on; the new belief answers the central belief, and a connected belief they do not raise at E is left (Lolly, 2026-12-11); Mani stays on a stage while anything
   about it is unclear and asks an open or clarifying question, with no stage line; the framework is a conversation,
   never a questionnaire (muhammad, 2026-12-03); no practical step or recommendation is given inside it, Mani never
   says which choice it would make, and E offers the belief and nothing else (2026-12-03)** (muhammad, 2026-12-02). Because her
@@ -1535,13 +1536,20 @@ the same change as the work.**
   in `test_turn.py`. After Feel the same or I'm not sure yet, when they add no step and nothing they raised is open, the next reply is the conclusion: it names the steps or words they chose and what they said helped, and how they feel is not asked again (manasa's test, 2026-12-04). `phase.after_turn` (unsettled practical with `ready_to_conclude`), `facts.after_set_lines`;
   `test_im_not_sure_yet_then_too_soon_to_tell_closes_with_what_they_take_with_them`,
   `test_someone_still_unsure_who_adds_nothing_more_gets_the_conclusion_and_is_not_asked_how_they_feel_again`.
-- **Mani chooses how each reply opens before writing it (no acknowledgement, a feeling, what it means, what it costs,
-  a tension, the concern underneath, or their point said back to check it); code tells it when two replies in a row
-  opened the same kind; nothing is blocked and no count limits acknowledgements.**
-  Because a wording rule alone did not stop a paraphrase before every question in the live replay of 2026-12-04, and
-  choosing a question's job before its words is what fixed mechanical questions (2026-12-04).
-  `TurnReply.opening`, `rec.OPENINGS`, `facts.ledger_lines`,
-  `test_two_replies_in_a_row_that_opened_the_same_way_are_told_to_the_next_one`.
+- **The line that shows Mani heard them is its own part of the reply (`acknowledgement`), and code decides whether it
+  is shown: in Directive and Supportive in Mani's first two replies, in Reflective never, and in every style when the
+  conversation is on safety. What the instructions require Mani to say back or take in (a changed belief, a corrected
+  understanding, what they learned, what they want before an offer) and its response to something heavy they just
+  said (a loss, a death, a judgment about themselves, a fear) are part of the text and always shown; something heavy
+  is taken up before anything else, in every phase and inside the framework.**
+  Because Lolly asked on 2026-12-11 for the summaries to stop after the first or second exchange, five wording rules
+  had not made them short, and her Reflective chats open on a question alone or one line that adds something
+  (2026-12-11).
+  `reply.shows_acknowledgement`, `reply.as_sent`, `runner.run`; Cadence in `content/prompts/mani.md`;
+  `test_the_acknowledgement_is_shown_in_the_first_two_replies_and_hidden_after`,
+  `test_reflective_never_shows_the_acknowledgement_outside_safety` in `test_reply.py`. Seen live 2026-12-11 in all
+  three styles. Known side effect, seen once in about 70 replies: a text whose first sentence points back at the
+  hidden line.
 - **In every style a reply may acknowledge or paraphrase what they said, in Mani's own words and with something of its
   own, never as their message handed back; a conclusion they drew is not questioned until Mani understands what is
   behind it; and with another person or a decision, two or three approaches are set out together before they ask.**

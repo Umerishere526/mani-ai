@@ -1,4 +1,4 @@
-# ABOUTME: The turn's one reply as the model fills it: its question and plan, people and events, how it opens, what Mani says and
+# ABOUTME: The turn's one reply as the model fills it: its question and plan, people and events, its acknowledgement, what Mani says and
 # ABOUTME: gives, what happens next, its safety judgment, notes and signals. Field descriptions are what the model reads; they match mani.md.
 
 from __future__ import annotations
@@ -177,12 +177,13 @@ class TurnReply(BaseModel):
     events: list[Event] = Field(default_factory=list, description=(
         "What happened, is happening or is coming, as they said it, rewritten whole each turn the same way. An upcoming "
         "event becomes past only when they say it happened. At most 10." + NO_GENDER))
-    opening: str = Field(default="", description=(
-        "How your text opens, chosen before you write it: none, feeling, meaning, impact, tension, concern or "
-        "reflect_back. See Cadence in your instructions."))
+    acknowledgement: str = Field(default="", description=(
+        "The one short sentence that shows you heard them, exactly as they would read it; empty when your question "
+        "or your text already shows it. See Cadence in your instructions."))
     text: str = Field(description=(
-        "What you say to them before your question, exactly as they will read it; empty when the question is enough "
-        "by itself. It never asks anything: your one question goes only in question.ask."))
+        "What you add or give, exactly as they will read it, before your question: an insight, a connection, "
+        "direction, or the help they asked for; empty when the question is enough by itself. It holds no "
+        "acknowledgement and never asks anything: your one question goes only in question.ask."))
     request_open: str = Field(default="", description=(
         "When they have asked you for something specific (an example, the words to say, help deciding, a tool, what to "
         "do) and this reply does not fully give it, that request in a few of their words. Not knowing what to do, "
@@ -205,6 +206,34 @@ class TurnReply(BaseModel):
         "In the conclusion: the one Library exercise you recommend, its exact title from the list in the facts."))
     title: str | None = Field(default=None, description="Only when the facts ask for a title.")
     signals: Signals = Field(default_factory=Signals, description="What their words show so far.")
+
+
+# Lolly, 2026-12-11: after the first or second exchange the line that says "I heard you" is no longer shown.
+ACKNOWLEDGED_REPLIES = 2
+
+
+# Her Reflective chats open on a question alone or on one line that adds something, never on their message said back
+# (mani-threshold-workplace-chat, Reflective, Phase 1), so Reflective shows no acknowledgement outside safety.
+UNACKNOWLEDGED_STYLE = "reflective"
+
+
+def shows_acknowledgement(reply: TurnReply, *, style: str, their_messages: int, on_safety: bool) -> bool:
+    """Whether the person sees this reply's acknowledgement: whenever the conversation is on safety or their message
+    speaks of danger; otherwise in Mani's first ACKNOWLEDGED_REPLIES replies to their own messages, and never in
+    Reflective."""
+    spoken = reply.safety.level != "none" or reply.safety.own_life != "none" or reply.safety.self_harm != "none"
+    if on_safety or spoken:
+        return True
+    return style != UNACKNOWLEDGED_STYLE and their_messages <= ACKNOWLEDGED_REPLIES
+
+
+def as_sent(reply: TurnReply, *, style: str, their_messages: int, on_safety: bool) -> TurnReply:
+    """The reply with its text as the person will read it: the acknowledgement in front when it is shown, and the
+    text alone when it is not. The acknowledgement stays in its own field for the trace."""
+    if not shows_acknowledgement(reply, style=style, their_messages=their_messages, on_safety=on_safety):
+        return reply
+    joined = " ".join(part for part in (reply.acknowledgement.strip(), reply.text.strip()) if part)
+    return reply.model_copy(update={"text": joined})
 
 
 @lru_cache

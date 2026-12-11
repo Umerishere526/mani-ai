@@ -23,7 +23,7 @@ from mani.chat.greeting import (
     resolve_style, section_line,
 )
 from mani.chat.repairs import clean_title, start_buttons
-from mani.chat.reply import TurnReply, shaped
+from mani.chat.reply import TurnReply, as_sent, shaped, shows_acknowledgement
 from mani.chat.techniques import FEELINGS, OFFERING, STEPS
 from mani.config import get_settings
 from mani.text import copies_last_reply
@@ -282,6 +282,7 @@ async def _respond(
         drops_question=functools.partial(_drops_question, record, now, content, holding=holding),
         too_early=now == phase.UNDERSTAND and not record.get(rec.PENDING_REQUEST),
         leaving_system=leaving,
+        as_sent=functools.partial(as_sent, style=style_name, their_messages=messages_sent, on_safety=holding),
     )
     if call is None:
         return await _unanswered(conn, ctx, content, crisis.FAILED[urgency], before=before, tapped=tapped, client_message_id=client_message_id,
@@ -338,6 +339,7 @@ async def _restricted(
         reasoning_effort=parameters.get("reasoning_effort"), routing=routing, user_id=claims.user_id,
         thread_id=ctx.thread.id, prompt_version_id=None,
         owes_question=False, drops_question=lambda _reply: False, too_early=False, during_pause=active.id,
+        as_sent=functools.partial(as_sent, style=style_name, their_messages=person_messages(ctx), on_safety=True),
     )
     if call is None:
         return await _restricted_reply(conn, ctx, content, fixed, active, lead, client_message_id,
@@ -567,7 +569,12 @@ async def _apply(
         "phase": phase.current(record, running, open_offer), "phased": decision.phased,
         "signals": [name for name, value in reply.signals if value is True], "resource": decision.resource,
         "action": reply.action, "framework": reply.framework, "stage": reply.stage,
-        "opening": rec.opening_kind(reply.opening, text), "safety": worry.traced(reply.safety), "paused": judgment.pausing or None,
+        "acknowledgement": {"text": reply.acknowledgement.strip(), "shown": shows_acknowledgement(
+            reply, style=resolve_style(
+                ctx.thread.conversation_style.value if ctx.thread.conversation_style else None,
+                ctx.profile.support_style.value if ctx.profile and ctx.profile.support_style else None),
+            their_messages=person_messages, on_safety=holding)} if reply.acknowledgement.strip() else None,
+        "safety": worry.traced(reply.safety), "paused": judgment.pausing or None,
         "danger": None if judgment.row is danger.Row.NONE else judgment.row.value,
         "buttons": [p.label for p in prompts], "latency_ms": call.latency_ms, "first_token_ms": call.first_token_ms,
         "refused": decision.refused, "offer_kept": decision.kept_open or None,
@@ -647,7 +654,7 @@ def _ledger_entry(reply: TurnReply, text: str, asked: str, *, open_chat: bool) -
     elif intent not in questions.INTENTS:
         intent = "unsaid"
     return {"question": asked, "intent": intent, "open_chat": open_chat, "move": reply.said.move,
-            "gist": reply.said.gist, "text": text, "opening": reply.opening}
+            "gist": reply.said.gist, "text": text}
 
 
 def _updates(ctx, reply: TurnReply, decision, judgment, *, record, check, answering, wants_title,

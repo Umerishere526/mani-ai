@@ -49,6 +49,8 @@ class _Request:
     # The system prompt with the practical phase's rules, for a framework stage whose prompt does not carry them: a
     # reply that leaves the stage for the help they asked for is written again with it. None on any other turn.
     leaving_system: str | None = None
+    # Puts the reply's acknowledgement in front of its text when the person is to see it (reply.as_sent).
+    as_sent: Callable[[TurnReply], TurnReply] | None = None
 
 
 class _ModelNeeded(Exception):
@@ -78,9 +80,10 @@ class Model:
         too_early = bool(kwargs.pop("too_early", False))
         during_pause = kwargs.pop("during_pause", None)
         leaving_system = kwargs.pop("leaving_system", None)
+        as_sent = kwargs.pop("as_sent", None)
         if self.request is None:
             raise _ModelNeeded(_Request(messages, schema, kwargs, version, owes_question, drops_question, too_early,
-                                        during_pause, leaving_system))
+                                        during_pause, leaving_system, as_sent))
         if self._answered:
             raise RuntimeError("a turn asked the model twice")
         self._answered = True
@@ -176,6 +179,8 @@ async def run(
         call = None
     if call is not None and isinstance(call.value, TurnReply):
         call = await _with_practical_rules(request, call)
+        if request.as_sent is not None:
+            call = replace(call, value=request.as_sent(call.value))
         theirs = [m["content"] for m in request.messages if m.get("role") == "user"]
         call, changed = await check.checked(call, said=theirs[-1] if theirs else "", everything="\n".join(theirs),
                                             kwargs=request.kwargs, settings=get_settings(),

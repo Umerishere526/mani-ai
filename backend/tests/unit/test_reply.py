@@ -3,16 +3,16 @@
 
 from openai.lib._pydantic import to_strict_json_schema
 
-from mani.chat.reply import Safety, TurnReply, shaped
+from mani.chat.reply import Safety, TurnReply, as_sent, shaped
 
 
 def test_the_reply_schema_is_accepted_as_a_strict_json_schema():
     schema = to_strict_json_schema(TurnReply)
-    assert set(schema["properties"]) == {"question", "people", "events", "opening", "text", "request_open", "said", "action", "framework", "stage",
+    assert set(schema["properties"]) == {"question", "people", "events", "acknowledgement", "text", "request_open", "said", "action", "framework", "stage",
                                          "safety", "notes", "library", "resource", "title", "signals"}
 
-    # The kind of opening is chosen before the words it opens.
-    assert list(schema["properties"]).index("opening") < list(schema["properties"]).index("text")
+    # The acknowledgement is written before the text, so the text is what the reply adds.
+    assert list(schema["properties"]).index("acknowledgement") < list(schema["properties"]).index("text")
 
 
 def test_a_turn_that_may_not_offer_is_never_shown_offer_or_a_set_to_name():
@@ -95,3 +95,38 @@ def test_the_offer_purpose_names_the_belief_in_their_words():
     you are inadequate"; ours said "explore those concerns"."""
     told = to_strict_json_schema(TurnReply)["$defs"]["Signals"]["properties"]["offer_purpose"]["description"]
     assert "the belief or pattern" in told and "never only their concerns" in told
+
+
+def _written(**safety) -> TurnReply:
+    return TurnReply(acknowledgement="That left you carrying it alone.", text="The timing is the part you can raise.",
+                     safety=Safety(level="none", **safety), notes="")
+
+
+def test_the_acknowledgement_is_shown_in_the_first_two_replies_and_hidden_after():
+    """Lolly, 2026-12-11: after the first or second exchange the "I heard you" part is no longer shown to the person,
+    and the reply goes to what moves the conversation forward."""
+    both = "That left you carrying it alone. The timing is the part you can raise."
+    for style, their_messages in (("directive", 1), ("supportive", 2)):
+        assert as_sent(_written(), style=style, their_messages=their_messages, on_safety=False).text == both
+    later = as_sent(_written(), style="supportive", their_messages=3, on_safety=False)
+    assert later.text == "The timing is the part you can raise."
+    # What Mani wrote is kept for the trace.
+    assert later.acknowledgement == "That left you carrying it alone."
+
+
+def test_a_safety_conversation_always_shows_the_acknowledgement():
+    """Her safety replies respond with care before the question, at any point in a conversation."""
+    both = "That left you carrying it alone. The timing is the part you can raise."
+    assert as_sent(_written(), style="reflective", their_messages=9, on_safety=True).text == both
+    assert as_sent(_written(own_life="thoughts"), style="reflective", their_messages=9, on_safety=False).text == both
+    unsure = TurnReply(acknowledgement="I want to be sure I understand.", text="", safety=Safety(level="unsure"), notes="")
+    assert as_sent(unsure, style="directive", their_messages=9, on_safety=False).text == "I want to be sure I understand."
+
+
+def test_reflective_never_shows_the_acknowledgement_outside_safety():
+    """Her Reflective workplace chat opens on three replies that are a question alone, and her Reflective personal
+    chat on one line that adds something; two Reflective openers of 2026-12-11 said the person's message back. An
+    insight still reaches them, because it is written in the text."""
+    for their_messages in (1, 2, 5):
+        sent = as_sent(_written(), style="reflective", their_messages=their_messages, on_safety=False)
+        assert sent.text == "The timing is the part you can raise."

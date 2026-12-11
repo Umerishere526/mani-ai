@@ -193,7 +193,7 @@ def test_a_line_that_says_their_message_back_is_never_named_or_rewritten():
     """Two Reflective chats (2026-12-06): the echo check named interpretations that reused their key words ("Wanting
     credit for it isn't the same as wanting a fight", "Feeling that you owe your parents seems to make each request
     feel like a test of whether you're a good daughter"), and its rewrites came back closer to their words than the
-    lines they replaced. How a reply opens is the model's choice (`TurnReply.opening`), and code does not judge it."""
+    lines they replaced. Code does not judge how close a line is to their words."""
     said = ("Last weekend, my brother asked me to take our parents to an appointment. I felt awful saying no, but I "
             "was also frustrated that he didn't even consider what I had going on.")
     for text in ("You felt awful saying no, even though you were frustrated that your plans weren't considered.",

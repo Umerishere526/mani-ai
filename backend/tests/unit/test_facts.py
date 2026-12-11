@@ -7,7 +7,7 @@ import functools
 import time
 import uuid
 
-from mani.chat import facts as facts_module, phase, record as rec
+from mani.chat import facts as facts_module, phase
 from mani.chat.facts import (
     BELIEF_AFTER_KEEP_CHATTING, BELIEF_RETURNS, ON_ASK, PLAN_WAITING, SAFETY, SAFETY_TRACK_LINE, STAY_WITH_ANSWER, STEPPED_BACK, facts, framework_guide, offerable,
     prompt_phase, system_prompt,
@@ -127,9 +127,8 @@ def test_the_people_and_events_kept_are_handed_back_with_their_relation_and_when
 
 
 def reply(q: str = "", intent: str = "none", *, open_chat: bool = True, move: str = "reflect", gist: str = "",
-          opens: str = "", opening: str = "") -> dict:
-    return {"q": q, "intent": intent, "open_chat": open_chat, "move": move, "gist": gist, "opens": opens,
-            "opening": opening}
+          opens: str = "") -> dict:
+    return {"q": q, "intent": intent, "open_chat": open_chat, "move": move, "gist": gist, "opens": opens}
 
 
 def test_each_question_asked_is_told_with_what_it_was_for_in_the_chat_and_in_a_set():
@@ -172,22 +171,19 @@ def test_a_move_to_steps_that_code_refused_is_told_to_the_next_reply_with_what_c
     assert "no steps or advice yet" not in facts_for(ctx(), record={"phase": "practical", "steps_refused": True})
 
 
-def test_two_replies_in_a_row_that_opened_the_same_way_are_told_to_the_next_one():
-    """Manasa's tests of 2026-12-04: every reply opened by saying her message back before its question. The model is
-    told what it has been doing; nothing is blocked."""
-    same = "same kind of acknowledgement (feeling)"
-    assert same in facts_for(ctx(), record={"replies": [reply(opening="meaning"), reply(opening="feeling"),
-                                                        reply(opening="feeling")]})
-    for kinds in (("feeling", "meaning"), ("none", "none"), ("other", "other"), ("feeling",), ("feeling", "")):
-        told = facts_for(ctx(), record={"replies": [reply(opening=kind) for kind in kinds]})
-        assert "same kind of acknowledgement" not in told, kinds
-
-
-def test_every_kind_of_opening_code_keeps_is_named_in_the_prompt_the_model_reads():
+def test_the_acknowledgement_is_its_own_part_of_the_reply_and_what_must_be_said_back_stays_in_the_text():
+    """Lolly, 2026-12-11: the summaries were long and repeated her on every reply. The prompt sends the line that
+    shows Mani heard them to its own field, which code shows or hides, and keeps what the instructions require Mani
+    to say back in the text."""
     for style in STYLES:
         prompt = system_prompt(seeded(), ctx(), summary_due=False, style=style, phase=phase.UNDERSTAND, may_offer=False)
-        for kind in rec.OPENINGS:
-            assert f"`{kind}`" in prompt, (style, kind)
+        assert "goes in `acknowledgement`, never in `text`" in prompt, style
+        assert "your text and your question read complete without it" in prompt, style
+        assert "is not an acknowledgement and goes in `text`" in prompt, style
+        # Three lines that mattered were hidden with the acknowledgement on 2026-12-11: a condolence for a father's
+        # death, the answer to "I'm nobody in that family" inside the framework, and what she wanted before the offer.
+        assert "what they just said they want before an offer" in prompt, style
+        assert "So does your response to something heavy they have just told you" in prompt, style
 
 
 def test_a_set_s_questions_neither_count_toward_nor_are_told_the_open_chat_run():
@@ -290,7 +286,7 @@ LONGEST_SUMMARY = ("The user is dealing with a manager who hands out work at the
 
 # Raised from 24,000 for the rules of 2026-12-08; the repetition found that day was about 340 characters (muhammad).
 # 27,200 holds D's further question when they say nothing challenges the belief (muhammad, 2026-12-09).
-PROMPT_BUDGET = 29_750
+PROMPT_BUDGET = 30_000
 # The reply that ends the framework and begins the options is written with the framework's rules and the practical
 # phase's together: one reply in a conversation (muhammad agreed the ceiling, 2026-12-04). It rises with
 # PROMPT_BUDGET, since it carries the same framework rules.
@@ -352,11 +348,18 @@ def test_understand_is_her_phase_one_with_nothing_to_tick_off_and_cost_never_a_t
     list of things to ask."""
     phases, core = seeded().require("phases").content, seeded().require("mani").content
     understand = composer.section(phases, "understand")
-    assert HER_THREE in understand and "How is this affecting you personally?" in understand
+    assert HER_THREE in understand
+    # Three chats of 2026-12-11: after "it would mean I'm selfish" the next question was the next thing on the list,
+    # and two of the three asked her quoted question word for word. The question comes from what they just said.
+    assert "Ask one question, and take it from what they just said." in understand
+    # Something heavy is taken up first in every phase, so the rule sits where every phase reads it.
+    assert "take it up before anything else, in every phase and inside the framework" in core
+    assert "never worked through as a list" in understand and "How is this affecting you personally?" not in understand
+    assert "never in the reply to something heavy they have just told you" in understand
     for name in CHECKLIST:
         assert name not in phases.lower() and name not in core.lower(), name
     assert all("never" in sentence.lower() for sentence in sentences(understand) if "cost" in sentence.lower())
-    assert 'never ask "what does it cost you"' in understand
+    assert 'Never ask "what does it cost you"' in understand
     assert CONDITIONAL_CHOICE in understand
     assert "then stay with it, as with numbness, rather than look for one." in understand
     assert "A first message that names only a feeling is asked what has been happening." in understand
@@ -470,7 +473,7 @@ def test_nothing_may_be_offered_when_code_would_refuse_it_and_the_facts_say_so()
 
 
 NOT_YET = "No offer can be made yet."
-WHEN_IT_FITS = "Introduce the framework, before any practical steps, once they have said what they want"
+WHEN_IT_FITS = "Introduce the framework, before any practical steps, once you understand their situation and what they want"
 
 
 def test_the_understand_lines_name_the_phase_then_an_offer_only_when_it_fits():

@@ -188,3 +188,21 @@ async def test_an_empty_pool_refuses_quickly_as_busy_instead_of_hanging(alice, m
     assert refused.value.category is ErrorCategory.BUSY and refused.value.status_code == 503
     assert refused.value.retryable
     assert refused.value.user_message == "Mani is busy right now. Please try again in a moment."
+
+
+async def test_the_acknowledgement_reaches_the_person_in_the_first_two_replies_only(alice, model):
+    """Lolly, 2026-12-11: the summaries repeated her on every reply, and after the first or second exchange they are
+    to go. The third reply is sent without its acknowledgement, and the trace keeps what Mani wrote and that it was
+    not shown."""
+    heard = ("That has been wearing on you.", "The tasks keep coming with no say from you.", "Months of this is a lot.")
+    model(*(said(f"Here is what stands out, {n}.", acknowledgement=line, question={"ask": f"What happened, {n}?"})
+            for n, line in zip(("one", "two", "three"), heard)))
+    thread = await start(alice)
+
+    for message in ("work has been hard lately", "my manager keeps adding tasks", "since the spring"):
+        sent = await runner.send(alice, thread.id, message)
+
+    first, second, third = (await _mani_messages(thread.id))[-3:]
+    assert first.startswith(heard[0]) and second.startswith(heard[1])
+    assert third == "Here is what stands out, three.\n\nWhat happened, three?"
+    assert sent.trace["acknowledgement"] == {"text": heard[2], "shown": False}
