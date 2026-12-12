@@ -30,7 +30,7 @@ HELD_START = ("They tapped to start the set, but this reply is about their safet
 NO_OFFER_YET = "No offer can be made yet."
 OFFER_WHEN_IT_FITS = ("Introduce the framework, before any practical steps, once you understand their situation and what "
                       "they want, and you can say why it fits them and it would help them, never in the reply to "
-                      "something heavy they have just told you. When it would not help them now, set framework_unfit and keep understanding their "
+                      "something heavy they have just told you. When it would not help them now, set framework_unfit to the reason and keep understanding their "
                       "situation: practical help comes only when they ask outright.")
 # What a reply does when it enters a phase from outside that phase's own section (phases.md): a gathered plan that
 # waited through a goodbye, and steps changed after an answer that did not settle them.
@@ -248,7 +248,7 @@ def facts(
                          person_messages=person_messages, resources=config.resources)
     if not may_offer:
         lines.append(NO_OFFER)
-    if rec.on_ask_only(record):
+    if rec.on_ask_only(record) or (may_offer and phase.offer_on_ask_only(record)):
         lines.append(ON_ASK)
     lines += _pause_lines(ctx, return_check, answering_return, checking_return, clarifying_return, suspended_for)
     if edited_from:

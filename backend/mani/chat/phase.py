@@ -40,6 +40,14 @@ def turning_back(record: dict, now: str) -> bool:
     return now == UNDERSTAND and rec.stepped_back(record) and rec.finished(record)
 
 
+def offer_on_ask_only(record: dict) -> bool:
+    """Whether an offer comes only when they ask for the framework: after one was set aside, declined or ended as not
+    helping (rec.on_ask_only), and while the conversation is past understand with no offer made, where help they
+    asked for outright began the practical possibilities and her order puts the framework before them."""
+    past_understand = rec.phase(record) in RECORD_PHASES and rec.phase(record) != UNDERSTAND
+    return rec.on_ask_only(record) or (past_understand and not rec.offer_made(record) and not rec.offer_barred(record))
+
+
 def _offer_settled(record: dict, signals: Signals, none_active: bool) -> bool:
     """The offer was made, or the framework is barred, on the record or by this reply, or no framework is active so
     none can ever be offered: understand may move on. A reply that says the framework would not help them now settles
@@ -95,9 +103,9 @@ def after_turn(record: dict, *, now: str, signals: Signals, finished_set: bool, 
             return {**record, rec.PHASE: EFFECTIVENESS, rec.FELT_BETTER: True}
         return {**record, rec.PHASE: PRACTICAL}
     if now == UNDERSTAND and signals.asks_for_help:
-        # Help they ask for outright is given at once: the framework is skipped, comes back only if they ask for it,
-        # and the practical possibilities begin (muhammad, 2026-12-08).
-        return {**record, rec.PHASE: PRACTICAL, rec.SET_ASIDE: True}
+        # Help they ask for outright is given at once and the practical possibilities begin. No offer was made, so
+        # none is set aside: the framework is offered when the conversation is back in understand and it fits.
+        return {**record, rec.PHASE: PRACTICAL}
     if turning_back(record, now) and not rec.unresolved_heard(record):
         return {**record, rec.UNRESOLVED_HEARD: True}
     agreed = gathers or (rec.plan_agreed(record) and not offers_or_starts)

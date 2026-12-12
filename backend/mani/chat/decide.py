@@ -295,11 +295,12 @@ def _answered_offer(base: Decision, open_offer: TechniqueState, reply: TurnReply
 def _offer(decision: Decision, reply: TurnReply, registry: Registry, thread_id, count_after: int, *, record: dict,
            person_messages: int, blocked: bool) -> Decision:
     """The offer the reply makes is accepted when nothing blocks it and the record permits it (offer_permitted); after
-    one was set aside or declined, or a set ended as not helping, only when they ask for the framework; never after a
+    one was set aside or declined, or a set ended as not helping, or past understand with none made, only when they
+    ask for the framework (phase.offer_on_ask_only); never after a
     set they worked through to its feelings check; and never in a reply that says it would not help them now."""
     if reply.action != "offer":
         return decision
-    welcome = not rec.on_ask_only(record) or reply.signals.asks_for_framework
+    welcome = not phase.offer_on_ask_only(record) or reply.signals.asks_for_framework
     allowed = (not blocked and welcome and offer_permitted(record, person_messages)
                and reply.framework in registry and not rec.completed(record) and not reply.signals.framework_unfit)
     if not allowed:

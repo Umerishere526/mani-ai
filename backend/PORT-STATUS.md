@@ -1334,7 +1334,9 @@ the same change as the work.**
   message, never because a count says it is owed; when it would not help now (a practical problem with nothing they
   believe to examine, or distress that is rising) Mani stays with them, offers it if a belief comes out, and gives practical help only when they ask outright
   (muhammad, 2026-12-08: answering Mani's own question is not asking for help); the reply sets `framework_unfit` and
-  code refuses an offer in that reply; being torn between two things they care about, with a fear of regretting
+  code refuses an offer in that reply; the model may say the framework would not help only by naming one of her
+  reasons: a plan is all they need, their distress is rising, or they have said they do not want to examine their
+  thinking; a conclusion about another person counts as a belief ABCDE can examine (2026-12-12); being torn between two things they care about, with a fear of regretting
   the choice, is something to examine and is never unfit for that reason (2026-12-03); code
   refuses it while a set runs, after one finished, for a declined set unless they ask for it, for an unknown id, and
   while a safety worry is open** (muhammad, 2026-11-17; never again, 2026-11-16; reworded 2026-12-02). Because Lolly,
@@ -1344,9 +1346,15 @@ the same change as the work.**
   her Safety conversations still offered ABCDE at message 5 to someone saying "i feel more alone and more depressed and
   more sad and more anxious", which she never does (muhammad, 2026-12-02: fix before the push). Not a fit, 2026-12-08: a Reflective chat marked it on her answer to
   "What would you most like to change", moved to advice she had not asked for, and could not offer it when her
-  fear came out two messages later; an outright ask in understand begins the practical possibilities and the
-  framework then comes back only if they ask (`phase.after_turn`,
-  `test_a_framework_that_would_not_help_keeps_mani_with_them_until_they_ask_for_help`). `facts.OFFER_WHEN_IT_FITS`,
+  fear came out two messages later; an outright ask before any offer begins the practical possibilities and sets
+  nothing aside: while the options run the framework comes only if they ask, and once the conversation is back in
+  understanding it is offered when it fits. Because in Lolly's four chats of 2026-12-12 the ask ended the framework
+  before her fifth message twice, once on a rhetorical question (2026-12-12) (`phase.after_turn`,
+  `phase.offer_on_ask_only`, `test_a_framework_that_would_not_help_keeps_mani_with_them_until_they_ask_for_help`,
+  `test_after_an_outright_ask_the_framework_waits_for_their_ask_until_understand_returns`). The named reason: because
+  on 2026-12-12 it was marked unfit in two chats about another person's conduct, the second failure of a reworded
+  definition (2026-12-12) (`reply.Signals.framework_unfit`,
+  `test_the_framework_is_unfit_only_for_a_reason_the_reply_names`). `facts.OFFER_WHEN_IT_FITS`,
   `phase._offer_settled`; `test_the_understand_lines_name_the_phase_then_an_offer_only_when_it_fits` in
   `test_facts.py`, `test_a_framework_that_would_not_help_lets_understand_move_on_and_is_not_kept` in
   `test_phase.py`. Earlier: because counts of

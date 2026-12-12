@@ -215,14 +215,28 @@ def test_a_barred_framework_lets_understand_move_on_without_an_offer():
 def test_a_framework_that_would_not_help_keeps_mani_with_them_until_they_ask_for_help():
     """muhammad, 2026-12-08, after a Reflective chat moved to advice on the person's answer to MANI's own question:
     not a fit settles nothing, so understand holds and a later belief can still bring the offer; an outright ask for
-    practical help begins the practical possibilities, and the framework then comes back only if they ask for it."""
-    assert after({"phase": "understand"}, "understand", framework_unfit=True, ready_for_steps=True) == {
+    practical help begins the practical possibilities and sets nothing aside (Lolly's chats of 2026-12-12, where the
+    ask ended the framework before her fifth message)."""
+    assert after({"phase": "understand"}, "understand", framework_unfit="practical_only", ready_for_steps=True) == {
         "phase": "understand"}
-    assert phase.steps_refused({}, phase.UNDERSTAND, Signals(framework_unfit=True, ready_for_steps=True))
+    assert phase.steps_refused({}, phase.UNDERSTAND, Signals(framework_unfit="practical_only", ready_for_steps=True))
     asked = after({"phase": "understand"}, "understand", asks_for_help=True, ready_for_steps=True)
-    assert asked == {"phase": "practical", "set_aside": True}
+    assert asked == {"phase": "practical"}
     assert not phase.steps_refused({}, phase.UNDERSTAND, Signals(asks_for_help=True, ready_for_steps=True))
     assert after({}, "understand", guarded=True, asks_for_help=True) == {}
+
+
+def test_after_an_outright_ask_the_framework_waits_for_their_ask_until_understand_returns():
+    """Her order puts the framework before the practical options: while the options an ask began are running, an
+    offer comes only if they ask; once the options did not help and the conversation is back in understand, the
+    offer is Mani's to make again (the father's-business chat of 2026-12-12 could accept neither steps nor an offer)."""
+    asked = after({"phase": "understand"}, "understand", asks_for_help=True)
+    assert phase.offer_on_ask_only(asked)
+    back = after(asked, "practical", not_helped=True)
+    assert back["phase"] == "understand" and not phase.offer_on_ask_only(back)
+    assert not phase.offer_on_ask_only({}) and not phase.offer_on_ask_only({"phase": "understand"})
+    assert not phase.offer_on_ask_only({"phase": "practical", "offer_barred": True}), "a barred offer never comes"
+    assert phase.offer_on_ask_only({"phase": "understand", "offer_made": True, "set_aside": True})
 
 
 def test_not_helped_while_a_set_runs_steps_back_as_the_feelings_answer_does():

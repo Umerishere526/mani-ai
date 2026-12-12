@@ -511,6 +511,8 @@ def test_after_an_offer_was_set_aside_the_facts_say_another_comes_only_if_they_a
     """Code refuses an offer after one was set aside unless they ask, so the facts say so before the reply."""
     assert ON_ASK in facts_for(ctx(), record={"set_aside": True, "phase": "understand"})
     assert ON_ASK not in facts_for(ctx())
+    # Help they asked for outright began the options with no offer made: there the framework waits for their ask.
+    assert ON_ASK in facts_for(ctx(), record={"phase": "practical"})
 
 
 def test_after_keep_chatting_the_belief_the_offer_named_is_taken_up_in_conversation_when_it_returns():
