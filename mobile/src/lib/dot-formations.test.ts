@@ -97,7 +97,7 @@ describe('formationDots', () => {
 
   it('draws dots the same proportion of the formation at every size, never too small to see', () => {
     expect(dotRadius(400) / 400).toBeCloseTo(dotRadius(200) / 200);
-    expect(dotRadius(40)).toBeGreaterThanOrEqual(0.8);
+    expect(dotRadius(40)).toBeGreaterThanOrEqual(1.1);
   });
 });
 

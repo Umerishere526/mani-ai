@@ -28,11 +28,11 @@ const TAU = Math.PI * 2;
 /** The formation's reach from its centre, against the square's size. */
 const REACH = 0.46;
 
-/** The radius of one dot, the same proportion of the formation at every size: small, so a formation reads as a quiet
- * scatter of points rather than a pattern of beads. */
+/** The radius of one dot, the same proportion of the formation at every size: small and refined as the lookbook draws
+ * them, and never so small that a formation is hard to see in its capsule (Lolly, 2026-12-12). */
 export function dotRadius(size: number): number {
   'worklet';
-  return Math.max(0.8, size * 0.008);
+  return Math.max(1.1, size * 0.013);
 }
 
 function fraction(value: number): number {
