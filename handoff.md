@@ -1,192 +1,183 @@
-# Handoff: the session of 2026-12-09 on the practical-requests branch
+# Handoff: the session of 2026-12-11, merged to main as PR #69
 
-Written 2026-12-10 for whoever picks this up next. It covers one session, on branch
-`fix/practical-requests-wait-for-practical-phase`, now open as PR #69. It replaces the handoff that covered
-2026-12-08 onward: that history is in the commit messages, in `backend/PORT-STATUS.md` ("Decisions in force") and in
-the journal note `practical-requests-wait-for-the-practical-phase-2026-12-08`. This page points to detail and does
-not repeat it.
+Written 2026-12-12 for whoever picks this up next. It covers one session on branch
+`fix/practical-requests-wait-for-practical-phase`, which muhammad merged into `main` at the end of it
+(`c0f625d2`). It replaces the handoff that covered 2026-12-09: that history is in the commit messages, in
+`backend/PORT-STATUS.md` ("Decisions in force") and in the journal. This page points to detail and does not repeat
+it.
 
 ## 1. The goal
 
 1. **Bring MANI's conversations to the client's threshold standard** in all three styles
    (`docs/client/attachments/2026-12-01-threshold-standard/`).
-2. **Check quality in a way that can be repeated**, without evals: a real conversation in the chat-tester, typed by
-   muhammad or driven by Claude in a visible Chrome, with every reply rated by Claude from its trace.
+2. **Act on the client's messages of 2026-12-11**: Lolly's emails on summaries and memory, her message on E and
+   absolute rules, the E amendments, and four short answers pasted by muhammad late in the session.
 
 How the work is done, as muhammad set it: Claude rates a chat reply by reply against the client's documents, reads
 the trace to find the cause, and shows the exact wording. muhammad approves. Only then is it applied. Nothing in a
-prompt, a decision or a client record changes without that approval, and no paid run starts without it.
+prompt, a decision or a client record changes without that approval, and no paid run starts without it. There are
+no evals.
 
 ## 2. Current state
 
-**The pull request.** PR #69 is open against `main`: 17 commits, 41 files, all four checks passing, no conflict.
-Its title and description were rewritten on 2026-12-09 to match what it now holds. muhammad merges his own PRs.
+**Merged and seeded.** PR #69 is merged (`c0f625d2`). The hosted database (project `aipgficduzufstilndbw`, reached
+through `backend/.env.hosted`) was seeded at 22:04 on 2026-12-11 and read back: all six prompts and the ABCDE
+framework match `main` exactly, and no other prompt is active there. No migration was needed.
 
-**Main has moved on.** `main` is 16 commits past the point merged into the branch (`a56968cc`). Checked
-2026-12-10: it still merges cleanly, and GitHub shows the PR as mergeable.
+**Not confirmed: that the hosted backend runs the merged code.** Claude cannot see the deploy. In production the
+backend re-reads its prompts every 300 seconds (`PROD_PROMPT_CACHE_TTL`), so the prompts are live; the code is live
+only if the host deployed after the merge. One Supportive chat on the hosted app settles it: a short warm line on
+most replies and "I'm glad you feel better." at the conclusion.
 
-**Tests.** 811 backend tests pass. The prompt size limits in `backend/tests/unit/test_facts.py` are 27,200
-characters, and 29,500 for the reply that ends the framework (the limit plus 2,300). The longest prompt, Reflective
-during ABCDE, is 27,088.
+**Tests.** 828 backend tests and 58 chat-tester tests pass. The prompt size limit is 30,050 characters
+(`test_facts.PROMPT_BUDGET`), and 32,500 for the reply that ends the framework. Measured: Directive 29,716 /
+32,171, Reflective 30,019 / 32,474, Supportive 30,044 / 32,499. **Supportive has 6 characters of room and
+Reflective 31.** The next rule in either needs repetition removed first or a higher limit.
 
-**OpenRouter is out of usable credit.** Since 10:26 on 2026-12-09 chat turns are refused with 402 and MANI sends
-its fixed words. Small requests still pass, so a tiny test call proves nothing. No chat or run is possible until
-muhammad tops the account up. The backend's key cannot read the balance; `/api/v1/key` shows its own spending.
+**The local checkout is on `main`** at the merge commit, clean apart from this file.
+
+**Scores this session, as Claude rated them.** One conversation each: an impression, not a measurement. Four
+markdowns in the early chats were wrong against her threshold chats (section 5), so the early numbers run low.
+
+| Chat | Style | Replies | Score /10 |
+|---|---|---|---|
+| Business partner hired without telling them | Directive | 16 | 8.4 as rated, about 8.8 corrected |
+| Sister not speaking since dad's birthday, line hidden after two replies | Supportive | 17 | 8.0 |
+| Same person, line always shown, final wording | Supportive | 18 | not scored reply by reply; see the journal table |
+| Passed over for team lead | Directive | 14 | 8.1 |
+| Daughter said "I hate you" | Reflective | 19 | 8.4 |
 
 **Seen working in a live chat this session**
 
-- Words MANI writes for them to say carry no feeling they did not name (run 4, run 5, one judge-off run).
-- A belief they state is said back first, at E and when the same message accepts a step (runs 5 and 6).
-- With the judge off: an answer to MANI's question is taken as an answer, and the framework is offered when the
-  belief comes out (two runs); the framework runs from A to E (run 5).
-- After Keep chatting, a belief that came back as the reason for doubting an option was taken up in conversation,
-  and an offer asked for by name said yes and asked nothing (run 7, Reflective only).
+- Something heavy said at a stage is met before the stage line (Directive, A to B).
+- An accepted belief with the feeling remaining ends E: belief said back, "feelings can take time", permission asked
+  for practical options (all three styles).
+- "Not sure" at E gets a possibility built from their words and "you don't have to fully believe it yet"
+  (Reflective).
+- Both practical shapes: approaches with words for another person (Directive, Supportive), one step tried there
+  and then for a habit (Reflective).
+- Reflective shows no acknowledgement; Supportive shows a warm line on about 11 replies in 18 and the glad line at
+  the conclusion; a correction is labelled `corrects_you` and its line shown (Directive, a blunt and a softer one).
 
 **Not seen in a live chat**
 
-- **Stage D's further question** (`cfe16c47`). It has only its test behind it.
-- The Keep chatting changes in Directive or Supportive.
-- The older case, an ask for help that stops the framework, since it lost the sentence "Never while they are
-  choosing or working through a practical step" in `e0aaf164`.
-- An ask for help in understand before any offer; a danger that should bar the framework; a frustrated "I'm done";
-  the practical steps one at a time for a habit.
-
-**Scores this session, as Claude rated them.** One conversation each: an impression, not a measurement.
-
-| Chat | Style | Score /10 |
-|---|---|---|
-| Friend's dinner, automated run 4 (stopped at the words to say) | Supportive | about 9 |
-| A parent who shouted at their son, automated run 5 | Directive | 9.1 |
-| A housewarming one guest came to, automated run 6 | Reflective | 8.9 |
-| Same, automated run 7 (a check of four replies) | Reflective | 9 to 9.5 on the four |
-| Cannot focus at work, typed by muhammad (cut off after E: no credit) | Supportive | about 8 |
+- **Any safety conversation, or a return after a restriction, on this build.** Safety code did not change, and a
+  unit test holds that the acknowledgement always shows on safety.
+- A correction in Reflective or Supportive.
+- "Keep chatting" and "Tell me more".
+- Main's ready-for-steps condition in the advice check (merged in; the check never fired in any chat).
+- Carried from the earlier handoff and not rechecked: stage D's further question when they say nothing challenges
+  the belief.
 
 **Local setup a new session will trip on**
 
-- **Other accounts use this local backend.** A reseed or a reload reaches their chats too. Look in
-  `admin.turn_traces` for turns that are not yours before and after a run.
-- **After an edit in `backend/content/`**, run `python scripts/seed.py` from `backend/` and `touch backend/main.py`:
-  prompts are read from the database. The stage D wording is seeded locally.
-- **The local database still knows the judge:** its call purpose and about 90 rows in `admin.llm_calls` remain.
-- **The automated-run scripts are not in the repo.** They lived in a session's temporary folder. The journal note
+- **After an edit in `backend/content/`**, run `python scripts/seed.py` from `backend/` and `touch backend/main.py`.
+  Other accounts use the local backend: a reseed reaches their chats too.
+- **To seed hosted:** from `backend/`, `set -a && source .env.hosted && set +a && python scripts/seed.py`. Print
+  the target host first. Never run `seed_exercises.py` against hosted (it would replace production's audio).
+- **The automated-run scripts are not in the repo.** They live in a session's temporary folder and may be gone:
+  `drive.py` (new / tap / send through Playwright on Chrome port 9333), `t2.sh` and `short.sh` (send, then print
+  the newest row of `admin.turn_traces`), `measure.py` (prompt sizes). The journal note
   `automated-chat-run-in-visible-chrome-2026-12-09` says how to rebuild them.
 - **The test Chrome signs out when it is closed.** muhammad signs in himself; Claude never handles the password.
-- **A local branch `backup/practical-requests-2026-12-09`** points at the merged result. Delete it once PR #69 is
-  merged.
+- **The chat-tester drops dollar signs** from a reply with two amounts. Read the trace before judging such a reply
+  (journal: `chat-tester-hides-dollar-amounts-2026-12-11`).
+- **Local branches** `fix/practical-requests-wait-for-practical-phase` and `backup/practical-requests-2026-12-09`
+  can be deleted now that the PR is merged; that is muhammad's call.
 
 ## 3. Active files
 
 | File | What changed in it this session |
 |---|---|
-| `backend/content/prompts/mani.md` | Words written for them to say hold only what they told MANI; a belief they state is said back first |
-| `backend/content/prompts/phases.md` | The gather line leaves room for a belief they just stated |
-| `backend/content/frameworks/abcde.md` | E's said-back sentence moved to the core prompt; D's purpose and `ready_when` for an answer that nothing challenges the belief |
-| `backend/mani/chat/facts.py` | `BELIEF_RETURNS`, `BELIEF_AFTER_KEEP_CHATTING`, `ON_ASK`; the judge's lines removed |
-| `backend/mani/chat/record.py` | `went_on_without`: offered a framework and went on without it |
-| `backend/mani/chat/runner.py`, `turn.py`, `config.py`, `db/llm_calls.py` | The judge removed: one read, one model call, one write |
-| `backend/tests/unit/test_facts.py`, `test_abcde_content.py` | Tests for each rule above, and the size limits |
-| `backend/tests/integration/test_threads_api.py` | One assertion corrected to the greeting's "It's Mani." |
-| `backend/PORT-STATUS.md` | Decisions: a belief they state; one model call per turn; Keep chatting; ABCDE's stage D |
-| `docs/reviews/2026-12-09-*.md` | Runs 4 to 7 and the two runs with the judge off |
-| `mani-vault/Journal/` | `automated-chat-run-in-visible-chrome-2026-12-09`, `judge-before-the-writing-tried-and-removed-2026-12-09`, `stage-d-stays-when-nothing-challenges-the-belief-2026-12-09` |
+| `backend/mani/chat/reply.py` | `opening` removed; `acknowledgement` field; `shows_acknowledgement`, `as_sent`; `ALWAYS_ACKNOWLEDGED_STYLE`, `UNACKNOWLEDGED_STYLE`, `CORRECTS_MANI`; `corrects_you` added to the reading of their message |
+| `backend/mani/chat/runner.py`, `turn.py` | The acknowledgement joined to the text before the reply check; trace key `acknowledgement` |
+| `backend/mani/chat/record.py`, `facts.py` | Opening kinds and the "same kind twice" line removed; the offer line reworded |
+| `backend/mani/chat/check.py` | Advice is not too early when they asked outright (ours) or the reply finds them ready for steps (main's) |
+| `backend/content/prompts/mani.md` | Cadence: the acknowledgement rule; what must be said back, and the response to something heavy, go in the text |
+| `backend/content/prompts/phases.md` | Understand: six things to understand in no order; stage moves meet something heavy; the conclusion's learned line |
+| `backend/content/prompts/style_supportive.md` | One line on what Supportive's acknowledgement is for |
+| `backend/content/frameworks/abcde.md` | The link at C said once, opening the move to D; E's "as your style does" |
+| `backend/tests/` | `test_reply.py`, `test_read_think_write.py`, `test_composer.py`, `test_facts.py`, `test_abcde_content.py`, `test_check.py`, `test_record.py` |
+| `backend/PORT-STATUS.md` | The acknowledgement decision, Phase 1, the closing replies, the size line |
+| `docs/client/` | Three message records of 2026-12-11; requirements renumbered (below); four open questions for Lolly |
+| `mani-vault/Journal/` | `acknowledgement-is-its-own-field-2026-12-11`, `supportive-always-shows-its-warm-line-2026-12-11`, `absolute-rules-from-one-test-2026-12-11`, `chat-tester-hides-dollar-amounts-2026-12-11` |
 
-Deleted with the judge: `mani/chat/judge.py`, `content/prompts/judge.md`, its two test files and its migration.
-
-Not changed, but read before judging any behaviour: `backend/docs/specs/framework-abcde.md` (the client's ABCDE
-specification) and `docs/client/requirements.md`.
+Read before judging any behaviour: her two full threshold chats (`mani-threshold-workplace-chat.txt`,
+`mani-personal-threshold-chat.txt`), all three styles of each, and `appendix-to-threshold.txt`.
 
 ## 4. Changes made
 
 By what MANI now does differently, in commit order.
 
-- **Words MANI writes for them to say hold only what they told it** (`004c3c21`). A feeling in them is one they
-  named, in their word.
-- **A belief of their own that they state is said back in their words first, in every phase** (`a110d290`). The
-  rule lives once, in the core prompt. When the same message also accepts a step, the belief comes first and the
-  plan is gathered as usual.
-- **A turn is one model call again** (`3e40d9d1`). The judge before the writer is removed with everything that
-  served it.
-- **After Keep chatting, a belief that comes back is taken up in conversation** (`e0aaf164`): the work the stages
-  would do, with no offer, no buttons and no stage line. The conversation still moves to practical possibilities,
-  as the client asks (R221). A belief that returns as the reason for doubting a step is taken up before the step
-  goes on.
-- **An offer they ask for by name says yes in one sentence and asks nothing** (`e0aaf164`), because the buttons
-  follow.
-- **When they say nothing challenges the belief, D stays for one further question** (`cfe16c47`): whether anything
-  has happened that does not fit the belief, or how something they already said fits it, with no evidence
-  invented. If they still find nothing, MANI goes on to E. This is the client's ABCDE specification, sections 16
-  and 17. The prompt size limit rose from 26,700 to 27,200 to hold it.
-- **Main merged in** (`495116d7`). One conflict, in `docs/client/requirements.md`, where both sides added table
-  rows; all are kept. Every other file of ours is unchanged by the merge.
-- **A test main left failing is corrected** (`7d054946`): one assertion still expected "It's MANI." after main
-  changed the greeting.
+- **An accepted belief ends E even when the feeling stays; four absolute rules became judgment** (`03de5a32`,
+  `4e9de3d7`), after Lolly rejected the absolutes of 2026-12-10.
+- **Questions are asked plainly; a worry in the practical part is met with what to do** (`21dea891`).
+- **The line that shows MANI heard them is its own field, and code decides whether it is shown** (`5b2347dc`).
+  Phase 1 stopped asking from an ordered list. The link between belief and consequence is said once.
+- **Something heavy is met when a stage moves; the conclusion says what they learned unless the reply before did**
+  (`c9ca93e3`, recorded in `08930e94`).
+- **Main merged in** (`ceb65407`). Main had its own fix for repeated acknowledgements (`enforce.acknowledged_once`,
+  built on the `opening` field). muhammad chose ours; main's is gone. Main's ready-for-steps fix is kept. Both
+  sides had used R357 to R384: **main keeps its numbers and ours became R385 to R412.**
+- **Supportive always shows its warm line** (`4a259d1a`), because her Supportive chats keep one through to the
+  conclusion.
+- **A correction shows the acknowledgement in every style** (`9ef10a37`).
 
-Reviews, the journal notes and the earlier handoff updates are the other commits (`ea3d6c54`, `9199e648`,
-`3f4237f7`, `23e7684d`, `6e98cafe`).
+Where the line is shown now: Supportive always; Directive in the first two replies; Reflective never; every style
+on safety or after a correction.
 
 ## 5. What failed and why
 
-**Wrong assumptions**
+The journal notes hold the full story. The ones that will repeat if forgotten:
 
-- **"MANI's notes turn a feeling it offered into one they named."** The earlier handoff said so. The traces showed
-  the feeling enters in the reply that writes the words to say, because a script in their voice needs a feeling
-  word and the rule read as being about what MANI says of them.
-- **"A rule belongs where its fault showed up."** The said-back rule sat in stage E, then in the returning-belief
-  line, and was missed a third time outside both. Ask where else the same event can happen before writing the fix.
-- **"The judge is what fixed the chats."** Every chat on the branch had run with it on. Two runs with it off made
-  the same decisions, because muhammad's ruling was already in code for every turn.
-- **"After Keep chatting MANI should wait until they ask for help."** Claude recommended it from run 6 without
-  reading the client's message on that exact point (R221) or the decision of 2026-12-08. Withdrawn before it was
-  built.
-- **"MANI followed our rule, so it is not a fault."** Claude withdrew the finding that D moved on too soon because
-  our stage text said "whatever their answer". The client's specification covers that answer and stays on D. Our
-  prompt text is our reading of her documents: read `backend/docs/specs/` before clearing a behaviour as well as
-  before faulting it.
-- **"The size test's first failure is the overflow."** The test stops at the first style over the limit. Claude
-  reported 27 characters when Reflective was 388 over, and muhammad had to approve a limit twice.
-- **"A small request that passes shows there is credit."** Two tiny requests passed while full chat turns were
-  refused with 402. It shows the balance is above zero, not that a chat turn can be paid for.
-- **"A plain push will update the pull request."** The local branch had been rebuilt on a later main after its
-  first push, so GitHub held one old commit and the push needed `--force-with-lease`.
-
-**Ruled out**
-
-- **A judge call before the reply:** it added about 5 seconds to two turns in three and timed out on 7 of 93.
-- **Offering the framework again once it counts as done,** including after Keep chatting: muhammad chose taking the
-  belief up in conversation.
-- **Keeping D open until they produce a counter-example:** one further question, then on. They do not have to
-  disprove the belief, and MANI never pushes a new one.
-- **Shortening or merging a prompt rule to fit the size limit:** remove repetition, then raise the limit and say so.
-- **Evals with a paid judge model:** still ruled out. Claude in Claude Code rates the chats.
-- **Changing the 402 handling from a remembered error body:** not done until the real body is seen.
+- **The model puts things that must be seen into the field code hides.** Three times in one day: Supportive's warm
+  lines, a response to something heavy, a corrected understanding. Wording in the shared prompt did not stop it.
+  What worked was a code rule keyed to a reading of *their* message (safety, a correction). Asking the model to
+  label its own line was unreliable before (the old opening kinds).
+- **"Your acknowledgement is always shown" made MANI write one on 15 of 17 replies.** "When you write an
+  acknowledgement, it is shown" brought it back to 11 of 18.
+- **"Never the feeling word your last reply used" is not followed.** It is still in the Supportive file.
+- **Scoring from our own rules.** Four markdowns were things her threshold chats do: disputing a harsh
+  self-judgment in Phase 1, MANI making the counterpoint at D, asking at A what they want, a Supportive conclusion
+  with no learned line. Read her chat in that style before calling something a fault.
+- **A flag for "heavy" messages was considered and not built:** nearly every Phase 1 message is heavy, and the
+  hidden lines at those moments were mostly say-backs.
+- **Judging say-backs by word overlap** stays ruled out (the echo check, removed 2026-12-06).
+- **Two prompt-and-code mixes are untested:** old code with new prompts, and new code with old prompts. Deploy,
+  then seed at once.
 
 ## 6. Next step
 
 In the order I would take them.
 
-1. **Top up OpenRouter, then see D's further question live.** Answer D with "I can't think of any" and see whether
-   MANI stays for one question that points at something already said, invents nothing, and goes on to E if they
-   still find nothing.
-2. **Finish checking `e0aaf164`:** the Keep chatting behaviours in Directive or Supportive, and an ask for help
-   that stops the framework followed by the belief coming back. About $0.25 to $0.40 a run: ask muhammad first.
-3. **Keep OpenRouter's message for a 402.** `admin.llm_calls.error_message` held only "APIStatusError: 402".
-   `_openrouters_own` in `backend/mani/llm/client.py` drops any message whose error body has `metadata`; Claude's
-   guess, unverified, is that the 402 body has it. See the real body first: one turn-sized request of filler text,
-   free if refused and about a cent if not. muhammad approved keeping the message; that request is not approved.
-4. **A pass for repetition in the prompt.** It went from 24,000 to about 27,100 characters in two days, and a
-   model follows less of a longer prompt.
-5. **A feeling MANI offers becoming theirs.** In run 7 "disappointing", offered once as a possibility, was later
-   stated as theirs; in muhammad's chat the first reply said "It can be frustrating" before any feeling was named.
-   This is the same family as the invented feeling, in MANI's own replies.
-6. **A fact that arrives inside the framework.** In muhammad's chat a new fact at A and a behaviour at C were left
-   out of the belief at B and D. One chat: watch for it before changing anything.
-7. **Carried over, each seen in more than one run:** the `ready_for_steps` signal set from a want before anyone
-   wants to act; practical approaches that overlap; "What, if anything," opening questions.
-8. **Put the automated-run scripts in the repo,** if muhammad wants the runs kept up. Where they go is his call.
+1. **Confirm the hosted backend runs the merged code** with one Supportive chat on the hosted app.
+2. **Record the four pasted answers** (changed belief: yes; care before a safety question: yes; a correction and
+   the conclusion are reworded, never repeated). muhammad has not said who sent them or when; ask, then draft the
+   message record and requirement rows for his approval. Two rules could say "reworded, never repeated" outright.
+3. **The reply to Lolly is still a draft and was never sent.** It predates the Supportive and correction changes
+   and needs both, plus the four open questions in `docs/client/requirements.md`. The draft was written in the
+   session and may only survive in its transcript. muhammad also never confirmed that the E amendments message came
+   from Manasa.
+4. **Watch a safety chat on this build**, since none was run.
+5. **A stated goal read as a request for help** (Directive, team-lead chat): "I want to be considered seriously
+   next time, or know if I should leave" set `asks_for_help` and `ready_for_steps`, advice came in Phase 1 and the
+   framework was never offered. Seen once. Watch before changing anything.
+6. **The feeling-word rule:** take it out, or have code tell MANI its last acknowledgement so the rule has
+   something to check against. Undecided.
+7. **`own_repeat_removed` against the conclusion.** The check removed "Remember, you can care and be afraid at the
+   same time." because MANI had said those words when saying her belief back. Seen once.
+8. **The question at B runs 32 to 55 words** with several beliefs in it, in every style; hers is under 20 with the
+   context in a sentence before it.
+9. **muhammad's remark that things meant for all styles get built for one.** He did not say which; ask. "Never
+   their facts said back" and "the text does not repeat the line" sit in the Supportive file and belong in the
+   shared prompt if Directive shows the same faults.
+10. **Unexplained:** in the team-lead chat the trace's phase went from `practical` back to `understand` for three
+    replies. The replies were sensible. Not looked into.
 
 **Watch for**
 
 - **A score is one reader on one conversation.** Run a scenario twice before trusting a change in it.
-- **Paid calls.** Ask muhammad before any run or request, however small.
-- **The shared backend.** Testers chat on it. Tell muhammad before a change that reaches their chats.
-- **The client's documents are the standard.** Our prompts and decisions are our reading of them.
+- **Paid calls and hosted writes.** Ask muhammad before any run, and show the target before writing to hosted.
+- **The patch limit.** The acknowledgement area took four fixes in one day. A fifth should start from the design.
+- **The client's documents are the standard.** A newer client message beats an older one; where two seem to
+  disagree (her email on summaries against her Supportive chats), bring it to muhammad with a recommendation.
