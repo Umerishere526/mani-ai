@@ -1,12 +1,9 @@
-// ABOUTME: Draws one frame of a dot formation with Skia: small, softened flat discs (Movement's points joined into thin
+// ABOUTME: Draws one frame of a dot formation with Skia: small flat discs (Movement's points joined into thin
 // ABOUTME: lines) in the type's dot colour, or its completion shades at rest, no glow, on the UI thread.
 
 import { PaintStyle, Skia, type SkCanvas, type SkPaint } from '@shopify/react-native-skia';
 import { WAVE_POINTS, dotRadius, formationDots, type Dot, type FormationType } from './dot-formations';
 import { dotColour, type Rgb } from './dot-shades';
-
-/** How opaque a dot is drawn, so the formation sits lightly on its colour. */
-const DOT_ALPHA = 0.75;
 
 export interface FormationFrame {
   type: FormationType;
@@ -36,7 +33,7 @@ function drawLines(canvas: SkCanvas, paint: SkPaint, dots: Dot[], radius: number
     const path = Skia.PathBuilder.Make();
     path.moveTo(first.x, first.y);
     for (let i = start + 1; i < start + WAVE_POINTS; i++) path.lineTo(dots[i].x, dots[i].y);
-    tint(first, DOT_ALPHA * first.scale);
+    tint(first, first.scale);
     canvas.drawPath(path.build(), paint);
   }
 }
@@ -46,7 +43,7 @@ export function drawDotFormation(canvas: SkCanvas, { type, size, seconds, built,
   const radius = dotRadius(size);
   const paint = Skia.Paint();
   paint.setAntiAlias(true);
-  const colour = new Float32Array([0, 0, 0, DOT_ALPHA]);
+  const colour = new Float32Array([0, 0, 0, 1]);
   const tint = (dot: Dot, alpha: number) => {
     const [r, g, b] = dotColour(moving, completion, dot.shade, rest);
     colour[0] = r / 255;
@@ -65,7 +62,7 @@ export function drawDotFormation(canvas: SkCanvas, { type, size, seconds, built,
   dots.sort((p, q) => p.scale - q.scale);
   for (const dot of dots) {
     if (dot.scale <= 0) continue;
-    tint(dot, DOT_ALPHA);
+    tint(dot, 1);
     canvas.drawCircle(dot.x, dot.y, radius * dot.scale, paint);
   }
 }

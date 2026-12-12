@@ -53,11 +53,15 @@ def test_feeling_stuck_is_not_carried_forward_as_a_request():
     assert "Not knowing what to do, said as part of what happened or how they feel, is not a request." in told
 
 
-def test_the_framework_is_unfit_only_when_nothing_they_said_is_a_conclusion_to_examine():
+def test_the_framework_is_unfit_only_for_a_reason_the_reply_names():
     """The Supportive work chat (2026-12-03): "they are thinking that i'm unable" was in Mani's notes and the framework
-    was still judged unfit, so the signal names what they think others think of them."""
-    told = str(to_strict_json_schema(TurnReply))
-    assert "nothing they have said is a conclusion about themselves, about what others think of them" in told
+    was still judged unfit. Lolly's chats of 2026-12-12: it was judged unfit twice where the conclusion was about
+    another person's conduct. So the signal is one of her reasons by name, and a conclusion about another person is
+    one ABCDE can examine."""
+    unfit = to_strict_json_schema(TurnReply)["$defs"]["Signals"]["properties"]["framework_unfit"]
+    assert unfit["enum"] == ["", "practical_only", "needs_hearing", "declines_examining"]
+    assert "about another person (what that person thinks, intends or is like)" in unfit["description"]
+    assert "A real problem caused by someone else does not make it unfit" in unfit["description"]
 
 
 def test_being_torn_between_two_things_with_a_fear_of_regret_is_never_read_as_unfit():

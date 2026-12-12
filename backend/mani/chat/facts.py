@@ -30,7 +30,7 @@ HELD_START = ("They tapped to start the set, but this reply is about their safet
 NO_OFFER_YET = "No offer can be made yet."
 OFFER_WHEN_IT_FITS = ("Introduce the framework, before any practical steps, once you understand their situation and what "
                       "they want, and you can say why it fits them and it would help them, never in the reply to "
-                      "something heavy they have just told you. When it would not help them now, set framework_unfit and keep understanding their "
+                      "something heavy they have just told you. When it would not help them now, set framework_unfit to the reason and keep understanding their "
                       "situation: practical help comes only when they ask outright.")
 # What a reply does when it enters a phase from outside that phase's own section (phases.md): a gathered plan that
 # waited through a goodbye, and steps changed after an answer that did not settle them.
@@ -248,7 +248,7 @@ def facts(
                          person_messages=person_messages, resources=config.resources)
     if not may_offer:
         lines.append(NO_OFFER)
-    if rec.on_ask_only(record):
+    if rec.on_ask_only(record) or (may_offer and phase.offer_on_ask_only(record)):
         lines.append(ON_ASK)
     lines += _pause_lines(ctx, return_check, answering_return, checking_return, clarifying_return, suspended_for)
     if edited_from:
@@ -415,12 +415,12 @@ def _offer_line(framework, at: str | None, *, kept: bool) -> str:
 # Help they ask for is given at once, and inside the framework that ends it (muhammad, 2026-12-08).
 ASKED_FOR_HELP = (" If they ask outright for practical help in their latest message (the words to say, what to do, "
                   "options or a step), the framework ends here: give it in this reply, say no stage line, and set "
-                  "action to finish and asks_for_help. Not knowing what to do, said as part of what happened or how "
+                  "action to finish and asks_for to practical_help. Not knowing what to do, said as part of what happened or how "
                   "they feel, is not asking.")
 # Added to the facts when the reply that leaves a stage for the options is written again with the practical rules.
 LEAVING_FOR_HELP = ("They asked outright for practical help, so the framework ends in this reply and the practical "
                     "options begin: say no stage line and ask no stage question, give what they asked for as the "
-                    "practical phase says, and set action to finish and asks_for_help.")
+                    "practical phase says, and set action to finish and asks_for to practical_help.")
 
 
 def _running_line(framework, phase: str | None, *, held: bool) -> str:

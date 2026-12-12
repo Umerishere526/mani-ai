@@ -20,7 +20,7 @@ WHEN = ("past", "now", "upcoming", "unsaid")
 REPLIES = "replies"
 REPLIES_KEPT = 12
 # What a reply mainly does (TurnReply.said.move); anything else is kept as "other".
-MOVES = ("acknowledge", "reflect", "reassure", "highlight", "summarize", "help")
+MOVES = ("acknowledge", "reflect", "reassure", "highlight", "summarize", "explain", "help")
 GIST_CHARS = 80
 OPENING_WORDS = 4
 DECLINED = "declined"

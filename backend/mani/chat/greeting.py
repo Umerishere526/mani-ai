@@ -24,12 +24,10 @@ STYLE_OPTIONS = [
     {"label": "Reflective", "style": "reflective"},
 ]
 
-# What Mani says once a style is chosen - fixed wording from the same spec.
-OPENERS = {
-    "directive": "How can I help you today?",
-    "supportive": "How can I support you today?",
-    "reflective": "What's on your mind today?",
-}
+# What Mani says once a style is chosen: one question for every style, without a second "today" (Lolly, 2026-12-12;
+# her threshold chats open the same way).
+OPENER = "How can I help you?"
+OPENERS = dict.fromkeys(("directive", "supportive", "reflective"), OPENER)
 
 def greeting(nickname: str | None, returning: bool) -> str:
     """The line a conversation opens with, by name when it is known (Lolly, 2026-12-04)."""

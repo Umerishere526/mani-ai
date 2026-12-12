@@ -56,7 +56,7 @@ async def test_opening_writes_nothing(api):
     opening = response.json()
     assert opening["greeting"] == OPENING
     assert [option["style"] for option in opening["style_options"]] == ["directive", "supportive", "reflective"]
-    assert opening["openers"]["supportive"] == "How can I support you today?"
+    assert opening["openers"]["supportive"] == "How can I help you?"
     assert opening["chat_paused_until"] is None and opening["chat_paused_from"] is None
     assert await _threads_kept() == 0
 
@@ -97,7 +97,7 @@ async def test_the_first_message_creates_the_thread_with_its_opening(api, model)
     assert await _transcript(started["thread"]["id"]) == [
         ("mani", OPENING, None),
         ("user", "Supportive", "Supportive"),
-        ("mani", "How can I support you today?", None),
+        ("mani", "How can I help you?", None),
         ("user", "I've been feeling low", None),
         ("mani", "I'm here. What has been going on?", None),
     ]

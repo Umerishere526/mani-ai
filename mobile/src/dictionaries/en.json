@@ -38,6 +38,8 @@
       "title": "Take a\nDeep Breath",
       "completeTitle": "How are you\nfeeling now?",
       "ringLabel": "Breathing timer",
+      "skip": "Skip",
+      "skipLabel": "Skip the breathing exercise",
       "complete": "100%"
     },
     "meet": {
@@ -477,6 +479,8 @@
     "lengthSeconds": "{count} seconds",
     "lengthMinute": "{count} minute",
     "lengthMinutes": "{count} minutes",
+    "lengthShortSeconds": "{count} sec",
+    "lengthShortMinutes": "{count} min",
     "spiritLabel": "mani's spirit",
     "backToLibraryLabel": "Back to Library",
     "elapsedOfTotalLabel": "{elapsed} of {total}",

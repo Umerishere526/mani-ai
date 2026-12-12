@@ -48,8 +48,17 @@ def test_an_offer_in_a_reply_that_says_the_framework_would_not_help_them_now_is_
     """Her Safety conversations never offer ABCDE to someone whose distress is rising (replay, 2026-12-02)."""
     offer = dict(action="offer", framework="abcde")
     assert labels(decided(reply(**offer))) == ["Try it", "Tell me more", "Keep chatting"]
-    d = decided(reply(**offer, signals=Signals(framework_unfit=True)))
+    d = decided(reply(**offer, signals=Signals(framework_unfit="needs_hearing")))
     assert d.prompts == [] and d.refused == ["offer"] and d.technique is None
+
+
+def test_an_offer_during_options_an_outright_ask_began_is_refused_unless_they_ask_for_it():
+    """Her order puts the framework before the practical options, so Mani does not bring it in among them."""
+    offer = dict(action="offer", framework="abcde")
+    assert decided(reply(**offer), record={"phase": "practical"}).refused == ["offer"]
+    asked = decided(reply(**offer, signals=Signals(asks_for_framework=True)), record={"phase": "practical"})
+    assert labels(asked) == ["Try it", "Tell me more", "Keep chatting"]
+    assert labels(decided(reply(**offer), record={"phase": "understand"})) == ["Try it", "Tell me more", "Keep chatting"]
 
 
 def test_an_offer_while_a_safety_worry_is_open_is_refused():
@@ -507,7 +516,7 @@ def test_feel_better_at_the_frameworks_feelings_check_asks_what_helped_and_shows
 def test_help_asked_for_before_the_last_stage_keeps_where_the_framework_stopped_and_at_the_last_it_does_not():
     """muhammad, 2026-12-09: where an ask for help cut the framework short is kept, so Mani knows what work is left
     when the belief comes back; at the last stage it had done its work."""
-    leaving = reply(action="finish", signals=Signals(asks_for_help=True))
+    leaving = reply(action="finish", signals=Signals(asks_for="practical_help"))
     cut_short = decided(leaving, running=running("abcde", "belief"))
     assert cut_short.stopped_at == {"abcde": "belief"} and cut_short.finished == ["abcde"]
     at_the_end = decided(leaving, running=running("abcde", "effective"))
