@@ -122,7 +122,9 @@ class Said(BaseModel):
     the reply."""
 
     move: str = Field(default="", description=(
-        "This reply's main move: acknowledge, reflect, reassure, highlight, summarize or help."))
+        "This reply's main move: acknowledge, reflect, reassure, highlight, summarize, explain or help. explain "
+        "answers something they asked or says how something may be; help suggests what they could do, try, say or "
+        "write."))
     gist: str = Field(default="", description="What it gives them, in 8 words or fewer.")
 
 
@@ -155,9 +157,14 @@ class Signals(BaseModel):
     ready_to_conclude: bool = Field(default=False, description=(
         "They are settled and nothing they raised is left open." + THEIR_WORDS))
     asks_for_framework: bool = Field(default=False, description="They ask for the framework." + THEIR_WORDS)
-    asks_for_help: bool = Field(default=False, description=(
-        "Their latest message asks outright for practical help: the words to say, what to do, options or a step. Not "
-        "knowing what to do, said as part of what happened or how they feel, is not asking. About this message only."))
+    asks_for: Literal["", "practical_help", "answer"] = Field(default="", description=(
+        "What their latest message asks you for outright, or empty when it asks you for nothing. "
+        "practical_help: the words to say, what to do, options or a step for their situation. "
+        "answer: a question put to you, or a wish to understand something or someone (why a person acts as they do, "
+        "what you think, what something means). You answer it in this reply and the conversation stays where it is. "
+        "A question asked to make a point, with no answer wanted (\"so am I supposed to just give up too?\"), asks you "
+        "for nothing. Not knowing what to do, said as part of what happened or how they feel, is not asking. About "
+        "this message only."))
     keeps_chatting: bool = Field(default=False, description=(
         "They would rather keep talking than try the framework you offered." + THEIR_WORDS))
     offer_purpose: str = Field(default="", description=(
@@ -165,6 +172,12 @@ class Signals(BaseModel):
         "pattern it would examine, in their words, never only their concerns. It is said to them as \"you\" and "
         "\"your\", never \"they\" or \"them\", as her own goal line does: \"stop turning other people's "
         "experiences into evidence that you are inadequate\"."))
+
+    @property
+    def asks_for_help(self) -> bool:
+        """Whether their latest message asks outright for practical help, which begins the practical options; an
+        answer or explanation they ask for is given where the conversation is."""
+        return self.asks_for == "practical_help"
 
 
 # `gather` marks the reply that gathers the plan worked through with them, which code follows with her question on

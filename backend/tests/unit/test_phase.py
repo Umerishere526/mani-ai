@@ -220,17 +220,17 @@ def test_a_framework_that_would_not_help_keeps_mani_with_them_until_they_ask_for
     assert after({"phase": "understand"}, "understand", framework_unfit="practical_only", ready_for_steps=True) == {
         "phase": "understand"}
     assert phase.steps_refused({}, phase.UNDERSTAND, Signals(framework_unfit="practical_only", ready_for_steps=True))
-    asked = after({"phase": "understand"}, "understand", asks_for_help=True, ready_for_steps=True)
+    asked = after({"phase": "understand"}, "understand", asks_for="practical_help", ready_for_steps=True)
     assert asked == {"phase": "practical"}
-    assert not phase.steps_refused({}, phase.UNDERSTAND, Signals(asks_for_help=True, ready_for_steps=True))
-    assert after({}, "understand", guarded=True, asks_for_help=True) == {}
+    assert not phase.steps_refused({}, phase.UNDERSTAND, Signals(asks_for="practical_help", ready_for_steps=True))
+    assert after({}, "understand", guarded=True, asks_for="practical_help") == {}
 
 
 def test_after_an_outright_ask_the_framework_waits_for_their_ask_until_understand_returns():
     """Her order puts the framework before the practical options: while the options an ask began are running, an
     offer comes only if they ask; once the options did not help and the conversation is back in understand, the
     offer is Mani's to make again (the father's-business chat of 2026-12-12 could accept neither steps nor an offer)."""
-    asked = after({"phase": "understand"}, "understand", asks_for_help=True)
+    asked = after({"phase": "understand"}, "understand", asks_for="practical_help")
     assert phase.offer_on_ask_only(asked)
     back = after(asked, "practical", not_helped=True)
     assert back["phase"] == "understand" and not phase.offer_on_ask_only(back)

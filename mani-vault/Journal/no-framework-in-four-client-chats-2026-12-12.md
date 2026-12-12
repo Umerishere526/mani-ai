@@ -5,6 +5,8 @@ apps: [backend]
 tags: [journal, framework, offer, client, signals, way-of-working]
 summary: "Lolly ran four Directive chats on hosted and none offered ABCDE; the traces showed one signal (asks_for_help) setting the framework aside for good in three, twice before her fifth message, and framework_unfit set on conclusions about another person in two. An outright ask no longer sets anything aside, and unfit must name one of her reasons."
 failed:
+  - "Tried one yes/no for an outright ask beside a list of moves with no word for explaining; failed in ten chats of 2026-12-12 because the model called every answer 'help', and code read that as advice: the ask was set 8 times and was right twice."
+  - "Tried reporting that the early-advice check was gutting explanations (10 of 19 replies rewritten); the one run with before and after showed five firings, three changing nothing and one removing a line under another rule. Read the before and after before saying what a check removed."
   - "Tried an outright ask in understand setting the framework aside for the rest of the conversation (2026-12-08); failed in three of Lolly's four chats of 2026-12-12 because one signal on one message ended the framework, twice before an offer was allowed and once on a rhetorical question ('so should I be lazy?')."
   - "Tried a reworded yes/no definition of framework_unfit (2026-12-03: 'a conclusion about themselves, about what others think of them or about what will happen'); failed on 2026-12-12 because all four of her topics were about another person's conduct and the model applied the definition as written. Her ABCDE document lists assumptions about another person as a pattern it fits."
   - "Tried reading the cause from the transcripts alone; got chat 2 wrong (said the framework was lost at her 15th message; the trace showed her 4th) and chat 1's point wrong (said her 9th; the trace showed her 11th). Read the hosted traces before naming the point."
@@ -66,10 +68,30 @@ messages and stopping once the point was passed ($1.37 in all). One conversation
 - In the father's-business chat Claude added a sentence of its own ("I will carry all of it forever and nobody
   will ever see it") in run 2, and the offer was built on it. Run 1 used only her words and was also offered.
 
+**The ask read by kind (same day, muhammad approved the wording).** The deep dive found one cause behind the
+misread asks and the advice check firing on explanations: a reply labels its own move from a list with no word
+for answering or explaining, so it called those "help", and code reads "help" as advice. All 8 times
+`asks_for_help` was set across the ten chats the move was "help"; it was right twice. In the one local run with
+before and after (`5c56db00`) the check fired five times: three changed nothing, one removed "I missed your point
+again" under another rule, one removed a sentence that was not advice.
+
+- `reply.Signals.asks_for` replaces the yes/no: empty, `practical_help` or `answer`. Only practical help begins the
+  options; an answer is given where the conversation is. `Signals.asks_for_help` is now read from it.
+- `Said.move` has `explain`, defined beside `help` in the words the check's own instruction uses.
+- Either kind of ask tells the advice check the reply was asked for, so steps given in answer to a question are not
+  caught. Accepted, not tested.
+- A second model call that judges the reply (ChatGPT's suggestion to muhammad) was not built: see
+  [[judge-before-the-writing-tried-and-removed-2026-12-09]].
+- Not seen live yet.
+
+**For Lolly, not built.** What MANI says when asked to explain another person. Her documents say MANI cannot know
+another person's intention and list "long explanation" among replies to avoid; they do not say whether possible
+reasons may be offered. In the partner chat MANI did what a general policy would say (no assumed motive,
+possibilities, turning back to her) on nearly every reply and she left. Where her documents are silent, ask
+before building ([[absolute-rules-from-one-test-2026-12-11]]).
+
 **Open, not looked into.**
 
-- In the partner chat the early-advice check rewrote 10 of 19 replies while she was asking for an explanation. The
-  trace keeps only the text after the check.
 - In the father's-business chat MANI named real consulting firms and asked "What country is the business in?"
   See [[mani-is-us-only]] in memory: MANI is US only.
 - Each chat had her telling MANI it had missed the point (three times in two of them).

@@ -415,12 +415,12 @@ def _offer_line(framework, at: str | None, *, kept: bool) -> str:
 # Help they ask for is given at once, and inside the framework that ends it (muhammad, 2026-12-08).
 ASKED_FOR_HELP = (" If they ask outright for practical help in their latest message (the words to say, what to do, "
                   "options or a step), the framework ends here: give it in this reply, say no stage line, and set "
-                  "action to finish and asks_for_help. Not knowing what to do, said as part of what happened or how "
+                  "action to finish and asks_for to practical_help. Not knowing what to do, said as part of what happened or how "
                   "they feel, is not asking.")
 # Added to the facts when the reply that leaves a stage for the options is written again with the practical rules.
 LEAVING_FOR_HELP = ("They asked outright for practical help, so the framework ends in this reply and the practical "
                     "options begin: say no stage line and ask no stage question, give what they asked for as the "
-                    "practical phase says, and set action to finish and asks_for_help.")
+                    "practical phase says, and set action to finish and asks_for to practical_help.")
 
 
 def _running_line(framework, phase: str | None, *, held: bool) -> str:

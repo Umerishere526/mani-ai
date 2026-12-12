@@ -567,8 +567,8 @@ async def _apply(
         await _record_alert(conn, ctx, stood, judgment, pair, paused, lead)
     trace = {key: value for key, value in {
         "phase": phase.current(record, running, open_offer), "phased": decision.phased,
-        "signals": [name for name, value in reply.signals if value is True or (name == "framework_unfit" and value)],
-        "unfit_because": reply.signals.framework_unfit, "resource": decision.resource,
+        "signals": [name for name, value in reply.signals if value is True or (name in ("framework_unfit", "asks_for") and value)],
+        "unfit_because": reply.signals.framework_unfit, "asks_for": reply.signals.asks_for, "resource": decision.resource,
         "action": reply.action, "framework": reply.framework, "stage": reply.stage,
         "acknowledgement": {"text": reply.acknowledgement.strip(), "shown": shows_acknowledgement(
             reply, style=resolve_style(

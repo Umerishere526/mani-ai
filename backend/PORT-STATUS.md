@@ -432,8 +432,14 @@ the same change as the work.**
   The framework counts as done and is not offered again. When the belief it was working on comes back afterwards in
   their own words, Mani takes it up in ordinary conversation: it does the work the remaining stages would do, as far
   as their answers lead, with no offer, no buttons and no stage line. A request made before the framework by someone
-  who then chose to try it waits, and comes first when the options begin** (muhammad, 2026-11-25; inside the
-  framework, 2026-12-08; a belief that returns, 2026-12-09).
+  who then chose to try it waits, and comes first when the options begin. What their message asks MANI for is read
+  by kind: practical help, which begins the practical options, or an answer or explanation, which is given in that
+  reply and moves nothing; an explanation is not advice** (muhammad, 2026-11-25; inside the
+  framework, 2026-12-08; a belief that returns, 2026-12-09; read by kind, 2026-12-12). Because in ten chats of
+  2026-12-12 an outright ask was read 8 times and was right twice: a question asked to make a point and a wish to
+  understand were read as asks for practical help, and explanations were checked as early advice (2026-12-12)
+  (`reply.Signals.asks_for`, `Said.move`, `check._advises_too_early`;
+  `test_an_answer_they_asked_for_moves_nothing_and_is_not_early_advice`).
   Because muhammad told the client that MANI keeps requests in mind wherever they are made, and because in the rent
   chats of 2026-12-08 a rule that made the request wait lost to the model twice and left a script inside a stage
   (2026-12-08). `TurnReply.request_open`, `Signals.asks_for_help`, record key `pending_request`,

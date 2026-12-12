@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from mani.chat import check
+from mani.chat import check, phase
 from mani.chat.reply import Question, Safety, Said, Signals, TurnReply
 
 
@@ -169,9 +169,23 @@ def test_help_they_asked_for_outright_is_never_taken_out_as_early_advice():
     tells asked-for help from advice nobody asked for."""
     answering = advising('You could say, "I can start on it Monday, so it will not be ready Monday morning."',
                          "How do you think he would respond?")
-    answering = answering.model_copy(update={"signals": answering.signals.model_copy(update={"asks_for_help": True})})
+    answering = answering.model_copy(update={"signals": answering.signals.model_copy(update={"asks_for": "practical_help"})})
     assert check.problems(answering, too_early=True) == []
     assert len(check.problems(advising(), too_early=True)) == 1
+
+
+def test_an_answer_they_asked_for_moves_nothing_and_is_not_early_advice():
+    """Lolly's partner chat (2026-12-12): "I want you to help me to understand this person" was read as an outright
+    ask for practical help, which began the practical options, and the explanations that followed were checked as
+    advice. An answer or explanation they ask for is given where the conversation is, and an explanation is not help."""
+    explaining = advising("Wanting a business and doing its daily work are different things.",
+                          "Have they ever said why they do so little?")
+    asked = explaining.model_copy(update={"signals": Signals(asks_for="answer")})
+    assert check.problems(asked, too_early=True) == []
+    assert phase.after_turn({"phase": "understand"}, now=phase.UNDERSTAND, signals=asked.signals, finished_set=False,
+                            guarded=False) == {"phase": "understand"}
+    unasked = explaining.model_copy(update={"said": Said(move="explain", gist="how wanting and doing differ")})
+    assert check.problems(unasked, too_early=True) == []
 
 
 def test_advice_on_the_turn_that_finds_them_ready_for_steps_is_not_too_early():

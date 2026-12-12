@@ -516,7 +516,7 @@ def test_feel_better_at_the_frameworks_feelings_check_asks_what_helped_and_shows
 def test_help_asked_for_before_the_last_stage_keeps_where_the_framework_stopped_and_at_the_last_it_does_not():
     """muhammad, 2026-12-09: where an ask for help cut the framework short is kept, so Mani knows what work is left
     when the belief comes back; at the last stage it had done its work."""
-    leaving = reply(action="finish", signals=Signals(asks_for_help=True))
+    leaving = reply(action="finish", signals=Signals(asks_for="practical_help"))
     cut_short = decided(leaving, running=running("abcde", "belief"))
     assert cut_short.stopped_at == {"abcde": "belief"} and cut_short.finished == ["abcde"]
     at_the_end = decided(leaving, running=running("abcde", "effective"))

@@ -1854,9 +1854,9 @@ async def test_an_outright_ask_for_help_inside_a_stage_ends_the_framework_and_be
     the conversation goes on from the practical options. The reply is written again with the practical phase's rules,
     which a stage's prompt does not carry."""
     leaving = said('You could say: "I can\'t keep covering it."', action="finish",
-                   signals=Signals(asks_for_help=True))
+                   signals=Signals(asks_for="practical_help"))
     options = said("Two ways to raise it. 1. In person. 2. By text.", action="finish",
-                   signals=Signals(asks_for_help=True), question=Question(ask="Which fits her best?"))
+                   signals=Signals(asks_for="practical_help"), question=Question(ask="Which fits her best?"))
     scripted = model(*WARM_UP, said("ABCDE could help.", action="offer", framework="abcde"),
                      said("A is for Activating Event. What happened?", stage="activate"),
                      leaving, options, said("In person, then."))
@@ -1883,7 +1883,7 @@ async def test_a_belief_that_returns_after_an_ask_for_help_ended_the_framework_i
     Allowed to offer the framework again, Mani never did, and took the belief up in conversation at 9 of 10.
     muhammad, the same day: that is what it does, with no offer, no buttons and no stage line."""
     options = said("Two ways to raise it. 1. In person. 2. By text.", action="finish",
-                   signals=Signals(asks_for_help=True), question=Question(ask="Which fits her best?"))
+                   signals=Signals(asks_for="practical_help"), question=Question(ask="Which fits her best?"))
     scripted = model(*WARM_UP, said("ABCDE could help.", action="offer", framework="abcde"),
                      said("A is for Activating Event. What happened?", stage="activate"),
                      said("B is for Belief. Is that what you believe?", stage="belief"),
