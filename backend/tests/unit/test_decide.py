@@ -52,15 +52,6 @@ def test_an_offer_in_a_reply_that_says_the_framework_would_not_help_them_now_is_
     assert d.prompts == [] and d.refused == ["offer"] and d.technique is None
 
 
-def test_an_offer_during_options_an_outright_ask_began_is_refused_unless_they_ask_for_it():
-    """Her order puts the framework before the practical options, so Mani does not bring it in among them."""
-    offer = dict(action="offer", framework="abcde")
-    assert decided(reply(**offer), record={"phase": "practical"}).refused == ["offer"]
-    asked = decided(reply(**offer, signals=Signals(asks_for_framework=True)), record={"phase": "practical"})
-    assert labels(asked) == ["Try it", "Tell me more", "Keep chatting"]
-    assert labels(decided(reply(**offer), record={"phase": "understand"})) == ["Try it", "Tell me more", "Keep chatting"]
-
-
 def test_an_offer_while_a_safety_worry_is_open_is_refused():
     d = decided(reply(action="offer", framework="abcde"), guarded=True)
     assert d.prompts == [] and d.refused == ["offer"]

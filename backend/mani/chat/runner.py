@@ -44,6 +44,8 @@ class _Request:
     drops_question: Callable[[TurnReply], bool] | None = None
     # Whether advice in this reply comes before the situation is understood (the understand phase, nothing asked for).
     too_early: bool = False
+    # Whether the offer is still ahead, where practical help waits even when they asked for it.
+    before_offer: bool = False
     # The restriction the turn was read under, so the write answers under the same one; None for an ordinary turn.
     during_pause: uuid.UUID | None = None
     # The system prompt with the practical phase's rules, for a framework stage whose prompt does not carry them: a
@@ -78,12 +80,13 @@ class Model:
         owes_question = bool(kwargs.pop("owes_question", False))
         drops_question = kwargs.pop("drops_question", None)
         too_early = bool(kwargs.pop("too_early", False))
+        before_offer = bool(kwargs.pop("before_offer", False))
         during_pause = kwargs.pop("during_pause", None)
         leaving_system = kwargs.pop("leaving_system", None)
         as_sent = kwargs.pop("as_sent", None)
         if self.request is None:
             raise _ModelNeeded(_Request(messages, schema, kwargs, version, owes_question, drops_question, too_early,
-                                        during_pause, leaving_system, as_sent))
+                                        before_offer, during_pause, leaving_system, as_sent))
         if self._answered:
             raise RuntimeError("a turn asked the model twice")
         self._answered = True
@@ -186,7 +189,7 @@ async def run(
                                             kwargs=request.kwargs, settings=get_settings(),
                                             owes_question=request.owes_question,
                                             drops_question=request.drops_question,
-                                            too_early=request.too_early,
+                                            too_early=request.too_early, before_offer=request.before_offer,
                                             earlier=[m["content"] for m in request.messages
                                                      if m.get("role") == "assistant"])
         call = replace(call, checked=tuple(changed))

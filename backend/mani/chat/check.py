@@ -92,27 +92,33 @@ def _names_own_miss(text: str) -> bool:
 ADVICE_TOO_EARLY = "The reply gives advice before MANI understands their situation"
 
 
-def _advises_too_early(reply: TurnReply) -> bool:
+def _advises_too_early(reply: TurnReply, before_offer: bool = False) -> bool:
     """Whether the reply's own account of itself is advice nobody asked for: its move is help, it reads their latest
     message as asking for nothing (neither practical help nor an answer), it records no request of theirs still open, and it does not find them ready
     for steps, which moves the conversation to its practical phase on this very turn (Lolly's chat, 2026-12-11: the
     help taken out left a question about what she had told). A request this reply gives in full is recorded as none
     open, so the reading of their message is what tells asked-for help apart."""
-    asked = bool(reply.signals.asks_for) or bool(reply.request_open.strip())
+    if before_offer:
+        # Before the offer practical help waits, asked for or not, unless this reply says no offer is coming.
+        asked = reply.signals.asks_for == "answer" or (reply.signals.asks_for_help and bool(reply.signals.framework_unfit))
+    else:
+        asked = bool(reply.signals.asks_for) or bool(reply.request_open.strip())
     return (reply.said.move.strip().lower() == "help" and reply.action == "none" and not asked
             and not reply.signals.ready_for_steps)
 
 
 def problems(reply: TurnReply, everything: str | None = None, *, owes_question: bool = False,
-             question_dropped: bool = False, earlier: list[str] | None = None, too_early: bool = False) -> list[str]:
+             question_dropped: bool = False, earlier: list[str] | None = None, too_early: bool = False,
+             before_offer: bool = False) -> list[str]:
     """The client's rules this reply breaks that code can find, each as an instruction naming the exact words. Drafted
     wording written for them to send is theirs and never counted. A question code drops (`question_dropped`: the
     conclusion, a reply to a wish to stop) is read as none, and the reply is never named for asking nothing.
     `owes_question`: a Directive conversation, or one that stepped back to find what is unresolved. `earlier`: MANI's
     replies so far in this conversation. `too_early`: the conversation is in its understand phase with no request of
-    theirs waiting, where advice comes only when they ask outright."""
+    theirs waiting, where advice comes only when they ask outright. `before_offer`: the offer is still ahead, where
+    practical help waits even when they asked for it."""
     found, ask = [], "" if question_dropped else reply.question.ask.strip()
-    if too_early and _advises_too_early(reply):
+    if too_early and _advises_too_early(reply, before_offer):
         found.append(f"{ADVICE_TOO_EARLY}: remove every sentence that suggests what they could do, try, say or write, "
                      "and keep what it understood about them. If what is left only repeats what they said, replace it "
                      "with one short line that adds something. If the question asks about what was removed (how the "
@@ -184,7 +190,7 @@ def acceptable(before: TurnReply, after: Repaired, *, drops_advice: bool = False
 async def checked(call: client.Call[TurnReply], *, said: str, kwargs: dict, settings: Settings,
                   everything: str | None = None, owes_question: bool = False,
                   drops_question: Callable[[TurnReply], bool] | None = None, earlier: list[str] | None = None,
-                  too_early: bool = False) -> tuple[client.Call[TurnReply], list[str]]:
+                  too_early: bool = False, before_offer: bool = False) -> tuple[client.Call[TurnReply], list[str]]:
     """The chat call with its reply repaired where code found a broken rule, and what was found. `drops_question` says
     whether code will drop the reply's question, so no repair is paid for it. A reply with nothing found goes out at
     once, with no call; any failure, a slow answer or a repair that does more than it may leaves the reply exactly as
@@ -192,7 +198,7 @@ async def checked(call: client.Call[TurnReply], *, said: str, kwargs: dict, sett
     reply = call.value
     dropped = drops_question is not None and drops_question(reply)
     found = (problems(reply, everything, owes_question=owes_question, question_dropped=dropped, earlier=earlier,
-                      too_early=too_early)
+                      too_early=too_early, before_offer=before_offer)
              if due(reply, settings) else [])
     if not found:
         return call, []

@@ -84,10 +84,21 @@ def test_a_held_turn_never_invites_a_move_a_start_or_an_offer_that_code_would_re
 REQUEST = {"pending_request": "how to say it without being that person"}
 
 
-def test_a_request_not_yet_given_is_given_in_this_reply_outside_the_framework():
-    for told in (facts_for(ctx(), record=REQUEST), facts_for(ctx(), record={**REQUEST, "phase": "practical"})):
+def test_a_request_not_yet_given_is_given_in_this_reply_once_the_offer_is_behind_them():
+    made = {**REQUEST, "offer_made": True, "set_aside": True}
+    for told in (facts_for(ctx(), record=made), facts_for(ctx(), record={**REQUEST, "phase": "practical"})):
         assert "not fully given yet: how to say it without being that person. Give it in this reply" in told
         assert "waits" not in told
+
+
+def test_practical_help_they_asked_for_before_the_offer_waits_for_the_practical_phase():
+    """Lolly, 2026-12-12: asking for help "should not disqualify them from being offered a framework". Her threshold
+    order is understand, the framework, then practical possibilities, and the capsules give the choice: the help comes
+    first when the options begin, after the framework or after Keep chatting."""
+    told = facts_for(ctx(), record=REQUEST)
+    assert "not fully given yet: how to say it without being that person." in told
+    assert "it waits until the framework was offered: keep it in request_open" in told
+    assert "in the reply that begins the practical options, first" in told and "Give it in this reply" not in told
 
 
 def test_practical_help_they_asked_for_waits_while_the_framework_runs_and_comes_first_when_the_options_begin():
@@ -286,7 +297,7 @@ LONGEST_SUMMARY = ("The user is dealing with a manager who hands out work at the
 
 # Raised from 24,000 for the rules of 2026-12-08; the repetition found that day was about 340 characters (muhammad).
 # 27,200 holds D's further question when they say nothing challenges the belief (muhammad, 2026-12-09).
-PROMPT_BUDGET = 30_050
+PROMPT_BUDGET = 30_100
 # The reply that ends the framework and begins the options is written with the framework's rules and the practical
 # phase's together: one reply in a conversation (muhammad agreed the ceiling, 2026-12-04). It rises with
 # PROMPT_BUDGET, since it carries the same framework rules.
@@ -511,8 +522,6 @@ def test_after_an_offer_was_set_aside_the_facts_say_another_comes_only_if_they_a
     """Code refuses an offer after one was set aside unless they ask, so the facts say so before the reply."""
     assert ON_ASK in facts_for(ctx(), record={"set_aside": True, "phase": "understand"})
     assert ON_ASK not in facts_for(ctx())
-    # Help they asked for outright began the options with no offer made: there the framework waits for their ask.
-    assert ON_ASK in facts_for(ctx(), record={"phase": "practical"})
 
 
 def test_after_keep_chatting_the_belief_the_offer_named_is_taken_up_in_conversation_when_it_returns():

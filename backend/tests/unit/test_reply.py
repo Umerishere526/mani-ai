@@ -56,12 +56,12 @@ def test_feeling_stuck_is_not_carried_forward_as_a_request():
 def test_the_framework_is_unfit_only_for_a_reason_the_reply_names():
     """The Supportive work chat (2026-12-03): "they are thinking that i'm unable" was in Mani's notes and the framework
     was still judged unfit. Lolly's chats of 2026-12-12: it was judged unfit twice where the conclusion was about
-    another person's conduct. So the signal is one of her reasons by name, and a conclusion about another person is
-    one ABCDE can examine."""
+    another person's conduct, and she saw a framework opportunity in all four, the practical one included. So the
+    signal is one of two reasons by name, and neither a practical problem nor a wish to understand someone is one."""
     unfit = to_strict_json_schema(TurnReply)["$defs"]["Signals"]["properties"]["framework_unfit"]
-    assert unfit["enum"] == ["", "practical_only", "needs_hearing", "declines_examining"]
-    assert "about another person (what that person thinks, intends or is like)" in unfit["description"]
-    assert "A real problem caused by someone else does not make it unfit" in unfit["description"]
+    assert unfit["enum"] == ["", "needs_hearing", "declines_examining"]
+    assert "Nothing else makes ABCDE unfit: not a practical problem, a request for advice" in unfit["description"]
+    assert "about another person" in unfit["description"]
 
 
 def test_being_torn_between_two_things_with_a_fear_of_regret_is_never_read_as_unfit():

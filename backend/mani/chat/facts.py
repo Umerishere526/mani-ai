@@ -31,7 +31,7 @@ NO_OFFER_YET = "No offer can be made yet."
 OFFER_WHEN_IT_FITS = ("Introduce the framework, before any practical steps, once you understand their situation and what "
                       "they want, and you can say why it fits them and it would help them, never in the reply to "
                       "something heavy they have just told you. When it would not help them now, set framework_unfit to the reason and keep understanding their "
-                      "situation: practical help comes only when they ask outright.")
+                      "situation; only then is practical help they ask for outright given at once.")
 # What a reply does when it enters a phase from outside that phase's own section (phases.md): a gathered plan that
 # waited through a goodbye, and steps changed after an answer that did not settle them.
 JOBS = {
@@ -211,8 +211,10 @@ def facts(
         lines.append(f"Your notes from your last turn: {notes}")
     lines += understanding_lines(record)
     if (pending := record.get(rec.PENDING_REQUEST)) and not holding:
+        waits = (phase.current(record, running, open_offer) == phase.UNDERSTAND
+                 and phase.before_offer(record, not config.registry.ids))
         lines.append(_request_line(pending, in_framework=running is not None or starting,
-                                   offered=open_offer is not None))
+                                   offered=open_offer is not None, before_offer=waits))
     # A framework running or offered when the safety track began is retired; the track never mentions it.
     track = rec.in_safety_track(record)
     if track:
@@ -248,7 +250,7 @@ def facts(
                          person_messages=person_messages, resources=config.resources)
     if not may_offer:
         lines.append(NO_OFFER)
-    if rec.on_ask_only(record) or (may_offer and phase.offer_on_ask_only(record)):
+    if rec.on_ask_only(record):
         lines.append(ON_ASK)
     lines += _pause_lines(ctx, return_check, answering_return, checking_return, clarifying_return, suspended_for)
     if edited_from:
@@ -265,11 +267,15 @@ PRACTICAL_HELP = "practical help (the words to say, what to do, options or a ste
 REQUEST_KEPT = "keep it in request_open, and give it in the reply that begins the practical options, first."
 
 
-def _request_line(pending: str, *, in_framework: bool, offered: bool) -> str:
+def _request_line(pending: str, *, in_framework: bool, offered: bool, before_offer: bool = False) -> str:
     """What to do with a request no reply has fully given: give it in this reply, except that practical help waits
-    while the framework runs (`in_framework`) and comes first when the options begin; under an open offer
-    (`offered`) it waits only if this reply starts the framework."""
+    while the framework runs (`in_framework`) and until it was offered (`before_offer`: understand, no offer made),
+    and comes first when the options begin; under an open offer (`offered`) it waits only if this reply starts the
+    framework."""
     asked = f"They asked for something you have not fully given yet: {pending}."
+    if before_offer and not in_framework and not offered:
+        return (f"{asked} When it is {PRACTICAL_HELP}, it waits until the framework was offered: {REQUEST_KEPT} "
+                "Anything else they asked for is given in this reply.")
     if in_framework:
         return (f"{asked} When it is {PRACTICAL_HELP}, never give it inside the framework: {REQUEST_KEPT} Anything "
                 "else they asked for (an example, what a stage means) is given in this reply.")

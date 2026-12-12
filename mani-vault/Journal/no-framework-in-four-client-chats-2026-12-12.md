@@ -5,6 +5,9 @@ apps: [backend]
 tags: [journal, framework, offer, client, signals, way-of-working]
 summary: "Lolly ran four Directive chats on hosted and none offered ABCDE; the traces showed one signal (asks_for_help) setting the framework aside for good in three, twice before her fifth message, and framework_unfit set on conclusions about another person in two. An outright ask no longer sets anything aside, and unfit must name one of her reasons."
 failed:
+  - "Tried, on Claude's own reading that 'her order puts the framework first', making an offer wait for their ask while options an outright ask began were running (built and removed 2026-12-12); Lolly's email the same day said a person asking for help at their fourth message must not lose a framework that fits at their sixth, eighth or tenth."
+  - "Tried 'a plan is all they need' as a reason the framework would not help (from her ABCDE document's 'the central need is a practical plan'); Lolly, 2026-12-12, saw a framework opportunity in the practical boss chat too, so only rising distress and their own refusal to examine remain."
+  - "Tried giving help asked for outright at once, before any offer (muhammad's ruling of 2026-12-08, made from test chats); reversed 2026-12-12 on Lolly's email: before the offer the help waits and the framework is offered first, as her threshold order has it."
   - "Tried one yes/no for an outright ask beside a list of moves with no word for explaining; failed in ten chats of 2026-12-12 because the model called every answer 'help', and code read that as advice: the ask was set 8 times and was right twice."
   - "Tried reporting that the early-advice check was gutting explanations (10 of 19 replies rewritten); the one run with before and after showed five firings, three changing nothing and one removing a line under another rule. Read the before and after before saying what a check removed."
   - "Tried an outright ask in understand setting the framework aside for the rest of the conversation (2026-12-08); failed in three of Lolly's four chats of 2026-12-12 because one signal on one message ended the framework, twice before an offer was allowed and once on a rhetorical question ('so should I be lazy?')."
@@ -100,6 +103,21 @@ Seen live the same day, four chats on the local backend ($0.67), her messages re
 - Partner, run 1: replies took 8 to 13 s where the checked ones took 15 to 29 s. "It's become disgust and anger"
   was still passed over, and reply 10 asked "Does their lack of consideration leave you feeling that you don't
   matter to them?", a feeling she had not named.
+
+**Lolly's email of 2026-12-12 and what it changed (muhammad: follow her direction).** She read the findings and
+answered: asking for help must not disqualify anyone from the framework, she sees a framework opportunity in all
+four chats, the capsules are how the person chooses, and feedback from one test must not override the threshold
+documents. Built the same day, wording approved by muhammad:
+
+- Practical help asked for before the offer waits: MANI says it comes next ("Before we work on what to do, …"),
+  keeps it in `request_open`, and offers the framework when it understands them. The help comes first when the
+  options begin, after the framework or after Keep chatting (`phase.help_begins`, `phase.before_offer`).
+- `framework_unfit` has two reasons, `needs_hearing` and `declines_examining`. Help is given at once only then.
+- `phase.offer_on_ask_only`, built that morning, is removed.
+- The core rule on outright asks gained "unless your phase says it waits"; the prompt limit rose to 30,100.
+- Kept: the fifth-message floor; an ask inside ABCDE still ends it; early advice is still let through when the
+  reply finds them ready for steps (her complaint of 2026-12-11), which can let advice out before the offer.
+- Not seen live. Thought Reframe (muhammad: unpause it) is separate work.
 
 **For Lolly, not built.** What MANI says when asked to explain another person. Her documents say MANI cannot know
 another person's intention and list "long explanation" among replies to avoid; they do not say whether possible

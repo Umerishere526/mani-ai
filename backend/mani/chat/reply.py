@@ -140,17 +140,16 @@ class Signals(BaseModel):
     framework_barred: bool = Field(default=False, description=(
         "The only thing left to examine would be whether abuse, threats, or a medical, legal or financial danger to "
         "the person themselves was real. A worry about an employer's or a business's future is not this." + THEIR_WORDS))
-    framework_unfit: Literal["", "practical_only", "needs_hearing", "declines_examining"] = Field(default="", description=(
-        "Empty unless one of these is true, and then its name. ABCDE fits whenever they have drawn a conclusion from "
-        "what happened: about themselves, about another person (what that person thinks, intends or is like), or about "
-        "what will happen. A real problem caused by someone else does not make it unfit: ABCDE can separate what "
-        "happened from what they concluded and find where they still have some control. "
-        "practical_only: they have drawn no such conclusion, and a decision or a plan is all they need. "
+    framework_unfit: Literal["", "needs_hearing", "declines_examining"] = Field(default="", description=(
+        "Empty unless one of these is true, and then its name. "
         "needs_hearing: their distress is rising (panic, going numb, deepening depression) and they need to be heard "
         "first. "
         "declines_examining: they have said they want only to be heard, or do not want to look at their own thinking. "
-        "Being torn between two things they care about, with a fear of regretting the choice, is something ABCDE can "
-        "examine, so it is never unfit for that reason." + THEIR_WORDS))
+        "Nothing else makes ABCDE unfit: not a practical problem, a request for advice, or a wish to understand "
+        "another person. ABCDE can separate what happened from what they concluded or assume, about themselves, about "
+        "another person or about what will happen, and find where they still have some control. Being torn between "
+        "two things they care about, with a fear of regretting the choice, is something ABCDE can examine."
+        + THEIR_WORDS))
     not_helped: bool = Field(default=False, description=(
         "They say the framework is not helping, or that the real problem is elsewhere, or a second practical option "
         "met the same objection as the first." + THEIR_WORDS))

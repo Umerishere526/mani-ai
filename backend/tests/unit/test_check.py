@@ -188,6 +188,19 @@ def test_an_answer_they_asked_for_moves_nothing_and_is_not_early_advice():
     assert check.problems(unasked, too_early=True) == []
 
 
+def test_before_the_offer_help_they_asked_for_waits_unless_no_offer_is_coming():
+    """Lolly, 2026-12-12: her threshold order puts the framework before the practical possibilities, so help asked
+    for before the offer is not written yet; an answer they asked for still is, and so is help where the reply says
+    the framework would not help them now."""
+    helping = advising().model_copy(update={"signals": Signals(asks_for="practical_help")})
+    assert len(check.problems(helping, too_early=True, before_offer=True)) == 1
+    assert check.problems(helping, too_early=True) == []
+    no_offer = advising().model_copy(update={"signals": Signals(asks_for="practical_help", framework_unfit="needs_hearing")})
+    assert check.problems(no_offer, too_early=True, before_offer=True) == []
+    answering = advising().model_copy(update={"signals": Signals(asks_for="answer")})
+    assert check.problems(answering, too_early=True, before_offer=True) == []
+
+
 def test_advice_on_the_turn_that_finds_them_ready_for_steps_is_not_too_early():
     """Lolly's work chat (2026-12-11): told she wanted to fire the team, the reply found her ready for steps and gave
     the HR route; the advice was taken out as too early and the repair asked "What's been happening with the team?",

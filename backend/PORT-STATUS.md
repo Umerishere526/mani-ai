@@ -427,15 +427,21 @@ the same change as the work.**
   figure-of-speech part is decided after the "hit a man" trace is read (design, section 7). To build: plan Task 2; list
   D12, C1 to C8, E4 and E5.
 - **A request they made that a reply did not fully give (an example, the words to say, help deciding, a tool, what to
-  do) is kept and put to every later turn until a reply gives it or they say they no longer want it. Help they ask for
-  outright is given in that reply; inside ABCDE that ends the framework and the reply begins the practical options.
+  do) is kept and put to every later turn until a reply gives it or they say they no longer want it. Practical help they ask
+  for outright before the framework was offered waits: MANI says it comes next and offers the framework when it
+  understands them, and the help comes first when the practical options begin, after the framework or after Keep
+  chatting. It is given at once only when the framework would not help them now. Inside ABCDE an outright ask still
+  ends the framework and the reply begins the practical options.
   The framework counts as done and is not offered again. When the belief it was working on comes back afterwards in
   their own words, Mani takes it up in ordinary conversation: it does the work the remaining stages would do, as far
   as their answers lead, with no offer, no buttons and no stage line. A request made before the framework by someone
   who then chose to try it waits, and comes first when the options begin. What their message asks MANI for is read
   by kind: practical help, which begins the practical options, or an answer or explanation, which is given in that
   reply and moves nothing; an explanation is not advice** (muhammad, 2026-11-25; inside the
-  framework, 2026-12-08; a belief that returns, 2026-12-09; read by kind, 2026-12-12). Because in ten chats of
+  framework, 2026-12-08; a belief that returns, 2026-12-09; read by kind, 2026-12-12; waits before the offer, 2026-12-12). Because Lolly, 2026-12-12: asking for help "should
+  not disqualify them from being offered a framework", and the capsules give the person the choice
+  (`phase.help_begins`, `phase.before_offer`, `facts._request_line`;
+  `test_help_asked_for_before_the_offer_waits_and_the_framework_stays_ahead`). Read by kind: because in ten chats of
   2026-12-12 an outright ask was read 8 times and was right twice: a question asked to make a point and a wish to
   understand were read as asks for practical help, and explanations were checked as early advice (2026-12-12)
   (`reply.Signals.asks_for`, `Said.move`, `check._advises_too_early`;
@@ -897,7 +903,7 @@ the same change as the work.**
   `test_not_sure_inside_the_framework_is_met_with_judgment_and_never_the_same_question`,
   `test_the_closing_replies_never_say_their_answer_or_the_last_reply_again` in `test_abcde_content.py`; stage
   `effective` in `content/frameworks/abcde.md`, `## abcde`, `## takeaway` and `## effectiveness` in
-  `content/prompts/phases.md`. The prompt size limit is 30,050 characters (`test_facts.PROMPT_BUDGET`, raised from 29,750 on 2026-12-11), and the reply that ends the framework may be 2,450 longer (`ENDING_REPLY_BUDGET`, raised from 2,300 on 2026-12-11), and a style's
+  `content/prompts/phases.md`. The prompt size limit is 30,100 characters (`test_facts.PROMPT_BUDGET`, raised from 29,750 on 2026-12-11 and from 30,050 on 2026-12-12 for the clause that lets a phase hold back an outright ask), and the reply that ends the framework may be 2,450 longer (`ENDING_REPLY_BUDGET`, raised from 2,300 on 2026-12-11), and a style's
   `## abcde` section may hold four of her exchanges. Seen live on 2026-12-10: E and "not sure" in one chat, the
   conclusion in two (a step chosen, none chosen). Seen live on 2026-12-11 for an accepted belief with the feeling
   remaining; the other cases not yet. Seen live on 2026-12-11 in one Directive chat: the conclusion said what they
@@ -1337,12 +1343,12 @@ the same change as the work.**
 - **Retired 2026-11-17: a yes to the body check-in always gets the client's Step 1** (muhammad, 2026-11-04).
   Because the body check-in is deleted (2026-11-17).
 - **The offer comes once Mani has enough context to say why ABCDE fits and it would help, from the person's 5th
-  message, never because a count says it is owed; when it would not help now (a practical problem with nothing they
-  believe to examine, or distress that is rising) Mani stays with them, offers it if a belief comes out, and gives practical help only when they ask outright
+  message, never because a count says it is owed; when it would not help now (distress that is rising, or they
+  said they do not want to examine their thinking) Mani stays with them, offers it once that passes, and gives practical help only when they ask outright
   (muhammad, 2026-12-08: answering Mani's own question is not asking for help); the reply sets `framework_unfit` and
-  code refuses an offer in that reply; the model may say the framework would not help only by naming one of her
-  reasons: a plan is all they need, their distress is rising, or they have said they do not want to examine their
-  thinking; a conclusion about another person counts as a belief ABCDE can examine (2026-12-12); being torn between two things they care about, with a fear of regretting
+  code refuses an offer in that reply; the model may say the framework would not help only by naming one of two
+  reasons: their distress is rising, or they have said they do not want to examine their thinking; a practical
+  problem, a request for advice and a wish to understand another person are never reasons (2026-12-12); being torn between two things they care about, with a fear of regretting
   the choice, is something to examine and is never unfit for that reason (2026-12-03); code
   refuses it while a set runs, after one finished, for a declined set unless they ask for it, for an unknown id, and
   while a safety worry is open** (muhammad, 2026-11-17; never again, 2026-11-16; reworded 2026-12-02). Because Lolly,
@@ -1352,14 +1358,12 @@ the same change as the work.**
   her Safety conversations still offered ABCDE at message 5 to someone saying "i feel more alone and more depressed and
   more sad and more anxious", which she never does (muhammad, 2026-12-02: fix before the push). Not a fit, 2026-12-08: a Reflective chat marked it on her answer to
   "What would you most like to change", moved to advice she had not asked for, and could not offer it when her
-  fear came out two messages later; an outright ask before any offer begins the practical possibilities and sets
-  nothing aside: while the options run the framework comes only if they ask, and once the conversation is back in
-  understanding it is offered when it fits. Because in Lolly's four chats of 2026-12-12 the ask ended the framework
-  before her fifth message twice, once on a rhetorical question (2026-12-12) (`phase.after_turn`,
-  `phase.offer_on_ask_only`, `test_a_framework_that_would_not_help_keeps_mani_with_them_until_they_ask_for_help`,
-  `test_after_an_outright_ask_the_framework_waits_for_their_ask_until_understand_returns`). The named reason: because
-  on 2026-12-12 it was marked unfit in two chats about another person's conduct, the second failure of a reworded
-  definition (2026-12-12) (`reply.Signals.framework_unfit`,
+  fear came out two messages later; an outright ask where the framework would not help them now begins the practical
+  possibilities; before the offer it waits (see "A request they made"). Because in Lolly's four chats of 2026-12-12
+  the ask ended the framework before her fifth message twice, once on a rhetorical question (2026-12-12)
+  (`phase.after_turn`, `test_a_framework_that_would_not_help_keeps_mani_with_them_until_they_ask_for_help`). The
+  two reasons: because Lolly, 2026-12-12, saw a framework opportunity in all four chats, the practical one included
+  (`reply.Signals.framework_unfit`,
   `test_the_framework_is_unfit_only_for_a_reason_the_reply_names`). `facts.OFFER_WHEN_IT_FITS`,
   `phase._offer_settled`; `test_the_understand_lines_name_the_phase_then_an_offer_only_when_it_fits` in
   `test_facts.py`, `test_a_framework_that_would_not_help_lets_understand_move_on_and_is_not_kept` in
