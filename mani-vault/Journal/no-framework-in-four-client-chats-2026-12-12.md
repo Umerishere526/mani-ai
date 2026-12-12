@@ -43,8 +43,28 @@ because the framework was set aside. Her second outright ask got it out.
   Both point to frameworks that are not active, and her workplace threshold chat offers ABCDE to someone whose
   boss she cannot control.
 
-**Not seen live.** Neither change has been run in the chat-tester. `declines_examining` may become the reason the
-model reaches for; watch for it.
+**Seen live the same day.** Six chats in the chat-tester against the local backend, Directive, replaying her own
+messages and stopping once the point was passed ($1.37 in all). One conversation each is an impression.
+
+| Chat | Local thread | What happened |
+|---|---|---|
+| Father's business, run 1 | `bcb1c226` | `asks_for_help` at her 4th message again; advice; "I've done them both"; stepped back; ABCDE offered at her 10th |
+| Father's business, run 2 | `5d94a109` | the same path; offered at her 10th |
+| Colleague, run 1 | `48f2407c` | offered at her 8th, on the message the hosted chat marked unfit |
+| Colleague, run 2 | `c5cb088b` | offered at her 9th, on the same message |
+| Partner, run 1 | `5c56db00` | 12 messages, no offer, no reason given, the advice check rewrote four replies |
+| Partner, run 2 | `89893259` | `practical_only` at her 2nd, `asks_for_help` at her 3rd and 8th, no offer in 8 messages |
+
+- The misread of "My brother is lazy so should I be lazy?" as an outright ask happened in all three chats that
+  reached it (hosted and both local runs). The framework now survives it, at the cost of one round of advice she
+  did not ask for.
+- The colleague offers name her judgment of the colleague as the belief ("consider that conclusion"). Her ABCDE
+  document says not to reinterpret harmful behaviour as harmless; the second run's wording ("your choices without
+  taking responsibility for everyone else") is nearer her workplace chat. Not followed into stage D.
+- The partner chat is not fixed by either change. "Help me understand this person" is read as an ask for practical
+  help or answered with explanations, and no offer comes. `declines_examining` was never set.
+- In the father's-business chat Claude added a sentence of its own ("I will carry all of it forever and nobody
+  will ever see it") in run 2, and the offer was built on it. Run 1 used only her words and was also offered.
 
 **Open, not looked into.**
 
