@@ -1,5 +1,5 @@
 // ABOUTME: Take a Deep Breath, the first onboarding screen: every walk through onboarding starts here with no answers
-// ABOUTME: chosen, runs the one-minute breathing ring, then moves on to Meet mani once its question has been read.
+// ABOUTME: chosen, runs the breathing ring (which can be skipped), then moves on to Meet mani once its question has been read.
 
 import { router } from 'expo-router';
 import { useEffect, useEffectEvent } from 'react';

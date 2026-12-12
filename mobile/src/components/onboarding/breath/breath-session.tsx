@@ -1,5 +1,6 @@
-// ABOUTME: Take a Deep Breath in the onboarding frame: a ring fills over one minute while the person breathes, then
+// ABOUTME: Take a Deep Breath in the onboarding frame: a ring fills while the person breathes, then
 // ABOUTME: "How are you feeling now?" fades in above the full ring with 100% inside it, held to read, then all of it fades out.
+// ABOUTME: Skip, under the ring while it fills, leaves at once.
 
 import { useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, useAnimatedStyle } from 'react-native-reanimated';
@@ -11,6 +12,7 @@ import type { FramedRoute } from '@/lib/onboarding/steps';
 import { Heading } from '../heading';
 import { OnboardingShell } from '../onboarding-shell';
 import { BreathingRing } from './breathing-ring';
+import { SkipBreathButton } from './skip-breath-button';
 
 const RING_OF_WIDTH = 0.8;
 /** The free height's shares above and below the ring, which put its centre just above the screen's middle as the
@@ -51,7 +53,13 @@ export function BreathSession({ route, onDone }: BreathSessionProps) {
             )}
           </BreathingRing>
         </View>
-        <View style={{ flex: SPACE.below }} />
+        <View className="items-center" style={{ flex: SPACE.below }}>
+          {isComplete ? null : (
+            <View className="mt-8">
+              <SkipBreathButton onPress={onDone} />
+            </View>
+          )}
+        </View>
       </Animated.View>
     </OnboardingShell>
   );
