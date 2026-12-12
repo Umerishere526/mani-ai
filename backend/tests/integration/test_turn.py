@@ -1277,7 +1277,7 @@ async def test_choosing_a_style_opens_in_it_with_no_model_call(alice, model):
     scripted = model(said("unused"))
     thread = await start(alice, style=None)
     turn = await send(alice, thread.id, "Directive")
-    assert turn.content == "How can I help you today?" and scripted.calls == 0
+    assert turn.content == "How can I help you?" and scripted.calls == 0
 
 
 async def test_a_title_is_asked_for_once_the_thread_has_an_exchange_and_stored(alice, model):
