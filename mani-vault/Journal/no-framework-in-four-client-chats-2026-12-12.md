@@ -82,7 +82,24 @@ again" under another rule, one removed a sentence that was not advice.
   caught. Accepted, not tested.
 - A second model call that judges the reply (ChatGPT's suggestion to muhammad) was not built: see
   [[judge-before-the-writing-tried-and-removed-2026-12-09]].
-- Not seen live yet.
+
+Seen live the same day, four chats on the local backend ($0.67), her messages replayed:
+
+| Chat | Local thread | What happened |
+|---|---|---|
+| Father's business, run 1 | `73fd4324` | "so should I be lazy?" read as asking for nothing; no advice; "Is your goal…?" "Yes."; offered at her 9th |
+| Father's business, run 2 | `d7e4d2a8` | read as `practical_help` again; advice; stepped back as before; stopped at her 8th |
+| Partner, run 1 | `37e85b63` | "help me understand" read as `answer` three times, move `explain`, no check fired, stayed in understand; no offer in 10 |
+| Partner, run 2 | `1bd9c940` | three turns unanswered: the provider returned 402 (payment required); stopped |
+
+- The question asked to make a point is now read right once in two; before it was wrong three times in three.
+  When it is misread the reply's own text carries a nudge ("Setting limits is different from giving up") and its
+  move is `help`, so the reading and the reply go wrong together.
+- In run 1 of the father's-business chat Claude again added words of its own ("They would all blame me") and the
+  offer named that as the belief. Keep to her words when replaying.
+- Partner, run 1: replies took 8 to 13 s where the checked ones took 15 to 29 s. "It's become disgust and anger"
+  was still passed over, and reply 10 asked "Does their lack of consideration leave you feeling that you don't
+  matter to them?", a feeling she had not named.
 
 **For Lolly, not built.** What MANI says when asked to explain another person. Her documents say MANI cannot know
 another person's intention and list "long explanation" among replies to avoid; they do not say whether possible
