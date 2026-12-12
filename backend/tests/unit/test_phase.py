@@ -14,7 +14,7 @@ def running_row():
 
 
 def test_current_phase_comes_from_the_row_first(running_row):
-    assert phase.current({"phase": "practical"}, running_row, None) == phase.ABCDE
+    assert phase.current({"phase": "practical"}, running_row, None) == phase.FRAMEWORK
 
 
 def test_current_phase_from_the_feelings_check_the_offer_and_the_record():

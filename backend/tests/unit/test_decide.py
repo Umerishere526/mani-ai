@@ -512,6 +512,10 @@ def test_help_asked_for_before_the_last_stage_keeps_where_the_framework_stopped_
     assert cut_short.stopped_at == {"abcde": "belief"} and cut_short.finished == ["abcde"]
     at_the_end = decided(leaving, running=running("abcde", "effective"))
     assert at_the_end.stopped_at == {} and at_the_end.finished == ["abcde"]
+    reframe = decided(leaving, running=running("thought_reframe", "painful"))
+    assert reframe.stopped_at == {"thought_reframe": "painful"} and reframe.finished == ["thought_reframe"]
+    assert reframe.phased["phase"] == "practical"
+    assert decided(leaving, running=running("thought_reframe", "replacement")).stopped_at == {}
 
 
 def test_a_framework_an_ask_for_help_stopped_is_not_offered_again():
@@ -520,3 +524,5 @@ def test_a_framework_an_ask_for_help_stopped_is_not_offered_again():
     for signals in (Signals(), Signals(asks_for_framework=True)):
         refused = decided(reply(action="offer", framework="abcde", signals=signals), record=stopped)
         assert refused.refused == ["offer"] and refused.prompts == [] and refused.stopped_at == {"abcde": "belief"}
+        other = decided(reply(action="offer", framework="thought_reframe", signals=signals), record=stopped)
+        assert other.refused == ["offer"] and other.prompts == [], "nor is the other framework offered in its place"

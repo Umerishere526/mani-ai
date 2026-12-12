@@ -259,17 +259,19 @@ async def _respond(
                              person_messages=messages_sent, state=before)
     shape = shaped(offers)
     model, parameters, routing = composer.model_settings(config, "mani")
-    in_stage = now == phase.ABCDE and told_running is not None
+    in_stage = now == phase.FRAMEWORK and told_running is not None
     # The offer is still ahead: practical help waits there, even when they asked for it.
     waits = now == phase.UNDERSTAND and phase.before_offer(record, not config.registry.ids)
     opens = (phase.PRACTICAL if not held and now != phase.PRACTICAL
              and facts.opens_practical(config.registry, told_running) else None)
+    in_play = tap.starting.id if tap.starting else next(
+        (row.framework_id for row in (told_running, open_offer) if row is not None), None)
     system = facts.system_prompt(config, ctx, summary_due=bool(window.dropped), style=style_name, phase=now,
-                                 may_offer=bool(offers), opens=opens)
+                                 may_offer=bool(offers), opens=opens, framework=in_play)
     # A stage before the last carries no practical rules. When its reply leaves the framework for the help they
     # asked for, it is written again with them (runner.run).
     leaving = (facts.system_prompt(config, ctx, summary_due=bool(window.dropped), style=style_name, phase=now,
-                                   may_offer=bool(offers), opens=phase.PRACTICAL)
+                                   may_offer=bool(offers), opens=phase.PRACTICAL, framework=in_play)
                if in_stage and opens is None else None)
     call = await ask(
         [{"role": "system", "content": system}]

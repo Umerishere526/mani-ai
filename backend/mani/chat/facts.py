@@ -48,15 +48,18 @@ CLOSE_FOLLOWS = " The closing buttons follow it."
 SAFETY = "safety"
 # The style's sections each phase reads. The reply that offers is written in understand, so it carries the offer's
 # exchanges too; the reply that concludes is written in effectiveness; after the conclusion the chat goes on as before
-# the framework.
+# the framework. While a framework runs, the section read is the one named by that framework's id: her exchanges
+# inside a framework are that framework's own.
 STYLE_SECTIONS = {
     phase.UNDERSTAND: ("understand", "offer"), phase.AFTER: ("understand",), phase.OFFER: ("offer",),
-    phase.EXPLAIN: ("offer",), phase.ABCDE: ("abcde",), phase.FEELINGS: ("abcde",), phase.PRACTICAL: ("practical",),
+    phase.EXPLAIN: ("offer",), phase.FRAMEWORK: (), phase.FEELINGS: (), phase.PRACTICAL: ("practical",),
     phase.TAKEAWAY: ("takeaway",), phase.EFFECTIVENESS: ("conclusion",), phase.CONCLUSION: ("understand",),
     SAFETY: ("safety",),
 }
 # The phases whose reply may need the framework guide: while the framework is offered or running.
-WITH_GUIDE = (phase.OFFER, phase.EXPLAIN, phase.ABCDE, phase.FEELINGS)
+WITH_GUIDE = (phase.OFFER, phase.EXPLAIN, phase.FRAMEWORK, phase.FEELINGS)
+# The phases in which a framework runs.
+RUNNING = (phase.FRAMEWORK, phase.FEELINGS)
 # The phases whose reply still decides on the offer, so the guide says when it fits and when never to offer it.
 OFFERING = (phase.OFFER, phase.EXPLAIN)
 STEPPED_BACK = ("They were not helped by what you worked on: ask the one question that turns back to what is still "
@@ -80,7 +83,7 @@ _TAKEN_UP = ("comes back in their own words, take it up in conversation, with no
              "it, asking what they have seen or tried that bears on it. One question in a reply. When it comes back "
              "as their reason for doubting a step, take it up before you go on with the step.")
 # After an ask for help stopped a set before its last stage: the belief is taken up in conversation, never by
-# offering the set again (muhammad, 2026-12-09). {letter}: the letter of the stage it stopped at.
+# offering the set again (muhammad, 2026-12-09). {letter}: how the stage it stopped at is called, as its line opens ("C", "Step 2").
 BELIEF_RETURNS = ("The framework stopped at {letter} because they asked for practical help, and it is not offered "
                   "again. When the belief it was working on "
                   + _TAKEN_UP.format(stages="the stages after {letter}"))
@@ -94,11 +97,11 @@ ON_ASK = ("Offer a set only if they ask for it, and then set asks_for_framework:
           "belief it would start from, and ask nothing, because her buttons follow.")
 
 
-def framework_guide(registry: Registry, *, fits: bool = True, stages: bool = True) -> str:
-    """Each active framework: when it fits and when never to offer it (`fits`); each stage's line, purpose and when it
-    is answered (`stages`); and, with both, what it does."""
+def framework_guide(registry: Registry, *, fits: bool = True, stages: bool = True, only: str | None = None) -> str:
+    """Each active framework, or the one framework `only` names: when it fits and when never to offer it (`fits`);
+    each stage's line, purpose and when it is answered (`stages`); and, with both, what it does."""
     parts = ["# The sets of questions"]
-    for framework in (registry.get(fid) for fid in registry.ids):
+    for framework in (registry.get(fid) for fid in registry.ids if only in (None, fid)):
         lines = [f"## {framework.name} (id: {framework.id})"]
         if fits and stages:
             lines.append(framework.summary)
@@ -127,14 +130,17 @@ def opens_practical(registry, running: TechniqueState | None) -> bool:
 
 
 def system_prompt(config: cache.Config, ctx: TurnContext, *, summary_due: bool, style: str, phase: str,
-                  may_offer: bool, opens: str | None = None) -> str:
+                  may_offer: bool, opens: str | None = None, framework: str | None = None) -> str:
     """The core, the style and its exchanges for this phase, this phase's job, the framework guide while the framework
     is offered or running, or when it fits and when never to offer it when this reply may offer it (`may_offer`, as
     `offerable` decides), what is known of the person, and the summary once messages left the window. `opens`: the
     phase this reply may begin in the same reply that ends the current one (the options, on the reply that ends the
-    framework), whose job is sent as well, so that reply is written with the rules of what it begins."""
+    framework), whose job is sent as well, so that reply is written with the rules of what it begins. `framework`: the
+    id of the framework offered or running, the only one the guide then carries, and whose exchanges the style gives
+    while it runs."""
     styled = config.require(cache.STYLE_PROMPTS[style]).content
-    exchanges = [f"## Examples ({name})\n\n{text}" for name in STYLE_SECTIONS[phase]
+    sections = (framework,) if phase in RUNNING and framework else STYLE_SECTIONS[phase]
+    exchanges = [f"## Examples ({name})\n\n{text}" for name in sections
                  if (text := composer.section(styled, name))]
     phases = config.require(cache.PHASES_PROMPT).content
     job = composer.section(phases, phase)
@@ -145,7 +151,7 @@ def system_prompt(config: cache.Config, ctx: TurnContext, *, summary_due: bool, 
         *exchanges,
         f"# Now: {phase}\n\n{job}" if job else None,
         f"# When this reply begins the next phase: {opens}\n\n{next_job}" if next_job else None,
-        (framework_guide(config.registry, fits=phase in OFFERING) if phase in WITH_GUIDE
+        (framework_guide(config.registry, fits=phase in OFFERING, only=framework) if phase in WITH_GUIDE
          else framework_guide(config.registry, stages=False) if may_offer else None),
         composer.user_context(ctx.profile),
         composer.summary_layer(ctx.summary) if summary_due else None,
@@ -155,12 +161,12 @@ def system_prompt(config: cache.Config, ctx: TurnContext, *, summary_due: bool, 
 
 def prompt_phase(record: dict, running: TechniqueState | None, open_offer: TechniqueState | None, *, held: bool,
                  starting: bool) -> str:
-    """The phase whose sections this turn's system prompt carries: SAFETY when the turn is held for safety, ABCDE when
-    a tap starts the framework, else the conversation's phase."""
+    """The phase whose sections this turn's system prompt carries: SAFETY when the turn is held for safety, FRAMEWORK
+    when a tap starts the framework, else the conversation's phase."""
     if held:
         return SAFETY
     if starting:
-        return phase.ABCDE
+        return phase.FRAMEWORK
     return phase.current(record, running, open_offer)
 
 
@@ -234,7 +240,7 @@ def facts(
     if completed := rec.completed(record):
         lines.append(f"They finished in this conversation: {', '.join(completed)}. Never offer a set again.")
     if not holding and not track:
-        lines += [BELIEF_RETURNS.format(letter=line_of(framework, stage).split(" ", 1)[0])
+        lines += [BELIEF_RETURNS.format(letter=line_of(framework, stage).split(" is ", 1)[0])
                   for fid, stage in rec.stopped_at(record).items() if (framework := config.registry.get(fid))]
         if running is None and open_offer is None and rec.went_on_without(record):
             lines.append(BELIEF_AFTER_KEEP_CHATTING)

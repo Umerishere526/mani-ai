@@ -19,7 +19,7 @@ RECORD_PHASES = (UNDERSTAND, PRACTICAL, TAKEAWAY, EFFECTIVENESS, CONCLUSION, AFT
 # The phases read from the framework row, never kept on the record.
 OFFER = "offer"
 EXPLAIN = "explain"
-ABCDE = "abcde"
+FRAMEWORK = "framework"
 FEELINGS = "feelings"
 
 
@@ -27,7 +27,7 @@ def current(record: dict, running: TechniqueState | None, open_offer: TechniqueS
     """The phase this turn is in: a running set's or an open offer's first, else the one kept on the record. A stored
     value that is not one of RECORD_PHASES is read as understand."""
     if running is not None:
-        return FEELINGS if running.phase == techniques.FEELINGS else ABCDE
+        return FEELINGS if running.phase == techniques.FEELINGS else FRAMEWORK
     if open_offer is not None and open_offer.phase in (techniques.OFFERING, techniques.STEPS):
         return OFFER if open_offer.phase == techniques.OFFERING else EXPLAIN
     stored = rec.phase(record)

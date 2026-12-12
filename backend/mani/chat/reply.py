@@ -145,10 +145,11 @@ class Signals(BaseModel):
         "needs_hearing: their distress is rising (panic, going numb, deepening depression) and they need to be heard "
         "first. "
         "declines_examining: they have said they want only to be heard, or do not want to look at their own thinking. "
-        "Nothing else makes ABCDE unfit: not a practical problem, a request for advice, or a wish to understand "
-        "another person. ABCDE can separate what happened from what they concluded or assume, about themselves, about "
-        "another person or about what will happen, and find where they still have some control. Being torn between "
-        "two things they care about, with a fear of regretting the choice, is something ABCDE can examine."
+        "Nothing else makes a framework unfit: not a practical problem, a request for advice, or a wish to understand "
+        "another person. A framework can separate what happened from what they concluded or assume, about themselves, "
+        "about another person or about what will happen, and find where they still have some control. Being torn "
+        "between two things they care about, with a fear of regretting the choice, is something a framework can "
+        "examine."
         + THEIR_WORDS))
     not_helped: bool = Field(default=False, description=(
         "They say the framework is not helping, or that the real problem is elsewhere, or a second practical option "
@@ -167,7 +168,7 @@ class Signals(BaseModel):
     keeps_chatting: bool = Field(default=False, description=(
         "They would rather keep talking than try the framework you offered." + THEIR_WORDS))
     offer_purpose: str = Field(default="", description=(
-        "With action offer: what ABCDE would help them with, as a phrase that follows 'to help you': the belief or "
+        "With action offer: what the framework would help them with, as a phrase that follows 'to help you': the belief or "
         "pattern it would examine, in their words, never only their concerns. It is said to them as \"you\" and "
         "\"your\", never \"they\" or \"them\", as her own goal line does: \"stop turning other people's "
         "experiences into evidence that you are inadequate\"."))

@@ -104,7 +104,8 @@ the same change as the work.**
   When no host answers, a fixed reply goes out instead (`crisis.FAILED`, chosen by what the conversation had
   already established) and nothing else changes.
 - **Frameworks** (`content/frameworks/*.md`, seeded to `admin.frameworks`): ABCDE and Thought Reframe are seeded and
-  offered (the client's ABCDE document of 2026-10-09; Thought Reframe moved out of `paused/` by muhammad, 2026-10-21).
+  offered (the client's ABCDE document of 2026-10-09; Thought Reframe moved out of `paused/` on 2026-12-12, see
+  "ABCDE and Thought Reframe are offered").
   The other four (Structured Problem Solving paused again by muhammad, 2026-11-25) are kept in
   `content/frameworks/paused/`; the seed sets their rows inactive (never deleted, since
   threads and exercises refer to them), and moving a file back up brings it back once it has what the turn reads
@@ -902,8 +903,8 @@ the same change as the work.**
   `test_the_new_belief_is_never_their_old_belief_or_their_own_sentence_said_back`,
   `test_not_sure_inside_the_framework_is_met_with_judgment_and_never_the_same_question`,
   `test_the_closing_replies_never_say_their_answer_or_the_last_reply_again` in `test_abcde_content.py`; stage
-  `effective` in `content/frameworks/abcde.md`, `## abcde`, `## takeaway` and `## effectiveness` in
-  `content/prompts/phases.md`. The prompt size limit is 30,100 characters (`test_facts.PROMPT_BUDGET`, raised from 29,750 on 2026-12-11 and from 30,050 on 2026-12-12 for the clause that lets a phase hold back an outright ask), and the reply that ends the framework may be 2,450 longer (`ENDING_REPLY_BUDGET`, raised from 2,300 on 2026-12-11), and a style's
+  `effective` in `content/frameworks/abcde.md`, `## framework`, `## takeaway` and `## effectiveness` in
+  `content/prompts/phases.md`. The prompt size limit is 30,150 characters (`test_facts.PROMPT_BUDGET`, raised from 29,750 on 2026-12-11, from 30,050 on 2026-12-12 for the clause that lets a phase hold back an outright ask, and from 30,100 the same day for the wording that serves two frameworks), and the reply that ends the framework may be 2,450 longer (`ENDING_REPLY_BUDGET`, raised from 2,300 on 2026-12-11), and a style's
   `## abcde` section may hold four of her exchanges. Seen live on 2026-12-10: E and "not sure" in one chat, the
   conclusion in two (a step chosen, none chosen). Seen live on 2026-12-11 for an accepted belief with the feeling
   remaining; the other cases not yet. Seen live on 2026-12-11 in one Directive chat: the conclusion said what they
@@ -1602,12 +1603,19 @@ the same change as the work.**
 - **Retired 2026-11-17: a framework walk never skips and helps when they don't know** (muhammad, 2026-10-21).
   Because the walk is gone; `mani.md` holds both (every stage in order, a gentle reading when they don't know),
   and only `action: stop` ends a set (2026-11-17).
-- **ABCDE is offered; Thought Reframe, Structured Problem Solving, ACT, Behavioral Activation and DBT STOP are paused**
-  (muhammad, 2026-10-09; Thought Reframe joined it 2026-10-21; Structured Problem Solving activated and paused again by
-  muhammad the same day, 2026-11-25, so the release changes no framework behaviour from main, and TC-10 is reported as a
-  gap). Because the client's ABCDE document of 2026-10-09 is what we build to, and ABCDE's stages give the questions a
-  target (2026-10-09); R122 and Lolly's practical help (11/20) need a set for the practical problem itself (provisional
-  P6; Not yet eval-gated); why the other three are paused: reason unknown, muhammad to confirm.
+- **ABCDE and Thought Reframe are offered; Structured Problem Solving, ACT, Behavioral Activation and DBT STOP are
+  paused.** Because Lolly's email of 2026-12-12 asks MANI to consider Thought Reframe when ABCDE is unsuitable; ABCDE
+  comes first when both fit, as her ABCDE document says (2026-12-12). Before an offer the reply reads when each one
+  fits (`facts.framework_guide`); once one is offered or running the prompt carries only that framework's guide, and
+  her exchanges inside ABCDE (`## abcde` in each style file) are sent only while ABCDE runs
+  (`test_a_framework_offered_or_running_is_the_only_one_the_prompt_carries`). Thought Reframe's stages follow her
+  document (`docs/client/docs/Thought_Reframe_Framework.md`); where it says to ask which of several thoughts to
+  examine, her ruling of 2026-12-11 (connected beliefs are never chosen between) governs; a thought they find accurate
+  is never reframed and goes to the practical options. Its Tell me more texts use her opening and closing lines from
+  the ABCDE threshold chat around steps written to that pattern: she has no threshold conversation for Thought
+  Reframe, so they await her confirmation. Structured Problem Solving was activated and paused again by muhammad on
+  2026-11-25 (TC-10 is reported as a gap; R122 and Lolly's practical help of 11/20 need a set for the practical
+  problem itself, provisional P6); why the other three are paused: reason unknown, muhammad to confirm.
   `content/frameworks/paused/structured_problem_solving.md`. Each stage opens with its letter and name ("A is for
   Activating Event."), as the document shows (muhammad agreed 2026-10-13, R12), and in Directive a few sentences may
   come before it. Tell me more sends her explanation for the person's style, word for word (`stages.offering.explain`).

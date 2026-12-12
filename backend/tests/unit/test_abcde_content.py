@@ -25,10 +25,10 @@ def as_framework(parsed: dict) -> Framework:
     )
 
 
-def test_abcde_is_the_only_framework_seeded():
-    """Her standard covers ABCDE only (design, section 2): Thought Reframe waits in paused/ with the others."""
+def test_abcde_and_thought_reframe_are_the_frameworks_seeded():
+    """Lolly, 2026-12-12: MANI considers Thought Reframe when ABCDE is unsuitable. The other four wait in paused/."""
     seeded = sorted(p.stem for p in FRAMEWORKS_DIR.glob("*.md"))
-    assert seeded == ["abcde"]
+    assert seeded == ["abcde", "thought_reframe"]
 
 
 @pytest.mark.parametrize("path", sorted(FRAMEWORKS_DIR.glob("*.md")), ids=lambda p: p.stem)
@@ -186,7 +186,7 @@ def test_an_accepted_belief_ends_e_even_when_the_feeling_stays(abcde):
     assert "the belief at the center of what D worked on" in purpose
     assert "a connected belief they do not raise here is left" in purpose
     assert "They accept a belief" in effective["ready_when"]
-    assert "Never ask them to choose between their thoughts" in phases_section("abcde")
+    assert "Never ask them to choose between their thoughts" in phases_section("framework")
 
 
 def test_a_question_is_clear_from_the_start_and_its_purpose_is_never_limited():
@@ -211,13 +211,13 @@ def test_not_sure_inside_the_framework_is_met_with_judgment_and_never_the_same_q
     the person with what they have recognized, so no single response is automatic. A possibility is built only from
     what they told MANI, as her specification does at D and E (section 17); with no event or belief to go on with,
     the framework is not the way in. The smaller question for "I don't know" holds outside the framework."""
-    running = phases_section("abcde")
+    running = phases_section("framework")
     assert "judge what would help: a clearer or smaller question, encouragement, a possibility built only from" in running
     assert "or leaving them with what they have recognized" in running
     assert "Never ask the same thing again" in running
     assert "never a feeling, consequence or evidence they did not give" in running
     assert "When the stage has what it can get, go on to the next stage with what you have" in running
-    assert "At A or B, where there is nothing to go on with" in running
+    assert "At its first two stages, where there is nothing to go on with" in running
     assert 'Outside the framework, "I don\'t know" or a short answer means ask a smaller question' in (
         PROMPTS_DIR / "mani.md").read_text()
 
@@ -246,7 +246,7 @@ def test_c_s_link_opens_the_reply_that_moves_to_d_and_d_never_reads_their_fact_f
     assert "how what they did can feed it, is said once in the whole framework" in consequence
     assert "as the first sentence of the reply that moves to D" in consequence
     assert "Once both are told, link the belief" not in consequence
-    moving = phases_section("abcde")
+    moving = phases_section("framework")
     assert "what they already told you for this stage in a few words, left out when an earlier reply said it" in moving
     # A Directive chat (2026-12-11): "my mother was the only person who ever believed I was good at this", said at B,
     # got an analytical line while the caring one was written where the person never saw it.
@@ -309,7 +309,7 @@ def test_a_stage_already_clear_asks_something_new_and_never_for_a_confirmation_o
     from mani.prompts import composer
     from scripts.seed import PROMPTS_DIR, parse_prompt
     phases = parse_prompt(PROMPTS_DIR / "phases.md")["content"]
-    understand, abcde = composer.section(phases, "understand"), composer.section(phases, "abcde")
+    understand, abcde = composer.section(phases, "understand"), composer.section(phases, "framework")
     assert "ask once for one recent example" in understand and "never ask them to single one thing out again" in understand
     assert "Never ask them to choose between their thoughts." in abcde and "ask which to look at" not in abcde
     assert "left out when their answer was only a yes or a no" in abcde

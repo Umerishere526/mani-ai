@@ -60,7 +60,7 @@ def test_the_framework_is_unfit_only_for_a_reason_the_reply_names():
     signal is one of two reasons by name, and neither a practical problem nor a wish to understand someone is one."""
     unfit = to_strict_json_schema(TurnReply)["$defs"]["Signals"]["properties"]["framework_unfit"]
     assert unfit["enum"] == ["", "needs_hearing", "declines_examining"]
-    assert "Nothing else makes ABCDE unfit: not a practical problem, a request for advice" in unfit["description"]
+    assert "Nothing else makes a framework unfit: not a practical problem, a request for advice" in unfit["description"]
     assert "about another person" in unfit["description"]
 
 
@@ -69,7 +69,7 @@ def test_being_torn_between_two_things_with_a_fear_of_regret_is_never_read_as_un
     either decision" were judged to leave nothing to examine, and the conversation went straight to options. Her
     workplace benchmark offers the framework to a person torn between two things they care about."""
     told = str(to_strict_json_schema(TurnReply))
-    assert "torn between two things they care about" in told and "is something ABCDE can examine" in told
+    assert "torn between two things they care about" in told and "is something a framework can examine" in told
 
 
 def test_the_safety_judgment_is_described_by_meaning_and_names_no_phrase_to_look_for():
