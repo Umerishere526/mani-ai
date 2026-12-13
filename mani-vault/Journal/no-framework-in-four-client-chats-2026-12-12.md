@@ -5,6 +5,7 @@ apps: [backend]
 tags: [journal, framework, offer, client, signals, way-of-working]
 summary: "Lolly ran four Directive chats on hosted and none offered ABCDE; the traces showed one signal (asks_for_help) setting the framework aside for good in three, twice before her fifth message, and framework_unfit set on conclusions about another person in two. An outright ask no longer sets anything aside, and unfit must name one of her reasons."
 failed:
+  - "Tried leaving the offer to Mani under 'introduce the framework when it fits' (boss chat rerun, 2026-12-13): told it could offer on five replies, it asked questions on all five, two of them steered by 'no steps or advice yet, first ask about them'. Same symptom as 'with no push the model kept asking questions'. Code now says when the offer is due."
   - "Tried making practical help wait until the framework was offered (built 2026-12-12 on Claude's reading of Lolly's email and her threshold order); Manasa, 2026-12-13, asked that the invitation not be a prerequisite for help: the help is given once MANI knows enough, the phase holds, and the framework is still offered afterwards."
   - "Tried, on Claude's own reading that 'her order puts the framework first', making an offer wait for their ask while options an outright ask began were running (built and removed 2026-12-12); Lolly's email the same day said a person asking for help at their fourth message must not lose a framework that fits at their sixth, eighth or tenth."
   - "Tried 'a plan is all they need' as a reason the framework would not help (from her ABCDE document's 'the central need is a practical plan'); Lolly, 2026-12-12, saw a framework opportunity in the practical boss chat too, so only rising distress and their own refusal to examine remain."
@@ -145,4 +146,23 @@ enough, the phase stays understand (so every later reply is still told to introd
 asked-for help is never early advice or a refused move to steps. Third version of this rule in a week: 2026-12-08
 gave help and set the framework aside for good; 2026-12-12 made help wait; this one gives help and keeps the
 framework. Not yet seen live. See also [[thought-reframe-offered-beside-abcde-2026-12-12]].
+
+## 2026-12-13: code says when the offer is due
+
+The boss chat rerun got help at her 4th message (the new rule working) and no offer in nine messages. Nothing
+blocked it: no unfit reading, no refused offer; Mani was told it could offer on replies 5 to 9 and chose to ask.
+Her belief was in her 3rd message. On replies 7 and 9 the facts also said "no steps or advice yet. First ask about
+them", and both replies asked exactly that.
+
+The design change (muhammad approved): each reply records the belief or troubling thought their words show
+(`signals.belief_shown`); once one is recorded and their fifth message has come, with nothing against it, the next
+reply is told to introduce the framework (`decide.offer_due`, `facts.OFFER_DUE`), and the refused-steps line is not
+said beside it. A count failed before because it only stood in for "understood enough"; the trigger here is the
+belief, which is what her ABCDE document says an offer needs. With no belief recorded the offer is never due.
+
+Rerun with her seven messages only: belief recorded at her 3rd, help given at her 4th, offer due at her 5th, held
+for "I don't understand your question" and for a correction, Thought Reframe offered at her 7th. One chat, $0.15.
+
+To watch: the offer keeps waiting while they keep correcting Mani; a belief left empty where their words plainly
+show one; an extra model call at reply 6 (25 s) not yet looked at.
 

@@ -571,6 +571,9 @@ async def _apply(
         "phase": phase.current(record, running, open_offer), "phased": decision.phased,
         "signals": [name for name, value in reply.signals if value is True or (name in ("framework_unfit", "asks_for") and value)],
         "unfit_because": reply.signals.framework_unfit, "asks_for": reply.signals.asks_for, "resource": decision.resource,
+        "belief_shown": reply.signals.belief_shown.strip(),
+        "offer_due": (phase.current(record, running, open_offer) == phase.UNDERSTAND and not holding
+                      and decide_mod.offer_due(record, person_messages)) or None,
         "action": reply.action, "framework": reply.framework, "stage": reply.stage,
         "acknowledgement": {"text": reply.acknowledgement.strip(), "shown": shows_acknowledgement(
             reply, style=resolve_style(
@@ -670,6 +673,7 @@ def _updates(ctx, reply: TurnReply, decision, judgment, *, record, check, answer
                               finished=decision.finished, library=decision.library, unhelped=decision.unhelped,
                               stopped=decision.stopped_at)
     after = rec.with_answer(after, reply.question.answered)
+    after = rec.with_belief(after, reply.signals.belief_shown, bool(reply.signals.framework_unfit))
     if pending := reply.request_open.strip()[:rec.REQUEST_CHARS]:
         after[rec.PENDING_REQUEST] = pending
     else:

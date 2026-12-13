@@ -33,6 +33,12 @@ OFFER_WHEN_IT_FITS = ("Introduce the framework, before any practical steps, once
                       "something heavy they have just told you. When it would not help them now, set framework_unfit to the reason and keep understanding their "
                       "situation. Practical help they ask for outright is given when you know enough for it to fit them, and the "
                       "framework is still introduced afterwards.")
+# Said in place of OFFER_WHEN_IT_FITS once the offer is due (decide.offer_due). {belief}: the belief or thought Mani's
+# last reply recorded from their words.
+OFFER_DUE = ("Their words show a belief or thought a framework can work on: \"{belief}\". Introduce the framework in "
+             "this reply, as your phase says, after you take in what they just said. Only when this reply answers "
+             "something heavy, a correction or a question they just put to you does it wait for your next reply; when "
+             "it would not help them now, set framework_unfit to the reason.")
 # What a reply does when it enters a phase from outside that phase's own section (phases.md): a gathered plan that
 # waited through a goodbye, and steps changed after an answer that did not settle them.
 JOBS = {
@@ -321,6 +327,9 @@ def phase_lines(record: dict, running: TechniqueState | None, open_offer: Techni
         return [line, *refused, NO_OFFER_YET]
     if not may_offer or rec.on_ask_only(record) or rec.offer_made(record) or rec.offer_barred(record):
         return [line, *refused]
+    if decide.offer_due(record, person_messages):
+        # The move to steps that code refused is not held against this reply: the offer is what comes next.
+        return [line, OFFER_DUE.format(belief=rec.belief_shown(record))]
     return [line, *refused, OFFER_WHEN_IT_FITS]
 
 

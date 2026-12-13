@@ -346,6 +346,25 @@ def test_a_framework_offered_or_running_is_the_only_one_the_prompt_carries():
         assert "## Examples (abcde)" in abcde and "Step 1 is Identify the Thought." not in abcde
 
 
+def test_when_the_offer_is_due_the_reply_is_told_to_introduce_the_framework_with_the_belief_it_recorded():
+    """The boss chat rerun (2026-12-13): replies 7 and 9 were told "no steps or advice yet. First ask about them" beside
+    the line that lets an offer come, and asked about them both times. Once the offer is due that line is not said."""
+    belief = {"belief_shown": "he doesn't seem to be happy with the quality of work", "steps_refused": True}
+    due = facts_for(ctx(), record=belief, person_messages=6)
+    assert ('Their words show a belief or thought a framework can work on: "he doesn\'t seem to be happy with the '
+            'quality of work". Introduce the framework in this reply') in due
+    assert "no steps or advice yet" not in due and WHEN_IT_FITS not in due
+    early = facts_for(ctx(), record=belief, person_messages=4)
+    assert NOT_YET in early and "Introduce the framework in this reply" not in early
+    none_yet = facts_for(ctx(), record={"steps_refused": True}, person_messages=6)
+    assert WHEN_IT_FITS in none_yet and "no steps or advice yet" in none_yet
+    for against in ({"unfit_last": True}, {"offer_made": True, "set_aside": True}):
+        assert "Introduce the framework in this reply" not in facts_for(ctx(), record={**belief, **against},
+                                                                        person_messages=6)
+    assert "Introduce the framework in this reply" not in facts_for(ctx(safety="unsure"), record=belief,
+                                                                    person_messages=6, state=State.UNSURE)
+
+
 def test_a_framework_that_stopped_for_practical_help_is_named_by_how_its_stage_line_opens():
     stopped = facts_for(ctx(), record={"stopped_at": {"thought_reframe": "painful", "abcde": "consequence"}})
     assert "The framework stopped at Step 2 because" in stopped and "The framework stopped at C because" in stopped
