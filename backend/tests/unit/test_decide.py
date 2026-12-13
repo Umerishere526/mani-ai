@@ -394,6 +394,16 @@ def test_an_ask_for_the_framework_brings_it_back_after_a_no_or_a_set_that_was_no
     assert completed.refused == ["offer"] and completed.prompts == []
 
 
+def test_one_framework_is_worked_through_in_a_conversation_and_the_other_is_never_offered_after_it():
+    """The client's requirement (muhammad, 2026-12-13): one framework per conversation. A deeper belief that shows
+    after Thought Reframe is taken up in conversation, never by offering ABCDE, even when they ask."""
+    for done, other in (("thought_reframe", "abcde"), ("abcde", "thought_reframe")):
+        for signals in (Signals(), Signals(asks_for_framework=True)):
+            after = decided(reply(action="offer", framework=other, signals=signals),
+                            record={"finished": [done], "offer_made": True}, person_messages=14)
+            assert after.refused == ["offer"] and after.prompts == [], (done, other)
+
+
 def test_a_set_asked_for_again_and_worked_through_stays_finished():
     again = {"finished": ["abcde"], "unhelped": ["abcde"], "stepped_back": True}
     d = decided(reply(), running=running("abcde", "feelings_check"), record=again)

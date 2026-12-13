@@ -6,8 +6,10 @@ display_order: 1
 phases: [offering, activate, belief, consequence, dispute, effective]
 activation:
   central_indication: >-
-    A situation, single or recurring, whose effect on them depends on what they conclude from it
-    (about their options, their worth or their future), which they want to change.
+    Their distress is tied to an underlying belief about themselves, other people or the world, one that keeps
+    returning or carries weight for them, such as not being good enough or having no real options. It shapes how
+    they read what happens to them and what they feel and do, and they have said it in their own words; never
+    assume it.
   contraindications:
     - "The only thing left to examine would be whether abuse, threats, coercion, harassment, discrimination, exploitation, or medical, financial, or legal danger was real or as serious as it felt. What they came to believe about themselves afterwards may still be examined. The event itself is never questioned or reinterpreted as harmless. The danger meant here is to the person themselves: their own money, home, health or safety. A worry about what may happen to an employer or a business is not this danger: what they conclude from it about their own choices may be examined, and the risk they see is never dismissed"
 stages:

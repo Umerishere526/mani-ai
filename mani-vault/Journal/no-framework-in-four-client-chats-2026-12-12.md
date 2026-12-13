@@ -5,6 +5,7 @@ apps: [backend]
 tags: [journal, framework, offer, client, signals, way-of-working]
 summary: "Lolly ran four Directive chats on hosted and none offered ABCDE; the traces showed one signal (asks_for_help) setting the framework aside for good in three, twice before her fifth message, and framework_unfit set on conclusions about another person in two. An outright ask no longer sets anything aside, and unfit must name one of her reasons."
 failed:
+  - "Tried making practical help wait until the framework was offered (built 2026-12-12 on Claude's reading of Lolly's email and her threshold order); Manasa, 2026-12-13, asked that the invitation not be a prerequisite for help: the help is given once MANI knows enough, the phase holds, and the framework is still offered afterwards."
   - "Tried, on Claude's own reading that 'her order puts the framework first', making an offer wait for their ask while options an outright ask began were running (built and removed 2026-12-12); Lolly's email the same day said a person asking for help at their fourth message must not lose a framework that fits at their sixth, eighth or tenth."
   - "Tried 'a plan is all they need' as a reason the framework would not help (from her ABCDE document's 'the central need is a practical plan'); Lolly, 2026-12-12, saw a framework opportunity in the practical boss chat too, so only rising distress and their own refusal to examine remain."
   - "Tried giving help asked for outright at once, before any offer (muhammad's ruling of 2026-12-08, made from test chats); reversed 2026-12-12 on Lolly's email: before the offer the help waits and the framework is offered first, as her threshold order has it."
@@ -133,3 +134,15 @@ before building ([[absolute-rules-from-one-test-2026-12-11]]).
 
 Earlier notes on the same two signals: [[prompt-log-and-the-supportive-work-chat-2026-12-03]],
 [[practical-requests-wait-for-the-practical-phase-2026-12-08]].
+
+## 2026-12-13: help is not made to wait for the framework
+
+Manasa's email: "If someone asks for something concrete, like words they can use or a practical next step, MANI
+should respond to that request when it has enough context to help. Please avoid making the framework invitation a
+prerequisite for getting that help." muhammad's reading, the same day: the help is given, and the framework is not
+skipped; it is offered after the help. So before the offer an outright ask is answered in that reply once MANI knows
+enough, the phase stays understand (so every later reply is still told to introduce the framework when it fits), and
+asked-for help is never early advice or a refused move to steps. Third version of this rule in a week: 2026-12-08
+gave help and set the framework aside for good; 2026-12-12 made help wait; this one gives help and keeps the
+framework. Not yet seen live. See also [[thought-reframe-offered-beside-abcde-2026-12-12]].
+

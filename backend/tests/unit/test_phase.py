@@ -226,15 +226,17 @@ def test_a_framework_that_would_not_help_keeps_mani_with_them_until_they_ask_for
     assert after({}, "understand", guarded=True, **unfit, asks_for="practical_help") == {}
 
 
-def test_help_asked_for_before_the_offer_waits_and_the_framework_stays_ahead():
+def test_help_asked_for_before_the_offer_is_given_and_the_framework_stays_ahead():
     """Lolly's chats of 2026-12-12: an ask for help at her fourth message ended the framework for the conversation,
-    twice, before an offer was allowed. "People come to MANI because they are asking for help": the ask moves
-    nothing before the offer, and begins the practical possibilities once the offer is behind them."""
+    twice, before an offer was allowed. Manasa, 2026-12-13: MANI responds to the request when it has enough context,
+    and the invitation is not a prerequisite for that help. So the ask moves nothing before the offer, the help is
+    not held against the reply, and it begins the practical possibilities once the offer is behind them."""
     asking = dict(asks_for="practical_help")
     assert after({"phase": "understand"}, "understand", **asking) == {"phase": "understand"}
-    assert phase.steps_refused({}, phase.UNDERSTAND, Signals(**asking, ready_for_steps=True))
-    assert phase.before_offer({}) and not phase.before_offer({"offer_made": True})
-    assert not phase.before_offer({"offer_barred": True}) and not phase.before_offer({}, none_active=True)
+    assert after({"phase": "understand"}, "understand", ready_for_steps=True, **asking) == {"phase": "understand"}
+    assert not phase.steps_refused({}, phase.UNDERSTAND, Signals(**asking, ready_for_steps=True))
+    assert phase.steps_refused({}, phase.UNDERSTAND, Signals(ready_for_steps=True))
+    assert phase.steps_refused({}, phase.UNDERSTAND, Signals(**asking), gathers=True)
     kept_chatting = {"phase": "understand", "offer_made": True, "set_aside": True}
     assert after(kept_chatting, "understand", **asking)["phase"] == "practical"
     assert after({"phase": "understand"}, "understand", none_active=True, **asking)["phase"] == "practical"

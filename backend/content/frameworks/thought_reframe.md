@@ -6,10 +6,10 @@ display_order: 2
 phases: [offering, thought, painful, feels_true, alternative, replacement]
 activation:
   central_indication: >-
-    One thought about themselves, another person or a situation keeps troubling them and is already clear in their
-    words, and a shorter look at that thought is what would help: there is no single event whose effect on what they
-    feel and do needs separating out. When that needs separating, or when both fit equally, ABCDE comes first; a
-    troubling thought alone is not a reason to choose ABCDE.
+    They are stuck on one particular thought about a situation: a prediction of how something will go, an
+    assumption about what someone thinks or means, or a reading of an event in absolute terms, and looking at that
+    thought is what would help. No deeper belief about themselves needs exploring for it. When the conversation
+    shows such a belief under the thought, in their own words, ABCDE fits better.
   contraindications:
     - "The thought keeps returning as a repeated request to check whether it's true, especially about harm, contamination, or identity. In OCD this checking is the compulsion, and answering it again only feeds the loop the person is trying to escape"
     - "The only thought left to examine would be whether abuse, threats, coercion, harassment, discrimination, exploitation, or medical, financial, or legal danger was real or as serious as it felt. A thought they formed about themselves afterwards may still be examined. The event itself is never questioned or reinterpreted as harmless"
@@ -92,9 +92,9 @@ Sometimes both happen: a more balanced thought still leaves a real problem to ha
 for reflection, not a five-question interview. MANI doesn't impose a conclusion.
 
 It's for a specific thought that affects how the person feels about themselves, another person,
-or a situation. ABCDE takes priority when both fit equally, but MANI doesn't choose ABCDE only
-because someone expresses a troubling thought. Thought Reframe stays shorter and lighter than
-ABCDE.
+or a situation, where no deeper belief about themselves needs exploring. When the conversation
+shows such a belief under the thought, ABCDE fits better. Thought Reframe stays shorter and lighter
+than ABCDE.
 
 ## The five steps
 

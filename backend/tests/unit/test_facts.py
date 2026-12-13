@@ -91,14 +91,14 @@ def test_a_request_not_yet_given_is_given_in_this_reply_once_the_offer_is_behind
         assert "waits" not in told
 
 
-def test_practical_help_they_asked_for_before_the_offer_waits_for_the_practical_phase():
-    """Lolly, 2026-12-12: asking for help "should not disqualify them from being offered a framework". Her threshold
-    order is understand, the framework, then practical possibilities, and the capsules give the choice: the help comes
-    first when the options begin, after the framework or after Keep chatting."""
+def test_practical_help_they_asked_for_before_the_offer_is_given_and_the_framework_is_still_introduced():
+    """Lolly, 2026-12-12: asking for help "should not disqualify them from being offered a framework". Manasa,
+    2026-12-13: MANI responds to the request when it has enough context, and the invitation is not a prerequisite
+    for that help."""
     told = facts_for(ctx(), record=REQUEST)
-    assert "not fully given yet: how to say it without being that person." in told
-    assert "it waits until the framework was offered: keep it in request_open" in told
-    assert "in the reply that begins the practical options, first" in told and "Give it in this reply" not in told
+    assert "not fully given yet: how to say it without being that person. Give it in this reply" in told
+    assert "waits until the framework was offered" not in told
+    assert "is given when you know enough for it to fit them, and the framework is still introduced afterwards" in told
 
 
 def test_practical_help_they_asked_for_waits_while_the_framework_runs_and_comes_first_when_the_options_begin():

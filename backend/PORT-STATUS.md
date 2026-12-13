@@ -428,10 +428,7 @@ the same change as the work.**
   figure-of-speech part is decided after the "hit a man" trace is read (design, section 7). To build: plan Task 2; list
   D12, C1 to C8, E4 and E5.
 - **A request they made that a reply did not fully give (an example, the words to say, help deciding, a tool, what to
-  do) is kept and put to every later turn until a reply gives it or they say they no longer want it. Practical help they ask
-  for outright before the framework was offered waits: MANI says it comes next and offers the framework when it
-  understands them, and the help comes first when the practical options begin, after the framework or after Keep
-  chatting. It is given at once only when the framework would not help them now. Inside ABCDE an outright ask still
+  do) is kept and put to every later turn until a reply gives it or they say they no longer want it. Practical help they ask for outright before the framework was offered is given once MANI knows enough for it to fit them, and the framework is still offered afterwards when it fits; giving the help never sets the framework aside and never begins the practical phase (Manasa, 2026-12-13: the invitation is not a prerequisite for help). Inside ABCDE an outright ask still
   ends the framework and the reply begins the practical options.
   The framework counts as done and is not offered again. When the belief it was working on comes back afterwards in
   their own words, Mani takes it up in ordinary conversation: it does the work the remaining stages would do, as far
@@ -1604,8 +1601,12 @@ the same change as the work.**
   Because the walk is gone; `mani.md` holds both (every stage in order, a gentle reading when they don't know),
   and only `action: stop` ends a set (2026-11-17).
 - **ABCDE and Thought Reframe are offered; Structured Problem Solving, ACT, Behavioral Activation and DBT STOP are
-  paused.** Because Lolly's email of 2026-12-12 asks MANI to consider Thought Reframe when ABCDE is unsuitable; ABCDE
-  comes first when both fit, as her ABCDE document says (2026-12-12). Before an offer the reply reads when each one
+  paused.** Because Lolly's email of 2026-12-12 asks MANI to consider Thought Reframe when ABCDE is unsuitable; Thought Reframe is for one
+  particular thought about a situation and ABCDE for an underlying belief; when a deeper belief shows under the
+  thought, ABCDE fits better (muhammad, 2026-12-13; this sets aside her ABCDE document's "ABCDE takes priority when
+  both fit equally", not yet put to her). One framework is worked through in a conversation: after it, the other is
+  never offered (the client's requirement, muhammad, 2026-12-13;
+  `test_one_framework_is_worked_through_in_a_conversation_and_the_other_is_never_offered_after_it`). Before an offer the reply reads when each one
   fits (`facts.framework_guide`); once one is offered or running the prompt carries only that framework's guide, and
   her exchanges inside ABCDE (`## abcde` in each style file) are sent only while ABCDE runs
   (`test_a_framework_offered_or_running_is_the_only_one_the_prompt_carries`). Thought Reframe's stages follow her

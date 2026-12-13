@@ -47,16 +47,11 @@ def _offer_settled(record: dict, signals: Signals, none_active: bool) -> bool:
     return rec.offer_made(record) or rec.offer_barred(record) or signals.framework_barred or none_active
 
 
-def before_offer(record: dict, none_active: bool = False) -> bool:
-    """Whether the record still has the offer ahead: none was made and the framework is not barred. Practical help
-    they ask for outright then waits for the practical phase, which the framework or Keep chatting brings (Lolly,
-    2026-12-12: asking for help "should not disqualify them from being offered a framework")."""
-    return not (rec.offer_made(record) or rec.offer_barred(record) or none_active)
-
-
 def help_begins(record: dict, signals: Signals, none_active: bool = False) -> bool:
     """Whether help they ask for outright in understand begins the practical possibilities on this reply: once the
-    offer is settled, or when this reply says the framework would not help them now, so no offer is coming."""
+    offer is settled, or when this reply says the framework would not help them now, so no offer is coming. With the
+    offer still ahead the help is given and the phase holds, so the framework is offered afterwards when it fits
+    (Manasa, 2026-12-13: the invitation is not a prerequisite for help)."""
     return signals.asks_for_help and (_offer_settled(record, signals, none_active) or bool(signals.framework_unfit))
 
 
@@ -64,8 +59,9 @@ def steps_refused(record: dict, now: str, signals: Signals, *, gathers: bool = F
                   none_active: bool = False) -> bool:
     """Whether this reply, in understand, asks to move on to practical steps or gathers a plan (`gathers`) before the
     offer was made and with the framework not barred: the phase holds, and the trace records the refusal. Help they
-    asked for outright where no offer is coming (help_begins) is not refused."""
-    return (now == UNDERSTAND and (signals.ready_for_steps or gathers)
+    asked for outright is not refused: it is given, with the phase held while the offer is still ahead; a plan
+    gathered there is."""
+    return (now == UNDERSTAND and (gathers or (signals.ready_for_steps and not signals.asks_for_help))
             and not help_begins(record, signals, none_active) and not _offer_settled(record, signals, none_active))
 
 
@@ -110,7 +106,7 @@ def after_turn(record: dict, *, now: str, signals: Signals, finished_set: bool, 
         return {**record, rec.PHASE: PRACTICAL}
     if now == UNDERSTAND and help_begins(record, signals, none_active):
         # Help they ask for outright begins the practical possibilities once the offer is settled, or where this reply
-        # says the framework would not help them now. Before the offer it waits, and the phase holds.
+        # says the framework would not help them now. Before the offer it is given and the phase holds.
         return {**record, rec.PHASE: PRACTICAL}
     if turning_back(record, now) and not rec.unresolved_heard(record):
         return {**record, rec.UNRESOLVED_HEARD: True}

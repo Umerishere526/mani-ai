@@ -260,8 +260,6 @@ async def _respond(
     shape = shaped(offers)
     model, parameters, routing = composer.model_settings(config, "mani")
     in_stage = now == phase.FRAMEWORK and told_running is not None
-    # The offer is still ahead: practical help waits there, even when they asked for it.
-    waits = now == phase.UNDERSTAND and phase.before_offer(record, not config.registry.ids)
     opens = (phase.PRACTICAL if not held and now != phase.PRACTICAL
              and facts.opens_practical(config.registry, told_running) else None)
     in_play = tap.starting.id if tap.starting else next(
@@ -284,8 +282,7 @@ async def _respond(
         thread_id=ctx.thread.id, prompt_version_id=None,
         owes_question=style_name == "directive" or phase.turning_back(record, now),
         drops_question=functools.partial(_drops_question, record, now, content, holding=holding),
-        too_early=now == phase.UNDERSTAND and (waits or not record.get(rec.PENDING_REQUEST)),
-        before_offer=waits,
+        too_early=now == phase.UNDERSTAND and not record.get(rec.PENDING_REQUEST),
         leaving_system=leaving,
         as_sent=functools.partial(as_sent, style=style_name, their_messages=messages_sent, on_safety=holding),
     )

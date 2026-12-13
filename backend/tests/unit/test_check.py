@@ -188,17 +188,13 @@ def test_an_answer_they_asked_for_moves_nothing_and_is_not_early_advice():
     assert check.problems(unasked, too_early=True) == []
 
 
-def test_before_the_offer_help_they_asked_for_waits_unless_no_offer_is_coming():
-    """Lolly, 2026-12-12: her threshold order puts the framework before the practical possibilities, so help asked
-    for before the offer is not written yet; an answer they asked for still is, and so is help where the reply says
-    the framework would not help them now."""
-    helping = advising().model_copy(update={"signals": Signals(asks_for="practical_help")})
-    assert len(check.problems(helping, too_early=True, before_offer=True)) == 1
-    assert check.problems(helping, too_early=True) == []
-    no_offer = advising().model_copy(update={"signals": Signals(asks_for="practical_help", framework_unfit="needs_hearing")})
-    assert check.problems(no_offer, too_early=True, before_offer=True) == []
-    answering = advising().model_copy(update={"signals": Signals(asks_for="answer")})
-    assert check.problems(answering, too_early=True, before_offer=True) == []
+def test_help_or_an_answer_they_asked_for_is_never_early_advice_and_unasked_help_is():
+    """Manasa, 2026-12-13: MANI responds to a request for something concrete when it has enough context, and the
+    framework invitation is not a prerequisite for that help. Advice nobody asked for is still held back."""
+    for asked in ("practical_help", "answer"):
+        given = advising().model_copy(update={"signals": Signals(asks_for=asked)})
+        assert check.problems(given, too_early=True) == []
+    assert len(check.problems(advising(), too_early=True)) == 1
 
 
 def test_advice_on_the_turn_that_finds_them_ready_for_steps_is_not_too_early():
