@@ -33,6 +33,8 @@ PENDING_REQUEST = "pending_request"
 # framework would not help them now: what makes the offer due, or holds it back, on the next reply.
 BELIEF_SHOWN = "belief_shown"
 UNFIT_LAST = "unfit_last"
+# How many replies in a row held back an offer that was due, to stay with what the person had just said.
+OFFER_HELD = "offer_held"
 # The most of the belief kept: connected beliefs are said together, so it may run to two sentences.
 BELIEF_CHARS = 300
 REQUEST_CHARS = 200
@@ -227,6 +229,18 @@ def belief_shown(record: dict) -> str:
 def unfit_last(record: dict) -> bool:
     """Whether Mani's last reply said the framework would not help them now."""
     return bool(record.get(UNFIT_LAST))
+
+
+def offer_held(record: dict) -> int:
+    """How many replies in a row held back an offer that was due."""
+    return int(record.get(OFFER_HELD) or 0)
+
+
+def with_offer_held(record: dict, due: bool) -> dict:
+    """The record after a reply written while the offer was due (`due`) counts one more reply that held it; a reply
+    written while it was not due clears the count."""
+    after = {key: value for key, value in record.items() if key != OFFER_HELD}
+    return {**after, OFFER_HELD: offer_held(record) + 1} if due else after
 
 
 def with_belief(record: dict, belief: str, unfit: bool) -> dict:

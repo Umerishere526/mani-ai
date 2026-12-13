@@ -7,7 +7,7 @@ import functools
 import time
 import uuid
 
-from mani.chat import facts as facts_module, phase
+from mani.chat import facts as facts_module, phase, record as rec
 from mani.chat.facts import (
     BELIEF_AFTER_KEEP_CHATTING, BELIEF_RETURNS, ON_ASK, PLAN_WAITING, SAFETY, SAFETY_TRACK_LINE, STAY_WITH_ANSWER, STEPPED_BACK, facts, framework_guide, offerable,
     prompt_phase, system_prompt,
@@ -350,7 +350,7 @@ def test_when_the_offer_is_due_the_reply_is_told_to_introduce_the_framework_with
     """The boss chat rerun (2026-12-13): replies 7 and 9 were told "no steps or advice yet. First ask about them" beside
     the line that lets an offer come, and asked about them both times. Once the offer is due that line is not said."""
     belief = {"belief_shown": "he doesn't seem to be happy with the quality of work", "steps_refused": True}
-    due = facts_for(ctx(), record=belief, person_messages=6)
+    due = facts_for(ctx(), record={**belief, "offer_held": 2}, person_messages=6)
     assert ('Their words show a belief or thought a framework can work on: "he doesn\'t seem to be happy with the '
             'quality of work". Introduce the framework in this reply') in due
     assert "no steps or advice yet" not in due and WHEN_IT_FITS not in due
@@ -367,6 +367,22 @@ def test_when_the_offer_is_due_the_reply_is_told_to_introduce_the_framework_with
                                                                         person_messages=6)
     assert "Introduce the framework in this reply" not in facts_for(ctx(safety="unsure"), record=belief,
                                                                     person_messages=6, state=State.UNSURE)
+
+
+def test_a_due_offer_stays_with_what_they_just_said_and_is_introduced_after_two_replies_held():
+    """The friend chat (2026-12-13): Mani asked what she feared her friend would say, she answered, and the next reply
+    gave the fear one sentence and offered. muhammad: that reads as completing a checklist. They come first: the reply
+    stays with what is new, and the framework is introduced when nothing new is left, or after two such replies."""
+    belief = {"belief_shown": "I care about this friendship more than she does"}
+    stay = "The framework comes next, but they come first."
+    firm = 'more than she does". Introduce the framework in this reply, as your phase says, after you take in'
+    for held in (0, 1):
+        told = facts_for(ctx(), record={**belief, "offer_held": held}, person_messages=6)
+        assert stay in told and "only when their message leaves nothing new to stay with" in told and firm not in told
+    after_two = facts_for(ctx(), record={**belief, "offer_held": 2}, person_messages=7)
+    assert firm in after_two and stay not in after_two
+    assert rec.with_offer_held({"offer_held": 1}, True) == {"offer_held": 2}
+    assert rec.with_offer_held({"offer_held": 2}, False) == {}
 
 
 def test_a_framework_that_stopped_for_practical_help_is_named_by_how_its_stage_line_opens():

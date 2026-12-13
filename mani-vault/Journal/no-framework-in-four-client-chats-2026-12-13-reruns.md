@@ -43,3 +43,19 @@ keeps working so hard. $0.13.
 To watch: the field grew on every reply (four sentences by her 5th message, against "one or two sentences"), taking
 in the company's trouble as well. It reads as a running summary more than one belief, and storage cuts it at 300
 characters. Not fixed.
+
+## A due offer stays with the person first (the friend chat, Supportive)
+
+First full Supportive chat on this build (16 turns, $0.42): help given at her 4th message, ABCDE offered at her
+5th, A to E clean. Two faults. The offer came straight after a fear she voiced in answer to Mani's own question,
+which muhammad read as completing a checklist: the due line said "Introduce the framework in this reply" and listed
+only three reasons to wait, and it had replaced "once you understand their situation and what they want". And the
+feelings check after E was skipped: she accepted a belief and added a wish, Mani asked to explore options and went
+to the practical phase. The second is not looked at yet.
+
+The change (muhammad approved): while the offer is due the reply stays with what is new in their message
+(`facts.OFFER_DUE_STAY`), and the firm line comes after two replies held (`OFFER_HELD_FOR`, `rec.OFFER_HELD`).
+Rerun of the same opening: at her 5th Mani stayed with the fear ("What would it mean to you if she stopped making
+an effort?"), at her 6th it asked what she would hope for, at her 7th it took that in, named the whole belief and
+offered ABCDE. $0.16. The offer at the 7th came on the firm line, so this run does not show Mani choosing the
+moment by itself; it shows the two held replies were used to understand her, the second on what she wants.

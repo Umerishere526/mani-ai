@@ -1507,8 +1507,11 @@ the same change as the work.**
   mean I'm selfish", and muhammad ruled that understanding may take more turns and a late offer is not a fault
   (2026-12-11). `phases.md` understand, `facts.OFFER_WHEN_IT_FITS`.
   The offer is due once MANI has recorded a belief or troubling thought in their own words and their fifth message
-  has come, with no safety, barred or "would not help" reason against it: code tells the reply to introduce the
-  framework then, and MANI chooses which one. With no such belief recorded the offer is never due. Because in Lolly's
+  has come, with no safety, barred or "would not help" reason against it. A due offer never cuts across the person:
+  while their message brings something new or answers a question MANI just asked about them, the reply stays with
+  it, and the framework is introduced when nothing new is left to stay with, or after two such replies (muhammad,
+  2026-12-13: an offer made straight after a fear they had just voiced read as completing a checklist). MANI chooses
+  which framework (`facts.OFFER_DUE_STAY`, `facts.OFFER_HELD_FOR`, `rec.OFFER_HELD`). With no such belief recorded the offer is never due. Because in Lolly's
   four chats and the rerun of 2026-12-13 MANI was allowed to offer and kept asking questions instead (2026-12-13).
   `signals.belief_shown`, `decide.offer_due`, `facts.OFFER_DUE`, the trace's `offer_due` and `belief_shown`;
   `test_the_offer_is_due_once_a_belief_in_their_words_is_recorded_and_nothing_stands_against_it`.

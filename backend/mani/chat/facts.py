@@ -34,7 +34,15 @@ OFFER_WHEN_IT_FITS = ("Introduce the framework, before any practical steps, once
                       "situation. Practical help they ask for outright is given when you know enough for it to fit them, and the "
                       "framework is still introduced afterwards.")
 # Said in place of OFFER_WHEN_IT_FITS once the offer is due (decide.offer_due). {belief}: the belief or thought Mani's
-# last reply recorded from their words.
+# last reply recorded from their words. A due offer never cuts across the person: the reply stays with what they
+# just said (OFFER_DUE_STAY), and after OFFER_HELD_FOR such replies in a row it is introduced (OFFER_DUE).
+OFFER_HELD_FOR = 2
+OFFER_DUE_STAY = ("Their words show a belief or thought a framework can work on: \"{belief}\". The framework comes "
+                  "next, but they come first. When their message tells you something new (a fear, a feeling, what "
+                  "happened, what they want) or answers a question you just asked about them, stay with it in this "
+                  "reply: respond to it and ask the one question it leads to. Introduce the framework in this reply, "
+                  "as your phase says, only when their message leaves nothing new to stay with. When it would not "
+                  "help them now, set framework_unfit to the reason.")
 OFFER_DUE = ("Their words show a belief or thought a framework can work on: \"{belief}\". Introduce the framework in "
              "this reply, as your phase says, after you take in what they just said. Only when this reply answers "
              "something heavy, a correction or a question they just put to you does it wait for your next reply; when "
@@ -335,7 +343,8 @@ def phase_lines(record: dict, running: TechniqueState | None, open_offer: Techni
         return [line, *refused, *kept]
     if decide.offer_due(record, person_messages):
         # The move to steps that code refused is not held against this reply: the offer is what comes next.
-        return [line, *kept, OFFER_DUE.format(belief=rec.belief_shown(record))]
+        told = OFFER_DUE if rec.offer_held(record) >= OFFER_HELD_FOR else OFFER_DUE_STAY
+        return [line, *kept, told.format(belief=rec.belief_shown(record))]
     return [line, *refused, *kept, OFFER_WHEN_IT_FITS]
 
 

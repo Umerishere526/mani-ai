@@ -1884,13 +1884,13 @@ async def test_a_belief_mani_recorded_makes_the_offer_due_on_the_next_reply_and_
     scripted = model(*WARM_UP[:3], heard, said("ABCDE could help.", action="offer", framework="abcde"))
     thread = await start(alice)
     await warm_up(alice, thread.id)
-    assert "Introduce the framework in this reply" not in facts_of(scripted)
+    assert "The framework comes next" not in facts_of(scripted)
     turn = await send(alice, thread.id, "i think he isn't happy with my work")
     told = facts_of(scripted)
-    assert 'a framework can work on: "he isn\'t happy with my work". Introduce the framework in this reply' in told
+    assert 'a framework can work on: "he isn\'t happy with my work". The framework comes next' in told
     assert turn.trace["offer_due"] is True and [p.label for p in turn.prompts] == ["Try it", "Tell me more", "Keep chatting"]
     await send(alice, thread.id, "what is it?")
-    assert "Introduce the framework in this reply" not in facts_of(scripted), "an offer made is no longer due"
+    assert "The framework comes next" not in facts_of(scripted), "an offer made is no longer due"
 
 
 async def test_thought_reframe_runs_from_its_offer_and_an_ask_for_help_ends_it_as_it_ends_abcde(alice, model):
