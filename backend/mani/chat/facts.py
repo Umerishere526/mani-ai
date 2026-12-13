@@ -39,6 +39,10 @@ OFFER_DUE = ("Their words show a belief or thought a framework can work on: \"{b
              "this reply, as your phase says, after you take in what they just said. Only when this reply answers "
              "something heavy, a correction or a question they just put to you does it wait for your next reply; when "
              "it would not help them now, set framework_unfit to the reason.")
+# Said in understand while no offer was made, once a reply recorded a belief: the reply rewrites the field each turn,
+# so without this the latest belief replaced the one that carries the most (the father chat, 2026-12-13).
+BELIEF_KEPT = ("The belief you recorded from their words so far: \"{belief}\". Carry it forward in belief_shown: add "
+               "what belongs with it, and replace it only with one that carries more for them.")
 # What a reply does when it enters a phase from outside that phase's own section (phases.md): a gathered plan that
 # waited through a goodbye, and steps changed after an answer that did not settle them.
 JOBS = {
@@ -323,14 +327,16 @@ def phase_lines(record: dict, running: TechniqueState | None, open_offer: Techni
     if phase.turning_back(record, now):
         return [line, STEPPED_BACK if rec.unresolved_heard(record) else STAY_WITH_ANSWER]
     refused = [STEPS_REFUSED] if rec.steps_refused(record) else []
+    kept = ([BELIEF_KEPT.format(belief=rec.belief_shown(record))]
+            if rec.belief_shown(record) and not rec.offer_made(record) else [])
     if person_messages < OFFER_FROM_MESSAGE:
-        return [line, *refused, NO_OFFER_YET]
+        return [line, *refused, *kept, NO_OFFER_YET]
     if not may_offer or rec.on_ask_only(record) or rec.offer_made(record) or rec.offer_barred(record):
-        return [line, *refused]
+        return [line, *refused, *kept]
     if decide.offer_due(record, person_messages):
         # The move to steps that code refused is not held against this reply: the offer is what comes next.
-        return [line, OFFER_DUE.format(belief=rec.belief_shown(record))]
-    return [line, *refused, OFFER_WHEN_IT_FITS]
+        return [line, *kept, OFFER_DUE.format(belief=rec.belief_shown(record))]
+    return [line, *refused, *kept, OFFER_WHEN_IT_FITS]
 
 
 def resource_line(record: dict, resources: dict[str, str]) -> str:

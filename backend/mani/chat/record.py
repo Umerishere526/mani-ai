@@ -33,6 +33,8 @@ PENDING_REQUEST = "pending_request"
 # framework would not help them now: what makes the offer due, or holds it back, on the next reply.
 BELIEF_SHOWN = "belief_shown"
 UNFIT_LAST = "unfit_last"
+# The most of the belief kept: connected beliefs are said together, so it may run to two sentences.
+BELIEF_CHARS = 300
 REQUEST_CHARS = 200
 # The library section the conversation is closest to, as the latest reply that named a valid one said.
 LIBRARY = "library"
@@ -231,7 +233,7 @@ def with_belief(record: dict, belief: str, unfit: bool) -> dict:
     """The record with what this reply recorded of their belief and of the framework not helping now; each replaces
     what the reply before recorded."""
     after = {key: value for key, value in record.items() if key not in (BELIEF_SHOWN, UNFIT_LAST)}
-    if shown := _clip(belief, LINE_CHARS):
+    if shown := _clip(belief, BELIEF_CHARS):
         after[BELIEF_SHOWN] = shown
     if unfit:
         after[UNFIT_LAST] = True

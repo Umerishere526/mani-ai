@@ -356,6 +356,10 @@ def test_when_the_offer_is_due_the_reply_is_told_to_introduce_the_framework_with
     assert "no steps or advice yet" not in due and WHEN_IT_FITS not in due
     early = facts_for(ctx(), record=belief, person_messages=4)
     assert NOT_YET in early and "Introduce the framework in this reply" not in early
+    carried = ('The belief you recorded from their words so far: "he doesn\'t seem to be happy with the quality of '
+               'work". Carry it forward in belief_shown')
+    assert carried in early and carried in due, "handed back so a later belief never replaces it for being later"
+    assert carried not in facts_for(ctx(), record={**belief, "offer_made": True, "set_aside": True}, person_messages=6)
     none_yet = facts_for(ctx(), record={"steps_refused": True}, person_messages=6)
     assert WHEN_IT_FITS in none_yet and "no steps or advice yet" in none_yet
     for against in ({"unfit_last": True}, {"offer_made": True, "set_aside": True}):

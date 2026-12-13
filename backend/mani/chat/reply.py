@@ -153,8 +153,11 @@ class Signals(BaseModel):
         + THEIR_WORDS))
     belief_shown: str = Field(default="", description=(
         "The belief or troubling thought their own words show so far: what they concluded, assume or predict about "
-        "themselves, another person or what will happen. In their words, one sentence. Empty while they have stated "
-        "none; never one you inferred."))
+        "themselves, another person or what will happen. Beliefs that are connected for them, one being the reason "
+        "for another or part of it, are one belief: say them together, in their words, and add what belongs with it "
+        "as more comes out. Only when they state a belief about something else do you choose: keep the one that "
+        "carries the most for them, never simply the latest. One or two sentences. Empty while they have stated none; "
+        "never one you inferred."))
     not_helped: bool = Field(default=False, description=(
         "They say the framework is not helping, or that the real problem is elsewhere, or a second practical option "
         "met the same objection as the first." + THEIR_WORDS))
