@@ -1,7 +1,7 @@
 // ABOUTME: Holds the breath: it fills, rests while full, empties and rests while small; the spirit's and the ring's are
-// ABOUTME: slow; the spirit's halo moves outward at a steady brightness; and the dot formations' even cycle.
+// ABOUTME: slow; and the spirit's halo moves outward at a steady brightness.
 
-import { BREATH_SECONDS, GLOW_PEAK, GLOW_STOPS, RING_BREATH, SPIRIT_BREATH, breathFullness, breathPhase, breathSeconds, glowProfile } from './spirit-breath';
+import { GLOW_PEAK, GLOW_STOPS, RING_BREATH, SPIRIT_BREATH, breathFullness, breathSeconds, glowProfile } from './spirit-breath';
 
 describe('breathFullness', () => {
   it('fills over the in-breath, holds full, empties over the out-breath and holds small', () => {
@@ -49,10 +49,3 @@ describe('glowProfile', () => {
   });
 });
 
-describe('breathPhase', () => {
-  it('is out at the start and end of a breath and fully in halfway through', () => {
-    expect(breathPhase(0)).toBeCloseTo(0);
-    expect(breathPhase(BREATH_SECONDS / 2)).toBeCloseTo(1);
-    expect(breathPhase(BREATH_SECONDS)).toBeCloseTo(0);
-  });
-});

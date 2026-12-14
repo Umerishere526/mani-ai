@@ -23,12 +23,12 @@ export function ConversationStylePicker({ greeting, options, defaultStyle, onSel
   return (
     <ScrollView className="flex-1" contentContainerClassName="grow py-2">
       <Text
-        className="my-2 px-4 font-body text-[18px] leading-[26px] text-pearl"
+        className="mb-2 mt-6 px-4 font-body text-[18px] leading-[26px] text-pearl"
         accessibilityLabel={fillTemplate(en.chat.maniMessageLabel, { message: greeting })}
       >
         {greeting}
       </Text>
-      <View className="mt-12 gap-2.5 px-4" accessibilityLabel={en.chat.styleOptionsLabel}>
+      <View className="mt-8 gap-2.5 px-4" accessibilityLabel={en.chat.styleOptionsLabel}>
         {options.map((option, index) => (
           <CapsuleButton
             key={option.style}

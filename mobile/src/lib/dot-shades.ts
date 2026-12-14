@@ -1,9 +1,10 @@
-// ABOUTME: The colours a dot formation is drawn in: the exercise type's dot colour while it moves, settling into the
-// ABOUTME: topic's four monochromatic completion shades at rest. Pure so tests can hold it.
+// ABOUTME: The colours a dot formation is drawn in: the type's dot colour or a place among the topic's four shades while
+// ABOUTME: it moves, settling into those four shades at rest. Pure so tests can hold it.
 
 export type Rgb = [number, number, number];
 
-/** How many shades the formation settles into at rest (Phase 2 lookbook, "Dot Formation: Completion State"). */
+/** How many shades a topic's gradient holds, which the formation settles into at rest (Phase 2 lookbook, "Dot
+ * Formation: Completion State"). */
 export const RESTING_SHADES = 4;
 
 /** A "#RRGGBB" colour as numbers; any alpha digits after the six are ignored. */
@@ -30,11 +31,20 @@ export function restingShade(shade: number): number {
   return Math.min(RESTING_SHADES - 1, Math.max(0, Math.floor(shade * RESTING_SHADES)));
 }
 
+/** The colour at `tone` among the gradient's shades, lightest 0: one of them, or between the two either side. */
+export function toneColour(gradient: Rgb[], tone: number): Rgb {
+  'worklet';
+  const at = Math.min(gradient.length - 1, Math.max(0, tone));
+  const below = Math.floor(at);
+  const above = Math.min(gradient.length - 1, below + 1);
+  return mix(gradient[below], gradient[above], at - below);
+}
+
 /** A dot's colour: `moving` while the formation moves, crossing to its resting shade as `rest` goes from 0 to 1. */
-export function dotColour(moving: Rgb, completion: Rgb[], shade: number, rest: number): Rgb {
+export function dotColour(moving: Rgb, gradient: Rgb[], shade: number, rest: number): Rgb {
   'worklet';
   if (rest <= 0) return moving;
-  const settled = completion[restingShade(shade)] ?? moving;
+  const settled = gradient[restingShade(shade)] ?? moving;
   if (rest >= 1) return settled;
   return mix(moving, settled, rest);
 }

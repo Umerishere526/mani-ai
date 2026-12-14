@@ -53,7 +53,7 @@ export default function ExercisePlayerScreen() {
         }
       />
       {exercise ? (
-        <View className="flex-1 items-center px-6 pb-4">
+        <View className="flex-1 items-center px-6 pb-10">
           <View className="mt-5 flex-row items-center">
             <Heading level={2} className="text-center" style={{ color: LIBRARY_TEXT.title }}>{exercise.title}</Heading>
             <View className="absolute -right-12">
@@ -62,7 +62,7 @@ export default function ExercisePlayerScreen() {
           </View>
           {playback.hasStarted ? null : (
             <Animated.View exiting={FadeOut.duration(400)}>
-              <BodyText className="mt-2 max-w-[260px] text-center text-[12px] leading-[18px]" style={{ color: palette.description }}>
+              <BodyText className="mt-4 max-w-[260px] text-center text-[12px] leading-[18px]" style={{ color: palette.description }}>
                 {exercise.description}
               </BodyText>
             </Animated.View>
@@ -73,7 +73,7 @@ export default function ExercisePlayerScreen() {
               type={type}
               variant={Number(variant ?? 0)}
               color={palette.dots[type]}
-              completion={palette.completion[type]}
+              gradient={palette.gradient}
               size={formationSize}
               enlarged={playback.hasStarted}
               playing={playback.isPlaying}

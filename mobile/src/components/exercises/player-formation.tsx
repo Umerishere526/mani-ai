@@ -14,8 +14,8 @@ export interface PlayerFormationProps {
   type: FormationType;
   /** The dots' colour while the formation moves. */
   color: string;
-  /** The four shades it settles into at rest, lightest first. */
-  completion: readonly string[];
+  /** The topic's four shades, lightest first, which the formation colours with and settles into at rest. */
+  gradient: readonly string[];
   /** Width and height at full size, in points. */
   size: number;
   enlarged: boolean;
@@ -25,7 +25,7 @@ export interface PlayerFormationProps {
   variant: number;
 }
 
-export function PlayerFormation({ type, color, completion, size, enlarged, playing, resting, variant }: PlayerFormationProps) {
+export function PlayerFormation({ type, color, gradient, size, enlarged, playing, resting, variant }: PlayerFormationProps) {
   const scale = useSharedValue(enlarged ? 1 : SMALL_OF_FULL);
 
   useEffect(() => {
@@ -36,7 +36,7 @@ export function PlayerFormation({ type, color, completion, size, enlarged, playi
 
   return (
     <Animated.View style={style}>
-      <DotFormation type={type} size={size} color={color} completion={completion} playing={playing} resting={resting} building={enlarged} variant={variant} accessibilityLabel={en.exercises.formationLabel} />
+      <DotFormation type={type} size={size} color={color} gradient={gradient} playing={playing} resting={resting} building={enlarged} variant={variant} accessibilityLabel={en.exercises.formationLabel} />
     </Animated.View>
   );
 }

@@ -1,8 +1,7 @@
-// ABOUTME: Holds each formation to the lookbook and Lolly's call: dots inside their square, breathing with the breath,
-// ABOUTME: Stories and Movement building over time, same-type formations unalike and denser in turn, dots never popping.
+// ABOUTME: Holds each formation to Manasa's motion reference: dots inside their square, the rings breathing in their own
+// ABOUTME: shades, Stories and Movement building and then holding still while their shades move, and no two in a topic alike.
 
-import { BREATH_SECONDS } from './spirit-breath';
-import { FORMATION_TYPES, FORMED_SECONDS, dotRadius, formationDots, formationType } from './dot-formations';
+import { FORMATION_TYPES, FORMED_SECONDS, WAVE_POINTS, dotRadius, formationDots, formationType, type Dot } from './dot-formations';
 
 const SIZE = 200;
 
@@ -30,57 +29,76 @@ describe('formationDots', () => {
     }
   });
 
-  it('breathes the concentric circles out over half a breath and back in over the other half', () => {
+  it('breathes the rings out and back over eighteen seconds, each ring keeping its one shade', () => {
     const reach = (seconds: number) => Math.max(...formationDots('breathing', SIZE, seconds).map((dot) => dot.x - SIZE / 2));
-    expect(reach(BREATH_SECONDS / 2)).toBeGreaterThan(reach(0));
-    expect(reach(BREATH_SECONDS)).toBeCloseTo(reach(0));
+    expect(reach(9)).toBeGreaterThan(reach(0));
+    expect(reach(18)).toBeCloseTo(reach(0));
+    const tones = (seconds: number) => formationDots('breathing', SIZE, seconds).map((dot) => dot.tone);
+    expect(tones(5)).toEqual(tones(0));
+    expect(new Set(tones(0)).size).toBe(4);
   });
 
-  it('draws the Stories spiral along its length as it is built, without the spiral growing', () => {
-    const early = formationDots('stories', SIZE, 0, 1);
-    const late = formationDots('stories', SIZE, 0, FORMED_SECONDS);
-    const shown = (dots: typeof early) => dots.filter((dot) => dot.scale > 0).length;
-    expect(shown(early)).toBeLessThan(shown(late));
-    expect(shown(late)).toBe(late.length);
+  it('holds the Meditation grid in place and size while a lighter shade passes slowly through it', () => {
+    const early = formationDots('meditation', SIZE, 0);
+    const later = formationDots('meditation', SIZE, 9);
     early.forEach((dot, i) => {
-      expect(dot.x).toBeCloseTo(late[i].x);
-      expect(dot.y).toBeCloseTo(late[i].y);
+      expect([later[i].x, later[i].y, later[i].scale]).toEqual([dot.x, dot.y, dot.scale]);
+    });
+    const lightestAt = (dots: Dot[]) => dots.reduce((best, dot) => ((dot.tone ?? 9) < (best.tone ?? 9) ? dot : best)).x;
+    expect(lightestAt(later)).toBeGreaterThan(lightestAt(early));
+  });
+
+  it('draws the Stories spiral from one centre dot, one dot at a time, each in its final place', () => {
+    const shown = (built: number) => formationDots('stories', SIZE, 0, built).filter((dot) => dot.scale > 0);
+    expect(shown(0.1)).toHaveLength(1);
+    expect(shown(5).length).toBeLessThanOrEqual(10);
+    const early = formationDots('stories', SIZE, 0, 5);
+    const formed = formationDots('stories', SIZE, 0, FORMED_SECONDS);
+    expect(formed.every((dot) => dot.scale > 0)).toBe(true);
+    early.forEach((dot, i) => {
+      expect(dot.x).toBeCloseTo(formed[i].x);
+      expect(dot.y).toBeCloseTo(formed[i].y);
     });
   });
 
-  it('starts the Stories spiral from one dot and winds it out slowly at first', () => {
-    const shown = (built: number) => formationDots('stories', SIZE, 0, built).filter((dot) => dot.scale > 0).length;
-    expect(shown(0)).toBe(1);
-    expect(shown(FORMED_SECONDS / 4)).toBeLessThan(shown(FORMED_SECONDS) / 8);
+  it('holds the finished Stories spiral still and recolours it dot by dot from the centre', () => {
+    const formed = (seconds: number) => formationDots('stories', SIZE, seconds, FORMED_SECONDS);
+    const start = formed(FORMED_SECONDS);
+    const recolouring = formed(FORMED_SECONDS + 10);
+    recolouring.forEach((dot, i) => expect([dot.x, dot.y]).toEqual([start[i].x, start[i].y]));
+    const changed = recolouring.map((dot, i) => dot.tone !== start[i].tone);
+    expect(changed[0]).toBe(true);
+    expect(changed[changed.length - 1]).toBe(false);
+    expect(changed.indexOf(false)).toBe(changed.lastIndexOf(true) + 1);
   });
 
-  it('brings the Movement lines in one after another, still, then rolls the wave along them together', () => {
-    const lines = (built: number) => new Set(formationDots('movement', SIZE, 0, built).filter((dot) => dot.scale > 0).map((dot) => dot.shade)).size;
-    expect(lines(0)).toBe(1);
-    expect(lines(1.5)).toBeLessThan(lines(4));
-    expect(lines(FORMED_SECONDS)).toBe(5);
-    const still = (seconds: number) => formationDots('movement', SIZE, seconds, 4).map((dot) => dot.y);
-    still(2).forEach((y, i) => expect(still(5)[i]).toBeCloseTo(y));
+  it('brings exactly four Movement lines in one at a time, then holds them while a light travels left to right', () => {
+    const lines = (built: number) => {
+      const dots = formationDots('movement', SIZE, 0, built);
+      return Array.from({ length: dots.length / WAVE_POINTS }, (_, line) => dots[line * WAVE_POINTS + WAVE_POINTS / 2])
+        .filter((dot) => dot.scale > 0).length;
+    };
+    expect(formationDots('movement', SIZE, 0)).toHaveLength(4 * WAVE_POINTS);
+    expect(lines(0.5)).toBe(1);
+    expect(lines(2)).toBe(2);
+    expect(lines(FORMED_SECONDS)).toBe(4);
+    const at = (seconds: number) => formationDots('movement', SIZE, seconds).slice(0, WAVE_POINTS);
+    at(6).forEach((dot, i) => expect(dot.y).toBeCloseTo(at(12)[i].y));
+    const brightestX = (seconds: number) => at(seconds).reduce((best, dot) => ((dot.tone ?? 9) < (best.tone ?? 9) ? dot : best)).x;
+    expect(brightestX(8)).toBeGreaterThan(brightestX(6));
   });
 
-  it.each(FORMATION_TYPES)('draws each later %s of a topic a little denser and never like the one before', (type) => {
+  it.each(FORMATION_TYPES)('never draws two %s formations in a topic alike', (type) => {
     for (let variant = 0; variant < 3; variant++) {
-      const dots = formationDots(type, SIZE, 0, FORMED_SECONDS, variant);
-      const next = formationDots(type, SIZE, 0, FORMED_SECONDS, variant + 1);
-      expect(next.length).toBeGreaterThan(dots.length);
-      expect(next.slice(0, 3).map((dot) => [dot.x, dot.y])).not.toEqual(dots.slice(0, 3).map((dot) => [dot.x, dot.y]));
+      const look = (at: number) => formationDots(type, SIZE, 20, FORMED_SECONDS, at).map((dot) => [dot.x, dot.y, dot.tone]);
+      expect(look(variant + 1)).not.toEqual(look(variant));
     }
   });
 
-  it.each(FORMATION_TYPES)('shows %s fully formed when it is not being built', (type) => {
+  it.each(['breathing', 'meditation', 'visualization', 'insight', 'stories'] as const)('shows %s fully formed when it is not being built', (type) => {
     for (const seconds of [0, 2, 13]) {
       expect(formationDots(type, SIZE, seconds).every((dot) => dot.scale > 0)).toBe(true);
     }
-  });
-
-  it('moves every Movement dot well up and down as the wave rolls', () => {
-    const heights = Array.from({ length: 40 }, (_, step) => formationDots('movement', SIZE, step * 0.3)[0].y);
-    expect(Math.max(...heights) - Math.min(...heights)).toBeGreaterThan(SIZE * 0.2);
   });
 
   it.each(FORMATION_TYPES)('%s never lets a visible dot jump between one frame and the next', (type) => {
