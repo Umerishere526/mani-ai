@@ -53,11 +53,15 @@ def test_feeling_stuck_is_not_carried_forward_as_a_request():
     assert "Not knowing what to do, said as part of what happened or how they feel, is not a request." in told
 
 
-def test_the_framework_is_unfit_only_when_nothing_they_said_is_a_conclusion_to_examine():
+def test_the_framework_is_unfit_only_for_a_reason_the_reply_names():
     """The Supportive work chat (2026-12-03): "they are thinking that i'm unable" was in Mani's notes and the framework
-    was still judged unfit, so the signal names what they think others think of them."""
-    told = str(to_strict_json_schema(TurnReply))
-    assert "nothing they have said is a conclusion about themselves, about what others think of them" in told
+    was still judged unfit. Lolly's chats of 2026-12-12: it was judged unfit twice where the conclusion was about
+    another person's conduct, and she saw a framework opportunity in all four, the practical one included. So the
+    signal is one of two reasons by name, and neither a practical problem nor a wish to understand someone is one."""
+    unfit = to_strict_json_schema(TurnReply)["$defs"]["Signals"]["properties"]["framework_unfit"]
+    assert unfit["enum"] == ["", "needs_hearing", "declines_examining"]
+    assert "Nothing else makes a framework unfit: not a practical problem, a request for advice" in unfit["description"]
+    assert "about another person" in unfit["description"]
 
 
 def test_being_torn_between_two_things_with_a_fear_of_regret_is_never_read_as_unfit():
@@ -65,7 +69,7 @@ def test_being_torn_between_two_things_with_a_fear_of_regret_is_never_read_as_un
     either decision" were judged to leave nothing to examine, and the conversation went straight to options. Her
     workplace benchmark offers the framework to a person torn between two things they care about."""
     told = str(to_strict_json_schema(TurnReply))
-    assert "torn between two things they care about" in told and "is something ABCDE can examine" in told
+    assert "torn between two things they care about" in told and "is something a framework can examine" in told
 
 
 def test_the_safety_judgment_is_described_by_meaning_and_names_no_phrase_to_look_for():
@@ -131,6 +135,16 @@ def test_a_correction_shows_the_acknowledgement_in_every_style():
     for style in ("directive", "reflective"):
         assert as_sent(corrected, style=style, their_messages=9, on_safety=False).text == both
         assert as_sent(_written(), style=style, their_messages=9, on_safety=False).text != both
+
+
+def test_something_heavy_shows_the_acknowledgement_in_every_style():
+    """A Reflective chat of 2026-12-14 answered "embarrassed that I was waiting for them" and "lonely even when we're
+    talking" in the acknowledgement, where both were hidden, so the replies went on as if she had not said them."""
+    both = "That left you carrying it alone. The timing is the part you can raise."
+    heavy = _written().model_copy(update={"question": Question(heavy="embarrassed that I was waiting")})
+    for style in ("directive", "reflective", "supportive"):
+        assert as_sent(heavy, style=style, their_messages=9, on_safety=False).text == both
+    assert as_sent(_written(), style="reflective", their_messages=9, on_safety=False).text != both
 
 
 def test_a_safety_conversation_always_shows_the_acknowledgement():

@@ -428,7 +428,7 @@ async def test_a_declined_framework_comes_back_only_when_they_ask_for_it(alice, 
     await send(alice, thread.id, "i feel like a pushover")
     await send(alice, thread.id, "no, i don't want to do any exercise")
     turn = await send(alice, thread.id, "still feel like a pushover")
-    assert offers_in(scripted.schemas[-1]) == ["abcde"] and "only if they ask for it" in facts_of(scripted)
+    assert offers_in(scripted.schemas[-1]) == ["abcde", "thought_reframe"] and "only if they ask for it" in facts_of(scripted)
     assert turn.prompts == [] and turn.trace["refused"] == ["offer"]
     again = await send(alice, thread.id, "actually, can we try that ABCDE thing after all?")
     assert [p.label for p in again.prompts] == ["Try it", "Tell me more", "Keep chatting"]
@@ -1277,7 +1277,7 @@ async def test_choosing_a_style_opens_in_it_with_no_model_call(alice, model):
     scripted = model(said("unused"))
     thread = await start(alice, style=None)
     turn = await send(alice, thread.id, "Directive")
-    assert turn.content == "How can I help you today?" and scripted.calls == 0
+    assert turn.content == "How can I help you?" and scripted.calls == 0
 
 
 async def test_a_title_is_asked_for_once_the_thread_has_an_exchange_and_stored(alice, model):
@@ -1702,7 +1702,7 @@ async def test_an_offer_on_the_persons_fourth_message_is_refused_and_the_fifth_m
     assert fourth.content == "Nobody asks. How could you test that thought?"
     assert await technique_of(alice, thread.id) is None
     fifth = await send(alice, thread.id, "i don't think they'd help")
-    assert offers_in(scripted.schemas[-1]) == ["abcde"]
+    assert offers_in(scripted.schemas[-1]) == ["abcde", "thought_reframe"]
     assert '[belief] "How could you test that thought?"' in facts_of(scripted)
     assert [p.label for p in fifth.prompts] == OFFER
     assert (await thread_row(alice, thread.id)).understanding["offer_made"] is True
@@ -1854,9 +1854,9 @@ async def test_an_outright_ask_for_help_inside_a_stage_ends_the_framework_and_be
     the conversation goes on from the practical options. The reply is written again with the practical phase's rules,
     which a stage's prompt does not carry."""
     leaving = said('You could say: "I can\'t keep covering it."', action="finish",
-                   signals=Signals(asks_for_help=True))
+                   signals=Signals(asks_for="practical_help"))
     options = said("Two ways to raise it. 1. In person. 2. By text.", action="finish",
-                   signals=Signals(asks_for_help=True), question=Question(ask="Which fits her best?"))
+                   signals=Signals(asks_for="practical_help"), question=Question(ask="Which fits her best?"))
     scripted = model(*WARM_UP, said("ABCDE could help.", action="offer", framework="abcde"),
                      said("A is for Activating Event. What happened?", stage="activate"),
                      leaving, options, said("In person, then."))
@@ -1877,13 +1877,77 @@ async def test_an_outright_ask_for_help_inside_a_stage_ends_the_framework_and_be
     assert "Never offer a set again" in told, "ended for the help they asked for, the framework counts as done"
 
 
+async def test_a_belief_mani_recorded_makes_the_offer_due_on_the_next_reply_and_the_trace_says_so(alice, model):
+    """Lolly's chats of 2026-12-12 and the rerun of 2026-12-13: allowed to offer, Mani kept asking. Once a reply
+    records a belief in their words, the next reply from their fifth message is told to introduce the framework."""
+    heard = said("That sounds heavy.", signals=Signals(belief_shown="he isn't happy with my work"))
+    scripted = model(*WARM_UP[:3], heard, said("ABCDE could help.", action="offer", framework="abcde"))
+    thread = await start(alice)
+    await warm_up(alice, thread.id)
+    assert "The framework comes next" not in facts_of(scripted)
+    turn = await send(alice, thread.id, "i think he isn't happy with my work")
+    told = facts_of(scripted)
+    assert 'a framework can work on: "he isn\'t happy with my work". The framework comes next' in told
+    assert turn.trace["offer_due"] is True and [p.label for p in turn.prompts] == ["Try it", "Tell me more", "Keep chatting"]
+    await send(alice, thread.id, "what is it?")
+    assert "The framework comes next" not in facts_of(scripted), "an offer made is no longer due"
+
+
+async def test_a_turn_held_for_safety_keeps_the_belief_recorded_before_it(alice, model):
+    """A held turn is never told the belief recorded so far, so its reply carries none forward; the belief stands for
+    the replies after the worry, rather than the offer waiting until one is recorded again."""
+    belief = Signals(belief_shown="he isn't happy with my work")
+    model(said("That sounds heavy.", signals=belief),
+          said("I'm glad you said. What do you mean?", signals=belief, safety=Safety(level="unsure")),
+          said("Okay. Go on."))
+    thread = await start(alice)
+    await send(alice, thread.id, "i think he isn't happy with my work")
+    await send(alice, thread.id, "sometimes i wish i wasn't here")
+    held = await send(alice, thread.id, "i just mean i'm tired")
+    assert held.trace["phase"] == "understand"
+    assert (await thread_row(alice, thread.id)).understanding["belief_shown"] == "he isn't happy with my work"
+
+
+async def test_thought_reframe_runs_from_its_offer_and_an_ask_for_help_ends_it_as_it_ends_abcde(alice, model):
+    """Lolly, 2026-12-12: MANI considers Thought Reframe when ABCDE is unsuitable. muhammad, the same day: an ask for
+    help inside the framework still leaves it for the practical options, and the framework is not offered back; when
+    the thought returns it is taken up in conversation."""
+    options = said("Two ways to raise it. 1. In person. 2. By text.", action="finish",
+                   signals=Signals(asks_for="practical_help"), question=Question(ask="Which fits her best?"))
+    scripted = model(*WARM_UP, said("Thought Reframe could help.", action="offer", framework="thought_reframe"),
+                     said("Step 1 is Identify the Thought. What keeps coming back?", stage="thought"),
+                     said("Step 2 is Name What Makes It Painful. What hurts most in it?", stage="painful"),
+                     options, options, said("In person, then."))
+    thread = await start(alice)
+    await warm_up(alice, thread.id)
+    offer = await send(alice, thread.id, "i keep thinking nobody cares about me")
+    assert [p.label for p in offer.prompts] == ["Try it", "Tell me more", "Keep chatting"]
+    more = await send(alice, thread.id, "Tell me more")
+    assert "Thought Reframe is a five-step framework:" in more.content
+    assert [p.label for p in more.prompts] == ["Start Thought Reframe", "Keep chatting"]
+    await send(alice, thread.id, "Start Thought Reframe")
+    running_prompt = scripted.last_messages[0]["content"]
+    assert "Step 5 is Create a Believable Replacement Thought." in running_prompt
+    assert "E is for Effective New Belief." not in running_prompt and "D is for Dispute." not in running_prompt
+    await send(alice, thread.id, "that nobody would notice if i stopped calling")
+    assert "Thought Reframe is running. You are on stage `thought`" in facts_of(scripted)
+    turn = await send(alice, thread.id, "can you just tell me what to say to her?")
+    assert "Phase 4, explore practical possibilities" in scripted.last_messages[0]["content"]
+    assert turn.content.startswith("Two ways to raise it.") and (await technique_of(alice, thread.id)).phase is None
+    await send(alice, thread.id, "in person")
+    told = facts_of(scripted)
+    assert "The conversation is in its practical phase." in told and "Thought Reframe is running" not in told
+    assert "The framework stopped at Step 2 because they asked for practical help" in told
+    assert "Never offer a set again" in told
+
+
 async def test_a_belief_that_returns_after_an_ask_for_help_ended_the_framework_is_taken_up_in_conversation(
         alice, model):
     """The automated runs of 2026-12-09: the framework ended at B on a request for words and the belief came back.
     Allowed to offer the framework again, Mani never did, and took the belief up in conversation at 9 of 10.
     muhammad, the same day: that is what it does, with no offer, no buttons and no stage line."""
     options = said("Two ways to raise it. 1. In person. 2. By text.", action="finish",
-                   signals=Signals(asks_for_help=True), question=Question(ask="Which fits her best?"))
+                   signals=Signals(asks_for="practical_help"), question=Question(ask="Which fits her best?"))
     scripted = model(*WARM_UP, said("ABCDE could help.", action="offer", framework="abcde"),
                      said("A is for Activating Event. What happened?", stage="activate"),
                      said("B is for Belief. Is that what you believe?", stage="belief"),
@@ -1965,15 +2029,29 @@ async def test_this_isnt_helping_can_we_stop_ends_the_set_as_not_helping_and_ste
     assert [p.label for p in turn.prompts] == CLOSE and (await technique_of(alice, thread.id)).phase is None
 
 
+PAUSED_FRAMEWORK = "paused_for_this_test"
+
+
 async def test_a_running_row_of_a_framework_no_longer_active_is_retired_and_the_turn_is_in_understand(alice, model):
-    """The final review's M16: a hosted thread left with a running thought_reframe row stayed in the abcde phase for
-    good, since the registry no longer has it."""
+    """The final review's M16: a hosted thread left with a running row of a paused framework stayed in the framework
+    phase for good, since the registry no longer has it."""
+    from mani.db import pool
+
     scripted = model(said("Tell me more about that."))
     thread = await start(alice)
-    await put_technique(thread.id, "thought_reframe", TechniqueOutcome.ACCEPTED, "painful")
-    await send(alice, thread.id, "work has been hard")
-    assert "The conversation is in its understand phase." in facts_of(scripted)
-    assert (await technique_of(alice, thread.id)).phase is None
+    async with pool.as_admin() as conn:
+        await conn.execute(
+            "insert into admin.frameworks (id, name, summary, body, activation_conditions, phases, is_active) "
+            "values ($1, 'Paused', '', '', '', array['offering', 'stop'], false)", PAUSED_FRAMEWORK)
+    try:
+        await put_technique(thread.id, PAUSED_FRAMEWORK, TechniqueOutcome.ACCEPTED, "stop")
+        await send(alice, thread.id, "work has been hard")
+        assert "The conversation is in its understand phase." in facts_of(scripted)
+        assert (await technique_of(alice, thread.id)).phase is None
+    finally:
+        async with pool.as_admin() as conn:
+            await conn.execute("delete from public.thread_technique_state where framework_id = $1", PAUSED_FRAMEWORK)
+            await conn.execute("delete from admin.frameworks where id = $1", PAUSED_FRAMEWORK)
 
 
 FEELINGS = ["Feel better", "Feel the same", "I'm not sure yet"]

@@ -291,8 +291,8 @@ async def test_config_tables_are_readable_and_seeded(users):
     names = {p.name for p in prompts}
     assert set(REQUIRED_PROMPTS) <= names
     assert not names & {"voice", "conversation", "framework", "moments", "mani_base", "framework_index"}
-    # ABCDE is offered; the others, Thought Reframe included, are paused, not removed.
-    assert {f.id for f in frameworks} == {"abcde"}
+    # ABCDE and Thought Reframe are offered; the others are paused, not removed.
+    assert {f.id for f in frameworks} == {"abcde", "thought_reframe"}
     assert all(f.phases[0] == "offering" for f in frameworks)
 
 

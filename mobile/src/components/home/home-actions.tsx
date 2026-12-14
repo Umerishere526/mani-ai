@@ -7,8 +7,9 @@ import { CapsuleButton } from '@/components/onboarding';
 import { ladderShade } from '@/lib/onboarding/grid';
 
 const ROWS = 4;
-/** A card's fill comes from the ladder, so its press shows as a dimming instead of a change of green. */
-const PRESSED = 'active:opacity-80';
+/** A card's fill comes from the ladder, so its press shows as a dimming instead of a change of green; each card is
+ * taller than the onboarding cards, so the block fills Home instead of crowding its top (Manasa, 2026-12-12). */
+const CARD = 'py-6 active:opacity-80';
 /** The paired cards' names, smaller than the full-width cards' as the lookbook draws them. */
 const PAIRED_LABEL = 'text-[16px]';
 /** The exercise named under a card: a little smaller than the label, in the grey-green rather than white. */
@@ -41,13 +42,13 @@ export function HomeActions({
   onRecentlyUsed,
 }: HomeActionsProps) {
   return (
-    <View className="gap-3">
-      <CapsuleButton shape="card" serifLabel className={PRESSED} style={shade(0)} label={en.home.startChatting} onPress={onStartChatting} />
-      <CapsuleButton shape="card" serifLabel className={PRESSED} style={shade(1)} label={en.home.exploreLibrary} onPress={onExploreLibrary} />
+    <View className="gap-4">
+      <CapsuleButton shape="card" serifLabel className={CARD} style={shade(0)} label={en.home.startChatting} onPress={onStartChatting} />
+      <CapsuleButton shape="card" serifLabel className={CARD} style={shade(1)} label={en.home.exploreLibrary} onPress={onExploreLibrary} />
       <CapsuleButton
         shape="card"
         serifLabel
-        className={PRESSED}
+        className={CARD}
         style={shade(2)}
         label={en.home.dailyPractice}
         detail={dailyPracticeTitle ?? undefined}
@@ -55,11 +56,11 @@ export function HomeActions({
         detailClassName={EXERCISE_NAME}
         onPress={onDailyPractice}
       />
-      <View className="flex-row gap-3">
+      <View className="flex-row gap-4">
         <CapsuleButton
           shape="card"
           serifLabel
-          className={`flex-1 px-3 ${PRESSED}`}
+          className={`flex-1 px-3 ${CARD}`}
           style={shade(3)}
           labelClassName={PAIRED_LABEL}
           label={en.home.myFavorites}
@@ -71,7 +72,7 @@ export function HomeActions({
         <CapsuleButton
           shape="card"
           serifLabel
-          className={`flex-1 px-3 ${PRESSED}`}
+          className={`flex-1 px-3 ${CARD}`}
           style={shade(3)}
           labelClassName={PAIRED_LABEL}
           label={en.home.recentlyUsed}

@@ -42,4 +42,5 @@ export interface TopicOut {
   id: string;
   title: string;
   blurb: string;
+  recorded_count: number;
 }

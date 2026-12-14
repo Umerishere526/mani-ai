@@ -1,15 +1,7 @@
-// ABOUTME: Tests for exercise time formatting: a listed duration shows as the API rounded it, the running clock
-// ABOUTME: shows exact seconds and never a negative time; a length in words names whole minutes or seconds.
+// ABOUTME: Tests for exercise time formatting: the running clock
+// ABOUTME: shows exact seconds and never a negative time; a length names the nearest whole minute or seconds.
 
-import { formatClock, formatDuration, withLength } from './format-duration';
-
-describe('formatDuration', () => {
-  it('shows the half-minute length the API sends as m:ss', () => {
-    expect(formatDuration(3.5)).toBe('3:30');
-    expect(formatDuration(0.5)).toBe('0:30');
-    expect(formatDuration(10)).toBe('10:00');
-  });
-});
+import { formatClock, formatShortLength, withLength } from './format-duration';
 
 describe('formatClock', () => {
   it('shows exact remaining seconds without rounding to 30', () => {
@@ -23,8 +15,8 @@ describe('formatClock', () => {
 });
 
 describe('withLength', () => {
-  it('names the length in whole minutes after the label', () => {
-    expect(withLength('Meditation', 5.5)).toBe('Meditation · 5\u00a0minutes');
+  it('names the length in the nearest whole minute after the label', () => {
+    expect(withLength('Meditation', 5.5)).toBe('Meditation · 6\u00a0minutes');
     expect(withLength('Pause the Worry', 1)).toBe('Pause the Worry · 1\u00a0minute');
   });
 
@@ -35,5 +27,16 @@ describe('withLength', () => {
   it('leaves out whichever part is missing', () => {
     expect(withLength(null, 3)).toBe('3\u00a0minutes');
     expect(withLength('Meditation', null)).toBe('Meditation');
+  });
+});
+
+describe('formatShortLength', () => {
+  it('gives the nearest whole minute as the Library capsules show it', () => {
+    expect(formatShortLength(4)).toBe('4\u00a0min');
+    expect(formatShortLength(4.5)).toBe('5\u00a0min');
+  });
+
+  it('gives seconds under a minute', () => {
+    expect(formatShortLength(0.5)).toBe('30\u00a0sec');
   });
 });

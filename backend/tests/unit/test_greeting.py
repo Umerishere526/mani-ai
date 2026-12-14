@@ -23,12 +23,8 @@ def test_the_greeting_offers_exactly_the_three_styles():
     assert [o["style"] for o in greeting.STYLE_OPTIONS] == ["directive", "supportive", "reflective"]
 
 
-def test_each_style_opens_with_its_own_question():
-    assert greeting.OPENERS == {
-        "directive": "How can I help you today?",
-        "supportive": "How can I support you today?",
-        "reflective": "What's on your mind today?",
-    }
+def test_every_style_opens_with_the_same_question_and_no_second_today():
+    assert greeting.OPENERS == dict.fromkeys(["directive", "supportive", "reflective"], "How can I help you?")
 
 
 def test_directive_explanation_is_her_text(abcde):

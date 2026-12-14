@@ -1,28 +1,36 @@
-// ABOUTME: Holds the dot colours to the lookbook: the type's dot colour while moving, and exactly the topic's four
-// ABOUTME: completion shades once the formation rests.
+// ABOUTME: Holds the dot colours to the lookbook: the type's dot colour while moving, a dot's place among the topic's
+// ABOUTME: four shades, and exactly those four shades once the formation rests.
 
-import { RESTING_SHADES, dotColour, parseHex, restingShade } from './dot-shades';
+import { RESTING_SHADES, dotColour, parseHex, restingShade, toneColour } from './dot-shades';
 import { topicPalette } from './library-palette';
 
 const palette = topicPalette('Boundaries');
 const MOVING = parseHex(palette.dots.breathing);
-const COMPLETION = palette.completion.breathing.map(parseHex);
+const GRADIENT = palette.gradient.map(parseHex);
 
 describe('dotColour', () => {
   it('draws every moving dot in the type’s dot colour', () => {
-    for (const shade of [0, 0.4, 1]) expect(dotColour(MOVING, COMPLETION, shade, 0)).toEqual(MOVING);
+    for (const shade of [0, 0.4, 1]) expect(dotColour(MOVING, GRADIENT, shade, 0)).toEqual(MOVING);
   });
 
-  it('settles every dot into one of the topic’s four completion shades', () => {
+  it('settles every dot into one of the topic’s four shades', () => {
     const shades = new Set<string>();
-    for (let i = 0; i <= 100; i++) shades.add(dotColour(MOVING, COMPLETION, i / 100, 1).join(','));
+    for (let i = 0; i <= 100; i++) shades.add(dotColour(MOVING, GRADIENT, i / 100, 1).join(','));
     expect(shades.size).toBe(RESTING_SHADES);
-    expect([...shades].sort()).toEqual(COMPLETION.map((rgb) => rgb.join(',')).sort());
+    expect([...shades].sort()).toEqual(GRADIENT.map((rgb) => rgb.join(',')).sort());
   });
 
   it('crosses from the dot colour to the resting shade as the formation settles', () => {
-    const halfway = dotColour(MOVING, COMPLETION, 0, 0.5);
-    expect(halfway[1]).toBeCloseTo((MOVING[1] + (COMPLETION[0]?.[1] ?? 0)) / 2);
+    const halfway = dotColour(MOVING, GRADIENT, 0, 0.5);
+    expect(halfway[1]).toBeCloseTo((MOVING[1] + (GRADIENT[0]?.[1] ?? 0)) / 2);
+  });
+});
+
+describe('toneColour', () => {
+  it('gives each of the four shades at its own place and passes evenly between neighbours', () => {
+    GRADIENT.forEach((rgb, at) => expect(toneColour(GRADIENT, at)).toEqual(rgb));
+    expect(toneColour(GRADIENT, 1.5)[1]).toBeCloseTo((GRADIENT[1][1] + GRADIENT[2][1]) / 2);
+    expect(toneColour(GRADIENT, 7)).toEqual(GRADIENT[3]);
   });
 });
 

@@ -14,7 +14,7 @@ def running_row():
 
 
 def test_current_phase_comes_from_the_row_first(running_row):
-    assert phase.current({"phase": "practical"}, running_row, None) == phase.ABCDE
+    assert phase.current({"phase": "practical"}, running_row, None) == phase.FRAMEWORK
 
 
 def test_current_phase_from_the_feelings_check_the_offer_and_the_record():
@@ -214,15 +214,33 @@ def test_a_barred_framework_lets_understand_move_on_without_an_offer():
 
 def test_a_framework_that_would_not_help_keeps_mani_with_them_until_they_ask_for_help():
     """muhammad, 2026-12-08, after a Reflective chat moved to advice on the person's answer to MANI's own question:
-    not a fit settles nothing, so understand holds and a later belief can still bring the offer; an outright ask for
-    practical help begins the practical possibilities, and the framework then comes back only if they ask for it."""
-    assert after({"phase": "understand"}, "understand", framework_unfit=True, ready_for_steps=True) == {
-        "phase": "understand"}
-    assert phase.steps_refused({}, phase.UNDERSTAND, Signals(framework_unfit=True, ready_for_steps=True))
-    asked = after({"phase": "understand"}, "understand", asks_for_help=True, ready_for_steps=True)
+    not a fit settles nothing, so understand holds and a later belief can still bring the offer; with no offer coming,
+    an outright ask for practical help begins the practical possibilities, and the framework is set aside so it comes
+    only if they ask for it, never in the middle of the practical options."""
+    unfit = dict(framework_unfit="needs_hearing")
+    assert after({"phase": "understand"}, "understand", **unfit, ready_for_steps=True) == {"phase": "understand"}
+    assert phase.steps_refused({}, phase.UNDERSTAND, Signals(**unfit, ready_for_steps=True))
+    asked = after({"phase": "understand"}, "understand", **unfit, asks_for="practical_help", ready_for_steps=True)
     assert asked == {"phase": "practical", "set_aside": True}
-    assert not phase.steps_refused({}, phase.UNDERSTAND, Signals(asks_for_help=True, ready_for_steps=True))
-    assert after({}, "understand", guarded=True, asks_for_help=True) == {}
+    assert not phase.steps_refused({}, phase.UNDERSTAND,
+                                   Signals(**unfit, asks_for="practical_help", ready_for_steps=True))
+    assert after({}, "understand", guarded=True, **unfit, asks_for="practical_help") == {}
+
+
+def test_help_asked_for_before_the_offer_is_given_and_the_framework_stays_ahead():
+    """Lolly's chats of 2026-12-12: an ask for help at her fourth message ended the framework for the conversation,
+    twice, before an offer was allowed. Manasa, 2026-12-13: MANI responds to the request when it has enough context,
+    and the invitation is not a prerequisite for that help. So the ask moves nothing before the offer, the help is
+    not held against the reply, and it begins the practical possibilities once the offer is behind them."""
+    asking = dict(asks_for="practical_help")
+    assert after({"phase": "understand"}, "understand", **asking) == {"phase": "understand"}
+    assert after({"phase": "understand"}, "understand", ready_for_steps=True, **asking) == {"phase": "understand"}
+    assert not phase.steps_refused({}, phase.UNDERSTAND, Signals(**asking, ready_for_steps=True))
+    assert phase.steps_refused({}, phase.UNDERSTAND, Signals(ready_for_steps=True))
+    assert phase.steps_refused({}, phase.UNDERSTAND, Signals(**asking), gathers=True)
+    kept_chatting = {"phase": "understand", "offer_made": True, "set_aside": True}
+    assert after(kept_chatting, "understand", **asking)["phase"] == "practical"
+    assert after({"phase": "understand"}, "understand", none_active=True, **asking)["phase"] == "practical"
 
 
 def test_not_helped_while_a_set_runs_steps_back_as_the_feelings_answer_does():

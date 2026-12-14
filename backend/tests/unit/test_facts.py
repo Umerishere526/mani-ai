@@ -7,7 +7,7 @@ import functools
 import time
 import uuid
 
-from mani.chat import facts as facts_module, phase
+from mani.chat import facts as facts_module, phase, record as rec
 from mani.chat.facts import (
     BELIEF_AFTER_KEEP_CHATTING, BELIEF_RETURNS, ON_ASK, PLAN_WAITING, SAFETY, SAFETY_TRACK_LINE, STAY_WITH_ANSWER, STEPPED_BACK, facts, framework_guide, offerable,
     prompt_phase, system_prompt,
@@ -24,7 +24,7 @@ from tests.unit.frameworks import REGISTRY, offered, running
 NOW = dt.datetime(2026, 11, 17, tzinfo=dt.UTC)
 CONFIG = Config(prompts={}, registry=REGISTRY, loaded_at=time.monotonic())
 STYLES = ("directive", "reflective", "supportive")
-EVERY_PHASE = (phase.UNDERSTAND, phase.OFFER, phase.EXPLAIN, phase.ABCDE, phase.FEELINGS, phase.PRACTICAL,
+EVERY_PHASE = (phase.UNDERSTAND, phase.OFFER, phase.EXPLAIN, phase.FRAMEWORK, phase.FEELINGS, phase.PRACTICAL,
                phase.EFFECTIVENESS, phase.CONCLUSION, phase.AFTER, SAFETY)
 
 
@@ -84,10 +84,21 @@ def test_a_held_turn_never_invites_a_move_a_start_or_an_offer_that_code_would_re
 REQUEST = {"pending_request": "how to say it without being that person"}
 
 
-def test_a_request_not_yet_given_is_given_in_this_reply_outside_the_framework():
-    for told in (facts_for(ctx(), record=REQUEST), facts_for(ctx(), record={**REQUEST, "phase": "practical"})):
+def test_a_request_not_yet_given_is_given_in_this_reply_once_the_offer_is_behind_them():
+    made = {**REQUEST, "offer_made": True, "set_aside": True}
+    for told in (facts_for(ctx(), record=made), facts_for(ctx(), record={**REQUEST, "phase": "practical"})):
         assert "not fully given yet: how to say it without being that person. Give it in this reply" in told
         assert "waits" not in told
+
+
+def test_practical_help_they_asked_for_before_the_offer_is_given_and_the_framework_is_still_introduced():
+    """Lolly, 2026-12-12: asking for help "should not disqualify them from being offered a framework". Manasa,
+    2026-12-13: MANI responds to the request when it has enough context, and the invitation is not a prerequisite
+    for that help."""
+    told = facts_for(ctx(), record=REQUEST)
+    assert "not fully given yet: how to say it without being that person. Give it in this reply" in told
+    assert "waits until the framework was offered" not in told
+    assert "is given when you know enough for it to fit them, and the framework is still introduced afterwards" in told
 
 
 def test_practical_help_they_asked_for_waits_while_the_framework_runs_and_comes_first_when_the_options_begin():
@@ -183,7 +194,7 @@ def test_the_acknowledgement_is_its_own_part_of_the_reply_and_what_must_be_said_
         # Three lines that mattered were hidden with the acknowledgement on 2026-12-11: a condolence for a father's
         # death, the answer to "I'm nobody in that family" inside the framework, and what she wanted before the offer.
         assert "what they just said they want before an offer" in prompt, style
-        assert "So does your response to something heavy they have just told you" in prompt, style
+        assert "name it in `question.heavy` and answer it in `acknowledgement`, which is then always shown" in prompt, style
 
 
 def test_a_set_s_questions_neither_count_toward_nor_are_told_the_open_chat_run():
@@ -224,7 +235,7 @@ def test_the_directive_prompt_in_practical_holds_its_examples_and_job_and_nothin
     assert composer.preamble(config.require("style_reflective").content) not in prompt
     for other in ("understand", "offer", "abcde", "conclusion", "safety"):
         assert composer.section(directive, other) not in prompt, other
-    for other in ("understand", "abcde", "effectiveness", "conclusion", "safety"):
+    for other in ("understand", "framework", "effectiveness", "conclusion", "safety"):
         assert composer.section(phases, other) not in prompt, other
 
 
@@ -234,11 +245,11 @@ def test_the_reply_that_ends_the_framework_and_begins_the_options_is_given_the_p
     was written with the framework's rules alone, which never say to set out two or three approaches together."""
     config = seeded()
     practical = composer.section(config.require("phases").content, "practical")
-    last = system_prompt(config, ctx(), summary_due=False, style="reflective", phase=phase.ABCDE, may_offer=False,
+    last = system_prompt(config, ctx(), summary_due=False, style="reflective", phase=phase.FRAMEWORK, may_offer=False,
                          opens=phase.PRACTICAL)
     assert practical in last and "set out two or three different approaches together in one reply" in last
-    assert composer.section(config.require("phases").content, "abcde") in last, "the stage's own rules stay"
-    earlier = system_prompt(config, ctx(), summary_due=False, style="reflective", phase=phase.ABCDE, may_offer=False)
+    assert composer.section(config.require("phases").content, "framework") in last, "the stage's own rules stay"
+    earlier = system_prompt(config, ctx(), summary_due=False, style="reflective", phase=phase.FRAMEWORK, may_offer=False)
     assert practical not in earlier
     assert facts_module.opens_practical(REGISTRY, running("abcde", "effective"))
     assert facts_module.opens_practical(REGISTRY, running("abcde", "feelings_check"))
@@ -252,7 +263,7 @@ FITS = ("It fits when:", "Never offer it when:", "reinterpreted as harmless")
 
 def test_the_framework_stages_come_only_while_the_framework_is_offered_or_running():
     for now, shown in ((phase.UNDERSTAND, False), (phase.PRACTICAL, False), (SAFETY, False), (phase.OFFER, True),
-                       (phase.EXPLAIN, True), (phase.ABCDE, True), (phase.FEELINGS, True)):
+                       (phase.EXPLAIN, True), (phase.FRAMEWORK, True), (phase.FEELINGS, True)):
         prompt = system_prompt(seeded(), ctx(), summary_due=False, style="supportive", phase=now, may_offer=False)
         assert (STAGE_LIST in prompt) is shown, now
 
@@ -264,7 +275,7 @@ def test_when_it_fits_and_when_never_to_offer_it_reach_every_reply_that_may_offe
     held, running_set = bool(offerable_for(holding=True)), bool(offerable_for(running=running("abcde", "belief")))
     for now, may_offer, shown in ((phase.UNDERSTAND, may, True), (phase.AFTER, may, True),
                                   (phase.UNDERSTAND, False, False), (SAFETY, held, False),
-                                  (phase.ABCDE, running_set, False), (phase.OFFER, False, True)):
+                                  (phase.FRAMEWORK, running_set, False), (phase.OFFER, False, True)):
         prompt = system_prompt(seeded(), ctx(), summary_due=False, style="directive", phase=now, may_offer=may_offer)
         assert all((line in prompt) is shown for line in FITS), (now, may_offer)
     understand = system_prompt(seeded(), ctx(), summary_due=False, style="directive", phase=phase.UNDERSTAND,
@@ -275,7 +286,7 @@ def test_when_it_fits_and_when_never_to_offer_it_reach_every_reply_that_may_offe
 def test_the_stage_line_is_never_written_as_a_heading():
     """Kept until Lolly says which form is the standard (retired-decisions M25, question A5)."""
     for style in STYLES:
-        prompt = system_prompt(seeded(), ctx(), summary_due=False, style=style, phase=phase.ABCDE, may_offer=False)
+        prompt = system_prompt(seeded(), ctx(), summary_due=False, style=style, phase=phase.FRAMEWORK, may_offer=False)
         assert "never as a heading" in prompt
 
 
@@ -286,7 +297,7 @@ LONGEST_SUMMARY = ("The user is dealing with a manager who hands out work at the
 
 # Raised from 24,000 for the rules of 2026-12-08; the repetition found that day was about 340 characters (muhammad).
 # 27,200 holds D's further question when they say nothing challenges the belief (muhammad, 2026-12-09).
-PROMPT_BUDGET = 30_050
+PROMPT_BUDGET = 30_150
 # The reply that ends the framework and begins the options is written with the framework's rules and the practical
 # phase's together: one reply in a conversation (muhammad agreed the ceiling, 2026-12-04). It rises with
 # PROMPT_BUDGET, since it carries the same framework rules.
@@ -305,13 +316,78 @@ def test_no_system_prompt_outgrows_its_budget():
     for style in STYLES:
         for now in EVERY_PHASE:
             # Measured with the guide's fit lines too: an ask brings the framework back in a phase after a set.
+            # And with each framework offered or running, since the guide and the exchanges are that framework's.
             for may_offer in (False, True):
-                prompt = system_prompt(seeded(), known, summary_due=True, style=style, phase=now, may_offer=may_offer)
-                assert len(prompt) < PROMPT_BUDGET, (style, now, may_offer)
+                for framework in (REGISTRY.ids if now in facts_module.WITH_GUIDE else (None,)):
+                    prompt = system_prompt(seeded(), known, summary_due=True, style=style, phase=now,
+                                           may_offer=may_offer, framework=framework)
+                    assert len(prompt) < PROMPT_BUDGET, (style, now, may_offer, framework)
         # The one reply that ends the framework and begins the options carries both phases' rules.
-        ending = system_prompt(seeded(), known, summary_due=True, style=style, phase=phase.ABCDE, may_offer=False,
-                               opens=phase.PRACTICAL)
-        assert len(ending) < ENDING_REPLY_BUDGET, style
+        for framework in REGISTRY.ids:
+            ending = system_prompt(seeded(), known, summary_due=True, style=style, phase=phase.FRAMEWORK,
+                                   may_offer=False, opens=phase.PRACTICAL, framework=framework)
+            assert len(ending) < ENDING_REPLY_BUDGET, (style, framework)
+
+
+def test_a_framework_offered_or_running_is_the_only_one_the_prompt_carries():
+    """Lolly, 2026-12-12: MANI considers Thought Reframe when ABCDE is unsuitable. Before an offer the reply reads
+    when each one fits; once one is offered or running, the other's stages and her exchanges inside ABCDE would only
+    put the wrong stage lines in front of the model."""
+    for style in STYLES:
+        choosing = system_prompt(seeded(), ctx(), summary_due=False, style=style, phase=phase.UNDERSTAND, may_offer=True)
+        assert "## ABCDE (id: abcde)" in choosing and "## Thought Reframe (id: thought_reframe)" in choosing
+        for now in (phase.OFFER, phase.EXPLAIN, phase.FRAMEWORK, phase.FEELINGS):
+            reframe = system_prompt(seeded(), ctx(), summary_due=False, style=style, phase=now, may_offer=False,
+                                    framework="thought_reframe")
+            assert "Step 1 is Identify the Thought." in reframe and "A is for Activating Event." not in reframe
+            assert "D is for Dispute." not in reframe, "her exchanges inside ABCDE stay out of Thought Reframe"
+        abcde = system_prompt(seeded(), ctx(), summary_due=False, style=style, phase=phase.FRAMEWORK, may_offer=False,
+                              framework="abcde")
+        assert "## Examples (abcde)" in abcde and "Step 1 is Identify the Thought." not in abcde
+
+
+def test_when_the_offer_is_due_the_reply_is_told_to_introduce_the_framework_with_the_belief_it_recorded():
+    """The boss chat rerun (2026-12-13): replies 7 and 9 were told "no steps or advice yet. First ask about them" beside
+    the line that lets an offer come, and asked about them both times. Once the offer is due that line is not said."""
+    belief = {"belief_shown": "he doesn't seem to be happy with the quality of work", "steps_refused": True}
+    due = facts_for(ctx(), record={**belief, "offer_held": 2}, person_messages=6)
+    assert ('Their words show a belief or thought a framework can work on: "he doesn\'t seem to be happy with the '
+            'quality of work". Introduce the framework in this reply') in due
+    assert "no steps or advice yet" not in due and WHEN_IT_FITS not in due
+    early = facts_for(ctx(), record=belief, person_messages=4)
+    assert NOT_YET in early and "Introduce the framework in this reply" not in early
+    carried = ('The belief you recorded from their words so far: "he doesn\'t seem to be happy with the quality of '
+               'work". Carry it forward in belief_shown')
+    assert carried in early and carried in due, "handed back so a later belief never replaces it for being later"
+    assert carried not in facts_for(ctx(), record={**belief, "offer_made": True, "set_aside": True}, person_messages=6)
+    none_yet = facts_for(ctx(), record={"steps_refused": True}, person_messages=6)
+    assert WHEN_IT_FITS in none_yet and "no steps or advice yet" in none_yet
+    for against in ({"unfit_last": True}, {"offer_made": True, "set_aside": True}):
+        assert "Introduce the framework in this reply" not in facts_for(ctx(), record={**belief, **against},
+                                                                        person_messages=6)
+    assert "Introduce the framework in this reply" not in facts_for(ctx(safety="unsure"), record=belief,
+                                                                    person_messages=6, state=State.UNSURE)
+
+
+def test_a_due_offer_stays_with_what_they_just_said_and_is_introduced_after_two_replies_held():
+    """The friend chat (2026-12-13): Mani asked what she feared her friend would say, she answered, and the next reply
+    gave the fear one sentence and offered. muhammad: that reads as completing a checklist. They come first: the reply
+    stays with what is new, and the framework is introduced when nothing new is left, or after two such replies."""
+    belief = {"belief_shown": "I care about this friendship more than she does"}
+    stay = "The framework comes next, but they come first."
+    firm = 'more than she does". Introduce the framework in this reply, as your phase says, after you take in'
+    for held in (0, 1):
+        told = facts_for(ctx(), record={**belief, "offer_held": held}, person_messages=6)
+        assert stay in told and "only when their message leaves nothing new to stay with" in told and firm not in told
+    after_two = facts_for(ctx(), record={**belief, "offer_held": 2}, person_messages=7)
+    assert firm in after_two and stay not in after_two
+    assert rec.with_offer_held({"offer_held": 1}, True) == {"offer_held": 2}
+    assert rec.with_offer_held({"offer_held": 2}, False) == {}
+
+
+def test_a_framework_that_stopped_for_practical_help_is_named_by_how_its_stage_line_opens():
+    stopped = facts_for(ctx(), record={"stopped_at": {"thought_reframe": "painful", "abcde": "consequence"}})
+    assert "The framework stopped at Step 2 because" in stopped and "The framework stopped at C because" in stopped
 
 
 def test_a_belief_they_state_is_said_back_first_in_every_phase():
@@ -352,8 +428,8 @@ def test_understand_is_her_phase_one_with_nothing_to_tick_off_and_cost_never_a_t
     # Three chats of 2026-12-11: after "it would mean I'm selfish" the next question was the next thing on the list,
     # and two of the three asked her quoted question word for word. The question comes from what they just said.
     assert "Ask one question, and take it from what they just said." in understand
-    # Something heavy is taken up first in every phase, so the rule sits where every phase reads it.
-    assert "take it up before anything else, in every phase and inside the framework" in core
+    # Something heavy is answered in every phase, so the rule sits where every phase reads it.
+    assert "Never leave it empty then, in every phase and inside the framework" in core
     assert "never worked through as a list" in understand and "How is this affecting you personally?" not in understand
     assert "never in the reply to something heavy they have just told you" in understand
     for name in CHECKLIST:
@@ -390,7 +466,7 @@ def test_practical_and_effectiveness_say_the_plan_once():
 
 def test_a_held_turn_reads_the_safety_sections_and_a_tap_that_starts_reads_the_frameworks():
     assert prompt_phase({}, None, offered("abcde"), held=True, starting=True) == SAFETY
-    assert prompt_phase({}, None, offered("abcde"), held=False, starting=True) == phase.ABCDE
+    assert prompt_phase({}, None, offered("abcde"), held=False, starting=True) == phase.FRAMEWORK
     assert prompt_phase({}, None, offered("abcde"), held=False, starting=False) == phase.OFFER
     assert prompt_phase({"phase": "practical"}, None, None, held=False, starting=False) == phase.PRACTICAL
 
@@ -458,9 +534,10 @@ def offerable_for(**given) -> tuple[str, ...]:
 
 
 def test_the_sets_a_reply_may_offer_are_the_active_ones_with_a_declined_one_kept_for_when_they_ask():
-    assert offerable_for() == ("abcde",)
-    assert offerable_for(record={"declined": ["abcde"]}) == ("abcde",)
-    assert offerable_for(record={"finished": ["abcde"], "unhelped": ["abcde"]}) == ("abcde",)
+    active = ("abcde", "thought_reframe")
+    assert offerable_for() == active
+    assert offerable_for(record={"declined": ["abcde"]}) == active
+    assert offerable_for(record={"finished": ["abcde"], "unhelped": ["abcde"]}) == active
 
 
 def test_nothing_may_be_offered_when_code_would_refuse_it_and_the_facts_say_so():
@@ -487,7 +564,7 @@ def test_the_understand_lines_name_the_phase_then_an_offer_only_when_it_fits():
     assert NOT_YET in fourth and WHEN_IT_FITS not in fourth
     assert WHEN_IT_FITS in fifth and "set framework_unfit" in fifth and NOT_YET not in fifth
     assert WHEN_IT_FITS in twelfth
-    assert "The conversation is in its abcde phase" in facts_for(ctx(), running=running("abcde", "belief"))
+    assert "The conversation is in its framework phase" in facts_for(ctx(), running=running("abcde", "belief"))
 
 
 def test_the_offer_lines_stop_once_it_was_made_barred_or_refused_and_never_reach_a_held_turn():
@@ -675,7 +752,7 @@ def test_a_running_stage_is_stayed_on_until_it_is_clear_and_the_next_line_waits_
     told = facts_for(ctx(), running=running("abcde", "dispute"))
     assert "Stay on it while anything about it is still unclear." in told
     assert "say it only in the reply that moves there, once this stage's purpose is met" in told
-    section = composer.section(seeded().require(cache.PHASES_PROMPT).content, "abcde")
+    section = composer.section(seeded().require(cache.PHASES_PROMPT).content, "framework")
     assert "never a questionnaire" in section and "A reply that stays says no stage line." in section
 
 
@@ -696,7 +773,7 @@ def test_a_goodbye_after_working_something_through_names_what_they_take_with_the
 def test_inside_the_framework_no_practical_step_or_recommendation_is_given_and_e_offers_only_the_belief():
     """The job-in-another-city chat (2026-12-03, Directive): the E reply held "I'd lean toward taking the job", a list
     of things to check, and the belief last; C carried "I recommend…" as well."""
-    section = composer.section(seeded().require(cache.PHASES_PROMPT).content, "abcde")
+    section = composer.section(seeded().require(cache.PHASES_PROMPT).content, "framework")
     assert "wait for the practical phase" in section and "never say which choice you would make" in section
     # Her D asks about something untried ("Have you tried telling him what you can realistically deliver…?").
     assert "At D, something they have not tried may be put to them as a question, never as a step to take." in section

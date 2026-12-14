@@ -35,7 +35,8 @@ export const ChatInputBar = forwardRef<ChatInputBarRef, ChatInputBarProps>(funct
   }, [canSend, onSend]);
 
   return (
-    <View className="px-4 pb-3 pt-2">
+    // Lifted clear of the bottom nav, so the box does not sit on the screen's bottom edge (Manasa, 2026-12-12).
+    <View className="px-4 pb-6 pt-2">
       <View className="flex-row rounded-3xl bg-tonal py-1.5 pl-5 pr-1.5">
         <TextInput
           ref={inputRef}

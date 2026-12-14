@@ -6,6 +6,7 @@ failed:
   - "Tried scoring 'A is for Activating Event.' as a broken rule; wrong because her threshold chats say each stage's line on the reply that moves there, and the no-stage-line rule covers only a reply that stays on a stage"
   - "Tried saying the wait only in the abcde phase prompt and the facts line, leaving the core rule (when they ask outright for the words to say, give it in this reply) as it was; failed in the next live chat, where a request made inside stage A got a script at once, because the core rule named the request and the phase rule did not"
 ---
+> Superseded 2026-12-12 — see [[no-framework-in-four-client-chats-2026-12-12]] (an outright ask before any offer no longer sets the framework aside)
 > Superseded 2026-12-09 — see [[judge-before-the-writing-tried-and-removed-2026-12-09]] (the judge before the writing)
 
 # Practical requests wait for the practical phase (2026-12-08)

@@ -1,0 +1,127 @@
+---
+type: journal
+date: 2026-12-13
+tags: [journal, offer, frameworks, client, test-chats]
+summary: "Her four chats of 2026-12-12 replayed word for word on the build where code says when the offer is due: all four got an offer."
+---
+
+# Her four chats replayed on the offer-due build (2026-12-13)
+
+Build `1b3d523b`, local backend, Directive, her messages word for word, stopped at the first offer. See
+[[no-framework-in-four-client-chats-2026-12-12]] for the originals and the rule.
+
+| Chat | Offer at her message | Framework | Belief Mani recorded | Cost |
+| --- | --- | --- | --- | --- |
+| Boss | 7 | Thought Reframe | "it's keeping me back from being successful…" | $0.15 |
+| Colleague | 10 | ABCDE | "it says a lot about their character, and it's not someone I want to work with" | $0.21 |
+| Father | 5 | Thought Reframe | "We would have a thriving company if my brother stepped up" | $0.13 |
+| Partner | 5 | Thought Reframe | "Every action says I don't care." | $0.11 |
+
+What to look at next, none of it fixed:
+
+- Father: the belief recorded changed on each reply ("He never appreciates me for anything that I do" at her 2nd,
+  then the company, then her brother), and the offer was built on the last one. "Never appreciates me" recurs and
+  is about how she is seen, which today's fits-when text gives to ABCDE. Lolly named fairness, comparison and
+  expectations for this chat.
+- Father and partner were offered on the fifth message, the earliest allowed. Lolly complained of premature offers
+  before (the reason for the floor); the due line makes the fifth message the usual moment whenever a belief is
+  recorded by then.
+- Three of four chose Thought Reframe. The fits-when texts of 2026-12-13 send a belief about another person or a
+  situation there; her ABCDE document gave ABCDE the priority.
+- Colleague: "And subtle ways, but I've spoken enough" was read as wanting to stop and got "I'll leave it there.
+  Take care." She corrected it. The same chat repeated the original's fault of turning the subject to her.
+- Each chat made one or two more model calls than it had messages; not yet looked at.
+
+## Father chat again, with the belief carried forward
+
+muhammad's rule: connected beliefs are one belief and Mani joins them; only a belief about something else is
+separate, and then the one that carries the most stays. The field's description says so and the recorded belief is
+handed back each turn (`facts.BELIEF_KEPT`). Rerun: "My father never appreciates me for anything I do" was recorded
+at her 2nd message and kept to the offer, which came at her 5th as ABCDE, built on the equal treatment and why she
+keeps working so hard. $0.13.
+
+To watch: the field grew on every reply (four sentences by her 5th message, against "one or two sentences"), taking
+in the company's trouble as well. It reads as a running summary more than one belief, and storage cuts it at 300
+characters. Not fixed.
+
+## A due offer stays with the person first (the friend chat, Supportive)
+
+First full Supportive chat on this build (16 turns, $0.42): help given at her 4th message, ABCDE offered at her
+5th, A to E clean. Two faults. The offer came straight after a fear she voiced in answer to Mani's own question,
+which muhammad read as completing a checklist: the due line said "Introduce the framework in this reply" and listed
+only three reasons to wait, and it had replaced "once you understand their situation and what they want". And the
+feelings check after E was skipped: she accepted a belief and added a wish, Mani asked to explore options and went
+to the practical phase. The second is not looked at yet.
+
+The change (muhammad approved): while the offer is due the reply stays with what is new in their message
+(`facts.OFFER_DUE_STAY`), and the firm line comes after two replies held (`OFFER_HELD_FOR`, `rec.OFFER_HELD`).
+Rerun of the same opening: at her 5th Mani stayed with the fear ("What would it mean to you if she stopped making
+an effort?"), at her 6th it asked what she would hope for, at her 7th it took that in, named the whole belief and
+offered ABCDE. $0.16. The offer at the 7th came on the firm line, so this run does not show Mani choosing the
+moment by itself; it shows the two held replies were used to understand her, the second on what she wants.
+
+## 2026-12-14: the boss chat on `105ae975`
+
+Local thread `f526c818`, Directive, her words, $0.15. Belief recorded at her 3rd, help at her 4th, offer due from
+her 5th, held at 5 and 6, **ABCDE offered at her 7th** on the firm line. The same words gave Thought Reframe on
+`1b3d523b`: which framework fits flips between runs on a belief about the situation ("the vague feedback is keeping
+me back") that never reached what it means for her.
+
+- At her 6th ("not really sure what he means and how to improve. We've just talked about this already") the draft
+  owned its miss and gave a worked example of a strategic report. The early-advice check removed it, because the
+  model read her message as asking for nothing and recorded no request open, though its reply at her 4th had
+  asked what work to tailor the help to. The check's question rule then failed: the system prompt says "Leave the
+  question exactly as it is" while the named problem says to replace a question about what was removed, so she got
+  "Which would you like to practice this with first?" about an example she never saw. Her 7th answered it ("I
+  will implement all of them") and the offer said that back.
+- At her 5th the check fired on an empty text whose move was help, and its repair was not used: one of the "more
+  calls than replies" in the handoff. The others are repair calls too (9 calls = 7 chat + 2 reply_check).
+- What is at stake was never heard: her 3rd skipped the fear question and the firm line offered anyway.
+- Twice more she told Mani it had missed ("I don't understand your question", "We've just talked about this").
+
+## 2026-12-14: a Reflective friend chat on `105ae975` (muhammad's, local thread `680e5fdb`)
+
+First Reflective chat on this branch, 19 replies, $0.47, one call per reply. Offer due at her 5th, two held replies
+that each found something new (never told the friend; fear of seeming needy), ABCDE at her 7th; E partly accepted,
+then a closer belief accepted. Claude rated it 3.5 of 5: Phase 1 and E were strong; the question at B was one
+45-word yes/no holding three beliefs, D disputed MANI's B and not hers, her embarrassment at A and her loneliness at
+D were passed over, and her "I'm not sure" at the practical invitation closed the framework, so no options, no
+step, and a one-line conclusion.
+
+The "skipped feelings check after E" in the handoff may not be a fault: her workplace threshold chat goes from E
+straight to "Are you open to exploring some practical options?" with no feelings buttons; her personal chat asks
+how they feel after E. Both are hers.
+
+**Why the heavy things were passed over in `680e5fdb` (trace read 2026-12-14).** The model did answer them, in
+`acknowledgement`, which Reflective never shows: reply 9 "Waiting for a sign from your friend has left you
+disappointed and embarrassed.", reply 13 "It's lonely to feel unsure of your friend's interest even while you're
+talking.", reply 4 "That concern reaches beyond this one friendship." Two neighbouring lines of `mani.md` ask for the
+same sentence in two fields: "the first time they tell you something painful or important, never leave it
+[acknowledgement] empty" and "your response to something heavy ... goes in `text`". Same class as the Supportive
+failure of 2026-12-11 ([[supportive-always-shows-its-warm-line-2026-12-11]]). Read the raw reply's hidden fields
+before saying the model ignored a rule. Nothing changed yet.
+
+**Changed 2026-12-14 (muhammad approved the wording).** The model names the heavy thing in `question.heavy` and
+answers it in `acknowledgement`; code shows that line in every style when `heavy` is filled. The two lines of
+`mani.md` that asked for it in two fields are one rule, and the moving-stage line in `phases.md` no longer asks for
+it again. Prompts shrank by 39 characters. 842 tests pass. Not seen live yet; watch for Reflective marking most
+messages heavy.
+
+**Contradicting rules read 2026-12-14** (two Opus reads of the prompts, schema, facts and repair prompt). Fixed with
+the winner an existing decision already names: a due offer waits for frustration and for help asked outright
+(`OFFER_DUE`, `OFFER_DUE_STAY`); refused steps never hold back asked-for help; a request kept through the framework
+against one asked again inside it; the last stage ends when its purpose is met; Directive's "always ends with a
+question" excepts a reply the phase says asks nothing; `ON_ASK` is said only when an offer can be made. Two of my
+own additions repeated other lines and put Supportive 101 over the limit: removed the repeats, not a rule.
+Left for muhammad, each needing a ruling on which rule wins: the repair prompt against the early-advice text
+(`check.py`); "what they now have" said four times against "never recap"; the belief said at the offer and again at
+B; a first fear asked about against a further worry taken in; a wish to be dead as `unsure` or `thoughts`;
+`enforce.without_repeated_comfort` deleting E's "you do not have to believe it fully yet"; a moved belief and
+something heavy in one message; her Supportive examples stating feelings the person did not name.
+
+**First chat on the heavy change (muhammad's, Reflective, promotion, local thread `abdae72f`, 19 replies, $0.53).**
+Claude rated it 4.3 of 5. `question.heavy` was filled on 5 of 19 replies and each acknowledgement reached her; not
+over-marked. Offer due at her 4th, offered at her 8th: replies 6 and 7 answered something heavy, so the firm line
+waited twice more. Complete through options, takeaway and conclusion. Faults: B again a yes/no question holding two
+beliefs, one of which ("not good enough") she had already set aside at her 3rd, and she corrected it; at reply 2 the
+shown acknowledgement sat in front of a text that began "Not necessarily."; "painful"/"hurt" in three of the five lines.

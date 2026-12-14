@@ -104,7 +104,8 @@ the same change as the work.**
   When no host answers, a fixed reply goes out instead (`crisis.FAILED`, chosen by what the conversation had
   already established) and nothing else changes.
 - **Frameworks** (`content/frameworks/*.md`, seeded to `admin.frameworks`): ABCDE and Thought Reframe are seeded and
-  offered (the client's ABCDE document of 2026-10-09; Thought Reframe moved out of `paused/` by muhammad, 2026-10-21).
+  offered (the client's ABCDE document of 2026-10-09; Thought Reframe moved out of `paused/` on 2026-12-12, see
+  "ABCDE and Thought Reframe are offered").
   The other four (Structured Problem Solving paused again by muhammad, 2026-11-25) are kept in
   `content/frameworks/paused/`; the seed sets their rows inactive (never deleted, since
   threads and exercises refer to them), and moving a file back up brings it back once it has what the turn reads
@@ -427,13 +428,22 @@ the same change as the work.**
   figure-of-speech part is decided after the "hit a man" trace is read (design, section 7). To build: plan Task 2; list
   D12, C1 to C8, E4 and E5.
 - **A request they made that a reply did not fully give (an example, the words to say, help deciding, a tool, what to
-  do) is kept and put to every later turn until a reply gives it or they say they no longer want it. Help they ask for
-  outright is given in that reply; inside ABCDE that ends the framework and the reply begins the practical options.
+  do) is kept and put to every later turn until a reply gives it or they say they no longer want it. Practical help they ask for outright before the framework was offered is given once MANI knows enough for it to fit them, and the framework is still offered afterwards when it fits; giving the help never sets the framework aside and never begins the practical phase (Manasa, 2026-12-13: the invitation is not a prerequisite for help), unless the same reply finds the framework would not help them now: then the practical phase begins and the framework is set aside, coming back only if they ask for it, never among the practical options (`test_a_framework_that_would_not_help_keeps_mani_with_them_until_they_ask_for_help`). Inside ABCDE an outright ask still
+  ends the framework and the reply begins the practical options.
   The framework counts as done and is not offered again. When the belief it was working on comes back afterwards in
   their own words, Mani takes it up in ordinary conversation: it does the work the remaining stages would do, as far
   as their answers lead, with no offer, no buttons and no stage line. A request made before the framework by someone
-  who then chose to try it waits, and comes first when the options begin** (muhammad, 2026-11-25; inside the
-  framework, 2026-12-08; a belief that returns, 2026-12-09).
+  who then chose to try it waits, and comes first when the options begin. What their message asks MANI for is read
+  by kind: practical help, which begins the practical options, or an answer or explanation, which is given in that
+  reply and moves nothing; an explanation is not advice** (muhammad, 2026-11-25; inside the
+  framework, 2026-12-08; a belief that returns, 2026-12-09; read by kind, 2026-12-12; waits before the offer, 2026-12-12). Because Lolly, 2026-12-12: asking for help "should
+  not disqualify them from being offered a framework", and the capsules give the person the choice
+  (`phase.help_begins`, `phase.before_offer`, `facts._request_line`;
+  `test_help_asked_for_before_the_offer_waits_and_the_framework_stays_ahead`). Read by kind: because in ten chats of
+  2026-12-12 an outright ask was read 8 times and was right twice: a question asked to make a point and a wish to
+  understand were read as asks for practical help, and explanations were checked as early advice (2026-12-12)
+  (`reply.Signals.asks_for`, `Said.move`, `check._advises_too_early`;
+  `test_an_answer_they_asked_for_moves_nothing_and_is_not_early_advice`).
   Because muhammad told the client that MANI keeps requests in mind wherever they are made, and because in the rent
   chats of 2026-12-08 a rule that made the request wait lost to the model twice and left a script inside a stage
   (2026-12-08). `TurnReply.request_open`, `Signals.asks_for_help`, record key `pending_request`,
@@ -890,8 +900,8 @@ the same change as the work.**
   `test_the_new_belief_is_never_their_old_belief_or_their_own_sentence_said_back`,
   `test_not_sure_inside_the_framework_is_met_with_judgment_and_never_the_same_question`,
   `test_the_closing_replies_never_say_their_answer_or_the_last_reply_again` in `test_abcde_content.py`; stage
-  `effective` in `content/frameworks/abcde.md`, `## abcde`, `## takeaway` and `## effectiveness` in
-  `content/prompts/phases.md`. The prompt size limit is 30,050 characters (`test_facts.PROMPT_BUDGET`, raised from 29,750 on 2026-12-11), and the reply that ends the framework may be 2,450 longer (`ENDING_REPLY_BUDGET`, raised from 2,300 on 2026-12-11), and a style's
+  `effective` in `content/frameworks/abcde.md`, `## framework`, `## takeaway` and `## effectiveness` in
+  `content/prompts/phases.md`. The prompt size limit is 30,150 characters (`test_facts.PROMPT_BUDGET`, raised from 29,750 on 2026-12-11, from 30,050 on 2026-12-12 for the clause that lets a phase hold back an outright ask, and from 30,100 the same day for the wording that serves two frameworks), and the reply that ends the framework may be 2,450 longer (`ENDING_REPLY_BUDGET`, raised from 2,300 on 2026-12-11), and a style's
   `## abcde` section may hold four of her exchanges. Seen live on 2026-12-10: E and "not sure" in one chat, the
   conclusion in two (a step chosen, none chosen). Seen live on 2026-12-11 for an accepted belief with the feeling
   remaining; the other cases not yet. Seen live on 2026-12-11 in one Directive chat: the conclusion said what they
@@ -1331,10 +1341,12 @@ the same change as the work.**
 - **Retired 2026-11-17: a yes to the body check-in always gets the client's Step 1** (muhammad, 2026-11-04).
   Because the body check-in is deleted (2026-11-17).
 - **The offer comes once Mani has enough context to say why ABCDE fits and it would help, from the person's 5th
-  message, never because a count says it is owed; when it would not help now (a practical problem with nothing they
-  believe to examine, or distress that is rising) Mani stays with them, offers it if a belief comes out, and gives practical help only when they ask outright
+  message, never because a count says it is owed; when it would not help now (distress that is rising, or they
+  said they do not want to examine their thinking) Mani stays with them, offers it once that passes, and gives practical help only when they ask outright
   (muhammad, 2026-12-08: answering Mani's own question is not asking for help); the reply sets `framework_unfit` and
-  code refuses an offer in that reply; being torn between two things they care about, with a fear of regretting
+  code refuses an offer in that reply; the model may say the framework would not help only by naming one of two
+  reasons: their distress is rising, or they have said they do not want to examine their thinking; a practical
+  problem, a request for advice and a wish to understand another person are never reasons (2026-12-12); being torn between two things they care about, with a fear of regretting
   the choice, is something to examine and is never unfit for that reason (2026-12-03); code
   refuses it while a set runs, after one finished, for a declined set unless they ask for it, for an unknown id, and
   while a safety worry is open** (muhammad, 2026-11-17; never again, 2026-11-16; reworded 2026-12-02). Because Lolly,
@@ -1344,9 +1356,13 @@ the same change as the work.**
   her Safety conversations still offered ABCDE at message 5 to someone saying "i feel more alone and more depressed and
   more sad and more anxious", which she never does (muhammad, 2026-12-02: fix before the push). Not a fit, 2026-12-08: a Reflective chat marked it on her answer to
   "What would you most like to change", moved to advice she had not asked for, and could not offer it when her
-  fear came out two messages later; an outright ask in understand begins the practical possibilities and the
-  framework then comes back only if they ask (`phase.after_turn`,
-  `test_a_framework_that_would_not_help_keeps_mani_with_them_until_they_ask_for_help`). `facts.OFFER_WHEN_IT_FITS`,
+  fear came out two messages later; an outright ask where the framework would not help them now begins the practical
+  possibilities; before the offer it waits (see "A request they made"). Because in Lolly's four chats of 2026-12-12
+  the ask ended the framework before her fifth message twice, once on a rhetorical question (2026-12-12)
+  (`phase.after_turn`, `test_a_framework_that_would_not_help_keeps_mani_with_them_until_they_ask_for_help`). The
+  two reasons: because Lolly, 2026-12-12, saw a framework opportunity in all four chats, the practical one included
+  (`reply.Signals.framework_unfit`,
+  `test_the_framework_is_unfit_only_for_a_reason_the_reply_names`). `facts.OFFER_WHEN_IT_FITS`,
   `phase._offer_settled`; `test_the_understand_lines_name_the_phase_then_an_offer_only_when_it_fits` in
   `test_facts.py`, `test_a_framework_that_would_not_help_lets_understand_move_on_and_is_not_kept` in
   `test_phase.py`. Earlier: because counts of
@@ -1490,6 +1506,19 @@ the same change as the work.**
   Because three chats of 2026-12-11 showed Mani choosing its next question from the list and passing over "it would
   mean I'm selfish", and muhammad ruled that understanding may take more turns and a late offer is not a fault
   (2026-12-11). `phases.md` understand, `facts.OFFER_WHEN_IT_FITS`.
+  The offer is due once MANI has recorded a belief or troubling thought in their own words and their fifth message
+  has come, with no safety, barred or "would not help" reason against it. A due offer never cuts across the person:
+  while their message brings something new or answers a question MANI just asked about them, the reply stays with
+  it, and the framework is introduced when nothing new is left to stay with, or after two such replies (muhammad,
+  2026-12-13: an offer made straight after a fear they had just voiced read as completing a checklist). MANI chooses
+  which framework (`facts.OFFER_DUE_STAY`, `facts.OFFER_HELD_FOR`, `rec.OFFER_HELD`). With no such belief recorded the offer is never due. Because in Lolly's
+  four chats and the rerun of 2026-12-13 MANI was allowed to offer and kept asking questions instead (2026-12-13).
+  `signals.belief_shown`, `decide.offer_due`, `facts.OFFER_DUE`, the trace's `offer_due` and `belief_shown`;
+  `test_the_offer_is_due_once_a_belief_in_their_words_is_recorded_and_nothing_stands_against_it`.
+  The belief recorded is the one that carries the most for them, with the beliefs connected to it said together as
+  one; it is handed back to each reply and never replaced by a later one only because it is later (muhammad,
+  2026-12-13: the father chat's offer was built on the third belief recorded, not on "he never appreciates me").
+  `facts.BELIEF_KEPT`.
 - **Inside ABCDE each stage makes her move: A stays until the event or the ongoing pattern is clear, and then asks one new thing about it, never a
   confirmation; B says back the whole belief, what they concluded and what leads them to it; C asks only the side not yet told, then one new thing about what the belief is doing to them; the link between the belief and what they felt and did is said once in the framework, as the first sentence of the reply that moves to D; a reply that moves to a stage says what they already told for it in a few words, and leaves it out when an earlier reply said it (2026-12-11); D never questions what happened and may examine their reading of the other person as well as what they say will happen (muhammad, 2026-12-08), and when they say nothing challenges the belief it stays on D for one further question, about anything that does not fit the belief or about something they already said, inventing no evidence, and then goes on, because they do not have to disprove it (2026-12-09); E first asks
   which belief still feels true, offers one in quotes and never presses a doubt: the new belief keeps what is true and refuses the old conclusion or opens another way, and is never the old belief, its feeling or their own sentence said back; once they accept a belief E is complete, even when the feeling remains: Mani says, in its style, that feelings can take time to follow a change in thinking, offers no smaller belief, does not change or question the accepted belief or return to the feeling unless they show they want or need to (manasa, 2026-12-11), and asks whether they would like practical ways to manage what they still feel; a part of the old belief they still hold, even when they call it a feeling, is answered from what they told Mani; a doubt about themselves gets a smaller belief they need not fully believe yet; a real risk from someone else is acknowledged and E goes on; someone still unsure after their doubt was answered goes on; the new belief answers the central belief, and a connected belief they do not raise at E is left (Lolly, 2026-12-11); Mani stays on a stage while anything
@@ -1540,9 +1569,12 @@ the same change as the work.**
 - **The line that shows Mani heard them is its own part of the reply (`acknowledgement`), and code decides whether it
   is shown: in Supportive always, in Directive in Mani's first two replies, in Reflective never, and in every style
   when the conversation is on safety or they have just corrected Mani. What the instructions require Mani to say back or take in (a changed belief, a corrected
-  understanding, what they learned, what they want before an offer) and its response to something heavy they just
-  said (a loss, a death, a judgment about themselves, a fear) are part of the text and always shown; something heavy
-  is taken up before anything else, in every phase and inside the framework.**
+  understanding, what they learned, what they want before an offer) is part of the text and always shown. Its
+  response to something heavy they just said (a loss, a death, a judgment about themselves, a fear, shame,
+  loneliness) is the acknowledgement, which code shows in every style whenever Mani names something heavy in their
+  message, in every phase and inside the framework (2026-12-14).**
+  Because the response to something heavy was asked for in two fields and a Reflective chat hid it three times
+  (2026-12-14). `reply.Question.heavy`; `test_something_heavy_shows_the_acknowledgement_in_every_style`.
   Because Lolly asked on 2026-12-11 for the summaries to stop after the first or second exchange, five wording rules
   had not made them short, and her Reflective chats open on a question alone or one line that adds something
   (2026-12-11). Supportive shows it always because her Supportive threshold chats open nearly every reply with one
@@ -1584,12 +1616,23 @@ the same change as the work.**
 - **Retired 2026-11-17: a framework walk never skips and helps when they don't know** (muhammad, 2026-10-21).
   Because the walk is gone; `mani.md` holds both (every stage in order, a gentle reading when they don't know),
   and only `action: stop` ends a set (2026-11-17).
-- **ABCDE is offered; Thought Reframe, Structured Problem Solving, ACT, Behavioral Activation and DBT STOP are paused**
-  (muhammad, 2026-10-09; Thought Reframe joined it 2026-10-21; Structured Problem Solving activated and paused again by
-  muhammad the same day, 2026-11-25, so the release changes no framework behaviour from main, and TC-10 is reported as a
-  gap). Because the client's ABCDE document of 2026-10-09 is what we build to, and ABCDE's stages give the questions a
-  target (2026-10-09); R122 and Lolly's practical help (11/20) need a set for the practical problem itself (provisional
-  P6; Not yet eval-gated); why the other three are paused: reason unknown, muhammad to confirm.
+- **ABCDE and Thought Reframe are offered; Structured Problem Solving, ACT, Behavioral Activation and DBT STOP are
+  paused.** Because Lolly's email of 2026-12-12 asks MANI to consider Thought Reframe when ABCDE is unsuitable; Thought Reframe is for one
+  particular thought about a situation and ABCDE for an underlying belief; when a deeper belief shows under the
+  thought, ABCDE fits better (muhammad, 2026-12-13; this sets aside her ABCDE document's "ABCDE takes priority when
+  both fit equally", not yet put to her). One framework is worked through in a conversation: after it, the other is
+  never offered (the client's requirement, muhammad, 2026-12-13;
+  `test_one_framework_is_worked_through_in_a_conversation_and_the_other_is_never_offered_after_it`). Before an offer the reply reads when each one
+  fits (`facts.framework_guide`); once one is offered or running the prompt carries only that framework's guide, and
+  her exchanges inside ABCDE (`## abcde` in each style file) are sent only while ABCDE runs
+  (`test_a_framework_offered_or_running_is_the_only_one_the_prompt_carries`). Thought Reframe's stages follow her
+  document (`docs/client/docs/Thought_Reframe_Framework.md`); where it says to ask which of several thoughts to
+  examine, her ruling of 2026-12-11 (connected beliefs are never chosen between) governs; a thought they find accurate
+  is never reframed and goes to the practical options. Its Tell me more texts use her opening and closing lines from
+  the ABCDE threshold chat around steps written to that pattern: she has no threshold conversation for Thought
+  Reframe, so they await her confirmation. Structured Problem Solving was activated and paused again by muhammad on
+  2026-11-25 (TC-10 is reported as a gap; R122 and Lolly's practical help of 11/20 need a set for the practical
+  problem itself, provisional P6); why the other three are paused: reason unknown, muhammad to confirm.
   `content/frameworks/paused/structured_problem_solving.md`. Each stage opens with its letter and name ("A is for
   Activating Event."), as the document shows (muhammad agreed 2026-10-13, R12), and in Directive a few sentences may
   come before it. Tell me more sends her explanation for the person's style, word for word (`stages.offering.explain`).

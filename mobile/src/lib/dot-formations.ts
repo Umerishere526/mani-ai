@@ -1,8 +1,6 @@
 // ABOUTME: The geometry of the six exercise-type dot formations (Phase 2 lookbook, Exercise Types): where every dot
 // ABOUTME: of a formation sits at a moment of its motion, in a square of a given size. Pure so tests can hold it.
 
-import { breathPhase } from './spirit-breath';
-
 export type FormationType = 'breathing' | 'meditation' | 'visualization' | 'insight' | 'stories' | 'movement';
 
 export const FORMATION_TYPES: FormationType[] = ['breathing', 'meditation', 'visualization', 'insight', 'stories', 'movement'];
@@ -20,19 +18,22 @@ export interface Dot {
   y: number;
   /** Which completion shade the dot settles into at rest: 0 the lightest, 1 the darkest. */
   shade: number;
-  /** Against the standard dot radius. */
+  /** Against the standard dot radius; for Movement's lines, how strongly the line is drawn at that point. */
   scale: number;
+  /** Where its colour sits among the topic's four shades, 0 the lightest and 3 the darkest, between two of them while
+   * it changes; without one it takes the type's dot colour. */
+  tone?: number;
 }
 
 const TAU = Math.PI * 2;
 /** The formation's reach from its centre, against the square's size. */
 const REACH = 0.46;
 
-/** The radius of one dot, the same proportion of the formation at every size: small, so a formation reads as a quiet
- * scatter of points rather than a pattern of beads. */
+/** The radius of one dot, the same proportion of the formation at every size: small and refined as the lookbook draws
+ * them, and never so small that a formation is hard to see in its capsule (Lolly, 2026-12-12). */
 export function dotRadius(size: number): number {
   'worklet';
-  return Math.max(0.8, size * 0.008);
+  return Math.max(1.1, size * 0.013);
 }
 
 function fraction(value: number): number {
@@ -53,18 +54,22 @@ function clamp01(value: number): number {
 }
 
 /** How a formation differs from the others of its type in a topic, so no two of them look alike (Lolly, 2026-12-11):
- * each later one holds a fifth more dots (up to the fifth), starts turned further, and takes the next of its type's
- * three arrangements. */
+ * each later one starts turned further, and the sphere and the rays hold a fifth more dots (up to the fifth) and take
+ * the next of their three arrangements. */
 interface Variation {
   density: number;
   turn: number;
   /** 0, 1 or 2: which of the type's arrangements it takes. */
   kind: number;
+  /** Seconds its colour motion runs ahead of the first of its type, so their shades never move in step. */
+  lead: number;
+  /** Every other one of its type is drawn the other way up. */
+  flipped: boolean;
 }
 
 function variation(variant: number): Variation {
   'worklet';
-  return { density: 1 + 0.2 * Math.min(variant, 4), turn: variant * 0.9, kind: variant % 3 };
+  return { density: 1 + 0.2 * Math.min(variant, 4), turn: variant * 0.9, kind: variant % 3, lead: variant * 7, flipped: variant % 2 === 1 };
 }
 
 function count(base: number, { density }: Variation): number {
@@ -72,50 +77,68 @@ function count(base: number, { density }: Variation): number {
   return Math.round(base * density);
 }
 
-/** Breathing's circles from the centre out, against the reach, and how many dots each holds for the first of its
- * type: a close-set centre ring, then sparser circles out to the edge. */
-const BREATHING_RINGS: [number, number][] = [[0.14, 10], [0.32, 14], [0.5, 16], [0.68, 18], [0.84, 20], [1, 24]];
+/** A smooth rise from 0 to 1 and back over every 2 of `value`. */
+function ease(value: number): number {
+  'worklet';
+  return (1 - Math.cos(Math.PI * value)) / 2;
+}
 
-/** Concentric circles that expand and contract with an eight-second breath: staggered rings, or the same number of
- * dots on every ring, each ring turned a little further so the dots run out in curved arms, or every other ring with
- * twice the dots. */
+/** Breathing's rings from the centre out, as Manasa's motion reference draws them (2026-12-12): reach against the
+ * formation's, dots on the ring, dot size against the standard dot, and which of the topic's four shades it keeps. */
+const BREATHING_RINGS: [number, number, number, number][] = [
+  [0.24, 25, 0.75, 2],
+  [0.46, 34, 0.7, 3],
+  [0.73, 36, 1, 1],
+  [1, 43, 0.8, 0],
+];
+/** One breath of the rings: out over the first half, settling back over the second. */
+const BREATHING_CYCLE_SECONDS = 18;
+
+/** Concentric rings of dots, each in its own shade of the topic, that expand and settle together with the breath. */
 function breathing(c: number, R: number, seconds: number, v: Variation): Dot[] {
   'worklet';
-  const spread = 0.86 + 0.14 * breathPhase(seconds);
+  const spread = 0.87 + 0.13 * ease((seconds % BREATHING_CYCLE_SECONDS) / (BREATHING_CYCLE_SECONDS / 2));
   const dots: Dot[] = [];
-  BREATHING_RINGS.forEach(([reach, base], ring) => {
-    if (v.kind === 2 && ring % 2 === 1) return;
-    const n = count(v.kind === 0 ? base : v.kind === 1 ? 16 : base * 2, v);
+  BREATHING_RINGS.forEach(([reach, n, scale, tone], ring) => {
     const r = R * reach * spread;
-    const offset = (v.kind === 1 ? ring * 0.35 : ring % 2 === 1 ? Math.PI / n : 0) + v.turn;
     for (let i = 0; i < n; i++) {
-      const a = (TAU * i) / n + offset;
-      dots.push({ x: c + r * Math.cos(a), y: c + r * Math.sin(a), shade: ring / (BREATHING_RINGS.length - 1), scale: 1 });
+      const a = (TAU * (i + (ring % 2) * 0.4)) / n + v.turn;
+      dots.push({ x: c + r * Math.cos(a), y: c + r * Math.sin(a), shade: ring / (BREATHING_RINGS.length - 1), scale, tone });
     }
   });
   return dots;
 }
 
-/** A soft grid whose dots drift slowly while the grid holds: a square, a square turned on its corner, or rows set half
- * a step apart that sit a little higher (Lolly: a second square "starts a little higher"). */
+/** Meditation's grid, as the lookbook draws it: columns and rows, and its half-width against the reach. */
+const GRID_COLUMNS = 10;
+const GRID_ROWS = 11;
+const GRID_HALF = 0.8;
+/** How long a change of shade takes to cross the grid and come back. */
+const GRID_PASS_SECONDS = 34;
+
+/** A grid of dots, larger towards its centre, fixed in place and size, with a lighter shade passing slowly across it
+ * and back (Manasa, 2026-12-12). */
 function meditation(c: number, R: number, seconds: number, v: Variation): Dot[] {
   'worklet';
-  const n = count(7, v);
-  const half = R * (v.kind === 0 ? 0.8 : 0.68);
-  const lift = v.kind === 2 ? R * 0.15 : 0;
-  const step = (2 * half) / (n - 1);
-  const drift = step * 0.12;
-  const corner = v.kind === 1 ? Math.PI / 4 : 0;
+  const step = (2 * GRID_HALF * R) / (GRID_COLUMNS - 1);
+  const left = c - GRID_HALF * R;
+  const top = c - (step * (GRID_ROWS - 1)) / 2;
+  const width = 2 * GRID_HALF * R;
+  const peak = -0.1 + 1.2 * ease(((seconds + v.lead) % GRID_PASS_SECONDS) / (GRID_PASS_SECONDS / 2));
+  const corner = Math.hypot(GRID_HALF * R, (step * (GRID_ROWS - 1)) / 2);
   const dots: Dot[] = [];
-  for (let i = 0; i < n; i++) {
-    for (let j = 0; j < n; j++) {
-      const across = -half + i * step + (v.kind === 2 && j % 2 === 1 ? step / 2 : 0) + drift * Math.sin(seconds * 0.3 + i * 0.9 + j * 0.4);
-      const down = -half + j * step + drift * Math.cos(seconds * 0.25 + j * 0.9 - i * 0.3);
+  for (let i = 0; i < GRID_COLUMNS; i++) {
+    for (let j = 0; j < GRID_ROWS; j++) {
+      const x = left + i * step;
+      const y = top + j * step;
+      const across = (x - left) / width + 0.16 * ((y - c) / width) - peak;
+      const light = 0.82 * Math.exp(-(across * across) / 0.026);
       dots.push({
-        x: c + across * Math.cos(corner) - down * Math.sin(corner),
-        y: c - lift + across * Math.sin(corner) + down * Math.cos(corner),
-        shade: (i + j) / (2 * (n - 1)),
-        scale: 1,
+        x,
+        y,
+        shade: (i + j) / (GRID_COLUMNS + GRID_ROWS - 2),
+        scale: 0.45 + 0.55 * (1 - Math.hypot(x - c, y - c) / corner),
+        tone: 2 - 2 * light,
       });
     }
   }
@@ -173,57 +196,98 @@ function insight(c: number, R: number, seconds: number, v: Variation): Dot[] {
   return dots;
 }
 
-/** How long after it starts building every formation is fully formed; one shown already formed is built this long. */
-export const FORMED_SECONDS = 14;
-/** Stories: how long the spiral takes to wind out from its single centre dot to its end. */
-const SPIRAL_DRAW_SECONDS = 14;
-/** Stories: the spiral's turns in each of its three arrangements, and where its outer end lies (just past the bottom,
- * towards the left). */
-const SPIRAL_TURNS = [2.6, 3.4, 1.9];
-const SPIRAL_END = Math.PI * 0.6;
-/** Movement: the pause before each further line of the wave comes in, and how long the wave takes to rise once
- * every line is in. */
-const LINE_SECONDS = 1.5;
-const SWELL_SECONDS = 3;
-/** Movement: the points along each line, and the gap between lines against the reach. */
-export const WAVE_POINTS = 40;
-const WAVE_GAP = 0.15;
+/** Stories: the spiral's dots, one every this many seconds of the spiral's winding, and how long each new one takes
+ * to appear; then how long after the last dot the recolouring starts and how long each dot takes to change shade
+ * (Manasa's motion reference, 2026-12-12). */
+const STORY_DOT_SECONDS = 0.58;
+const STORY_APPEAR_SECONDS = 0.36;
+const STORY_PAUSE_SECONDS = 2;
+const STORY_RECOLOUR_SECONDS = 0.8;
+/** Stories: the shades the spiral's dots take in turn, as indices into the topic's four, lightest 0. */
+const STORY_TONES = [1, 3, 0, 2];
 
-/** A fixed spiral, evenly dotted along its length, that winds out from one dot at its centre as it is built, slowly
- * at first, then turns slowly against its winding; it never grows, shrinks or moves in and out. Its arrangements wind
- * more or fewer turns, one of them the other way round. */
-function stories(c: number, R: number, seconds: number, built: number, v: Variation): Dot[] {
-  'worklet';
-  const n = count(80, v);
-  const t = clamp01(built / SPIRAL_DRAW_SECONDS);
-  const drawn = 1 + (n - 1) * t * t;
-  const turn = -(TAU * seconds) / 90 + v.turn;
-  const dots: Dot[] = [];
-  for (let i = 0; i < n; i++) {
-    const s = Math.sqrt((i + 1) / n);
-    const a = SPIRAL_END - TAU * SPIRAL_TURNS[v.kind] * (1 - s) + turn;
-    dots.push({ x: c + (v.kind === 1 ? -1 : 1) * R * s * Math.cos(a), y: c + R * s * Math.sin(a), shade: s, scale: clamp01(drawn - i) });
-  }
-  return dots;
+interface SpiralPoint {
+  /** Along the spiral, from its centre. */
+  angle: number;
+  /** From the centre, against the reach. */
+  reach: number;
+  scale: number;
 }
 
-/** Lines across the square, given as WAVE_POINTS points each, line after line, as Lolly's wave in the lookbook draws
- * them: spread apart at one side and gathered into a bundle at the other, each a little out of step with the next so
- * they cross. They come in one after another as it is built, then a wave rises and rolls along them together. Its
- * arrangements gather the lines at the other side, or roll the wave the other way. */
+/** The spiral in Manasa's reference: it winds out from near the centre, its dots evenly spaced along it and a little
+ * larger the further out they sit. */
+function spiralPoints(): SpiralPoint[] {
+  const points: SpiralPoint[] = [];
+  for (let theta = 0; theta < 14; ) {
+    const distance = 5 + 8 * theta;
+    points.push({ angle: theta - 0.36, reach: distance / 117, scale: (1.3 + 0.14 * theta) / 3.3 });
+    theta += 9 / Math.hypot(distance, 8);
+  }
+  return points;
+}
+
+const SPIRAL = spiralPoints();
+/** How long after it starts building every formation is fully formed: the Stories spiral's last dot is in place. One
+ * shown already formed is built this long. */
+export const FORMED_SECONDS = SPIRAL.length * STORY_DOT_SECONDS;
+
+/** A spiral drawn from its centre outward, one dot at a time at its final place; then held at that size and angle
+ * while its dots change shade one by one in the same order, through the topic's shades, until the exercise ends. */
+function stories(c: number, R: number, seconds: number, built: number, v: Variation): Dot[] {
+  'worklet';
+  const pass = SPIRAL.length * STORY_RECOLOUR_SECONDS;
+  const recolourFrom = FORMED_SECONDS + STORY_PAUSE_SECONDS;
+  return SPIRAL.map(({ angle, reach, scale }, i) => {
+    const appeared = clamp01((built - i * STORY_DOT_SECONDS) / STORY_APPEAR_SECONDS);
+    const age = seconds + v.lead - recolourFrom - i * STORY_RECOLOUR_SECONDS;
+    const passes = age < 0 ? 0 : 1 + Math.floor(age / pass);
+    const from = STORY_TONES[passes % STORY_TONES.length];
+    const to = STORY_TONES[(passes + 1) % STORY_TONES.length];
+    const turning = passes === 0 ? 0 : ease(Math.min(1, (age % pass) / STORY_RECOLOUR_SECONDS));
+    const a = angle + v.turn;
+    return {
+      x: c - R * reach * Math.cos(a),
+      y: c + R * reach * Math.sin(a),
+      shade: reach,
+      scale: scale * appeared,
+      tone: passes === 0 ? STORY_TONES[0] : from + (to - from) * turning,
+    };
+  });
+}
+
+/** Movement: the lines, the pause before each further one comes in and how long it takes to appear; when the light
+ * starts along them and how long it takes to cross (Manasa's motion reference, 2026-12-12). */
+const WAVE_LINES = 4;
+const LINE_SECONDS = 1.18;
+const LINE_APPEAR_SECONDS = 0.9;
+const LIGHT_FROM_SECONDS = 4.8;
+const LIGHT_PASS_SECONDS = 10.5;
+/** Movement: the points along each line. */
+export const WAVE_POINTS = 40;
+
+/** Four curved lines across the square that appear one after another and then stay fixed, with a soft light
+ * travelling along them from left to right, each line a moment behind the one above. Every other one in a topic
+ * curves the other way up. */
 function movement(c: number, R: number, seconds: number, built: number, v: Variation): Dot[] {
   'worklet';
-  const lines = count(5, v);
-  const swell = clamp01((built - lines * LINE_SECONDS) / SWELL_SECONDS);
+  const unit = R / 126;
+  const flip = v.flipped ? -1 : 1;
+  const travel = Math.max(0, seconds + v.lead - LIGHT_FROM_SECONDS);
   const dots: Dot[] = [];
-  for (let line = 0; line < lines; line++) {
-    const place = line - (lines - 1) / 2;
-    const scale = clamp01((built - (line - 1) * LINE_SECONDS) / LINE_SECONDS);
+  for (let line = 0; line < WAVE_LINES; line++) {
+    const shown = ease(clamp01((built - line * LINE_SECONDS) / LINE_APPEAR_SECONDS));
+    const light = (((travel + LIGHT_PASS_SECONDS - line * 0.32) % LIGHT_PASS_SECONDS) / LIGHT_PASS_SECONDS) * (380 / 252) - 64 / 252;
     for (let i = 0; i < WAVE_POINTS; i++) {
-      const across = i / (WAVE_POINTS - 1);
-      const offset = place * R * WAVE_GAP * (1.3 - 1.1 * across);
-      const wave = R * 0.3 * swell * Math.cos(Math.PI * across - ((v.kind === 2 ? -TAU : TAU) * seconds) / 10 + v.turn + place * 0.3);
-      dots.push({ x: c + (v.kind === 1 ? R : -R) * (1 - 2 * across), y: c + offset + wave, shade: line / (lines - 1), scale });
+      const along = i / (WAVE_POINTS - 1);
+      const glow = travel > 0 ? Math.exp(-((along - light) ** 2) / 0.0165) : 0;
+      const curve = (line - (WAVE_LINES - 1) / 2) * 15 + Math.sin(along * Math.PI * 1.82 + 0.2) * 28;
+      dots.push({
+        x: c - R + 2 * R * along,
+        y: c + flip * unit * curve,
+        shade: line / (WAVE_LINES - 1),
+        scale: shown * Math.sin(Math.PI * along) ** 0.55 * (0.63 + 0.37 * glow),
+        tone: 2 - 2 * glow,
+      });
     }
   }
   return dots;

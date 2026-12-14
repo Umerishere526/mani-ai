@@ -1,4 +1,4 @@
-// ABOUTME: Runs the breathing screen's clock on the UI thread: the ring's fill rises evenly from 0 to 1 over the minute,
+// ABOUTME: Runs the breathing screen's clock on the UI thread: the ring's fill rises evenly from 0 to 1 over its duration,
 // ABOUTME: React learns only that it is complete, the content fades out over the hold's end, then `onAdvance` fires.
 
 import { useEffect, useState } from 'react';

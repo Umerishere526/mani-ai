@@ -10,7 +10,7 @@ const OPENING: OpeningOut = {
     { label: 'Directive', style: 'directive' },
     { label: 'Supportive', style: 'supportive' },
   ],
-  openers: { directive: 'How can I help you today?', supportive: 'How can I support you today?' },
+  openers: { directive: 'How can I help you?', supportive: 'How can I help you?' },
 };
 
 function counter() {
@@ -24,7 +24,7 @@ describe('openingMessages', () => {
     expect(messages.map(({ role, content }) => [role, content])).toEqual([
       ['mani', OPENING.greeting],
       ['user', 'Supportive'],
-      ['mani', 'How can I support you today?'],
+      ['mani', 'How can I help you?'],
     ]);
   });
 

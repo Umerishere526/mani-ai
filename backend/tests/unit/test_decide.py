@@ -1,7 +1,7 @@
 # ABOUTME: What code does with the turn's reply: which offer is made or refused, how far a framework moves, when it
 # ABOUTME: finishes or is declined, and which buttons the person sees. The model's text is never touched here.
 
-from mani.chat.decide import closing_buttons, decide, offer_live, set_aside_offer, stage_of
+from mani.chat.decide import closing_buttons, decide, offer_due, offer_live, set_aside_offer, stage_of
 from mani.chat.reply import Question, Safety, Signals, TurnReply
 from mani.chat.taps import TapEvent
 from mani.chat.techniques import Registry
@@ -48,7 +48,7 @@ def test_an_offer_in_a_reply_that_says_the_framework_would_not_help_them_now_is_
     """Her Safety conversations never offer ABCDE to someone whose distress is rising (replay, 2026-12-02)."""
     offer = dict(action="offer", framework="abcde")
     assert labels(decided(reply(**offer))) == ["Try it", "Tell me more", "Keep chatting"]
-    d = decided(reply(**offer, signals=Signals(framework_unfit=True)))
+    d = decided(reply(**offer, signals=Signals(framework_unfit="needs_hearing")))
     assert d.prompts == [] and d.refused == ["offer"] and d.technique is None
 
 
@@ -394,6 +394,29 @@ def test_an_ask_for_the_framework_brings_it_back_after_a_no_or_a_set_that_was_no
     assert completed.refused == ["offer"] and completed.prompts == []
 
 
+def test_the_offer_is_due_once_a_belief_in_their_words_is_recorded_and_nothing_stands_against_it():
+    """Lolly's four chats of 2026-12-12 and the rerun of 2026-12-13: allowed to offer from their fifth message, Mani
+    kept asking questions, once for 19 replies. Her ABCDE document names what an offer needs: the belief connected to
+    what happened. So a belief recorded from their own words makes the offer due, and with none it is never due."""
+    belief = {"belief_shown": "he doesn't seem to be happy with the quality of work"}
+    assert offer_due(belief, 5) and offer_due(belief, 12)
+    assert not offer_due({}, 9), "no belief or troubling thought in their words: Mani keeps understanding"
+    assert not offer_due(belief, 4), "never before their fifth message"
+    for against in ({"unfit_last": True}, {"offer_made": True}, {"set_aside": True}, {"declined": ["abcde"]},
+                    {"finished": ["abcde"]}, {"offer_barred": True}, {"safety_track": True}):
+        assert not offer_due({**belief, **against}, 9), against
+
+
+def test_one_framework_is_worked_through_in_a_conversation_and_the_other_is_never_offered_after_it():
+    """The client's requirement (muhammad, 2026-12-13): one framework per conversation. A deeper belief that shows
+    after Thought Reframe is taken up in conversation, never by offering ABCDE, even when they ask."""
+    for done, other in (("thought_reframe", "abcde"), ("abcde", "thought_reframe")):
+        for signals in (Signals(), Signals(asks_for_framework=True)):
+            after = decided(reply(action="offer", framework=other, signals=signals),
+                            record={"finished": [done], "offer_made": True}, person_messages=14)
+            assert after.refused == ["offer"] and after.prompts == [], (done, other)
+
+
 def test_a_set_asked_for_again_and_worked_through_stays_finished():
     again = {"finished": ["abcde"], "unhelped": ["abcde"], "stepped_back": True}
     d = decided(reply(), running=running("abcde", "feelings_check"), record=again)
@@ -507,11 +530,15 @@ def test_feel_better_at_the_frameworks_feelings_check_asks_what_helped_and_shows
 def test_help_asked_for_before_the_last_stage_keeps_where_the_framework_stopped_and_at_the_last_it_does_not():
     """muhammad, 2026-12-09: where an ask for help cut the framework short is kept, so Mani knows what work is left
     when the belief comes back; at the last stage it had done its work."""
-    leaving = reply(action="finish", signals=Signals(asks_for_help=True))
+    leaving = reply(action="finish", signals=Signals(asks_for="practical_help"))
     cut_short = decided(leaving, running=running("abcde", "belief"))
     assert cut_short.stopped_at == {"abcde": "belief"} and cut_short.finished == ["abcde"]
     at_the_end = decided(leaving, running=running("abcde", "effective"))
     assert at_the_end.stopped_at == {} and at_the_end.finished == ["abcde"]
+    reframe = decided(leaving, running=running("thought_reframe", "painful"))
+    assert reframe.stopped_at == {"thought_reframe": "painful"} and reframe.finished == ["thought_reframe"]
+    assert reframe.phased["phase"] == "practical"
+    assert decided(leaving, running=running("thought_reframe", "replacement")).stopped_at == {}
 
 
 def test_a_framework_an_ask_for_help_stopped_is_not_offered_again():
@@ -520,3 +547,5 @@ def test_a_framework_an_ask_for_help_stopped_is_not_offered_again():
     for signals in (Signals(), Signals(asks_for_framework=True)):
         refused = decided(reply(action="offer", framework="abcde", signals=signals), record=stopped)
         assert refused.refused == ["offer"] and refused.prompts == [] and refused.stopped_at == {"abcde": "belief"}
+        other = decided(reply(action="offer", framework="thought_reframe", signals=signals), record=stopped)
+        assert other.refused == ["offer"] and other.prompts == [], "nor is the other framework offered in its place"

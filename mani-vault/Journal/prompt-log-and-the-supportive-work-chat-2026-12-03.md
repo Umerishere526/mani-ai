@@ -6,6 +6,7 @@ failed:
   - Tried reading the rated chat with scripts/trace.py as it was; failed because it printed keys the trace no longer writes ("moment", "stages"), so every turn showed "?" and the phase and signals had to be parsed from the raw JSON
   - Tried rating the faults as wording slips in the replies; failed because the trace showed each one came from a rule or a signal (the pending request line, framework_unfit, plan_agreed), not from how a sentence was written
 ---
+> Superseded 2026-12-12 — see [[no-framework-in-four-client-chats-2026-12-12]] (the yes/no definition of framework_unfit)
 
 2026-12-03
 

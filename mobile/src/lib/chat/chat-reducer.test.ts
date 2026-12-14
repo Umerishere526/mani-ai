@@ -27,7 +27,7 @@ describe('chatReducer', () => {
     const picked = chatReducer(initialChatState(null), {
       type: 'styleChosen',
       style: 'supportive',
-      opening: [maniMessage('opener', 'How can I support you today?')],
+      opening: [maniMessage('opener', 'How can I help you?')],
     });
     expect(hasStarted(picked)).toBe(true);
 
@@ -39,7 +39,7 @@ describe('chatReducer', () => {
     });
     expect(replied.threadId).toBe('thread-1');
     expect(replied.sending).toBeNull();
-    expect(replied.messages.map((m) => m.content)).toEqual(['How can I support you today?', 'Work is a lot', 'Tell me more.']);
+    expect(replied.messages.map((m) => m.content)).toEqual(['How can I help you?', 'Work is a lot', 'Tell me more.']);
   });
 
   it('drops a reply that arrives after the person started a new chat', () => {

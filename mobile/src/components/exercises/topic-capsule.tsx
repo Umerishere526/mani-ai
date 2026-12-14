@@ -1,5 +1,5 @@
 // ABOUTME: One Library Home topic: a square capsule in the topic's own colour, its title centred and how many exercises
-// ABOUTME: it holds in the bottom-left corner, nothing else (the lookbook's Library mockups); opens the topic's screen.
+// ABOUTME: it holds, or "Coming soon" while it has none recorded, in the bottom-left corner; opens the topic's screen.
 
 import { Link } from 'expo-router';
 import { Pressable } from 'react-native';
@@ -11,15 +11,17 @@ import type { Topic } from '@/types/exercise';
 
 export interface TopicCapsuleProps {
   topic: Topic;
-  count: number;
 }
 
-export function TopicCapsule({ topic, count }: TopicCapsuleProps) {
-  const countLabel = fillTemplate(count === 1 ? en.exercises.exerciseCount.one : en.exercises.exerciseCount.other, { count: String(count) });
+export function TopicCapsule({ topic }: TopicCapsuleProps) {
+  const count = topic.recordedCount;
+  const countLabel = count === 0
+    ? en.exercises.comingSoonItem
+    : fillTemplate(count === 1 ? en.exercises.exerciseCount.one : en.exercises.exerciseCount.other, { count: String(count) });
   return (
     <Link href={{ pathname: '/exercises/[category]', params: { category: topic.id, title: topic.title } }} push asChild>
       <Pressable
-        className="aspect-square flex-1 items-center justify-center rounded-[22px] px-3 active:opacity-85"
+        className="aspect-square flex-1 items-center justify-center rounded-[22px] px-5 active:opacity-85"
         style={{ backgroundColor: topicPalette(topic.id).home }}
         accessibilityRole="button"
         accessibilityLabel={`${topic.title}, ${countLabel}`}
