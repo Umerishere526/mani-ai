@@ -188,6 +188,15 @@ def test_an_answer_they_asked_for_moves_nothing_and_is_not_early_advice():
     assert check.problems(unasked, too_early=True) == []
 
 
+def test_help_or_an_answer_they_asked_for_is_never_early_advice_and_unasked_help_is():
+    """Manasa, 2026-12-13: MANI responds to a request for something concrete when it has enough context, and the
+    framework invitation is not a prerequisite for that help. Advice nobody asked for is still held back."""
+    for asked in ("practical_help", "answer"):
+        given = advising().model_copy(update={"signals": Signals(asks_for=asked)})
+        assert check.problems(given, too_early=True) == []
+    assert len(check.problems(advising(), too_early=True)) == 1
+
+
 def test_advice_on_the_turn_that_finds_them_ready_for_steps_is_not_too_early():
     """Lolly's work chat (2026-12-11): told she wanted to fire the team, the reply found her ready for steps and gave
     the HR route; the advice was taken out as too early and the repair asked "What's been happening with the team?",

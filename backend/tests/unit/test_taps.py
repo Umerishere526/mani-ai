@@ -43,7 +43,7 @@ def test_her_labels_typed_whole_are_read_in_any_case_and_with_end_punctuation():
     for typed, label in (("try it.", "Try it"), ("  TELL ME MORE!! ", "Tell me more"),
                          ("keep chatting", "Keep chatting"), ("start abcde?", "Start ABCDE"), ("Try it", "Try it")):
         assert typed_label(typed, REGISTRY) == label, typed
-    for other in ("let's try it now", "try", "", "Start Thought Reframe", "Feel better"):
+    for other in ("let's try it now", "try", "", "Start DBT STOP", "Feel better"):
         assert typed_label(other, REGISTRY) is None, other
 
 

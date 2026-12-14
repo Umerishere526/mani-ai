@@ -259,15 +259,17 @@ async def _respond(
                              person_messages=messages_sent, state=before)
     shape = shaped(offers)
     model, parameters, routing = composer.model_settings(config, "mani")
-    in_stage = now == phase.ABCDE and told_running is not None
+    in_stage = now == phase.FRAMEWORK and told_running is not None
     opens = (phase.PRACTICAL if not held and now != phase.PRACTICAL
              and facts.opens_practical(config.registry, told_running) else None)
+    in_play = tap.starting.id if tap.starting else next(
+        (row.framework_id for row in (told_running, open_offer) if row is not None), None)
     system = facts.system_prompt(config, ctx, summary_due=bool(window.dropped), style=style_name, phase=now,
-                                 may_offer=bool(offers), opens=opens)
+                                 may_offer=bool(offers), opens=opens, framework=in_play)
     # A stage before the last carries no practical rules. When its reply leaves the framework for the help they
     # asked for, it is written again with them (runner.run).
     leaving = (facts.system_prompt(config, ctx, summary_due=bool(window.dropped), style=style_name, phase=now,
-                                   may_offer=bool(offers), opens=phase.PRACTICAL)
+                                   may_offer=bool(offers), opens=phase.PRACTICAL, framework=in_play)
                if in_stage and opens is None else None)
     call = await ask(
         [{"role": "system", "content": system}]
@@ -549,8 +551,10 @@ async def _apply(
         # Her line after the feelings question that ends a framework: a typed answer is welcome.
         text = f"{text}\n\n{OWN_WORDS}"
     prompts = decision.prompts
+    due = (phase.current(record, running, open_offer) == phase.UNDERSTAND and not holding
+           and decide_mod.offer_due(record, person_messages))
     updates, after = _updates(ctx, reply, decision, judgment, record=record, check=check, answering=answering,
-                              wants_title=wants_title, entry=entry, notes=notes)
+                              wants_title=wants_title, entry=entry, notes=notes, due=due)
     pair = await messages_db.create_pair(
         conn, ctx.thread.id, content, text, selected_prompt=tapped.label if tapped else None,
         prompt_options=[p.model_dump(mode="json", exclude_none=True) for p in prompts] or None,
@@ -569,6 +573,9 @@ async def _apply(
         "phase": phase.current(record, running, open_offer), "phased": decision.phased,
         "signals": [name for name, value in reply.signals if value is True or (name in ("framework_unfit", "asks_for") and value)],
         "unfit_because": reply.signals.framework_unfit, "asks_for": reply.signals.asks_for, "resource": decision.resource,
+        "belief_shown": reply.signals.belief_shown.strip(),
+        "heavy": reply.question.heavy.strip() or None,
+        "offer_due": due or None,
         "action": reply.action, "framework": reply.framework, "stage": reply.stage,
         "acknowledgement": {"text": reply.acknowledgement.strip(), "shown": shows_acknowledgement(
             reply, style=resolve_style(
@@ -659,7 +666,7 @@ def _ledger_entry(reply: TurnReply, text: str, asked: str, *, open_chat: bool) -
 
 
 def _updates(ctx, reply: TurnReply, decision, judgment, *, record, check, answering, wants_title,
-             entry: dict | None, notes: str) -> tuple[threads.ThreadUpdates, dict]:
+             entry: dict | None, notes: str, due: bool = False) -> tuple[threads.ThreadUpdates, dict]:
     """The thread's changes and its record after this turn. `entry`: what the reply asked and gave, None when the
     fixed words went out in its place. `notes`: Mani's notes as kept, the model's or code's line for what it sent. A
     guarded turn, or one whose words were replaced, moves no phase."""
@@ -668,6 +675,9 @@ def _updates(ctx, reply: TurnReply, decision, judgment, *, record, check, answer
                               finished=decision.finished, library=decision.library, unhelped=decision.unhelped,
                               stopped=decision.stopped_at)
     after = rec.with_answer(after, reply.question.answered)
+    after = rec.with_belief(after, reply.signals.belief_shown, bool(reply.signals.framework_unfit))
+    # `due`: the offer was due on this reply; one that made it leaves the count unread, since it is no longer due.
+    after = rec.with_offer_held(after, due)
     if pending := reply.request_open.strip()[:rec.REQUEST_CHARS]:
         after[rec.PENDING_REQUEST] = pending
     else:
