@@ -11,11 +11,11 @@ export function formatClock(totalSeconds: number): string {
   return `${mins}:${secs.toString().padStart(2, '0')}`;
 }
 
-/** A listed duration in words: whole minutes, or seconds when it is under one. */
+/** A listed duration in words: the nearest whole minute, or seconds when it is under one. */
 export function formatLength(minutes: number): string {
   const seconds = Math.round(minutes * 60);
   if (seconds < 60) return fillTemplate(en.exercises.lengthSeconds, { count: String(seconds) });
-  const whole = Math.floor(seconds / 60);
+  const whole = Math.round(seconds / 60);
   return fillTemplate(whole === 1 ? en.exercises.lengthMinute : en.exercises.lengthMinutes, { count: String(whole) });
 }
 
@@ -25,9 +25,10 @@ export function withLength(label: string | null, minutes: number | null): string
   return parts.filter((part): part is string => Boolean(part)).join(' · ');
 }
 
-/** A listed duration as the Library's capsules and lists show it: "4 min", or "30 sec" under a minute. */
+/** A listed duration as the Library's capsules and lists show it: the nearest minute ("5 min" for 4.5), or "30 sec"
+ * under a minute. */
 export function formatShortLength(minutes: number): string {
   const seconds = Math.round(minutes * 60);
   if (seconds < 60) return fillTemplate(en.exercises.lengthShortSeconds, { count: String(seconds) });
-  return fillTemplate(en.exercises.lengthShortMinutes, { count: String(Math.floor(seconds / 60)) });
+  return fillTemplate(en.exercises.lengthShortMinutes, { count: String(Math.round(seconds / 60)) });
 }

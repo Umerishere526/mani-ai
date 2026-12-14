@@ -1,5 +1,5 @@
 // ABOUTME: Tests for exercise time formatting: the running clock
-// ABOUTME: shows exact seconds and never a negative time; a length in words names whole minutes or seconds.
+// ABOUTME: shows exact seconds and never a negative time; a length names the nearest whole minute or seconds.
 
 import { formatClock, formatShortLength, withLength } from './format-duration';
 
@@ -15,8 +15,8 @@ describe('formatClock', () => {
 });
 
 describe('withLength', () => {
-  it('names the length in whole minutes after the label', () => {
-    expect(withLength('Meditation', 5.5)).toBe('Meditation · 5\u00a0minutes');
+  it('names the length in the nearest whole minute after the label', () => {
+    expect(withLength('Meditation', 5.5)).toBe('Meditation · 6\u00a0minutes');
     expect(withLength('Pause the Worry', 1)).toBe('Pause the Worry · 1\u00a0minute');
   });
 
@@ -31,9 +31,9 @@ describe('withLength', () => {
 });
 
 describe('formatShortLength', () => {
-  it('gives whole minutes as the Library capsules show them', () => {
+  it('gives the nearest whole minute as the Library capsules show it', () => {
     expect(formatShortLength(4)).toBe('4\u00a0min');
-    expect(formatShortLength(5.5)).toBe('5\u00a0min');
+    expect(formatShortLength(4.5)).toBe('5\u00a0min');
   });
 
   it('gives seconds under a minute', () => {
