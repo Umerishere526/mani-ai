@@ -1893,6 +1893,21 @@ async def test_a_belief_mani_recorded_makes_the_offer_due_on_the_next_reply_and_
     assert "The framework comes next" not in facts_of(scripted), "an offer made is no longer due"
 
 
+async def test_a_turn_held_for_safety_keeps_the_belief_recorded_before_it(alice, model):
+    """A held turn is never told the belief recorded so far, so its reply carries none forward; the belief stands for
+    the replies after the worry, rather than the offer waiting until one is recorded again."""
+    belief = Signals(belief_shown="he isn't happy with my work")
+    model(said("That sounds heavy.", signals=belief),
+          said("I'm glad you said. What do you mean?", signals=belief, safety=Safety(level="unsure")),
+          said("Okay. Go on."))
+    thread = await start(alice)
+    await send(alice, thread.id, "i think he isn't happy with my work")
+    await send(alice, thread.id, "sometimes i wish i wasn't here")
+    held = await send(alice, thread.id, "i just mean i'm tired")
+    assert held.trace["phase"] == "understand"
+    assert (await thread_row(alice, thread.id)).understanding["belief_shown"] == "he isn't happy with my work"
+
+
 async def test_thought_reframe_runs_from_its_offer_and_an_ask_for_help_ends_it_as_it_ends_abcde(alice, model):
     """Lolly, 2026-12-12: MANI considers Thought Reframe when ABCDE is unsuitable. muhammad, the same day: an ask for
     help inside the framework still leaves it for the practical options, and the framework is not offered back; when

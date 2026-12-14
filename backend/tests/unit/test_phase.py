@@ -215,12 +215,13 @@ def test_a_barred_framework_lets_understand_move_on_without_an_offer():
 def test_a_framework_that_would_not_help_keeps_mani_with_them_until_they_ask_for_help():
     """muhammad, 2026-12-08, after a Reflective chat moved to advice on the person's answer to MANI's own question:
     not a fit settles nothing, so understand holds and a later belief can still bring the offer; with no offer coming,
-    an outright ask for practical help begins the practical possibilities."""
+    an outright ask for practical help begins the practical possibilities, and the framework is set aside so it comes
+    only if they ask for it, never in the middle of the practical options."""
     unfit = dict(framework_unfit="needs_hearing")
     assert after({"phase": "understand"}, "understand", **unfit, ready_for_steps=True) == {"phase": "understand"}
     assert phase.steps_refused({}, phase.UNDERSTAND, Signals(**unfit, ready_for_steps=True))
     asked = after({"phase": "understand"}, "understand", **unfit, asks_for="practical_help", ready_for_steps=True)
-    assert asked == {"phase": "practical"}
+    assert asked == {"phase": "practical", "set_aside": True}
     assert not phase.steps_refused({}, phase.UNDERSTAND,
                                    Signals(**unfit, asks_for="practical_help", ready_for_steps=True))
     assert after({}, "understand", guarded=True, **unfit, asks_for="practical_help") == {}
