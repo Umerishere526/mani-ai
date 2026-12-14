@@ -43,3 +43,10 @@ drive.
   under the top bar, the content a little lower, and the main cards a little taller if it is still top-heavy.
 - **Chat:** MANI's opening message slightly lower and the composer a little above the bottom edge; the style capsules
   stay where they are.
+
+## Her follow-up (2026-12-13, 8:44 AM)
+
+Monday morning ET works; send the build as soon as it is ready so she can test the Library animations, Burnout
+playback, the breathing transitions and the Home and Chat spacing, and flag anything still pending. Sharing the app
+with the investor will most likely move to Wednesday: a one-pager goes to him on Monday, and the Expo build follows
+only if he is serious.

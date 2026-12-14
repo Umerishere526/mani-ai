@@ -28,6 +28,8 @@ message that changed it. Rules for this folder are in [README.md](README.md).
 | 2026-12-10 | Investors are shown MANI as a product users can trust, find meaningful value in, and want to return to (R193). | [overall assessment](messages/2026-11-25-reflective-overall-assessment.md) |
 | 2026-12-14 (Mon) | A call with Lolly before the app goes to the investor; it does not have to be perfect (R381) | [Lolly call](messages/2026-12-11-lolly-review-call.md) |
 | End of the week of 2026-12-14 | In a much better place, before Emma's leave (R382) | [Lolly call](messages/2026-12-11-lolly-review-call.md) |
+| 2026-12-14 (Mon) morning ET | The Expo Go build with the Library animations, Burnout playback, breathing transitions and Home and Chat spacing, with anything still pending flagged (Manasa, 2026-12-13) | [Manasa library motion](messages/2026-12-12-manasa-library-motion-and-expo-feedback.md) |
+| 2026-12-16 (Wed), likely | The app shared with the investor, if his interest holds after a one-pager on 2026-12-14 (Manasa, 2026-12-13) | [Manasa library motion](messages/2026-12-12-manasa-library-motion-and-expo-feedback.md) |
 
 ## Requirements
 
