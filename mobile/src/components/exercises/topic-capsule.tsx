@@ -1,5 +1,5 @@
 // ABOUTME: One Library Home topic: a square capsule in the topic's own colour, its title centred and how many exercises
-// ABOUTME: it holds in the bottom-left corner, nothing else (the lookbook's Library mockups); opens the topic's screen.
+// ABOUTME: it holds, or "Coming soon" while it has none recorded, in the bottom-left corner; opens the topic's screen.
 
 import { Link } from 'expo-router';
 import { Pressable } from 'react-native';
@@ -15,7 +15,9 @@ export interface TopicCapsuleProps {
 }
 
 export function TopicCapsule({ topic, count }: TopicCapsuleProps) {
-  const countLabel = fillTemplate(count === 1 ? en.exercises.exerciseCount.one : en.exercises.exerciseCount.other, { count: String(count) });
+  const countLabel = count === 0
+    ? en.exercises.comingSoonItem
+    : fillTemplate(count === 1 ? en.exercises.exerciseCount.one : en.exercises.exerciseCount.other, { count: String(count) });
   return (
     <Link href={{ pathname: '/exercises/[category]', params: { category: topic.id, title: topic.title } }} push asChild>
       <Pressable

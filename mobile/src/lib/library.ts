@@ -3,6 +3,12 @@
 
 import type { Exercise, ExerciseGroup, Topic } from '@/types/exercise';
 
+/** The exercises that have a recording: one without is left out of every list, so no card says "Coming soon"; a topic
+ * with none shows one "Coming soon" of its own (Manasa, 2026-12-12). */
+export function recordedOnly(exercises: Exercise[]): Exercise[] {
+  return exercises.filter((exercise) => exercise.recorded);
+}
+
 /** The player for an exercise, carrying its topic and type so the player takes their colours before it loads, and
  * its place among its topic's exercises of that type so its formation matches the one on the topic screen. */
 export function playerRoute(exercise: Exercise, variant = 0) {

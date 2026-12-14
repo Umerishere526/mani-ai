@@ -2,7 +2,7 @@
 // ABOUTME: own exercises first, then each subcategory's group in the backend's order, and each exercise's place in its type.
 
 import type { Exercise, Topic } from '@/types/exercise';
-import { countByTopic, groupBySubcategory, inHomeOrder, pairs, searchLibrary, typeVariants } from './library';
+import { countByTopic, groupBySubcategory, inHomeOrder, pairs, recordedOnly, searchLibrary, typeVariants } from './library';
 
 function exercise(id: string, subcategory: string | null, category = 'Stress', recorded = true): Exercise {
   return { id, title: id, description: '', subtitle: null, type: 'Breathing', category, subcategory,
@@ -52,6 +52,13 @@ describe('inHomeOrder', () => {
       ['WorkplaceChallenges', 'Sleep'],
       ['Grief'],
     ]);
+  });
+});
+
+describe('recordedOnly', () => {
+  it('leaves out every exercise that has no recording yet', () => {
+    const catalog = [exercise('a', null, 'Anxiety', false), exercise('b', null, 'Anxiety'), exercise('c', null, 'Sleep', false)];
+    expect(recordedOnly(catalog).map((e) => e.id)).toEqual(['b']);
   });
 });
 

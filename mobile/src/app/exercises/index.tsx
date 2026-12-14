@@ -58,10 +58,11 @@ export default function LibraryHomeScreen() {
                 <View className="my-3">
                   <QuickAccess />
                 </View>
-                {topics.data === null ? (
-                  <LibraryLoading failed={topics.failed} onRetry={topics.retry} />
+                {/* The counts come from the catalog, so the grid waits for it rather than showing every topic empty. */}
+                {topics.data === null || catalog.data === null ? (
+                  <LibraryLoading failed={topics.failed || catalog.failed} onRetry={() => { topics.retry(); catalog.retry(); }} />
                 ) : (
-                  <TopicGrid topics={topics.data} counts={countByTopic(catalog.data ?? [])} />
+                  <TopicGrid topics={topics.data} counts={countByTopic(catalog.data)} />
                 )}
               </>
             )}
