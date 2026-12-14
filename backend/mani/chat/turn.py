@@ -554,7 +554,7 @@ async def _apply(
     due = (phase.current(record, running, open_offer) == phase.UNDERSTAND and not holding
            and decide_mod.offer_due(record, person_messages))
     updates, after = _updates(ctx, reply, decision, judgment, record=record, check=check, answering=answering,
-                              wants_title=wants_title, entry=entry, notes=notes, due=due)
+                              wants_title=wants_title, entry=entry, notes=notes, due=due, holding=holding)
     pair = await messages_db.create_pair(
         conn, ctx.thread.id, content, text, selected_prompt=tapped.label if tapped else None,
         prompt_options=[p.model_dump(mode="json", exclude_none=True) for p in prompts] or None,
@@ -667,16 +667,19 @@ def _ledger_entry(reply: TurnReply, text: str, asked: str, *, open_chat: bool) -
 
 
 def _updates(ctx, reply: TurnReply, decision, judgment, *, record, check, answering, wants_title,
-             entry: dict | None, notes: str, due: bool = False) -> tuple[threads.ThreadUpdates, dict]:
+             entry: dict | None, notes: str, due: bool = False,
+             holding: bool = False) -> tuple[threads.ThreadUpdates, dict]:
     """The thread's changes and its record after this turn. `entry`: what the reply asked and gave, None when the
     fixed words went out in its place. `notes`: Mani's notes as kept, the model's or code's line for what it sent. A
-    guarded turn, or one whose words were replaced, moves no phase."""
+    guarded turn, or one whose words were replaced, moves no phase. A turn held for safety (`holding`) is never told the
+    belief recorded so far, so it keeps that belief rather than replacing it."""
     after = rec.with_outcomes(record, notes=notes, people=[p.model_dump() for p in reply.people],
                               events=[e.model_dump() for e in reply.events], declined=decision.declined,
                               finished=decision.finished, library=decision.library, unhelped=decision.unhelped,
                               stopped=decision.stopped_at)
     after = rec.with_answer(after, reply.question.answered)
-    after = rec.with_belief(after, reply.signals.belief_shown, bool(reply.signals.framework_unfit))
+    if not holding:
+        after = rec.with_belief(after, reply.signals.belief_shown, bool(reply.signals.framework_unfit))
     # `due`: the offer was due on this reply; one that made it leaves the count unread, since it is no longer due.
     after = rec.with_offer_held(after, due)
     if pending := reply.request_open.strip()[:rec.REQUEST_CHARS]:

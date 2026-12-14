@@ -1,5 +1,5 @@
 // ABOUTME: The animated dot formation that stands for an exercise type (Phase 2 lookbook, Exercise Types): one shape
-// ABOUTME: and motion per type, in the type's dot colour and the topic's completion shades, drawn with Skia on the UI thread.
+// ABOUTME: and motion per type, in the type's dot colour and the topic's gradient, drawn with Skia on the UI thread.
 
 import { memo } from 'react';
 import { Canvas, Picture, createPicture } from '@shopify/react-native-skia';
@@ -15,8 +15,8 @@ export interface DotFormationProps {
   size: number;
   /** The dots' colour while the formation moves, as "#RRGGBB". */
   color: string;
-  /** The four shades the formation settles into at rest, lightest first. */
-  completion: readonly string[];
+  /** The topic's four shades, lightest first, which the formation colours with and settles into at rest. */
+  gradient: readonly string[];
   /** Animating (during playback) or holding a gentle idle. */
   playing?: boolean;
   /** The completion state: four monochromatic shades, no motion. */
@@ -30,13 +30,13 @@ export interface DotFormationProps {
   accessibilityLabel?: string;
 }
 
-function DotFormationCanvas({ type, size, color, completion, playing = false, resting = false, building = false, variant = 0, accessibilityLabel }: DotFormationProps) {
+function DotFormationCanvas({ type, size, color, gradient, playing = false, resting = false, building = false, variant = 0, accessibilityLabel }: DotFormationProps) {
   const { seconds, built, rest } = useFormationMotion(playing, resting, building);
   const moving = parseHex(color);
-  const shades = completion.map(parseHex);
+  const shades = gradient.map(parseHex);
 
   const picture = useDerivedValue(() =>
-    createPicture((canvas) => drawDotFormation(canvas, { type, size, seconds: seconds.get(), built: built.get(), variant, moving, completion: shades, rest: rest.get() }), { width: size, height: size }),
+    createPicture((canvas) => drawDotFormation(canvas, { type, size, seconds: seconds.get(), built: built.get(), variant, moving, gradient: shades, rest: rest.get() }), { width: size, height: size }),
   );
 
   return (

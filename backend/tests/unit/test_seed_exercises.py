@@ -17,9 +17,9 @@ def test_every_manifest_entry_has_its_own_id_and_every_recording_its_own_file_an
     entries = load_manifest()
     recorded = [e for e in entries if e.filename is not None]
 
-    assert (len(entries), len(recorded)) == (67, 31), "the client's list: 67 items, 31 of them recorded"
+    assert (len(entries), len(recorded)) == (67, 34), "the client's list: 67 items, 34 of them recorded"
     assert len({e.id for e in entries}) == 67
-    assert len({e.filename for e in recorded}) == 31
+    assert len({e.filename for e in recorded}) == 34
     assert all(e.duration_minutes > 0 for e in recorded)
     assert all(e.category in set(LibrarySection) for e in entries)
 

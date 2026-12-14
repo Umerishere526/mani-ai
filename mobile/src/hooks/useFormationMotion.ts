@@ -10,8 +10,8 @@ const MAX_FRAME_SECONDS = 0.05;
 const SETTLE_MS = 1500;
 
 /**
- * `building` restarts the formation's build (the Stories spiral drawing itself, the Movement lines coming in one by
- * one) each time it turns true; otherwise the formation shows fully formed.
+ * `building` restarts the formation's build and its motion (the Stories spiral drawing itself, the Movement lines
+ * coming in one by one) each time it turns true; otherwise the formation shows fully formed.
  */
 export function useFormationMotion(playing: boolean, resting: boolean, building: boolean) {
   const calm = useReducedMotion();
@@ -29,9 +29,13 @@ export function useFormationMotion(playing: boolean, resting: boolean, building:
     rest.set(withTiming(resting ? 1 : 0, { duration: SETTLE_MS }));
   }, [rest, resting]);
 
+  // Its motion starts again with the build, so what follows the build (the Stories recolouring, the light along the
+  // Movement lines) starts after it.
   useEffect(() => {
-    if (building && !calm) built.set(0);
-  }, [built, building, calm]);
+    if (!building || calm) return;
+    built.set(0);
+    seconds.set(0);
+  }, [built, seconds, building, calm]);
 
   useFrameCallback((frame) => {
     const step = Math.min(MAX_FRAME_SECONDS, (frame.timeSincePreviousFrame ?? 0) / 1000) * pace.get();

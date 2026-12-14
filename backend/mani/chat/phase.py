@@ -112,8 +112,10 @@ def after_turn(record: dict, *, now: str, signals: Signals, finished_set: bool, 
         return {**record, rec.PHASE: PRACTICAL}
     if now == UNDERSTAND and help_begins(record, signals, none_active):
         # Help they ask for outright begins the practical possibilities once the offer is settled, or where this reply
-        # says the framework would not help them now. Before the offer it is given and the phase holds.
-        return {**record, rec.PHASE: PRACTICAL}
+        # says the framework would not help them now. Before the offer it is given and the phase holds. With no offer
+        # made, the framework is set aside, so it comes only if they ask for it and never among the practical options.
+        moved = {**record, rec.PHASE: PRACTICAL}
+        return moved if _offer_settled(record, signals, none_active) else {**moved, rec.SET_ASIDE: True}
     if turning_back(record, now) and not rec.unresolved_heard(record):
         return {**record, rec.UNRESOLVED_HEARD: True}
     agreed = gathers or (rec.plan_agreed(record) and not offers_or_starts)

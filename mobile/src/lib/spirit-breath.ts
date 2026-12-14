@@ -1,14 +1,5 @@
-// ABOUTME: The arithmetic of the breath: the dot formations' even eight-second cycle, the spirit's and the breathing
-// ABOUTME: ring's breaths, and the halo the spirit's breath shapes. Pure so the drawings can be held to it in tests.
-
-/** Seconds for one in-and-out breath of the dot formations. */
-export const BREATH_SECONDS = 8;
-
-/** The dot formations' breath: 0 at the end of an out-breath, 1 at the top of an in-breath, eased so it never snaps. */
-export function breathPhase(seconds: number): number {
-  'worklet';
-  return (1 - Math.cos((2 * Math.PI * seconds) / BREATH_SECONDS)) / 2;
-}
+// ABOUTME: The arithmetic of the breath: the spirit's and the breathing ring's breaths, and the halo the spirit's breath
+// ABOUTME: shapes. Pure so the drawings can be held to it in tests.
 
 /** A breath's four phases, in seconds: in, a rest while full, out, a rest while empty. */
 export interface BreathPattern {

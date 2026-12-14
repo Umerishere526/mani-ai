@@ -46,7 +46,7 @@ export default function ExerciseCategoryScreen() {
           <LibraryLoading failed={exercises.failed} onRetry={exercises.retry} />
         ) : groups.length === 0 ? (
           <View className="items-center py-8">
-            <Text className="font-body text-[14px] text-pearl/80">{en.exercises.empty}</Text>
+            <Text className="font-body text-[14px] text-pearl/80">{en.exercises.comingSoonItem}</Text>
           </View>
         ) : (
           groups.map((group) => (

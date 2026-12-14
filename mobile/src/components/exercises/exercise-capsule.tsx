@@ -40,11 +40,11 @@ export function ExerciseCapsule({ exercise, palette, size, variant }: ExerciseCa
       accessibilityHint={exercise.recorded ? en.home.exerciseCardHint : undefined}
       accessibilityState={{ disabled: !exercise.recorded }}
     >
-      <Text className="font-body text-[11px] uppercase tracking-[1.5px]" style={{ color: LIBRARY_TEXT.muted }} numberOfLines={1}>
+      <Text className="font-body text-[13px] uppercase tracking-[1.5px]" style={{ color: LIBRARY_TEXT.muted }} numberOfLines={1}>
         {exercise.type}
       </Text>
       <View importantForAccessibility="no-hide-descendants">
-        <DotFormation type={type} size={size * FORMATION_OF_WIDTH} color={palette.dots[type]} completion={palette.completion[type]} variant={variant} />
+        <DotFormation type={type} size={size * FORMATION_OF_WIDTH} color={palette.dots[type]} gradient={palette.gradient} variant={variant} />
       </View>
       <View className="items-center">
         <Text className="text-center font-serif text-[15px] leading-[21px]" style={{ color: LIBRARY_TEXT.title }} numberOfLines={2}>

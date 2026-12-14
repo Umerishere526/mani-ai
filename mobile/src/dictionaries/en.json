@@ -36,11 +36,9 @@
     "continue": "Continue",
     "breath": {
       "title": "Take a\nDeep Breath",
-      "completeTitle": "How are you\nfeeling now?",
       "ringLabel": "Breathing timer",
-      "skip": "Skip",
-      "skipLabel": "Skip the breathing exercise",
-      "complete": "100%"
+      "startLine": "Let’s get\nstarted.",
+      "returnLine": "Good to see\nyou again."
     },
     "meet": {
       "title": "Meet mani",
@@ -447,7 +445,6 @@
   },
   "exercises": {
     "failedToLoad": "Failed to load exercises",
-    "empty": "No exercises available yet",
     "loadingExerciseLabel": "Loading exercise",
     "failedToLoadAudio": "Failed to load audio. Please try again.",
     "playbackFailed": "Playback failed. Please try again.",

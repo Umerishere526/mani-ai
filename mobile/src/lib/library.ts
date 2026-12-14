@@ -1,7 +1,13 @@
-// ABOUTME: How the library is laid out: topics two to a row with how many exercises each holds, a search over topic
+// ABOUTME: How the library is laid out: topics two to a row in the lookbook's order, a search over topic
 // ABOUTME: and exercise titles, a topic's own exercises before those under each subcategory, and the way to the player.
 
 import type { Exercise, ExerciseGroup, Topic } from '@/types/exercise';
+
+/** The exercises that have a recording: one without is left out of every list, so no card says "Coming soon"; a topic
+ * with none shows one "Coming soon" of its own (Manasa, 2026-12-12). */
+export function recordedOnly(exercises: Exercise[]): Exercise[] {
+  return exercises.filter((exercise) => exercise.recorded);
+}
 
 /** The player for an exercise, carrying its topic and type so the player takes their colours before it loads, and
  * its place among its topic's exercises of that type so its formation matches the one on the topic screen. */
@@ -61,13 +67,6 @@ export function groupBySubcategory(exercises: Exercise[]): ExerciseGroup[] {
     groups.set(exercise.subcategory, [...(groups.get(exercise.subcategory) ?? []), exercise]);
   }
   return [...groups].map(([subcategory, grouped]) => ({ subcategory, exercises: grouped }));
-}
-
-/** How many exercises each topic owns, keyed by topic id. */
-export function countByTopic(exercises: Exercise[]): Map<string, number> {
-  const counts = new Map<string, number>();
-  for (const exercise of exercises) counts.set(exercise.category, (counts.get(exercise.category) ?? 0) + 1);
-  return counts;
 }
 
 export interface LibrarySearch {

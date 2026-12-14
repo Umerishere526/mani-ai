@@ -1,5 +1,5 @@
 // ABOUTME: The Library's colours per topic: its Library Home colour (the lookbook's palette B), and from that one colour
-// ABOUTME: the topic screen's background, each exercise type's capsule (also its player's background), dots and completion shades.
+// ABOUTME: the topic screen's background, each exercise type's capsule (also its player's background), dots and gradient.
 
 import { FORMATION_TYPES, type FormationType } from './dot-formations';
 import { colors } from './tokens';
@@ -24,8 +24,9 @@ export interface TopicPalette {
   description: string;
   /** The play/pause button's background. */
   playButton: string;
-  /** Each exercise type's four shades its formation settles into at the end of an exercise. */
-  completion: Record<FormationType, Shades>;
+  /** The topic's gradient: four shades, lightest first, that the formations colour with while they play and settle
+   * into at the end of an exercise. */
+  gradient: Shades;
 }
 
 /** Colours every topic shares (lookbook, "Shared Screen Colors" and the topic screens' "Additional color specifications"). */
@@ -70,12 +71,13 @@ function shade(home: string, lightness: number, saturation?: number): string {
 /** How far each exercise type's capsule sits from the topic's colour in lightness, Breathing darkest and Movement
  * lightest: the steps between the lookbook's Boundaries capsules and its background. */
 const CAPSULE_STEPS = [-0.04, -0.026, 0.015, 0.033, 0.052, 0.074];
-/** The dots' lightness and strength of colour: a pale tint of the topic's hue, seen clearly on its darkest and its
- * lightest capsule alike. */
+/** The dots' lightness and strength of colour, which the gradient shares: a pale tint of the topic's hue, seen
+ * clearly on its darkest and its lightest capsule alike. */
 const DOT_LIGHTNESS = 0.92;
 const DOT_SATURATION = 0.42;
-/** The four resting shades' lightness, lightest first; the second is the dot colour itself. */
-const COMPLETION_LIGHTNESS = [0.96, DOT_LIGHTNESS, 0.82, 0.72];
+/** The gradient's four shades, lightest first: how far each sits from the topic's colour towards white. Far enough
+ * apart to tell apart, as Manasa asked for the breathing rings (2026-12-12), and each still clear on every capsule. */
+const GRADIENT_STEPS = [0.9, 0.78, 0.66, 0.54];
 
 function same<T>(value: T): Record<FormationType, T> {
   return Object.fromEntries(FORMATION_TYPES.map((type) => [type, value])) as Record<FormationType, T>;
@@ -96,7 +98,7 @@ function paletteOf(home: string, tint: { timer: string; description: string }): 
     timer: tint.timer,
     description: tint.description,
     playButton: home,
-    completion: same(COMPLETION_LIGHTNESS.map((step) => shade(home, step, DOT_SATURATION)) as Shades),
+    gradient: GRADIENT_STEPS.map((step) => shade(home, lightness + (1 - lightness) * step, DOT_SATURATION)) as Shades,
   };
 }
 

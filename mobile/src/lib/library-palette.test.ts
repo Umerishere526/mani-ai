@@ -1,5 +1,5 @@
 // ABOUTME: Holds the Library palette: a topic's screen is the colour of its Library Home capsule, its six exercise
-// ABOUTME: types are shades of that colour, and its dots are light enough to be seen on every one of them.
+// ABOUTME: types are shades of that colour, and its dots and four shades are light enough to be seen on every one of them.
 
 import { FORMATION_TYPES } from './dot-formations';
 import { TOPIC_PALETTES, topicPalette } from './library-palette';
@@ -36,13 +36,21 @@ describe('topicPalette', () => {
     expect(shades).toEqual([...shades].sort((a, b) => a - b));
   });
 
-  it.each(topics)('%s draws dots that stand out on every capsule and settle into four shades that include their own', (topic) => {
+  it.each(topics)('%s draws dots that stand out on every capsule', (topic) => {
     const palette = topicPalette(topic);
     for (const type of FORMATION_TYPES) {
       expect(palette.capsules[type]).toMatch(/^#[0-9A-F]{6}$/);
       expect(contrast(palette.dots[type], palette.capsules[type])).toBeGreaterThanOrEqual(3);
-      expect(palette.completion[type]).toHaveLength(4);
-      expect(palette.completion[type]).toContain(palette.dots[type]);
+    }
+  });
+
+  it.each(topics)('%s has four shades, lightest first, each clear on every capsule', (topic) => {
+    const palette = topicPalette(topic);
+    const shades = palette.gradient.map(brightness);
+    expect(shades).toEqual([...shades].sort((a, b) => b - a));
+    expect(new Set(shades).size).toBe(4);
+    for (const type of FORMATION_TYPES) {
+      for (const shade of palette.gradient) expect(contrast(shade, palette.capsules[type])).toBeGreaterThanOrEqual(2);
     }
   });
 

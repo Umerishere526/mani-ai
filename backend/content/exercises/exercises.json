@@ -718,7 +718,7 @@
     },
     {
       "id": "5c88c0a1-c738-41e8-ae18-441d10176034",
-      "filename": null,
+      "filename": "hand-on-heart-monkey-anchor.mp3",
       "title": "Hand on Heart / Monkey Anchor",
       "subtitle": null,
       "description": "Hand-on-Heart Breathing is a breathing exercise that combines gentle breathing with physical awareness to help ease stress, reduce mental fatigue, and regain focus.",
@@ -726,11 +726,11 @@
       "category": "Burnout",
       "displayOrder": 0,
       "showOnHomeScreen": false,
-      "durationMinutes": null
+      "durationMinutes": 3.6
     },
     {
       "id": "a3d2c65c-a3cc-4d32-ae78-7ff6edeb2362",
-      "filename": null,
+      "filename": "deep-release.mp3",
       "title": "Deep Release",
       "subtitle": null,
       "description": "Deep Release is a meditation that helps you reduce mental overload, release built-up tension, and regain clarity when you feel overwhelmed.",
@@ -738,11 +738,11 @@
       "category": "Burnout",
       "displayOrder": 1,
       "showOnHomeScreen": false,
-      "durationMinutes": null
+      "durationMinutes": 5.07
     },
     {
       "id": "241f1c88-0893-4064-a463-c585ad8208bc",
-      "filename": null,
+      "filename": "the-sorting-table.mp3",
       "title": "The Sorting Table",
       "subtitle": null,
       "description": "The Sorting Table is a visualization that helps you manage mental overload, identify priorities, and focus on what you can control when you're feeling burned out.",
@@ -750,7 +750,7 @@
       "category": "Burnout",
       "displayOrder": 2,
       "showOnHomeScreen": false,
-      "durationMinutes": null
+      "durationMinutes": 4.62
     },
     {
       "id": "811a28d4-2bbc-4009-9479-44d75ce2f3c9",
