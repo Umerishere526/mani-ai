@@ -94,6 +94,8 @@ async def test_a_collecting_topic_lists_other_topics_exercises_under_their_subca
     assert work[0].audio_path is None, "an unrecorded item is listed, with no audio"
     assert [(e.title, e.subcategory) for e in calm] == [("Breath", None), ("Story", None)]
     assert sorted(everything) == sorted([breath, story, unrecorded]), "the whole catalog lists each exercise once"
+    counts = {t.id: t.recorded_count for t in await exercises.list_topics(alice) if t.id in TOPICS}
+    assert counts == {"ZzLibraryCalm": 2, "ZzLibraryWork": 2}, "a topic counts the recorded exercises it lists"
 
 
 async def test_with_no_topics_seeded_the_categories_the_exercises_carry_are_the_topics(alice):

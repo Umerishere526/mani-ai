@@ -41,6 +41,8 @@ class LibraryTopic(Row):
     title: str
     blurb: str = ""
     display_order: int = 0
+    # How many recorded exercises its listing holds: its own and those it lists from other topics.
+    recorded_count: int = 0
 
 
 class AdminExercise(Exercise):
@@ -67,6 +69,15 @@ class ExerciseInput(BaseModel):
     # Which framework this exercise follows when it finishes. Null is the ordinary
     # library exercise, which is most of them.
     framework_id: str | None = None
+
+
+# The recorded, active exercises a topic's listing holds, as list_active(category=topic) lists them.
+_RECORDED_IN_TOPIC = """
+    (select count(*)::int from admin.exercises e
+      where e.is_active and e.audio_path is not null
+        and (e.category = {topic}
+             or exists (select 1 from admin.exercise_topic_links l where l.exercise_id = e.id and l.topic_id = {topic})))
+"""
 
 
 async def list_active(
@@ -100,14 +111,23 @@ async def list_topics(conn: asyncpg.Connection) -> list[LibraryTopic]:
     """The client's topics; until they are seeded (scripts/seed_exercises.py needs the recordings), one topic per
     category the active exercises already carry, titled from it, so the library is never empty (DEP-2, 2026-11-25)."""
     rows = await conn.fetch(
-        "select id, title, blurb, display_order from admin.library_topics order by display_order, title"
+        f"""
+        select t.id, t.title, t.blurb, t.display_order, {_RECORDED_IN_TOPIC.format(topic="t.id")} as recorded_count
+          from admin.library_topics t
+         order by t.display_order, t.title
+        """
     )
     if rows:
         return LibraryTopic.from_records(rows)
     categories = await conn.fetch(
-        "select distinct category from admin.exercises where is_active and category is not null order by category"
+        f"""
+        select c.category, {_RECORDED_IN_TOPIC.format(topic="c.category")} as recorded_count
+          from (select distinct category from admin.exercises where is_active and category is not null) c
+         order by c.category
+        """
     )
-    return [LibraryTopic(id=row["category"], title=section_title(row["category"]), display_order=place)
+    return [LibraryTopic(id=row["category"], title=section_title(row["category"]), display_order=place,
+                         recorded_count=row["recorded_count"])
             for place, row in enumerate(categories)]
 
 

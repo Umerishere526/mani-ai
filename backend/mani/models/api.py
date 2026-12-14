@@ -253,6 +253,8 @@ class TopicOut(BaseModel):
     title: str
     blurb: str = ""
     display_order: int = 0
+    # How many recorded exercises the topic lists, those it collects from other topics included; 0 shows "Coming soon".
+    recorded_count: int = 0
 
 
 class UploadUrlIn(BaseModel):
