@@ -39,13 +39,15 @@ OFFER_WHEN_IT_FITS = ("Introduce the framework, before any practical steps, once
 OFFER_HELD_FOR = 2
 OFFER_DUE_STAY = ("Their words show a belief or thought a framework can work on: \"{belief}\". The framework comes "
                   "next, but they come first. When their message tells you something new (a fear, a feeling, what "
-                  "happened, what they want) or answers a question you just asked about them, stay with it in this "
+                  "happened, what they want), corrects you, shows frustration with you, asks you outright for help "
+                  "or answers a question you just asked about them, stay with it in this "
                   "reply: respond to it and ask the one question it leads to. Introduce the framework in this reply, "
                   "as your phase says, only when their message leaves nothing new to stay with. When it would not "
                   "help them now, set framework_unfit to the reason.")
 OFFER_DUE = ("Their words show a belief or thought a framework can work on: \"{belief}\". Introduce the framework in "
              "this reply, as your phase says, after you take in what they just said. Only when this reply answers "
-             "something heavy, a correction or a question they just put to you does it wait for your next reply; when "
+             "something heavy, a correction, frustration with you, help they ask for outright or a question they "
+             "just put to you does it wait for your next reply; when "
              "it would not help them now, set framework_unfit to the reason.")
 # Said in understand while no offer was made, once a reply recorded a belief: the reply rewrites the field each turn,
 # so without this the latest belief replaced the one that carries the most (the father chat, 2026-12-13).
@@ -89,7 +91,7 @@ STAY_WITH_ANSWER = ("They were not helped by what you worked on, and this messag
                     "wording to use in this reply.")
 # The reply after one whose move to practical steps code refused, in understand before the offer.
 STEPS_REFUSED = ("Your last reply said they were ready for practical steps, but you do not know enough about them yet, so "
-                 "no steps or advice yet. First ask about them, whichever of these they have not said: what this is "
+                 "no steps or advice yet, except help they asked for outright. First ask about them, whichever of these they have not said: what this is "
                  "doing to them, what they fear it says about them, or what they want.")
 CONCLUDED = "You gave the conclusion already: never conclude again or repeat its Library recommendation."
 # A plan agreed on a reply that showed the close instead of the next question: this reply moves it on, with the job
@@ -273,7 +275,7 @@ def facts(
                          person_messages=person_messages, resources=config.resources)
     if not may_offer:
         lines.append(NO_OFFER)
-    if rec.on_ask_only(record):
+    if rec.on_ask_only(record) and may_offer:
         lines.append(ON_ASK)
     lines += _pause_lines(ctx, return_check, answering_return, checking_return, clarifying_return, suspended_for)
     if edited_from:
@@ -296,7 +298,9 @@ def _request_line(pending: str, *, in_framework: bool, offered: bool) -> str:
     it waits only if this reply starts the framework."""
     asked = f"They asked for something you have not fully given yet: {pending}."
     if in_framework:
-        return (f"{asked} When it is {PRACTICAL_HELP}, never give it inside the framework: {REQUEST_KEPT} Anything "
+        return (f"{asked} When it is {PRACTICAL_HELP}, never give it inside the framework: {REQUEST_KEPT} Only when "
+                "their latest message asks for it again outright, and the facts say the framework ends there, is it "
+                "given. Anything "
                 "else they asked for (an example, what a stage means) is given in this reply.")
     given = f"{asked} Give it in this reply, unless they have since said they no longer want it."
     if offered:
@@ -477,8 +481,8 @@ def _running_line(framework, phase: str | None, *, held: bool) -> str:
                  "have what they came for, never push on through the steps left: ask how they feel now and set action "
                  "to finish.")
     else:
-        after = (" It is the last stage. Once they have responded to the new belief, believing it or not, acknowledge "
-                 "it and never press it. When what they came with needs something done (a person to handle, a "
+        after = (" It is the last stage. Once its purpose is met and they have responded to the new belief, believing it "
+                 "or not, acknowledge it and never press it. When what they came with needs something done (a person to handle, a "
                  "decision to make), ask whether they are open to exploring practical options; when they accept the belief "
                  "and say a feeling is still there, ask whether they would like practical ways to manage what they "
                  "still feel. When they agree, set action to finish and ready_for_steps: that reply begins the options. Otherwise ask how they are "

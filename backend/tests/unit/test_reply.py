@@ -137,6 +137,16 @@ def test_a_correction_shows_the_acknowledgement_in_every_style():
         assert as_sent(_written(), style=style, their_messages=9, on_safety=False).text != both
 
 
+def test_something_heavy_shows_the_acknowledgement_in_every_style():
+    """A Reflective chat of 2026-12-14 answered "embarrassed that I was waiting for them" and "lonely even when we're
+    talking" in the acknowledgement, where both were hidden, so the replies went on as if she had not said them."""
+    both = "That left you carrying it alone. The timing is the part you can raise."
+    heavy = _written().model_copy(update={"question": Question(heavy="embarrassed that I was waiting")})
+    for style in ("directive", "reflective", "supportive"):
+        assert as_sent(heavy, style=style, their_messages=9, on_safety=False).text == both
+    assert as_sent(_written(), style="reflective", their_messages=9, on_safety=False).text != both
+
+
 def test_a_safety_conversation_always_shows_the_acknowledgement():
     """Her safety replies respond with care before the question, at any point in a conversation."""
     both = "That left you carrying it alone. The timing is the part you can raise."

@@ -249,8 +249,9 @@ def test_c_s_link_opens_the_reply_that_moves_to_d_and_d_never_reads_their_fact_f
     moving = phases_section("framework")
     assert "what they already told you for this stage in a few words, left out when an earlier reply said it" in moving
     # A Directive chat (2026-12-11): "my mother was the only person who ever believed I was good at this", said at B,
-    # got an analytical line while the caring one was written where the person never saw it.
-    assert "never the answer said back; after something heavy, your response to it" in moving
+    # got an analytical line while the caring one was written where the person never saw it. The caring line is the
+    # acknowledgement, which code shows after something heavy, so the moving reply is not asked for it a second time.
+    assert "never the answer said back)" in moving and "something heavy" not in moving
     assert "is said as they gave it: never tell them it is a reason to worry" in stages["dispute"]["purpose"]
 
 

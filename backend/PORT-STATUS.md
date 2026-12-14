@@ -1569,9 +1569,12 @@ the same change as the work.**
 - **The line that shows Mani heard them is its own part of the reply (`acknowledgement`), and code decides whether it
   is shown: in Supportive always, in Directive in Mani's first two replies, in Reflective never, and in every style
   when the conversation is on safety or they have just corrected Mani. What the instructions require Mani to say back or take in (a changed belief, a corrected
-  understanding, what they learned, what they want before an offer) and its response to something heavy they just
-  said (a loss, a death, a judgment about themselves, a fear) are part of the text and always shown; something heavy
-  is taken up before anything else, in every phase and inside the framework.**
+  understanding, what they learned, what they want before an offer) is part of the text and always shown. Its
+  response to something heavy they just said (a loss, a death, a judgment about themselves, a fear, shame,
+  loneliness) is the acknowledgement, which code shows in every style whenever Mani names something heavy in their
+  message, in every phase and inside the framework (2026-12-14).**
+  Because the response to something heavy was asked for in two fields and a Reflective chat hid it three times
+  (2026-12-14). `reply.Question.heavy`; `test_something_heavy_shows_the_acknowledgement_in_every_style`.
   Because Lolly asked on 2026-12-11 for the summaries to stop after the first or second exchange, five wording rules
   had not made them short, and her Reflective chats open on a question alone or one line that adds something
   (2026-12-11). Supportive shows it always because her Supportive threshold chats open nearly every reply with one

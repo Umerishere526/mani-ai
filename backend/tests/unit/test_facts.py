@@ -194,7 +194,7 @@ def test_the_acknowledgement_is_its_own_part_of_the_reply_and_what_must_be_said_
         # Three lines that mattered were hidden with the acknowledgement on 2026-12-11: a condolence for a father's
         # death, the answer to "I'm nobody in that family" inside the framework, and what she wanted before the offer.
         assert "what they just said they want before an offer" in prompt, style
-        assert "So does your response to something heavy they have just told you" in prompt, style
+        assert "name it in `question.heavy` and answer it in `acknowledgement`, which is then always shown" in prompt, style
 
 
 def test_a_set_s_questions_neither_count_toward_nor_are_told_the_open_chat_run():
@@ -428,8 +428,8 @@ def test_understand_is_her_phase_one_with_nothing_to_tick_off_and_cost_never_a_t
     # Three chats of 2026-12-11: after "it would mean I'm selfish" the next question was the next thing on the list,
     # and two of the three asked her quoted question word for word. The question comes from what they just said.
     assert "Ask one question, and take it from what they just said." in understand
-    # Something heavy is taken up first in every phase, so the rule sits where every phase reads it.
-    assert "take it up before anything else, in every phase and inside the framework" in core
+    # Something heavy is answered in every phase, so the rule sits where every phase reads it.
+    assert "Never leave it empty then, in every phase and inside the framework" in core
     assert "never worked through as a list" in understand and "How is this affecting you personally?" not in understand
     assert "never in the reply to something heavy they have just told you" in understand
     for name in CHECKLIST:

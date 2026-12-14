@@ -84,6 +84,9 @@ class Question(BaseModel):
     latest: str = Field(default="", description=(
         "Their latest message, in one word: answer, adds_more, asks_mani, corrects_you (they say you misunderstood them "
         "or missed their point), frustrated (with you), wants_to_stop or other."))
+    heavy: str = Field(default="", description=(
+        "The heavy thing their latest message tells you (a loss, a death, a judgment about themselves, a fear, shame, "
+        "loneliness), in a few of their words. Empty when it tells you none, or only one they told you before."))
     answered: str = Field(default="", description=(
         "When their latest message answers your last question: that answer in 8 words or fewer, in their words. Empty "
         "otherwise."))
@@ -205,7 +208,8 @@ class TurnReply(BaseModel):
         "event becomes past only when they say it happened. At most 10." + NO_GENDER))
     acknowledgement: str = Field(default="", description=(
         "The one short sentence that shows you heard them, exactly as they would read it; empty when your question "
-        "or your text already shows it. See Cadence in your instructions."))
+        "or your text already shows it, never empty when they just told you something heavy. See Cadence in your "
+        "instructions."))
     text: str = Field(description=(
         "What you add or give, exactly as they will read it, before your question: an insight, a connection, "
         "direction, or the help they asked for; empty when the question is enough by itself. It holds no "
@@ -239,7 +243,7 @@ ACKNOWLEDGED_REPLIES = 2
 
 
 # Her Reflective chats open on a question alone or on one line that adds something, never on their message said back
-# (mani-threshold-workplace-chat, Reflective, Phase 1), so Reflective shows no acknowledgement outside safety.
+# (mani-threshold-workplace-chat, Reflective, Phase 1), so Reflective shows an acknowledgement only where shows_acknowledgement names a reason.
 UNACKNOWLEDGED_STYLE = "reflective"
 
 
@@ -255,11 +259,12 @@ CORRECTS_MANI = "corrects_you"
 
 def shows_acknowledgement(reply: TurnReply, *, style: str, their_messages: int, on_safety: bool) -> bool:
     """Whether the person sees this reply's acknowledgement: whenever the conversation is on safety or their message
-    speaks of danger, or their message corrects Mani; otherwise always in Supportive, in Directive in Mani's first
+    speaks of danger, their message corrects Mani, or it tells Mani something heavy; otherwise always in Supportive, in Directive in Mani's first
     ACKNOWLEDGED_REPLIES replies to their own messages, and never in Reflective."""
     spoken = reply.safety.level != "none" or reply.safety.own_life != "none" or reply.safety.self_harm != "none"
     corrected = reply.question.latest.strip().lower() == CORRECTS_MANI
-    if on_safety or spoken or corrected or style == ALWAYS_ACKNOWLEDGED_STYLE:
+    heavy = bool(reply.question.heavy.strip())
+    if on_safety or spoken or corrected or heavy or style == ALWAYS_ACKNOWLEDGED_STYLE:
         return True
     return style != UNACKNOWLEDGED_STYLE and their_messages <= ACKNOWLEDGED_REPLIES
 

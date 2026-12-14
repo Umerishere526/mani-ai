@@ -574,6 +574,7 @@ async def _apply(
         "signals": [name for name, value in reply.signals if value is True or (name in ("framework_unfit", "asks_for") and value)],
         "unfit_because": reply.signals.framework_unfit, "asks_for": reply.signals.asks_for, "resource": decision.resource,
         "belief_shown": reply.signals.belief_shown.strip(),
+        "heavy": reply.question.heavy.strip() or None,
         "offer_due": due or None,
         "action": reply.action, "framework": reply.framework, "stage": reply.stage,
         "acknowledgement": {"text": reply.acknowledgement.strip(), "shown": shows_acknowledgement(
