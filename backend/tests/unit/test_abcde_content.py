@@ -120,7 +120,7 @@ def test_d_challenges_the_conclusion_never_the_experience_and_e_follows_the_styl
     # they have done. "Your brother is responsible for calling you selfish" said her rule in words nobody uses: her
     # threshold chat says "Their behavior is their responsibility."
     reflective = (PROMPTS_DIR / "style_reflective.md").read_text()
-    assert "never for their agreement" in reflective
+    assert "never ask for their agreement" in reflective
     assert "behavior is their responsibility" in dispute["purpose"]
     # Each style's way at E is said once, in its own style file.
     for style in ("directive", "reflective", "supportive"):
@@ -243,7 +243,10 @@ def test_c_s_link_opens_the_reply_that_moves_to_d_and_d_never_reads_their_fact_f
     link was said on entering C and again on entering D, and B restated the event A had just stated."""
     stages = abcde["stages"]
     consequence = stages["consequence"]["purpose"]
-    assert "how what they did can feed it, is said once in the whole framework" in consequence
+    # A Supportive chat of 2026-12-14: "which may give you fewer chances to see how he responds" could read as her
+    # being the cause of being left out.
+    assert "how what they did can keep it going, never said as their fault" in consequence
+    assert "is said once in the whole framework" in consequence
     assert "as the first sentence of the reply that moves to D" in consequence
     assert "Once both are told, link the belief" not in consequence
     moving = phases_section("framework")
@@ -300,7 +303,12 @@ def test_d_keeps_what_they_found_against_the_belief_and_asks_what_they_have_seen
     dispute = abcde["stages"]["dispute"]
     assert "Never take away what they found that challenges it" in dispute["purpose"]
     reflective = (PROMPTS_DIR / "style_reflective.md").read_text()
-    assert "ask what they have seen or tried that bears on it" in reflective
+    # A Reflective chat of 2026-12-14: D gave the manager's side ("may value your dependability without having
+    # decided to keep you in your current role") before she had weighed anything. The evidence is asked for first.
+    assert "ask first what makes them think it and whether anything points another way" in reflective
+    assert "comes only from what they bring" in reflective
+    # In every style: their reading of the other person may be questioned, never replaced with Mani's own.
+    assert "Never put your own reading of what the other person thinks or intends in its place." in dispute["purpose"]
 
 
 def test_a_stage_already_clear_asks_something_new_and_never_for_a_confirmation_or_a_choice():
@@ -320,6 +328,9 @@ def test_a_stage_already_clear_asks_something_new_and_never_for_a_confirmation_o
     assert "they've chosen the one" not in guide
     # B puts the belief as the question; two chats asked "How certain does that outcome feel to you?" there.
     assert "Put it to them as the question: whether that is what they believe" in guide
+    # Two chats of 2026-12-14 put a belief at B that she corrected, and went on to C on Mani's own rewording.
+    assert "When they correct it, say the corrected belief in their words and ask whether that is it" in guide
+    assert "as first said or as said back after their correction" in guide
     # The whole belief, never only its last part (muhammad, 2026-12-08): the reasons they give and what they conclude.
     assert "say the whole of it back in their words" in guide and "never only its last part" in guide
     assert "Thoughts that belong together, one being the reason for another, are one belief" in abcde

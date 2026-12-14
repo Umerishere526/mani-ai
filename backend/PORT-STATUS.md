@@ -152,6 +152,17 @@ the same change as the work.**
 
 ## Decisions in force
 
+- **Before the framework, a reply to a conclusion they just stated about themselves or about someone adds a
+  connection between things they told you or what matters to them in it, never the other side of the conclusion and
+  never a step they did not ask for; a new feeling, or something of Mani's they set aside, is answered first. A
+  question that doubts themselves asks Mani for nothing and is explored. In Reflective, D asks first what makes them
+  think it and whether anything points another way, and another way to see it comes only from what they bring. In every
+  style, D never puts Mani's own reading of what the other person thinks or intends in place of theirs. A belief they correct at B is said back and confirmed before C.**
+  Because a Reflective chat gave the other side of her conclusion at her 2nd and 7th messages and at D, and went on
+  from B on Mani's own rewording of her correction (2026-12-14). Reflective's D and the confirmation at B depart from
+  her example chats, which are one scenario each (muhammad, 2026-12-14); to be flagged to Lolly and Manasa.
+  `## understand` in `content/prompts/phases.md`, `style_reflective.md`, stage B in `content/frameworks/abcde.md`,
+  `reply.Signals.asks_for`; `test_abcde_content.py`, `test_facts.py`. Not yet seen live.
 - **When they choose Keep chatting, say the same in their own words, or say no to the offer, the framework is skipped
   and the conversation moves to the practical possibilities; the framework comes back only if they ask for it. When
   the belief the offer named comes back in their own words, Mani takes it up in ordinary conversation, as it does
@@ -166,7 +177,7 @@ the same change as the work.**
   `rec.went_on_without`; `test_keep_chatting_sets_the_offer_aside_and_it_comes_back_only_when_they_ask`,
   `test_after_keep_chatting_the_belief_the_offer_named_is_taken_up_in_conversation_when_it_returns`.
 - **Whether a message means they want to end the conversation is Mani's to judge from the whole conversation, and no
-  phrase decides it in code. When they are finished, Mani says goodbye and asks nothing; when it is unclear what they
+  phrase decides it in code. When they are finished, Mani says goodbye and asks nothing; once something was worked through with them, the goodbye also recommends one Library exercise by name and counts as the conclusion given (muhammad, 2026-12-14: the cadence always ends with one; `phase.worked_through`, `facts.LEAVING`, `test_a_goodbye_that_recommends_an_exercise_after_work_is_the_conclusion_given`); when it is unclear what they
   are finished with, Mani asks; when they want to stop out of frustration with Mani or with where the conversation
   went, Mani first corrects course with one question from a new angle, and says goodbye if they still want to stop**
   (muhammad, 2026-12-08). Because the client's V2 protocol reads a statement in its context and never by a keyword
@@ -901,7 +912,7 @@ the same change as the work.**
   `test_not_sure_inside_the_framework_is_met_with_judgment_and_never_the_same_question`,
   `test_the_closing_replies_never_say_their_answer_or_the_last_reply_again` in `test_abcde_content.py`; stage
   `effective` in `content/frameworks/abcde.md`, `## framework`, `## takeaway` and `## effectiveness` in
-  `content/prompts/phases.md`. The prompt size limit is 30,150 characters (`test_facts.PROMPT_BUDGET`, raised from 29,750 on 2026-12-11, from 30,050 on 2026-12-12 for the clause that lets a phase hold back an outright ask, and from 30,100 the same day for the wording that serves two frameworks), and the reply that ends the framework may be 2,450 longer (`ENDING_REPLY_BUDGET`, raised from 2,300 on 2026-12-11), and a style's
+  `content/prompts/phases.md`. The prompt size limit is 30,700 characters (`test_facts.PROMPT_BUDGET`, raised from 29,750 on 2026-12-11, from 30,050 on 2026-12-12 for the clause that lets a phase hold back an outright ask, from 30,100 the same day for the wording that serves two frameworks, from 30,150 on 2026-12-14 for Reflective's D and the corrected belief at B, from 30,250 the same day for the rule on what they do not accept, from 30,500 the same day for the Library exercise at a goodbye, and from 30,600 the same day for the link at the move to D never reading as blame), and the reply that ends the framework may be 2,450 longer (`ENDING_REPLY_BUDGET`, raised from 2,300 on 2026-12-11), and a style's
   `## abcde` section may hold four of her exchanges. Seen live on 2026-12-10: E and "not sure" in one chat, the
   conclusion in two (a step chosen, none chosen). Seen live on 2026-12-11 for an accepted belief with the feeling
   remaining; the other cases not yet. Seen live on 2026-12-11 in one Directive chat: the conclusion said what they
@@ -1501,7 +1512,7 @@ the same change as the work.**
 - **Phase 1 follows her benchmarks: each reply asks one question, taken from what they just said; before the
   framework Mani understands the concrete problem, what they tried, what they fear or concluded, what is at stake,
   how it affects them and what they want, in whatever order the conversation gives them and never worked through as
-  a list; the offer comes once Mani understands these, never in the reply to something heavy, and never before their
+  a list; the offer comes once Mani understands these, never in the reply to something heavy until the offer has been held three replies in a row, after which something heavy is answered and the framework is still introduced (2026-12-14: due at her 4th message, made at her 9th; `facts.OFFER_FIRM`, `OFFER_HELD_MOST`); a reply the offer waits on asks the one question their message leads to, never the next thing not yet asked (2026-12-14), and never before their
   fifth message** (muhammad, 2026-12-02; the order and the offer's timing changed 2026-12-11).
   Because three chats of 2026-12-11 showed Mani choosing its next question from the list and passing over "it would
   mean I'm selfish", and muhammad ruled that understanding may take more turns and a late offer is not a fault
@@ -1568,10 +1579,10 @@ the same change as the work.**
   `test_someone_still_unsure_who_adds_nothing_more_gets_the_conclusion_and_is_not_asked_how_they_feel_again`.
 - **The line that shows Mani heard them is its own part of the reply (`acknowledgement`), and code decides whether it
   is shown: in Supportive always, in Directive in Mani's first two replies, in Reflective never, and in every style
-  when the conversation is on safety or they have just corrected Mani. What the instructions require Mani to say back or take in (a changed belief, a corrected
+  when the conversation is on safety, or they have just corrected Mani or not accepted something it said (2026-12-14: Mani went on as if they had agreed; `reply.Question.disagrees`, `test_a_disagreement_shows_the_acknowledgement_in_every_style`). What the instructions require Mani to say back or take in (a changed belief, a corrected
   understanding, what they learned, what they want before an offer) is part of the text and always shown. Its
-  response to something heavy they just said (a loss, a death, a judgment about themselves, a fear, shame,
-  loneliness) is the acknowledgement, which code shows in every style whenever Mani names something heavy in their
+  response to something heavy they just said (a loss, a death, shame, loneliness, a harsh judgment of their own
+  worth; narrowed 2026-12-14 after a Directive chat marked all eight Phase 1 replies) is the acknowledgement, which code shows in every style whenever Mani names something heavy in their
   message, in every phase and inside the framework (2026-12-14).**
   Because the response to something heavy was asked for in two fields and a Reflective chat hid it three times
   (2026-12-14). `reply.Question.heavy`; `test_something_heavy_shows_the_acknowledgement_in_every_style`.

@@ -147,6 +147,15 @@ def test_something_heavy_shows_the_acknowledgement_in_every_style():
     assert as_sent(_written(), style="reflective", their_messages=9, on_safety=False).text != both
 
 
+def test_a_disagreement_shows_the_acknowledgement_in_every_style():
+    """muhammad, 2026-12-14: when they accept only part of what Mani said, or none of it, Mani sometimes went on as if
+    they had agreed. What it now understands of their view is the acknowledgement, and it reaches them."""
+    both = "That left you carrying it alone. The timing is the part you can raise."
+    disagreed = _written().model_copy(update={"question": Question(disagrees="yes, but that's not the whole story")})
+    for style in ("directive", "reflective", "supportive"):
+        assert as_sent(disagreed, style=style, their_messages=9, on_safety=False).text == both
+
+
 def test_a_safety_conversation_always_shows_the_acknowledgement():
     """Her safety replies respond with care before the question, at any point in a conversation."""
     both = "That left you carrying it alone. The timing is the part you can raise."

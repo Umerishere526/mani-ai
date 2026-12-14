@@ -125,3 +125,65 @@ over-marked. Offer due at her 4th, offered at her 8th: replies 6 and 7 answered 
 waited twice more. Complete through options, takeaway and conclusion. Faults: B again a yes/no question holding two
 beliefs, one of which ("not good enough") she had already set aside at her 3rd, and she corrected it; at reply 2 the
 shown acknowledgement sat in front of a text that began "Not necessarily."; "painful"/"hurt" in three of the five lines.
+
+**The early counter-view (trace of `abdae72f`, 2026-12-14).** Three causes, all ours. Her 2nd: "wouldn't my manager
+have recognised it by now?" was read as `asks_for: answer`, and any answer argues with her. Her 7th (and 3rd, 5th):
+move `highlight`; "every reply adds something: an insight" with the hearing line already in the acknowledgement
+leaves the other side of her conclusion as the nearest insight. D: Reflective was told to "name another way to see
+it". Changed with muhammad's approval: the five wordings in Decisions in force (first entry), 86 characters of
+repetition the facts already say removed, limit 30,250. Reflective's framework prompt has 8 characters of room and
+its ending reply 3: the next rule there needs repetition found first. muhammad, same day: her example chats are one
+scenario each, so "her chat does otherwise" is not a reason to reject a finding. Not seen live.
+
+**A question without a question mark, and a disagreement passed over (muhammad, 2026-12-14).** No code reads "?" in
+their message: it is the model's cue, because `asks_for` said "outright" and three rules say "I don't know what to
+do" is not a request (boss chat, her 6th, no "?": read as asking nothing; promotion chat, her 2nd, with "?": a
+self-doubting question answered). `question.latest` holds one word and none for "accepts only part", so "yes,
+but…" was an answer and Mani moved on. Changed with his approval: `question.disagrees` (code shows the
+acknowledgement when it is filled), the rule beside "When they correct you", `asks_for` judged by what they want and
+never by a question mark, limit 30,500. `latest` stays: stopping, frustration, corrections and the safety answer read
+it. Code does not hold a stage when they disagree; see one live chat first. Not seen live.
+
+**Directive chat on all of today's changes (muhammad's, passed over for promotion, local thread `647be11a`, 24
+replies, $0.71).** Claude rated it 4.0 of 5. Worked: no counter-view in Phase 1 (each text a connection); the belief
+she corrected at B was said back and confirmed before C; E, the options and the worry about "not ready" followed
+her shapes. Faults: `question.heavy` was filled on all 8 Phase 1 replies ("I don't want to come across as
+constantly asking for recognition" among them), so Directive opened every one with a line that mostly said her
+words back, where the 2026-12-11 decision shows it in the first two only; the same marking held the due offer five
+times (due at her 4th, made at her 9th); B was again one 55-word yes/no question; after Feel the same and "leave
+things here" the goodbye named what she learned but not the step she chose, and Go to Library showed with no
+resource named. `disagrees` was never filled and nothing in the chat called for it. The heavy list ("a fear, a
+judgment about themselves") is too wide for a chat about self-doubt: not changed yet.
+
+**After the Directive chat (2026-12-14, muhammad approved).** The heavy list is narrowed to a loss, a death, shame,
+loneliness and a harsh judgment of their own worth ("a fear" and "a judgment about themselves" covered every
+message in a chat about self-doubt). The offer is held at most three replies in a row for something heavy
+(`facts.OFFER_FIRM`); a correction, frustration or help asked for still makes it wait. No Library at the end: after
+Feel the same she said "leave things here", read as a wish to stop, and the goodbye rule ("offers nothing") beat the
+conclusion the facts described. A goodbye once something was worked through now recommends one exercise, is told the
+titles on every such reply (`facts.LEAVING`), and counts as the conclusion given. Code cannot make the model name
+one: watch `resource` in the trace. Limit 30,600. Do not revert a measuring edit with `git checkout` while approved
+changes are uncommitted in the same file: measure from the lengths. Not seen live.
+
+**D in every style (2026-12-14, muhammad approved).** "Never put your own reading of what the other person thinks or
+intends in its place" moved from Reflective's line into the shared D purpose of `abcde.md`: it is not a style
+matter. Asking for the evidence both ways first stays Reflective only, because her appendix sets D apart by style
+(Directive challenges, Supportive challenges gently, Reflective invites). Reflective has 7 characters of room.
+
+**Supportive chat on the full day's changes (muhammad's, left out of planning meetings, local thread `9bd9bb28`, 23
+replies, $0.63).** Claude rated it 4.5 of 5, the best of the day. `heavy` filled once in 23 (narrowed list); offer
+due at her 4th, made at her 7th, after asking what she wants; B was one belief in 29 words and she confirmed it; D
+drew out her own evidence; a partly accepted belief at E got a closer one; "I'm not sure yet" was explored and the
+conclusion named her step, accepted that she is unsure, and recommended an exercise by title. Faults, all small:
+"makes sense" in four replies and "How would you feel about…" in three; two either/or questions back to back after
+"not sure yet"; the conclusion said her most-helpful answer back ("You said you feel more confident…"), against the
+decision of 2026-12-11; `asks_for` read as practical_help on the Try it tap, with no effect. `disagrees` stayed
+empty at two "yes, but" answers (D and E) that Mani did take up, so the field is still unproven.
+
+**After the Supportive chat (2026-12-14, muhammad approved).** The link said at the move to D ("how what they did
+can keep it going") is never said as their fault or as a cause of how the other person treats them. A reply the due
+offer waits on asks the one question their message leads to: `OFFER_DUE` had lost that clause, so after "I've lost
+something that was part of who I was" Mani asked what she wants, the one Phase 1 item not yet asked. Limit 30,700.
+Claude first told muhammad that C had skipped the feeling; wrong, C's purpose already says to ask only for the side
+not told, she had told the feeling in Phase 1, and the link sentence named it. Read the stage's purpose and the
+trace before agreeing with an outside review.

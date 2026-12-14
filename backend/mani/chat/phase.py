@@ -34,6 +34,12 @@ def current(record: dict, running: TechniqueState | None, open_offer: TechniqueS
     return stored if stored in RECORD_PHASES else UNDERSTAND
 
 
+def worked_through(record: dict, now: str) -> bool:
+    """Whether something was worked through with them and no conclusion was given yet: a framework ended, or the
+    conversation reached its practical options or what follows them. A goodbye there recommends a Library exercise."""
+    return not rec.concluded(record) and (bool(rec.finished(record)) or now in (PRACTICAL, TAKEAWAY, EFFECTIVENESS))
+
+
 def turning_back(record: dict, now: str) -> bool:
     """Whether the conversation stepped back after a set and is finding what is still unresolved: each reply then
     asks the one question that turns back to it."""
