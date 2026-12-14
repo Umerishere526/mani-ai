@@ -343,7 +343,17 @@ def test_a_wish_to_stop_before_the_conclusion_shows_the_close_once_and_the_concl
     assert labels(decided(reply(question=stop), record={"phase": "effectiveness", **d.phased})) == []
 
 
-def test_not_helped_while_a_set_runs_ends_it_and_steps_back():
+def test_a_goodbye_that_recommends_an_exercise_after_work_is_the_conclusion_given():
+    """A Directive chat of 2026-12-14: after Feel the same she said "leave things here", and the goodbye named what she
+    learned with no exercise, under Go to Library. muhammad: the cadence always ends with one. A goodbye that names a
+    real exercise once something was worked through is the conclusion, so it is never recommended a second time."""
+    leaving = reply(question=Question(latest="wants_to_stop"), resource="Winding Down for Sleep")
+    d = decided(leaving, record={"phase": "practical"})
+    assert labels(d) == ["Continue chatting", "Go to Library"] and d.resource == "Winding Down for Sleep"
+    assert d.phased == {"close_shown": True, "concluded": True, "phase": "after"}
+    early = decided(leaving, record={"phase": "understand"})
+    assert "concluded" not in early.phased and "phase" not in early.phased
+
     """Spec section 9: not helped from inside the set goes back to understand once, to practical after."""
     told = reply(stage="consequence", signals=Signals(not_helped=True))
     d = decided(told, running=running("abcde", "belief"))

@@ -575,6 +575,7 @@ async def _apply(
         "unfit_because": reply.signals.framework_unfit, "asks_for": reply.signals.asks_for, "resource": decision.resource,
         "belief_shown": reply.signals.belief_shown.strip(),
         "heavy": reply.question.heavy.strip() or None,
+        "disagrees": reply.question.disagrees.strip() or None,
         "offer_due": due or None,
         "action": reply.action, "framework": reply.framework, "stage": reply.stage,
         "acknowledgement": {"text": reply.acknowledgement.strip(), "shown": shows_acknowledgement(

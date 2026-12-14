@@ -193,8 +193,11 @@ def decide(
         decision = dataclasses.replace(decision, prompts=[])
     elif stopping:
         # The closing buttons show once in a conversation; the conclusion still comes if they carry on.
-        decision = dataclasses.replace(decision, prompts=closing_buttons(decision.library),
-                                       phased={**decision.phased, rec.CLOSE_SHOWN: True})
+        closed = {**decision.phased, rec.CLOSE_SHOWN: True}
+        if decision.resource and phase.worked_through(record, now):
+            # A goodbye that recommends an exercise once something was worked through is the conclusion given.
+            closed = {**closed, rec.CONCLUDED: True, rec.PHASE: phase.AFTER}
+        decision = dataclasses.replace(decision, prompts=closing_buttons(decision.library), phased=closed)
     return decision
 
 

@@ -297,7 +297,7 @@ LONGEST_SUMMARY = ("The user is dealing with a manager who hands out work at the
 
 # Raised from 24,000 for the rules of 2026-12-08; the repetition found that day was about 340 characters (muhammad).
 # 27,200 holds D's further question when they say nothing challenges the belief (muhammad, 2026-12-09).
-PROMPT_BUDGET = 30_150
+PROMPT_BUDGET = 30_700
 # The reply that ends the framework and begins the options is written with the framework's rules and the practical
 # phase's together: one reply in a conversation (muhammad agreed the ceiling, 2026-12-04). It rises with
 # PROMPT_BUDGET, since it carries the same framework rules.
@@ -381,6 +381,15 @@ def test_a_due_offer_stays_with_what_they_just_said_and_is_introduced_after_two_
         assert stay in told and "only when their message leaves nothing new to stay with" in told and firm not in told
     after_two = facts_for(ctx(), record={**belief, "offer_held": 2}, person_messages=7)
     assert firm in after_two and stay not in after_two
+    assert "something heavy" in after_two and "does it wait for your next reply" in after_two
+    # A Supportive chat of 2026-12-14: the offer waited for "I've lost something that was part of who I was", and the
+    # reply asked what she wants, the one thing not asked yet, not about what she had just said.
+    assert "this reply then asks the one question their message leads to" in after_two
+    # A Directive chat of 2026-12-14: every reply answered something heavy, so the offer due at her 4th message came
+    # at her 9th. After one more reply held, something heavy is answered and the framework is still introduced.
+    after_three = facts_for(ctx(), record={**belief, "offer_held": 3}, person_messages=8)
+    assert "something heavy is answered in your acknowledgement and the framework is still introduced" in after_three
+    assert "does it wait for your next reply" not in after_three and stay not in after_three
     assert rec.with_offer_held({"offer_held": 1}, True) == {"offer_held": 2}
     assert rec.with_offer_held({"offer_held": 2}, False) == {}
 
@@ -428,6 +437,10 @@ def test_understand_is_her_phase_one_with_nothing_to_tick_off_and_cost_never_a_t
     # Three chats of 2026-12-11: after "it would mean I'm selfish" the next question was the next thing on the list,
     # and two of the three asked her quoted question word for word. The question comes from what they just said.
     assert "Ask one question, and take it from what they just said." in understand
+    # A Reflective chat of 2026-12-14 answered "maybe I'm not good enough" and "not worth investing in" with the
+    # other side of each, and went back to a doubt she had just set aside.
+    assert "Never the other side of that conclusion, and never a step they did not ask for." in understand
+    assert "never return to a doubt they just set aside" in understand
     # Something heavy is answered in every phase, so the rule sits where every phase reads it.
     assert "Never leave it empty then, in every phase and inside the framework" in core
     assert "never worked through as a list" in understand and "How is this affecting you personally?" not in understand
@@ -677,7 +690,7 @@ def test_the_reply_that_concludes_is_told_the_titles_in_the_conversations_sectio
     assert "Winding Down for Sleep" in text and "Strengthening Your Confidence" not in text
     elsewhere = facts(ctx(), config, **{**FACT_ARGS, "record": {"phase": "effectiveness"}})
     assert "Winding Down for Sleep" in elsewhere and "Strengthening Your Confidence" in elsewhere
-    for record in ({"phase": "practical"}, {"phase": "after", "concluded": True}, {}):
+    for record in ({"phase": "after", "concluded": True}, {}):
         assert "Winding Down for Sleep" not in facts(ctx(), config, **{**FACT_ARGS, "record": record})
     held = facts(ctx(), config, **{**FACT_ARGS, "record": concluding, "holding": True})
     assert "Winding Down for Sleep" not in held
@@ -777,3 +790,23 @@ def test_inside_the_framework_no_practical_step_or_recommendation_is_given_and_e
     assert "wait for the practical phase" in section and "never say which choice you would make" in section
     # Her D asks about something untried ("Have you tried telling him what you can realistically deliver…?").
     assert "At D, something they have not tried may be put to them as a question, never as a step to take." in section
+
+
+def test_a_goodbye_after_work_is_told_which_exercises_it_may_recommend():
+    """muhammad, 2026-12-14: the cadence always ends with a Library exercise, also when they leave before the
+    conclusion. Once the options began or a framework ended, every reply is told the titles and that a goodbye
+    recommends one; never before any work, after the conclusion, or while a safety worry is open."""
+    leaving = "If they want to stop here, your goodbye recommends one Library exercise"
+    titles = "The Library exercises you may recommend, by exact title:"
+    config = dataclasses.replace(CONFIG, resources={"Winding Down for Sleep": "Sleep"})
+
+    def told_for(context, record):
+        return facts(context, config, **{**FACT_ARGS, "state": State(context.thread.safety), "record": record})
+
+    for record in ({"phase": "practical"}, {"phase": "takeaway"}, {"phase": "effectiveness"},
+                   {"phase": "understand", "finished": ["abcde"]}):
+        told = told_for(ctx(), record)
+        assert leaving in told and told.count(titles) == 1, record
+    assert leaving not in told_for(ctx(), {"phase": "understand"})
+    assert leaving not in told_for(ctx(), {"phase": "after", "concluded": True})
+    assert leaving not in told_for(ctx(safety="unsure"), {"phase": "practical"})

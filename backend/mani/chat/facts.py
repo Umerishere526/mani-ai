@@ -47,8 +47,17 @@ OFFER_DUE_STAY = ("Their words show a belief or thought a framework can work on:
 OFFER_DUE = ("Their words show a belief or thought a framework can work on: \"{belief}\". Introduce the framework in "
              "this reply, as your phase says, after you take in what they just said. Only when this reply answers "
              "something heavy, a correction, frustration with you, help they ask for outright or a question they "
-             "just put to you does it wait for your next reply; when "
+             "just put to you does it wait for your next reply: this reply then asks the one question their message "
+             "leads to, never one about something else you have not asked yet; when "
              "it would not help them now, set framework_unfit to the reason.")
+# Said once the offer was held OFFER_HELD_MOST replies in a row: something heavy no longer makes it wait (a Directive
+# chat of 2026-12-14 answered something heavy on every reply, and the offer due at her 4th message came at her 9th).
+OFFER_HELD_MOST = 3
+OFFER_FIRM = ("Their words show a belief or thought a framework can work on: \"{belief}\". Introduce the framework "
+              "in this reply, as your phase says, after you answer what they just said. It waits for your next "
+              "reply only when they correct you, are frustrated with you or ask outright for help; something heavy "
+              "is answered in your acknowledgement and the framework is still introduced. When it would not help "
+              "them now, set framework_unfit to the reason.")
 # Said in understand while no offer was made, once a reply recorded a belief: the reply rewrites the field each turn,
 # so without this the latest belief replaced the one that carries the most (the father chat, 2026-12-13).
 BELIEF_KEPT = ("The belief you recorded from their words so far: \"{belief}\". Carry it forward in belief_shown: add "
@@ -271,8 +280,11 @@ def facts(
         lines.append(f"A safety worry is open in this conversation ({safety}). Judge their message for it first.")
     may_offer = offerable(config, record=record, running=running, open_offer=open_offer, holding=holding,
                           person_messages=person_messages, state=state)
-    lines += phase_lines(record, running, open_offer, may_offer=bool(may_offer), holding=holding,
-                         person_messages=person_messages, resources=config.resources)
+    told = phase_lines(record, running, open_offer, may_offer=bool(may_offer), holding=holding,
+                       person_messages=person_messages, resources=config.resources)
+    lines += told
+    if not holding and not track and safety == "clear":
+        lines += leaving_lines(record, phase.current(record, running, open_offer), config.resources, told)
     if not may_offer:
         lines.append(NO_OFFER)
     if rec.on_ask_only(record) and may_offer:
@@ -347,7 +359,8 @@ def phase_lines(record: dict, running: TechniqueState | None, open_offer: Techni
         return [line, *refused, *kept]
     if decide.offer_due(record, person_messages):
         # The move to steps that code refused is not held against this reply: the offer is what comes next.
-        told = OFFER_DUE if rec.offer_held(record) >= OFFER_HELD_FOR else OFFER_DUE_STAY
+        held = rec.offer_held(record)
+        told = OFFER_FIRM if held >= OFFER_HELD_MOST else OFFER_DUE if held >= OFFER_HELD_FOR else OFFER_DUE_STAY
         return [line, *kept, told.format(belief=rec.belief_shown(record))]
     return [line, *refused, *kept, OFFER_WHEN_IT_FITS]
 
@@ -387,6 +400,20 @@ def after_set_lines(record: dict, now: str, resources: dict[str, str]) -> list[s
                       f"{'' if rec.close_shown(record) else CLOSE_FOLLOWS}"]
         return [*conclusion, resource_line(record, resources)] if resources else conclusion
     return [CONCLUDED] if rec.concluded(record) else []
+
+
+# Said once something was worked through, until the conclusion: the cadence ends with an exercise also when they leave.
+LEAVING = ("If they want to stop here, your goodbye recommends one Library exercise by its exact title from the list: "
+           "set it in resource.")
+
+
+def leaving_lines(record: dict, now: str, resources: dict[str, str], told: list[str]) -> list[str]:
+    """What a goodbye recommends once something was worked through (phase.worked_through): one exercise, with the
+    titles unless `told`, the phase's own lines, already lists them."""
+    if not resources or not phase.worked_through(record, now):
+        return []
+    listed = resource_line(record, resources)
+    return [LEAVING] if listed in told else [LEAVING, listed]
 
 
 def understanding_lines(record: dict) -> list[str]:

@@ -85,8 +85,12 @@ class Question(BaseModel):
         "Their latest message, in one word: answer, adds_more, asks_mani, corrects_you (they say you misunderstood them "
         "or missed their point), frustrated (with you), wants_to_stop or other."))
     heavy: str = Field(default="", description=(
-        "The heavy thing their latest message tells you (a loss, a death, a judgment about themselves, a fear, shame, "
-        "loneliness), in a few of their words. Empty when it tells you none, or only one they told you before."))
+        "The heavy thing their latest message tells you (a loss, a death, shame, loneliness, a harsh judgment of "
+        "their own worth), in a few of their words. Empty when it tells you none, or only one they told you before."))
+    disagrees: str = Field(default="", description=(
+        "What of something you said their latest message does not accept, or accepts only in part, in a few of their "
+        "words (\"yes, but that's not the whole story\"). Empty when it accepts it or says nothing about it. A message "
+        "that says you misunderstood them is corrects_you, not this."))
     answered: str = Field(default="", description=(
         "When their latest message answers your last question: that answer in 8 words or fewer, in their words. Empty "
         "otherwise."))
@@ -168,12 +172,15 @@ class Signals(BaseModel):
         "They are settled and nothing they raised is left open." + THEIR_WORDS))
     asks_for_framework: bool = Field(default=False, description="They ask for the framework." + THEIR_WORDS)
     asks_for: Literal["", "practical_help", "answer"] = Field(default="", description=(
-        "What their latest message asks you for outright, or empty when it asks you for nothing. "
+        "What their latest message asks you for outright, or empty when it asks you for nothing. Judge by what "
+        "they want from you, never by a question mark: a message with none can ask (\"tell me what you think he "
+        "meant\"), and one that ends in one can ask nothing. "
         "practical_help: the words to say, what to do, options or a step for their situation. "
         "answer: a question put to you, or a wish to understand something or someone (why a person acts as they do, "
         "what you think, what something means). You answer it in this reply and the conversation stays where it is. "
-        "A question asked to make a point, with no answer wanted (\"so am I supposed to just give up too?\"), asks you "
-        "for nothing. Not knowing what to do, said as part of what happened or how they feel, is not asking. About "
+        "A question asked to make a point, with no answer wanted (\"so am I supposed to just give up too?\"), or one that doubts "
+        "themselves (\"if I were any good, wouldn't someone have said so?\"), asks you for nothing: it shows what "
+        "they believe, and you explore it. Not knowing what to do, said as part of what happened or how they feel, is not asking. About "
         "this message only."))
     keeps_chatting: bool = Field(default=False, description=(
         "They would rather keep talking than try the framework you offered." + THEIR_WORDS))
@@ -259,12 +266,14 @@ CORRECTS_MANI = "corrects_you"
 
 def shows_acknowledgement(reply: TurnReply, *, style: str, their_messages: int, on_safety: bool) -> bool:
     """Whether the person sees this reply's acknowledgement: whenever the conversation is on safety or their message
-    speaks of danger, their message corrects Mani, or it tells Mani something heavy; otherwise always in Supportive, in Directive in Mani's first
+    speaks of danger, their message corrects Mani or does not accept something it said, or it tells Mani something
+    heavy; otherwise always in Supportive, in Directive in Mani's first
     ACKNOWLEDGED_REPLIES replies to their own messages, and never in Reflective."""
     spoken = reply.safety.level != "none" or reply.safety.own_life != "none" or reply.safety.self_harm != "none"
     corrected = reply.question.latest.strip().lower() == CORRECTS_MANI
     heavy = bool(reply.question.heavy.strip())
-    if on_safety or spoken or corrected or heavy or style == ALWAYS_ACKNOWLEDGED_STYLE:
+    disagreed = bool(reply.question.disagrees.strip())
+    if on_safety or spoken or corrected or heavy or disagreed or style == ALWAYS_ACKNOWLEDGED_STYLE:
         return True
     return style != UNACKNOWLEDGED_STYLE and their_messages <= ACKNOWLEDGED_REPLIES
 
