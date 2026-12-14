@@ -11,10 +11,10 @@ import type { Topic } from '@/types/exercise';
 
 export interface TopicCapsuleProps {
   topic: Topic;
-  count: number;
 }
 
-export function TopicCapsule({ topic, count }: TopicCapsuleProps) {
+export function TopicCapsule({ topic }: TopicCapsuleProps) {
+  const count = topic.recordedCount;
   const countLabel = count === 0
     ? en.exercises.comingSoonItem
     : fillTemplate(count === 1 ? en.exercises.exerciseCount.one : en.exercises.exerciseCount.other, { count: String(count) });

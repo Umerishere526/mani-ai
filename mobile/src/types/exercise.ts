@@ -25,6 +25,8 @@ export interface Topic {
   id: string;
   title: string;
   blurb: string;
+  /** How many recorded exercises its screen lists, those it collects from other topics included. */
+  recordedCount: number;
 }
 
 /** A topic's exercises under one subcategory heading; `subcategory` null is the topic's own. */

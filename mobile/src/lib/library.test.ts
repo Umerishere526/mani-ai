@@ -2,7 +2,7 @@
 // ABOUTME: own exercises first, then each subcategory's group in the backend's order, and each exercise's place in its type.
 
 import type { Exercise, Topic } from '@/types/exercise';
-import { countByTopic, groupBySubcategory, inHomeOrder, pairs, recordedOnly, searchLibrary, typeVariants } from './library';
+import { groupBySubcategory, inHomeOrder, pairs, recordedOnly, searchLibrary, typeVariants } from './library';
 
 function exercise(id: string, subcategory: string | null, category = 'Stress', recorded = true): Exercise {
   return { id, title: id, description: '', subtitle: null, type: 'Breathing', category, subcategory,
@@ -41,7 +41,7 @@ describe('pairs', () => {
 
 describe('inHomeOrder', () => {
   it('puts the green topics down the left column and the blue down the right, with an unplaced topic last', () => {
-    const topic = (id: string): Topic => ({ id, title: id, blurb: '' });
+    const topic = (id: string): Topic => ({ id, title: id, blurb: '', recordedCount: 1 });
     const fromBackend = ['Sleep', 'Grief', 'Stress', 'Anxiety', 'Boundaries', 'ManagingWorry', 'Burnout', 'BuildingHabits', 'LoveRelationships', 'EmotionalIntelligence', 'WorkplaceChallenges'];
     const rows = pairs(inHomeOrder(fromBackend.map(topic)).map((t) => t.id));
     expect(rows).toEqual([
@@ -62,17 +62,8 @@ describe('recordedOnly', () => {
   });
 });
 
-describe('countByTopic', () => {
-  it('counts the exercises each topic owns, recorded or not', () => {
-    const catalog = [exercise('a', null, 'Anxiety', false), exercise('b', null, 'Anxiety'), exercise('c', null, 'Sleep')];
-    expect(countByTopic(catalog).get('Anxiety')).toBe(2);
-    expect(countByTopic(catalog).get('Sleep')).toBe(1);
-    expect(countByTopic(catalog).has('Stress')).toBe(false);
-  });
-});
-
 describe('searchLibrary', () => {
-  const topics = [{ id: 'Sleep', title: 'Sleep', blurb: '' }, { id: 'Stress', title: 'Stress', blurb: '' }];
+  const topics = [{ id: 'Sleep', title: 'Sleep', blurb: '', recordedCount: 2 }, { id: 'Stress', title: 'Stress', blurb: '', recordedCount: 0 }];
   const catalog = [exercise('Sleep story', null, 'Sleep'), exercise('Bee breathing', null, 'Stress')];
 
   it('matches topic and exercise titles ignoring case', () => {

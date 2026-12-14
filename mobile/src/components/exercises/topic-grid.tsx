@@ -8,16 +8,15 @@ import { TopicCapsule } from './topic-capsule';
 
 export interface TopicGridProps {
   topics: Topic[];
-  counts: Map<string, number>;
 }
 
-export function TopicGrid({ topics, counts }: TopicGridProps) {
+export function TopicGrid({ topics }: TopicGridProps) {
   return (
     <View className="gap-3">
       {pairs(inHomeOrder(topics)).map((row) => (
         <View key={row[0]?.id ?? ''} className="flex-row gap-3">
           {row.map((topic) => (
-            <TopicCapsule key={topic.id} topic={topic} count={counts.get(topic.id) ?? 0} />
+            <TopicCapsule key={topic.id} topic={topic} />
           ))}
           {row.length === 1 ? <View className="flex-1" /> : null}
         </View>

@@ -26,8 +26,9 @@ export async function getExercises(): Promise<Exercise[]> {
   return recordedOnly((await api.request<ExerciseOut[]>('GET', '/v1/exercises')).map(toExercise));
 }
 
-export function getTopics(): Promise<Topic[]> {
-  return api.request<TopicOut[]>('GET', '/v1/exercises/topics');
+export async function getTopics(): Promise<Topic[]> {
+  const topics = await api.request<TopicOut[]>('GET', '/v1/exercises/topics');
+  return topics.map((out) => ({ id: out.id, title: out.title, blurb: out.blurb, recordedCount: out.recorded_count }));
 }
 
 /** A topic's own exercises first, then those it lists from other topics, each with its subcategory. */

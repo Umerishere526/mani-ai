@@ -1,4 +1,4 @@
-// ABOUTME: How the library is laid out: topics two to a row with how many exercises each holds, a search over topic
+// ABOUTME: How the library is laid out: topics two to a row in the lookbook's order, a search over topic
 // ABOUTME: and exercise titles, a topic's own exercises before those under each subcategory, and the way to the player.
 
 import type { Exercise, ExerciseGroup, Topic } from '@/types/exercise';
@@ -67,13 +67,6 @@ export function groupBySubcategory(exercises: Exercise[]): ExerciseGroup[] {
     groups.set(exercise.subcategory, [...(groups.get(exercise.subcategory) ?? []), exercise]);
   }
   return [...groups].map(([subcategory, grouped]) => ({ subcategory, exercises: grouped }));
-}
-
-/** How many exercises each topic owns, keyed by topic id. */
-export function countByTopic(exercises: Exercise[]): Map<string, number> {
-  const counts = new Map<string, number>();
-  for (const exercise of exercises) counts.set(exercise.category, (counts.get(exercise.category) ?? 0) + 1);
-  return counts;
 }
 
 export interface LibrarySearch {

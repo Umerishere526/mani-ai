@@ -10,7 +10,7 @@ import { useFavorites } from "@/hooks/useFavorites";
 import { useLoad } from "@/hooks/useLoad";
 import { useRecentExercises } from "@/hooks/useRecentExercises";
 import { getExercises, getTopics } from "@/lib/api/exercises";
-import { countByTopic, searchLibrary } from "@/lib/library";
+import { searchLibrary } from "@/lib/library";
 import en from "@/dictionaries/en.json";
 
 export default function LibraryHomeScreen() {
@@ -58,11 +58,10 @@ export default function LibraryHomeScreen() {
                 <View className="my-3">
                   <QuickAccess />
                 </View>
-                {/* The counts come from the catalog, so the grid waits for it rather than showing every topic empty. */}
-                {topics.data === null || catalog.data === null ? (
-                  <LibraryLoading failed={topics.failed || catalog.failed} onRetry={() => { topics.retry(); catalog.retry(); }} />
+                {topics.data === null ? (
+                  <LibraryLoading failed={topics.failed} onRetry={topics.retry} />
                 ) : (
-                  <TopicGrid topics={topics.data} counts={countByTopic(catalog.data)} />
+                  <TopicGrid topics={topics.data} />
                 )}
               </>
             )}
