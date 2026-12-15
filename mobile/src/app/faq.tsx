@@ -9,7 +9,8 @@ export default function FaqScreen() {
   return (
     <MenuPage title={en.menuPages.faq.title}>
       {en.menuPages.faq.items.map(({ question, answer }) => (
-        <View key={question} className="mt-7">
+        // Divided as Get Help's lines are, with more room, so each question and answer reads on its own (Manasa, 2026-12-15).
+        <View key={question} className="border-b border-pearl/10 py-6">
           <TrademarkText text={question} textSize={18} lineHeight={24} markSize={11} markClassName="font-serif text-pearl" className="font-serif text-[18px] leading-[24px] text-pearl" accessibilityRole="header" />
           <TrademarkText text={answer} textSize={14} lineHeight={21} markSize={9} markClassName="font-body text-sage" className="mt-2 font-body text-[14px] leading-[21px] text-sage" />
         </View>

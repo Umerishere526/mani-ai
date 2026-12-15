@@ -9,6 +9,8 @@ import { ProfileLoadError } from '@/components/onboarding';
 import en from '@/dictionaries/en.json';
 import { useSession } from '@/hooks/useSession';
 import { sessionManager } from '@/lib/api';
+import { loadEarly } from '@/lib/api/early-loads';
+import { getExercises, getHomeExercises } from '@/lib/api/exercises';
 import { openConversation } from '@/lib/chat';
 import { launchBreath } from '@/lib/home/launch-breath';
 import { colors } from '@/lib/tokens';
@@ -16,7 +18,8 @@ import { useOnboarding } from '@/providers';
 import { ScreenBackground } from '@/components/shared';
 
 export function RootStack() {
-  const { status } = useSession();
+  const { status, session } = useSession();
+  const userId = session?.user?.id ?? null;
   const onboarding = useOnboarding();
   const isSignedIn = status === 'signedIn';
   // The conversation left open in Chat is read before any screen shows, so Chat reopens it from its first frame.
@@ -27,6 +30,13 @@ export function RootStack() {
     sessionManager.load();
     openConversation.load().then(() => setConversationRead(true));
   }, []);
+
+  // Home's exercises load during the splash and the launch breath, so their titles show with Home's first frame.
+  useEffect(() => {
+    if (!isSignedIn || !userId) return;
+    loadEarly(`home:${userId}`, getHomeExercises);
+    loadEarly(`catalog:${userId}`, getExercises);
+  }, [isSignedIn, userId]);
 
   useEffect(() => {
     if (isSettled) SplashScreen.hide();

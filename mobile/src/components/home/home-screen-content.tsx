@@ -20,10 +20,10 @@ export function HomeScreenContent({ greeting, onThemePress, onStartChatting, ...
           screen is not top-heavy (Manasa, 2026-12-12). */}
       <ScrollView className="flex-1" contentContainerClassName="px-5 pb-6 pt-8" showsVerticalScrollIndicator={false}>
         <HomeGreeting text={greeting} />
-        <View className="mt-6">
+        <View className="mt-8">
           <HomeThemeRow onThemePress={onThemePress} />
         </View>
-        <View className="mt-8">
+        <View className="mt-10">
           <HomeActions onStartChatting={onStartChatting} {...actions} />
         </View>
       </ScrollView>

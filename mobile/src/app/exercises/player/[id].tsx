@@ -6,7 +6,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useWindowDimensions, View } from "react-native";
 import Animated, { FadeOut } from "react-native-reanimated";
 import { AppHeader, BottomNav } from "@/components/shared";
-import { cn } from "@/lib/utils";
+import { cn, titleLines } from "@/lib/utils";
 import { BodyText, Heading } from "@/components/onboarding";
 import { ExerciseFeedback, FavoriteButton, LibraryLoading, PlaybackBar, PlayerControls, PlayerFormation } from "@/components/exercises";
 import { useExercisePlayback } from "@/hooks/useExercisePlayback";
@@ -48,15 +48,17 @@ export default function ExercisePlayerScreen() {
       {exercise ? (
         <View className="flex-1 items-center px-6 pb-10">
           {/* Lower once it plays, into the room the description leaves (Manasa, 2026-12-15). */}
-          <View className={cn("flex-row items-center", playback.hasStarted ? "mt-12" : "mt-5")}>
-            <Heading level={2} className="text-center" style={{ color: LIBRARY_TEXT.title }}>{exercise.title}</Heading>
+          <View className={cn("flex-row items-center", playback.hasStarted ? "mt-12" : "mt-8")}>
+            <Heading level={2} className="text-center text-[25px] leading-[32px]" style={{ color: LIBRARY_TEXT.title }}>
+              {titleLines(exercise.title)}
+            </Heading>
             <View className="absolute -right-12">
               <FavoriteButton exerciseId={exercise.id} />
             </View>
           </View>
           {playback.hasStarted ? null : (
             <Animated.View exiting={FadeOut.duration(400)}>
-              <BodyText className="mt-7 max-w-[280px] text-center text-[14px] leading-[21px]" style={{ color: palette.description }}>
+              <BodyText className="mt-7 max-w-[280px] text-center text-[15px] leading-[22px]" style={{ color: palette.description }}>
                 {exercise.description}
               </BodyText>
             </Animated.View>

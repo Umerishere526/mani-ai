@@ -45,8 +45,8 @@ const NO_BREAK_SPACE = '\u00A0';
 // half of their sum, so the label sits in the middle of the card until its detail arrives.
 const DETAIL_LINE = { card: 20, capsule: 18 } as const;
 const DETAIL_GAP = 4;
-// The logo after a label, as tall as the label's text so its lowercase letters sit level with the label's.
-const LABEL_LOGO = 17;
+// The logo after a label, a little shorter than the label's text so it reads as a mark beside the word (Manasa, 2026-12-15).
+const LABEL_LOGO = 14;
 
 export function CapsuleButton({
   label,

@@ -117,6 +117,9 @@ const GRID_HALF = 0.8;
 const GRID_PASS_SECONDS = 34;
 /** How strongly the passing shade lights the dots at its centre, as in Manasa's reference. */
 const GRID_LIGHT = 0.82;
+/** How wide the passing shade spreads across the grid: enough to see it plainly while it stays a soft sweep (Manasa,
+ * 2026-12-15). */
+const GRID_SPREAD = 0.045;
 
 /** A grid of dots, larger towards its centre, fixed in place and size, in the topic's darkest shade, with its lightest
  * passing slowly across it and back (Manasa, 2026-12-12). */
@@ -134,7 +137,7 @@ function meditation(c: number, R: number, seconds: number, v: Variation): Dot[] 
       const x = left + i * step;
       const y = top + j * step;
       const across = (x - left) / width + 0.16 * ((y - c) / width) - peak;
-      const light = GRID_LIGHT * Math.exp(-(across * across) / 0.026);
+      const light = GRID_LIGHT * Math.exp(-(across * across) / GRID_SPREAD);
       dots.push({
         x,
         y,
@@ -149,8 +152,11 @@ function meditation(c: number, R: number, seconds: number, v: Variation): Dot[] 
   return dots;
 }
 
-/** Visualization: how long the disc takes to turn once, very slowly (Manasa, 2026-12-15). */
-const DISC_TURN_SECONDS = 240;
+/** Visualization: how long the sphere takes to turn once about its vertical axis, slowly (Manasa, 2026-12-15). */
+const SPHERE_TURN_SECONDS = 90;
+/** How much smaller and darker a dot is on the far side of the sphere, so its turning reads. */
+const FAR_SIDE_SCALE = 0.7;
+const FAR_SIDE_DARKER = 0.6;
 
 /** A repeatable value between 0 and 1 for `i`, so the scatter is the same on every frame and every phone. */
 function scatter(i: number, salt: number): number {
@@ -158,27 +164,37 @@ function scatter(i: number, salt: number): number {
   return fraction(Math.sin(i * 12.9898 + salt * 78.233) * 43758.5453);
 }
 
-/** A flat, round field of dots as Manasa's Visualization card draws it (2026-12-15): irregularly spaced, gathering
- * towards the rim and sparser inside, each a lighter or a darker shade of the topic, turning very slowly while a
- * slightly lighter shade passes across it, as on Meditation. */
+/** A round field of dots as Manasa's Visualization card draws it (2026-12-15): a sphere's dots seen through it,
+ * irregularly spaced, gathering towards the rim and sparser inside, each a lighter or a darker shade of the topic. It
+ * turns slowly left to right about its vertical axis, like a sphere rotating in place, the far side's dots smaller and
+ * darker, while a slightly lighter shade passes across it, as on Meditation. */
 function visualization(c: number, R: number, seconds: number, v: Variation): Dot[] {
   'worklet';
   const n = count(190, v);
   const golden = Math.PI * (3 - Math.sqrt(5));
-  const turn = (TAU * seconds) / DISC_TURN_SECONDS + v.turn;
+  const turn = (TAU * seconds) / SPHERE_TURN_SECONDS - v.turn;
   const peak = -0.1 + 1.2 * ease(((seconds + v.lead) % GRID_PASS_SECONDS) / (GRID_PASS_SECONDS / 2));
   const dots: Dot[] = [];
   for (let i = 0; i < n; i++) {
-    // A sphere's points seen flat: more of them near the rim; each nudged off the pattern so the spacing is irregular.
+    // A point on the sphere, by its height and its angle round the vertical axis, each nudged off the pattern so the
+    // spacing is irregular; the angle falls as time goes on, so the near side moves left to right.
     const height = 1 - (2 * (i + 0.5)) / n;
-    const reach = Math.min(1, Math.sqrt(1 - height * height) + (scatter(i, 1) - 0.5) * 0.05);
-    const a = golden * i + (scatter(i, 2) - 0.5) * 0.3 + turn;
-    const x = c + R * 0.92 * reach * Math.cos(a);
-    const y = c + R * 0.92 * reach * Math.sin(a);
+    const ring = Math.min(1, Math.sqrt(1 - height * height) + (scatter(i, 1) - 0.5) * 0.05);
+    const around = golden * i + (scatter(i, 2) - 0.5) * 0.3 - turn;
+    const x = c + R * 0.92 * ring * Math.cos(around);
+    const y = c - R * 0.92 * height;
+    // Towards the viewer, 1 on the near side and 0 on the far side.
+    const near = (1 + Math.sin(around)) / 2;
     const across = (x - c + R) / (2 * R) + 0.16 * ((y - c) / (2 * R)) - peak;
     const light = Math.exp(-(across * across) / 0.026);
     const own = scatter(i, 3) < 0.5 ? 0.6 : 2.4;
-    dots.push({ x, y, shade: reach, scale: 0.75 + 0.15 * scatter(i, 4), tone: Math.max(0, own - 1.1 * light) });
+    dots.push({
+      x,
+      y,
+      shade: ring,
+      scale: (0.75 + 0.15 * scatter(i, 4)) * (FAR_SIDE_SCALE + (1 - FAR_SIDE_SCALE) * near),
+      tone: Math.min(3, Math.max(0, own - 1.1 * light + FAR_SIDE_DARKER * (1 - near))),
+    });
   }
   return dots;
 }
@@ -240,6 +256,25 @@ function spiralPoints(): SpiralPoint[] {
 }
 
 const SPIRAL = spiralPoints();
+
+/** How far the finished spiral sits off the centre when turned by `turn`, as the middle of the box round it: the spiral
+ * winds out further on one side, so drawn about its start it reads heavy on that side (Manasa, 2026-12-15). */
+function spiralOffset(turn: number): [number, number] {
+  'worklet';
+  let left = Infinity;
+  let right = -Infinity;
+  let top = Infinity;
+  let bottom = -Infinity;
+  for (const { angle, reach } of SPIRAL) {
+    const x = -reach * Math.cos(angle + turn);
+    const y = reach * Math.sin(angle + turn);
+    left = Math.min(left, x);
+    right = Math.max(right, x);
+    top = Math.min(top, y);
+    bottom = Math.max(bottom, y);
+  }
+  return [(left + right) / 2, (top + bottom) / 2];
+}
 /** How long after it starts building every formation is fully formed: the Stories spiral's last dot is in place. One
  * shown already formed is built this long. */
 export const FORMED_SECONDS = SPIRAL.length * STORY_DOT_SECONDS;
@@ -250,6 +285,8 @@ function stories(c: number, R: number, seconds: number, built: number, v: Variat
   'worklet';
   const pass = SPIRAL.length * STORY_RECOLOUR_SECONDS;
   const recolourFrom = FORMED_SECONDS + STORY_PAUSE_SECONDS;
+  // Centred on the finished spiral from its first dot, so it never shifts as it builds.
+  const [offsetX, offsetY] = spiralOffset(v.turn);
   return SPIRAL.map(({ angle, reach, scale }, i) => {
     const appeared = clamp01((built - i * STORY_DOT_SECONDS) / STORY_APPEAR_SECONDS);
     const age = seconds + v.lead - recolourFrom - i * STORY_RECOLOUR_SECONDS;
@@ -260,8 +297,8 @@ function stories(c: number, R: number, seconds: number, built: number, v: Variat
     const turning = passes === 0 ? 0 : ease(Math.min(1, (age % pass) / STORY_RECOLOUR_SECONDS));
     const a = angle + v.turn;
     return {
-      x: c - R * reach * Math.cos(a),
-      y: c + R * reach * Math.sin(a),
+      x: c + R * (-reach * Math.cos(a) - offsetX),
+      y: c + R * (reach * Math.sin(a) - offsetY),
       shade: reach,
       scale: scale * appeared,
       tone: passes === 0 ? STORY_TONES[0] : from + (to - from) * turning,
@@ -272,9 +309,11 @@ function stories(c: number, R: number, seconds: number, built: number, v: Variat
 /** Movement: the lines, the pause before each further one comes in and how long it takes to appear; when the light
  * starts along them and how long it takes to cross (Manasa's motion reference, 2026-12-12). */
 const WAVE_LINES = 4;
-const LINE_SECONDS = 1.18;
-const LINE_APPEAR_SECONDS = 0.9;
-const LIGHT_FROM_SECONDS = 4.8;
+// Each line comes in a little more slowly than her reference's, as Manasa asked (2026-12-15); the light starts once the
+// fourth is in.
+const LINE_SECONDS = 1.6;
+const LINE_APPEAR_SECONDS = 1.4;
+const LIGHT_FROM_SECONDS = 6.2;
 const LIGHT_PASS_SECONDS = 10.5;
 /** Movement: the points along each line. */
 export const WAVE_POINTS = 40;

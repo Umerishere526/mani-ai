@@ -14,7 +14,7 @@ export default function GetHelpScreen() {
   return (
     // Solid mani green, with no glow or grain, for the screen's serious tone (Manasa, 2026-12-15).
     <View className="flex-1 bg-primary-900">
-      <AppHeader hideBorder showGetHelp={false} />
+      <AppHeader transparent showGetHelp={false} />
       {/* The text starts well under the bar, so the screen sits balanced rather than high, as Manasa asked. */}
       <ScrollView className="flex-1 px-5 pt-10" contentContainerStyle={{ paddingBottom: 28 }}>
         <Text className="font-serif text-[26px] leading-[34px] text-pearl" accessibilityRole="header">
