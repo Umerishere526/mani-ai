@@ -3,12 +3,12 @@
 
 from openai.lib._pydantic import to_strict_json_schema
 
-from mani.chat.reply import Question, Safety, TurnReply, as_sent, shaped
+from mani.chat.reply import Question, Safety, Signals, TurnReply, Understood, as_sent, shaped
 
 
 def test_the_reply_schema_is_accepted_as_a_strict_json_schema():
     schema = to_strict_json_schema(TurnReply)
-    assert set(schema["properties"]) == {"question", "people", "events", "acknowledgement", "text", "request_open", "said", "action", "framework", "stage",
+    assert set(schema["properties"]) == {"question", "people", "events", "acknowledgement", "feeling_named", "text", "request_open", "said", "action", "framework", "stage",
                                          "safety", "notes", "library", "resource", "title", "signals"}
 
     # The acknowledgement is written before the text, so the text is what the reply adds.
@@ -172,3 +172,39 @@ def test_reflective_never_shows_the_acknowledgement_outside_safety():
     for their_messages in (1, 2, 5):
         sent = as_sent(_written(), style="reflective", their_messages=their_messages, on_safety=False)
         assert sent.text == "The timing is the part you can raise."
+
+
+def test_a_wish_to_end_is_never_read_from_thanks_agreement_or_a_plan():
+    """muhammad, 2026-12-14: Mani reads their message with the whole conversation, so it never ends a conversation
+    with someone who was just talking to it."""
+    told = Question.model_fields["latest"].description
+    assert "ends the conversation itself" in told
+    assert "Thanks, agreement, a plan they state, relief, or being done with one subject is not that" in told
+
+
+def test_the_reply_reports_what_it_knows_of_each_area_and_never_fills_one_from_what_it_infers():
+    """Manasa, 2026-12-15: Mani had established what happened, the belief, the fear and the stakes, and not what she
+    had tried, how she was responding or what she wanted. Code holds the offer on this report, so it is theirs to
+    have said, never Mani's reading."""
+    told = Signals.model_fields["understood"].description
+    assert "in a few of their words, from the whole conversation" in told
+    assert "Leave one empty while they have not said it; never fill one from what you infer" in told
+    assert 'When you asked about one and they could not say, write "could not say"' in told
+    areas = Understood.model_fields
+    assert list(areas) == ["happened", "tried", "at_stake", "affects", "wants"]
+    assert "what was said or done, and by whom" in areas["happened"].description
+    assert "how they have handled it before" in areas["tried"].description
+    assert "how they are responding to it now" in areas["affects"].description
+
+
+def test_a_doubt_about_their_worth_a_worry_about_a_step_and_wondering_aloud_are_each_read_for_what_they_are():
+    """A Directive chat of 2026-12-15: "maybe I've been fooling myself thinking I have what it takes" was not marked
+    heavy and the offer came in that reply; "I'd worry pushing would make me seem difficult" was answered in an
+    acknowledgement Directive hid; "I don't even know why I'm so bothered" was read as a request and Mani supplied
+    the reason."""
+    assert 'counts when it is said as a doubt ("maybe I\'ve been fooling myself"' in Question.model_fields["heavy"].description
+    disagrees = Question.model_fields["disagrees"].description
+    assert "A step or option you proposed that they do not take up, or take up with a worry about it" in disagrees
+    asks = Signals.model_fields["asks_for"].description
+    assert 'Wondering aloud about themselves ("I don\'t even know why I\'m so bothered by it") asks you for nothing' in asks
+    assert "never supply the reason yourself" in asks

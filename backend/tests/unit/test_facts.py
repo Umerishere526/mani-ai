@@ -211,6 +211,25 @@ def test_only_the_recent_replies_tell_what_they_gave_and_how_they_opened():
     assert 'opened with: "opener 6"; "opener 7"; "opener 8"; "opener 9"' in text and "opener 5" not in text
 
 
+def test_a_feeling_word_the_acknowledgements_keep_using_is_told_back_and_not_used_again():
+    """Manasa, 2026-12-15, on a Supportive chat: "painful" in reply after reply felt formulaic; warmth comes through
+    understanding and delivery, not by characterizing their experience again. The wording rule alone was not
+    followed (2026-12-11), so the reply's own report of the word it used is told back by code."""
+    entry = dict(question="", intent="none", open_chat=True, move="reflect", gist="", text="Okay.")
+    record = {}
+    for word in ("Painful", "", "painful", "humiliating"):
+        record = rec.with_reply(record, **entry, feeling=word)
+    assert [e.get("feeling") for e in rec.replies(record)] == ["painful", None, "painful", "humiliating"]
+    told = facts_for(ctx(), record=record)
+    assert ('Your acknowledgements so far called their experience: "painful", "painful", "humiliating". This one '
+            "does not characterize it again: show what you understood about them instead.") in told
+    once = rec.with_reply({}, **entry, feeling="hard")
+    assert "called their experience" not in facts_for(ctx(), record=once)
+    supportive = seeded().require("style_supportive").content
+    assert ("Its warmth is in what you understood, not in a word for how their experience feels: use one rarely, "
+            "and never one you used before.") in supportive
+
+
 def test_the_guide_lists_every_stage_line_of_every_active_framework():
     guide = framework_guide(REGISTRY)
     for line in ("A is for Activating Event.", "E is for Effective New Belief."):
@@ -297,11 +316,11 @@ LONGEST_SUMMARY = ("The user is dealing with a manager who hands out work at the
 
 # Raised from 24,000 for the rules of 2026-12-08; the repetition found that day was about 340 characters (muhammad).
 # 27,200 holds D's further question when they say nothing challenges the belief (muhammad, 2026-12-09).
-PROMPT_BUDGET = 30_700
+PROMPT_BUDGET = 31_300
 # The reply that ends the framework and begins the options is written with the framework's rules and the practical
 # phase's together: one reply in a conversation (muhammad agreed the ceiling, 2026-12-04). It rises with
 # PROMPT_BUDGET, since it carries the same framework rules.
-ENDING_REPLY_BUDGET = PROMPT_BUDGET + 2_450
+ENDING_REPLY_BUDGET = PROMPT_BUDGET + 2_650
 
 
 def test_no_system_prompt_outgrows_its_budget():
@@ -354,7 +373,7 @@ def test_when_the_offer_is_due_the_reply_is_told_to_introduce_the_framework_with
     assert ('Their words show a belief or thought a framework can work on: "he doesn\'t seem to be happy with the '
             'quality of work". Introduce the framework in this reply') in due
     assert "no steps or advice yet" not in due and WHEN_IT_FITS not in due
-    early = facts_for(ctx(), record=belief, person_messages=4)
+    early = facts_for(ctx(), record=belief, person_messages=1)
     assert NOT_YET in early and "Introduce the framework in this reply" not in early
     carried = ('The belief you recorded from their words so far: "he doesn\'t seem to be happy with the quality of '
                'work". Carry it forward in belief_shown')
@@ -369,29 +388,82 @@ def test_when_the_offer_is_due_the_reply_is_told_to_introduce_the_framework_with
                                                                     person_messages=6, state=State.UNSURE)
 
 
-def test_a_due_offer_stays_with_what_they_just_said_and_is_introduced_after_two_replies_held():
-    """The friend chat (2026-12-13): Mani asked what she feared her friend would say, she answered, and the next reply
-    gave the fear one sentence and offered. muhammad: that reads as completing a checklist. They come first: the reply
-    stays with what is new, and the framework is introduced when nothing new is left, or after two such replies."""
-    belief = {"belief_shown": "I care about this friendship more than she does"}
-    stay = "The framework comes next, but they come first."
-    firm = 'more than she does". Introduce the framework in this reply, as your phase says, after you take in'
-    for held in (0, 1):
-        told = facts_for(ctx(), record={**belief, "offer_held": held}, person_messages=6)
-        assert stay in told and "only when their message leaves nothing new to stay with" in told and firm not in told
-    after_two = facts_for(ctx(), record={**belief, "offer_held": 2}, person_messages=7)
-    assert firm in after_two and stay not in after_two
-    assert "something heavy" in after_two and "does it wait for your next reply" in after_two
+def test_a_due_offer_is_told_what_mani_does_not_know_yet_to_consider_first():
+    """Manasa, 2026-12-15: readiness is what Mani has established, not the number of exchanges. Her Directive chat
+    was offered ABCDE at her 2nd message, with what she had tried, how she was responding and what she wanted not
+    known. Mani considers these before the framework, recognizing what was already given, as principles that guide
+    its judgment: never another mandatory exchange, and no observation required before every invitation."""
+    belief = {"belief_shown": "if I were better at my job I'd get both done"}
+    considers = "Before you introduce the framework, consider what you do not yet know: "
+    introduce = 'get both done". Introduce the framework in this reply, as your phase says, after you take in'
+    told = facts_for(ctx(), record={**belief, "areas_unknown": ["tried", "affects", "wants"]}, person_messages=2)
+    assert (considers + "what they have tried or how they handled it before; how it is affecting them or how they "
+            "are responding; what they want.") in told and introduce not in told
+    assert "When knowing it would add to your understanding of them, this reply asks for it" in told
+    assert "When it would not, or their latest message gives it, introduce the framework in this reply" in told
+    # The question is never taken from the list (three chats of 2026-12-11 passed over "it would mean I'm selfish").
+    assert "in one question that starts from what they just said" in told and "never go down these as a list" in told
+    assert "An observation of your own belongs in this reply when it helps them see something" in told
+    assert "Never ask for something they already told you" in told
+    assert "Something new or painful, a correction, frustration with you or help they ask for outright" in told
+    known = facts_for(ctx(), record=belief, person_messages=2)
+    assert introduce in known and considers not in known
+    assert "something heavy" in known and "does it wait for your next reply" in known
     # A Supportive chat of 2026-12-14: the offer waited for "I've lost something that was part of who I was", and the
     # reply asked what she wants, the one thing not asked yet, not about what she had just said.
-    assert "this reply then asks the one question their message leads to" in after_two
+    assert "this reply then asks the one question their message leads to" in known
     # A Directive chat of 2026-12-14: every reply answered something heavy, so the offer due at her 4th message came
-    # at her 9th. After one more reply held, something heavy is answered and the framework is still introduced.
+    # at her 9th. After three replies held, something heavy is answered and the framework is still introduced.
     after_three = facts_for(ctx(), record={**belief, "offer_held": 3}, person_messages=8)
     assert "something heavy is answered in your acknowledgement and the framework is still introduced" in after_three
-    assert "does it wait for your next reply" not in after_three and stay not in after_three
+    assert "does it wait for your next reply" not in after_three and considers not in after_three
+
+
+def test_considering_what_is_unknown_is_never_without_end():
+    """The rerun of 2026-12-13: left to itself Mani asked questions on five replies it could have offered on. A reply
+    that still had an area to consider is counted apart from one that held a due offer, four times at most; after
+    that the reply is told to introduce the framework."""
     assert rec.with_offer_held({"offer_held": 1}, True) == {"offer_held": 2}
-    assert rec.with_offer_held({"offer_held": 2}, False) == {}
+    record = {}
+    for n in range(1, rec.OFFER_CONSIDERED_MOST + 1):
+        record = rec.with_offer_held(record, True, considered=True)
+        assert record == {"offer_held": 0, "offer_considered": n}
+    assert rec.with_offer_held(record, True, considered=True) == {"offer_held": 1, "offer_considered": 4}
+    assert rec.with_offer_held(record, False) == {}
+    assert rec.with_areas_unknown({"areas_unknown": ["tried"], "phase": "understand"}, []) == {"phase": "understand"}
+    belief = {"belief_shown": "I care about this friendship more than she does", "areas_unknown": ["wants"]}
+    assert "consider what you do not yet know" in facts_for(ctx(), record={**belief, "offer_considered": 3},
+                                                              person_messages=6)
+    used_up = facts_for(ctx(), record={**belief, "offer_considered": 4}, person_messages=7)
+    assert "consider what you do not yet know" not in used_up and "Introduce the framework in this reply" in used_up
+
+
+def test_how_a_due_offer_comes_follows_the_style():
+    """Manasa, 2026-12-14: the timing applies in all three styles, Directive progressing more efficiently, Supportive
+    allowing space for emotional acknowledgment, Reflective encouraging deeper exploration. 2026-12-15: told to
+    introduce it as soon as the belief could be named, Directive offered at her 2nd message; she keeps its
+    efficiency by letting one reply do both, an observation and the question toward what is unknown."""
+    belief = {"belief_shown": "I care about this friendship more than she does"}
+
+    def told(record):
+        return {style: facts_for(ctx(), record=record, person_messages=3, style=style)
+                for style in ("directive", "supportive", "reflective")}
+
+    # Told what is unknown, a reply may ask or introduce the framework, and each style's line leaves both open.
+    considers = told({**belief, "areas_unknown": ["tried"]})
+    assert ("In Directive, one reply can do both: an observation and the question toward what is unknown, so no "
+            "reply is spent on one alone.") in considers["directive"]
+    assert ("In Supportive, acknowledge what they feel about it first, whether this reply asks or introduces the "
+            "framework.") in considers["supportive"]
+    assert "In Reflective, the one question may instead deepen what the belief means to them." in considers["reflective"]
+    assert "then introduce it" not in "".join(considers.values())
+    # Told to introduce it, no style is pointed at a question toward what is unknown: the offer's reply asks nothing.
+    due = told(belief)
+    assert "In Directive" not in due["directive"] and "toward what is unknown" not in "".join(due.values())
+    assert ("In Supportive, acknowledge what they feel about it first, then introduce it in the same "
+            "reply.") in due["supportive"]
+    assert ("In Reflective, one question that deepens what the belief means to them may come first, once; then "
+            "introduce it.") in due["reflective"]
 
 
 def test_a_framework_that_stopped_for_practical_help_is_named_by_how_its_stage_line_opens():
@@ -436,7 +508,13 @@ def test_understand_is_her_phase_one_with_nothing_to_tick_off_and_cost_never_a_t
     assert HER_THREE in understand
     # Three chats of 2026-12-11: after "it would mean I'm selfish" the next question was the next thing on the list,
     # and two of the three asked her quoted question word for word. The question comes from what they just said.
-    assert "Ask one question, and take it from what they just said." in understand
+    assert "When you ask, ask one question, and take it from what they just said." in understand
+    # Manasa, 2026-12-15: one purposeful question is a maximum in all three styles, Directive included; a reply may
+    # end on an acknowledgement, an observation, a direct answer or a practical next step, and Mani still guides.
+    assert ("A reply need not ask: it may end on an acknowledgement, an observation, a direct answer or a practical "
+            "next step when that serves them better, and then its last sentence still gives them somewhere to go, "
+            "never an invitation to say more.") in core
+    assert "always ends with one" not in seeded().require("style_directive").content
     # A Reflective chat of 2026-12-14 answered "maybe I'm not good enough" and "not worth investing in" with the
     # other side of each, and went back to a doubt she had just set aside.
     assert "Never the other side of that conclusion, and never a step they did not ask for." in understand
@@ -518,6 +596,20 @@ def test_the_last_stage_asks_how_they_feel_and_the_check_in_presumes_no_success(
     assert "ask how they are feeling after working through this" in last and "set action to finish" in last
     assert "open to exploring practical options" in last and "ready_for_steps" in last, "her Workplace E"
     assert "say a feeling is still there, ask whether they would like practical ways to manage" in last, "Lolly, 12-11"
+
+
+def test_help_already_given_is_carried_into_the_options_after_the_last_stage():
+    """Manasa, 2026-12-14: in her Directive chat Mani gave her wording before the framework and after E offered to
+    work out what to say as if none had been given. In every style, wording, a step or a plan already given is named
+    and adapted, a worry about it still open is taken up in that reply, and the options start from it."""
+    last = facts_for(ctx(), running=running("abcde", "effective"))
+    assert "when you already gave them wording, a step or a plan for it in this conversation, name it in a few words" in last
+    assert "ask whether they would like to adapt it or use it as it is" in last
+    assert "a worry about using it that is still open is taken up in the same reply" in last
+    assert "one they resolved is never raised again" in last
+    practical = composer.section(seeded().require(cache.PHASES_PROMPT).content, "practical")
+    assert ("When you already gave them wording, a step or a plan, start from it: adapt it with them or go on from "
+            "it, and set out other approaches only when they want something different.") in practical
     assert "believing it or not" in last and "in their own words" not in last, "her E: they respond to the alternative"
     check_in = facts_for(ctx(), running=running("abcde", "feelings_check"))
     assert "never calling the set a success" in check_in and "force no question" in check_in
@@ -533,9 +625,9 @@ def test_a_held_feelings_check_is_about_their_safety_and_promises_no_close():
     assert "say nothing about the set or a next step" in held
 
 
-def test_no_offer_is_allowed_before_their_fifth_message():
-    assert "You cannot offer" in facts_for(ctx(), person_messages=4)
-    assert "You cannot offer" not in facts_for(ctx(), person_messages=5)
+def test_no_offer_is_allowed_in_the_reply_to_their_first_message():
+    assert "You cannot offer" in facts_for(ctx(), person_messages=1)
+    assert "You cannot offer" not in facts_for(ctx(), person_messages=2)
 
 
 ALL_SETS = ["abcde"]
@@ -554,7 +646,7 @@ def test_the_sets_a_reply_may_offer_are_the_active_ones_with_a_declined_one_kept
 
 
 def test_nothing_may_be_offered_when_code_would_refuse_it_and_the_facts_say_so():
-    for refused in (dict(person_messages=4), dict(record={"finished": ["abcde"]}), dict(holding=True),
+    for refused in (dict(person_messages=1), dict(record={"finished": ["abcde"]}), dict(holding=True),
                     dict(state=State.UNSURE), dict(open_offer=offered("abcde")),
                     dict(record={"safety_unresolved": True}, person_messages=9),
                     dict(record={"offer_barred": True})):
@@ -567,15 +659,15 @@ WHEN_IT_FITS = "Introduce the framework, before any practical steps, once you un
 
 
 def test_the_understand_lines_name_the_phase_then_an_offer_only_when_it_fits():
-    """Spec 5.2 and Lolly, 2026-12-02 (R220): before their 5th message no offer can come; from the 5th the framework
-    comes when it fits and would help, never because a message count says so, and when it would not help the reply
-    says framework_unfit."""
-    fourth, fifth, twelfth = (facts_for(ctx(), person_messages=n) for n in (4, 5, 12))
-    for told in (fourth, fifth, twelfth):
+    """Lolly, 2026-10-12 (R1) and 2026-12-02 (R220), and Manasa, 2026-12-14: no offer comes in the reply to their first
+    message; from their second the framework comes when it fits and would help, never because a message count says
+    so, and when it would not help the reply says framework_unfit."""
+    first, second, twelfth = (facts_for(ctx(), person_messages=n) for n in (1, 2, 12))
+    for told in (first, second, twelfth):
         assert "The conversation is in its understand phase." in told
         assert "Introduce the framework in this reply" not in told
-    assert NOT_YET in fourth and WHEN_IT_FITS not in fourth
-    assert WHEN_IT_FITS in fifth and "set framework_unfit" in fifth and NOT_YET not in fifth
+    assert NOT_YET in first and WHEN_IT_FITS not in first
+    assert WHEN_IT_FITS in second and "set framework_unfit" in second and NOT_YET not in second
     assert WHEN_IT_FITS in twelfth
     assert "The conversation is in its framework phase" in facts_for(ctx(), running=running("abcde", "belief"))
 
@@ -682,7 +774,7 @@ def test_after_the_step_back_the_facts_go_back_to_what_is_unresolved():
     assert "not helped by what you worked on" not in held
 
 
-def test_the_reply_that_concludes_is_told_the_titles_in_the_conversations_section_and_no_other_phase_is():
+def test_the_reply_that_concludes_is_told_the_titles_in_the_conversations_section_and_none_once_it_is_given():
     config = dataclasses.replace(CONFIG, resources={"Strengthening Your Confidence": "BuildingHabits",
                                                     "Winding Down for Sleep": "Sleep"})
     concluding = {"phase": "effectiveness", "library": "Sleep"}
@@ -690,8 +782,8 @@ def test_the_reply_that_concludes_is_told_the_titles_in_the_conversations_sectio
     assert "Winding Down for Sleep" in text and "Strengthening Your Confidence" not in text
     elsewhere = facts(ctx(), config, **{**FACT_ARGS, "record": {"phase": "effectiveness"}})
     assert "Winding Down for Sleep" in elsewhere and "Strengthening Your Confidence" in elsewhere
-    for record in ({"phase": "after", "concluded": True}, {}):
-        assert "Winding Down for Sleep" not in facts(ctx(), config, **{**FACT_ARGS, "record": record})
+    assert "Winding Down for Sleep" not in facts(ctx(), config, **{**FACT_ARGS, "record": {"phase": "after",
+                                                                                           "concluded": True}})
     held = facts(ctx(), config, **{**FACT_ARGS, "record": concluding, "holding": True})
     assert "Winding Down for Sleep" not in held
 
@@ -795,8 +887,18 @@ def test_inside_the_framework_no_practical_step_or_recommendation_is_given_and_e
 def test_a_goodbye_after_work_is_told_which_exercises_it_may_recommend():
     """muhammad, 2026-12-14: the cadence always ends with a Library exercise, also when they leave before the
     conclusion. Once the options began or a framework ended, every reply is told the titles and that a goodbye
-    recommends one; never before any work, after the conclusion, or while a safety worry is open."""
-    leaving = "If they want to stop here, your goodbye recommends one Library exercise"
+    recommends one; never before any work, after the conclusion, or while a safety worry is open. Manasa,
+    2026-12-15: a goodbye before any work recommends none and ends naturally."""
+    leaving = "If they want to stop here, your goodbye offers one Library exercise as support they may want"
+    # Manasa, 2026-12-15, rewrote "I recommend…" in a goodbye as "If you'd like a little support beforehand, … in
+    # the Library could be helpful."
+    assert ("then offers the one Library exercise that fits as support they may want for what is ahead of them, in "
+            "conversational words and by its exact title from the facts") in seeded().require("mani").content
+    # She found "…may help you build confidence in your work" repetitive: the exercise is tied to their situation.
+    assert ("one Library resource by name, in a paragraph of its own, offered as support they may want for what is "
+            "ahead of them (the meeting tomorrow, the next time it happens), with what it could help them do there, "
+            "never its title said again;") in (
+        seeded().require(cache.PHASES_PROMPT).content)
     titles = "The Library exercises you may recommend, by exact title:"
     config = dataclasses.replace(CONFIG, resources={"Winding Down for Sleep": "Sleep"})
 
@@ -807,6 +909,26 @@ def test_a_goodbye_after_work_is_told_which_exercises_it_may_recommend():
                    {"phase": "understand", "finished": ["abcde"]}):
         told = told_for(ctx(), record)
         assert leaving in told and told.count(titles) == 1, record
-    assert leaving not in told_for(ctx(), {"phase": "understand"})
-    assert leaving not in told_for(ctx(), {"phase": "after", "concluded": True})
-    assert leaving not in told_for(ctx(safety="unsure"), {"phase": "practical"})
+    # Manasa's Reflective chat of 2026-12-14: she left at the feelings check and the goodbye named no exercise.
+    feeling = facts(ctx(), config, **{**FACT_ARGS, "running": running("abcde", "feelings_check")})
+    assert leaving in feeling and feeling.count(titles) == 1
+    for told in (told_for(ctx(), {"phase": "understand"}),
+                 facts(ctx(), config, **{**FACT_ARGS, "running": running("abcde", "effective")}),
+                 told_for(ctx(), {"phase": "after", "concluded": True}),
+                 told_for(ctx(safety="unsure"), {"phase": "practical"}), told_for(ctx(safety="unsure"), {})):
+        assert leaving not in told and titles not in told
+
+
+def test_the_framework_waits_until_mani_understands_what_happened():
+    """A Directive chat of 2026-12-15: the offer came at her 4th message because "their fear and doubts are clear
+    enough", and what her manager had said about the decision only came out at stage A."""
+    understand = composer.section(seeded().require(cache.PHASES_PROMPT).content, "understand")
+    assert ("Before you introduce the framework, consider what they have tried, how they are responding and what "
+            "they want, and recognize what they already told you. Introduce it once you understand what happened "
+            "and can name the belief accurately") in understand
+    # Manasa, 2026-12-15: the areas are principles that guide Mani's judgment, never another mandatory exchange.
+    assert "asked for before the framework" not in understand
+    # Manasa, 2026-12-15: a reply adds a meaningful observation and never largely repeats what they provided.
+    assert ("An observation sets two things they told you beside each other, or names what follows from them, so "
+            "they see something they may have overlooked; it is never one thing they said, said again.") in (
+        seeded().require("mani").content)

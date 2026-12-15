@@ -1,8 +1,8 @@
 # ABOUTME: What code does with the turn's reply: which offer is made or refused, how far a framework moves, when it
 # ABOUTME: finishes or is declined, and which buttons the person sees. The model's text is never touched here.
 
-from mani.chat.decide import closing_buttons, decide, offer_due, offer_live, set_aside_offer, stage_of
-from mani.chat.reply import Question, Safety, Signals, TurnReply
+from mani.chat.decide import closing_buttons, decide, offer_due, offer_live, set_aside_offer, stage_of, unknown_areas
+from mani.chat.reply import Question, Safety, Signals, TurnReply, Understood
 from mani.chat.taps import TapEvent
 from mani.chat.techniques import Registry
 from mani.models.rows import TechniqueOutcome
@@ -160,12 +160,20 @@ def test_a_guarded_turn_at_either_step_of_the_offer_moves_nothing():
         assert (d.technique, d.retire_technique, d.prompts) == (None, False, []), phase
 
 
-def test_no_offer_before_their_fifth_message():
-    """Her earliest offer comes with their 5th message (spec 5.2), counted over the whole thread."""
-    for early in (1, 4):
-        d = decided(reply(action="offer", framework="abcde"), person_messages=early)
-        assert d.refused == ["offer"] and d.prompts == [] and d.technique is None, early
-    assert labels(decided(reply(action="offer", framework="abcde"), person_messages=5)) == OFFER_LABELS
+def test_no_offer_in_the_reply_to_their_first_message():
+    """Lolly, 2026-10-12 (R1): no offer after the first message. No other count decides it (Manasa, 2026-12-14)."""
+    d = decided(reply(action="offer", framework="abcde"), person_messages=1)
+    assert d.refused == ["offer"] and d.prompts == [] and d.technique is None
+    assert labels(decided(reply(action="offer", framework="abcde"), person_messages=2)) == OFFER_LABELS
+
+
+def test_code_refuses_no_offer_over_what_mani_does_not_know_yet():
+    """Manasa, 2026-12-15: what they tried, how they are responding and what they want are principles that guide
+    Mani's judgment, never another mandatory exchange. The reply reports what it does not know, and an offer it
+    makes all the same is accepted."""
+    knowing_little = reply(action="offer", framework="abcde", signals=Signals(understood=Understood(happened="x")))
+    assert unknown_areas(knowing_little) == ["tried", "at_stake", "affects", "wants"]
+    assert labels(decided(knowing_little, person_messages=2)) == OFFER_LABELS
 
 
 def test_no_offer_while_a_safety_worry_is_unresolved_however_many_messages_have_passed():
@@ -353,7 +361,13 @@ def test_a_goodbye_that_recommends_an_exercise_after_work_is_the_conclusion_give
     assert d.phased == {"close_shown": True, "concluded": True, "phase": "after"}
     early = decided(leaving, record={"phase": "understand"})
     assert "concluded" not in early.phased and "phase" not in early.phased
+    # Manasa's Reflective chat of 2026-12-14: "That's enough for me today" answered the framework's feelings check.
+    felt = decided(leaving, running=running("abcde", "feelings_check"))
+    assert felt.finished == ["abcde"] and felt.resource == "Winding Down for Sleep"
+    assert felt.phased["concluded"] and felt.phased["phase"] == "after"
 
+
+def test_not_helped_while_a_set_runs_ends_it_and_steps_back():
     """Spec section 9: not helped from inside the set goes back to understand once, to practical after."""
     told = reply(stage="consequence", signals=Signals(not_helped=True))
     d = decided(told, running=running("abcde", "belief"))
@@ -409,9 +423,9 @@ def test_the_offer_is_due_once_a_belief_in_their_words_is_recorded_and_nothing_s
     kept asking questions, once for 19 replies. Her ABCDE document names what an offer needs: the belief connected to
     what happened. So a belief recorded from their own words makes the offer due, and with none it is never due."""
     belief = {"belief_shown": "he doesn't seem to be happy with the quality of work"}
-    assert offer_due(belief, 5) and offer_due(belief, 12)
+    assert offer_due(belief, 2) and offer_due(belief, 12)
     assert not offer_due({}, 9), "no belief or troubling thought in their words: Mani keeps understanding"
-    assert not offer_due(belief, 4), "never before their fifth message"
+    assert not offer_due(belief, 1), "never in the reply to their first message"
     for against in ({"unfit_last": True}, {"offer_made": True}, {"set_aside": True}, {"declined": ["abcde"]},
                     {"finished": ["abcde"]}, {"offer_barred": True}, {"safety_track": True}):
         assert not offer_due({**belief, **against}, 9), against

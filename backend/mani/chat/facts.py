@@ -18,6 +18,11 @@ from mani.prompts import cache, composer
 # How many of the latest replies the facts show what they gave and how they opened.
 SAID_SHOWN = 6
 OPENERS_SHOWN = 4
+# How many recent replies are read for the words their acknowledgements used for how the person's experience feels, and
+# how many such words it takes before the next reply is told (Manasa, 2026-12-15: "painful" in reply after reply felt
+# formulaic).
+FEELINGS_SHOWN = 4
+FEELINGS_NAMED_FOR = 2
 # The most Library titles the facts list for the conclusion.
 RESOURCES_SHOWN = 20
 NO_OFFER = "You cannot offer a set of questions in this reply: never ask whether they would like to try one."
@@ -34,22 +39,48 @@ OFFER_WHEN_IT_FITS = ("Introduce the framework, before any practical steps, once
                       "situation. Practical help they ask for outright is given when you know enough for it to fit them, and the "
                       "framework is still introduced afterwards.")
 # Said in place of OFFER_WHEN_IT_FITS once the offer is due (decide.offer_due). {belief}: the belief or thought Mani's
-# last reply recorded from their words. A due offer never cuts across the person: the reply stays with what they
-# just said (OFFER_DUE_STAY), and after OFFER_HELD_FOR such replies in a row it is introduced (OFFER_DUE).
-OFFER_HELD_FOR = 2
-OFFER_DUE_STAY = ("Their words show a belief or thought a framework can work on: \"{belief}\". The framework comes "
-                  "next, but they come first. When their message tells you something new (a fear, a feeling, what "
-                  "happened, what they want), corrects you, shows frustration with you, asks you outright for help "
-                  "or answers a question you just asked about them, stay with it in this "
-                  "reply: respond to it and ask the one question it leads to. Introduce the framework in this reply, "
-                  "as your phase says, only when their message leaves nothing new to stay with. When it would not "
-                  "help them now, set framework_unfit to the reason.")
+# last reply recorded from their words. While that reply reported an area unknown, this one is told what to consider
+# first (OFFER_CONSIDERS, decide.offer_considers); otherwise, or once that was said often enough, it is told to
+# introduce the framework (OFFER_DUE). An answer to Mani's own question is no reason to wait: it held an offer due at
+# her 5th message until her 7th (Manasa, 2026-12-14).
+AREA_NAMES = {
+    "happened": "what happened (what was said or done, and by whom)",
+    "tried": "what they have tried or how they handled it before",
+    "at_stake": "what it puts at stake for them",
+    "affects": "how it is affecting them or how they are responding",
+    "wants": "what they want",
+}
+OFFER_CONSIDERS = ("Their words show a belief or thought a framework can work on: \"{belief}\". Before you "
+                   "introduce the framework, consider what you do not yet know: {unknown}. When knowing it would "
+                   "add to your understanding of them, this reply asks for it, in one question that starts from "
+                   "what they just said. When it would not, or their latest message gives it, introduce the "
+                   "framework in this reply, as your phase says. Never ask for something they already told you, "
+                   "and never go down these as a list. An observation of your own belongs in this reply when it "
+                   "helps them see something they may have overlooked. Something new or painful, a correction, "
+                   "frustration with you or help they ask for outright is answered first. When it would not help "
+                   "them now, set framework_unfit to the reason.")
+# How a due offer comes in each style (Manasa, 2026-12-14: Directive progresses more efficiently, Supportive allows
+# space for emotional acknowledgment, Reflective encourages deeper exploration). CONSIDERS_PACE goes with
+# OFFER_CONSIDERS, where the reply may ask or introduce the framework; DUE_PACE goes with OFFER_DUE, where it
+# introduces it, and Directive needs no line there.
+CONSIDERS_PACE = {
+    "directive": ("In Directive, one reply can do both: an observation and the question toward what is unknown, so "
+                  "no reply is spent on one alone."),
+    "supportive": ("In Supportive, acknowledge what they feel about it first, whether this reply asks or introduces "
+                   "the framework."),
+    "reflective": "In Reflective, the one question may instead deepen what the belief means to them.",
+}
 OFFER_DUE = ("Their words show a belief or thought a framework can work on: \"{belief}\". Introduce the framework in "
              "this reply, as your phase says, after you take in what they just said. Only when this reply answers "
              "something heavy, a correction, frustration with you, help they ask for outright or a question they "
              "just put to you does it wait for your next reply: this reply then asks the one question their message "
              "leads to, never one about something else you have not asked yet; when "
              "it would not help them now, set framework_unfit to the reason.")
+DUE_PACE = {
+    "supportive": ("In Supportive, acknowledge what they feel about it first, then introduce it in the same reply."),
+    "reflective": ("In Reflective, one question that deepens what the belief means to them may come first, once; "
+                   "then introduce it."),
+}
 # Said once the offer was held OFFER_HELD_MOST replies in a row: something heavy no longer makes it wait (a Directive
 # chat of 2026-12-14 answered something heavy on every reply, and the offer due at her 4th message came at her 9th).
 OFFER_HELD_MOST = 3
@@ -281,7 +312,7 @@ def facts(
     may_offer = offerable(config, record=record, running=running, open_offer=open_offer, holding=holding,
                           person_messages=person_messages, state=state)
     told = phase_lines(record, running, open_offer, may_offer=bool(may_offer), holding=holding,
-                       person_messages=person_messages, resources=config.resources)
+                       person_messages=person_messages, resources=config.resources, style=style)
     lines += told
     if not holding and not track and safety == "clear":
         lines += leaving_lines(record, phase.current(record, running, open_offer), config.resources, told)
@@ -335,7 +366,7 @@ def offerable(
 
 
 def phase_lines(record: dict, running: TechniqueState | None, open_offer: TechniqueState | None, *, may_offer: bool,
-                holding: bool, person_messages: int, resources: dict[str, str]) -> list[str]:
+                holding: bool, person_messages: int, resources: dict[str, str], style: str = "") -> list[str]:
     """The phase this turn is in; in understand, when the offer may come while none was made, none is barred
     and code would accept one (after a set-aside `facts` says instead that it comes only when they ask); after a set,
     the phase's job and what moves it on; while a plan agreed waits for how they feel, that this reply asks it. A turn
@@ -359,9 +390,16 @@ def phase_lines(record: dict, running: TechniqueState | None, open_offer: Techni
         return [line, *refused, *kept]
     if decide.offer_due(record, person_messages):
         # The move to steps that code refused is not held against this reply: the offer is what comes next.
-        held = rec.offer_held(record)
-        told = OFFER_FIRM if held >= OFFER_HELD_MOST else OFFER_DUE if held >= OFFER_HELD_FOR else OFFER_DUE_STAY
-        return [line, *kept, told.format(belief=rec.belief_shown(record))]
+        considers = decide.offer_considers(record, person_messages)
+        firm = not considers and rec.offer_held(record) >= OFFER_HELD_MOST
+        if considers:
+            unknown = "; ".join(AREA_NAMES[area] for area in rec.areas_unknown(record))
+            told = OFFER_CONSIDERS.format(belief=rec.belief_shown(record), unknown=unknown)
+        else:
+            told = (OFFER_FIRM if firm else OFFER_DUE).format(belief=rec.belief_shown(record))
+        paces = CONSIDERS_PACE if considers else {} if firm else DUE_PACE
+        pace = [paces[style]] if style in paces else []
+        return [line, *kept, told, *pace]
     return [line, *refused, *kept, OFFER_WHEN_IT_FITS]
 
 
@@ -403,13 +441,14 @@ def after_set_lines(record: dict, now: str, resources: dict[str, str]) -> list[s
 
 
 # Said once something was worked through, until the conclusion: the cadence ends with an exercise also when they leave.
-LEAVING = ("If they want to stop here, your goodbye recommends one Library exercise by its exact title from the list: "
-           "set it in resource.")
+LEAVING = ("If they want to stop here, your goodbye offers one Library exercise as support they may want, by its exact "
+           "title from the list: set it in resource.")
 
 
 def leaving_lines(record: dict, now: str, resources: dict[str, str], told: list[str]) -> list[str]:
-    """What a goodbye recommends once something was worked through (phase.worked_through): one exercise, with the
-    titles unless `told`, the phase's own lines, already lists them."""
+    """What a goodbye recommends until the conclusion was given: one exercise once something was worked through
+    (phase.worked_through), and none before that; with the titles unless `told`, the phase's own lines, already
+    lists them."""
     if not resources or not phase.worked_through(record, now):
         return []
     listed = resource_line(record, resources)
@@ -446,6 +485,10 @@ def ledger_lines(kept: list[dict], *, open_chat: bool) -> list[str]:
     if opened := [entry["opens"] for entry in kept[-OPENERS_SHOWN:] if entry.get("opens")]:
         lines.append(f"Your recent replies opened with: {'; '.join(f'\"{words}\"' for words in opened)}. Open this "
                      "one differently.")
+    named = [entry["feeling"] for entry in kept[-FEELINGS_SHOWN:] if entry.get("feeling")]
+    if len(named) >= FEELINGS_NAMED_FOR:
+        lines.append(f"Your acknowledgements so far called their experience: {', '.join(f'\"{word}\"' for word in named)}. "
+                     "This one does not characterize it again: show what you understood about them instead.")
     run = next((i for i, entry in enumerate(reversed(kept)) if not (entry.get("q") and entry.get("open_chat"))),
                len(kept))
     if open_chat and run >= 3:
@@ -510,7 +553,10 @@ def _running_line(framework, phase: str | None, *, held: bool) -> str:
     else:
         after = (" It is the last stage. Once its purpose is met and they have responded to the new belief, believing it "
                  "or not, acknowledge it and never press it. When what they came with needs something done (a person to handle, a "
-                 "decision to make), ask whether they are open to exploring practical options; when they accept the belief "
+                 "decision to make), ask whether they are open to exploring practical options; when you already gave "
+                 "them wording, a step or a plan for it in this conversation, name it in a few words instead and ask "
+                 "whether they would like to adapt it or use it as it is; a worry about using it that is still open "
+                 "is taken up in the same reply, and one they resolved is never raised again; when they accept the belief "
                  "and say a feeling is still there, ask whether they would like practical ways to manage what they "
                  "still feel. When they agree, set action to finish and ready_for_steps: that reply begins the options. Otherwise ask how they are "
                  "feeling after working through this, and set action to finish; her three buttons follow, so never "

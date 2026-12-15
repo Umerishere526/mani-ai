@@ -83,14 +83,19 @@ class Question(BaseModel):
 
     latest: str = Field(default="", description=(
         "Their latest message, in one word: answer, adds_more, asks_mani, corrects_you (they say you misunderstood them "
-        "or missed their point), frustrated (with you), wants_to_stop or other."))
+        "or missed their point), frustrated (with you), wants_to_stop or other. wants_to_stop only when their message, "
+        "read with the whole conversation, ends the conversation itself. Thanks, agreement, a plan they state, relief, "
+        "or being done with one subject is not that while they are still talking with you: answer it and go on."))
     heavy: str = Field(default="", description=(
         "The heavy thing their latest message tells you (a loss, a death, shame, loneliness, a harsh judgment of "
-        "their own worth), in a few of their words. Empty when it tells you none, or only one they told you before."))
+        "their own worth), in a few of their words. Empty when it tells you none, or only one they told you before. "
+        "A harsh judgment of their own worth counts when it is said as a doubt (\"maybe I've been fooling myself\", "
+        "\"I wonder if I'm just not good enough\")."))
     disagrees: str = Field(default="", description=(
         "What of something you said their latest message does not accept, or accepts only in part, in a few of their "
         "words (\"yes, but that's not the whole story\"). Empty when it accepts it or says nothing about it. A message "
-        "that says you misunderstood them is corrects_you, not this."))
+        "that says you misunderstood them is corrects_you, not this. A step or option you proposed that they do not "
+        "take up, or take up with a worry about it (\"I'd worry that would make me seem difficult\"), is this too."))
     answered: str = Field(default="", description=(
         "When their latest message answers your last question: that answer in 8 words or fewer, in their words. Empty "
         "otherwise."))
@@ -113,6 +118,19 @@ class Person(BaseModel):
         "Who this person is to them, only as they said it; unsaid when they haven't said."))
     told: str = Field(description=(
         "What they said about this person, in their words, under 25 words. Never your reading."))
+
+
+class Understood(BaseModel):
+    """What the person has told Mani of the areas it understands before a framework, beside the belief."""
+
+    happened: str = Field(default="", description="What happened: what was said or done, and by whom.")
+    tried: str = Field(default="", description=(
+        "What they have tried, or how they have handled it before, and what came of it."))
+    at_stake: str = Field(default="", description=(
+        "What it puts at stake for them: what the outcome they fear would do to them."))
+    affects: str = Field(default="", description=(
+        "How it is affecting them or how they are responding to it now: what they feel, do or avoid."))
+    wants: str = Field(default="", description="What they want, from the situation or from this conversation.")
 
 
 class Event(BaseModel):
@@ -147,6 +165,10 @@ class Signals(BaseModel):
     framework_barred: bool = Field(default=False, description=(
         "The only thing left to examine would be whether abuse, threats, or a medical, legal or financial danger to "
         "the person themselves was real. A worry about an employer's or a business's future is not this." + THEIR_WORDS))
+    understood: Understood = Field(default_factory=Understood, description=(
+        "What their own words have told you so far about each of these, in a few of their words, from the whole "
+        "conversation. Leave one empty while they have not said it; never fill one from what you infer. When you "
+        "asked about one and they could not say, write \"could not say\"."))
     framework_unfit: Literal["", "needs_hearing", "declines_examining"] = Field(default="", description=(
         "Empty unless one of these is true, and then its name. "
         "needs_hearing: their distress is rising (panic, going numb, deepening depression) and they need to be heard "
@@ -180,7 +202,9 @@ class Signals(BaseModel):
         "what you think, what something means). You answer it in this reply and the conversation stays where it is. "
         "A question asked to make a point, with no answer wanted (\"so am I supposed to just give up too?\"), or one that doubts "
         "themselves (\"if I were any good, wouldn't someone have said so?\"), asks you for nothing: it shows what "
-        "they believe, and you explore it. Not knowing what to do, said as part of what happened or how they feel, is not asking. About "
+        "they believe, and you explore it. Wondering aloud about themselves (\"I don't even know why I'm so bothered "
+        "by it\") asks you for nothing either: ask what it is for them, and never supply the reason yourself. "
+        "Not knowing what to do, said as part of what happened or how they feel, is not asking. About "
         "this message only."))
     keeps_chatting: bool = Field(default=False, description=(
         "They would rather keep talking than try the framework you offered." + THEIR_WORDS))
@@ -217,6 +241,9 @@ class TurnReply(BaseModel):
         "The one short sentence that shows you heard them, exactly as they would read it; empty when your question "
         "or your text already shows it, never empty when they just told you something heavy. See Cadence in your "
         "instructions."))
+    feeling_named: str = Field(default="", description=(
+        "The word your acknowledgement uses for how their experience feels or is (\"painful\", \"hard\", "
+        "\"exhausting\"), when it uses one. Empty when it names none, or uses their own word for it."))
     text: str = Field(description=(
         "What you add or give, exactly as they will read it, before your question: an insight, a connection, "
         "direction, or the help they asked for; empty when the question is enough by itself. It holds no "
@@ -240,7 +267,8 @@ class TurnReply(BaseModel):
         "The library section closest to what they have talked about, once one clearly is; null until then. One of: "
         + ", ".join(f'"{section}"' for section in LibrarySection) + "."))
     resource: str | None = Field(default=None, description=(
-        "In the conclusion: the one Library exercise you recommend, its exact title from the list in the facts."))
+        "In the conclusion, or in a goodbye the facts say recommends one: the one Library exercise you recommend, its "
+        "exact title from the list in the facts."))
     title: str | None = Field(default=None, description="Only when the facts ask for a title.")
     signals: Signals = Field(default_factory=Signals, description="What their words show so far.")
 

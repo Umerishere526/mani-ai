@@ -177,7 +177,7 @@ the same change as the work.**
   `rec.went_on_without`; `test_keep_chatting_sets_the_offer_aside_and_it_comes_back_only_when_they_ask`,
   `test_after_keep_chatting_the_belief_the_offer_named_is_taken_up_in_conversation_when_it_returns`.
 - **Whether a message means they want to end the conversation is Mani's to judge from the whole conversation, and no
-  phrase decides it in code. When they are finished, Mani says goodbye and asks nothing; once something was worked through with them, the goodbye also recommends one Library exercise by name and counts as the conclusion given (muhammad, 2026-12-14: the cadence always ends with one; `phase.worked_through`, `facts.LEAVING`, `test_a_goodbye_that_recommends_an_exercise_after_work_is_the_conclusion_given`); when it is unclear what they
+  phrase decides it in code. When they are finished, Mani says goodbye and asks nothing; once something was worked through with them (a framework ended or reached its feelings check, or the options began), the goodbye also offers one Library exercise by name, in conversational words as support they may want (Manasa, 2026-12-15), and counts as the conclusion given; a goodbye before that names no exercise and ends naturally (Manasa, 2026-12-15). A wish to end is never read from thanks, agreement, a stated plan or being done with one subject (muhammad, 2026-12-14: the cadence always ends with one; `phase.worked_through`, `facts.LEAVING`, `test_a_goodbye_that_recommends_an_exercise_after_work_is_the_conclusion_given`); when it is unclear what they
   are finished with, Mani asks; when they want to stop out of frustration with Mani or with where the conversation
   went, Mani first corrects course with one question from a new angle, and says goodbye if they still want to stop**
   (muhammad, 2026-12-08). Because the client's V2 protocol reads a statement in its context and never by a keyword
@@ -387,7 +387,7 @@ the same change as the work.**
   answers "i do not understand your question" with "Let me put that more simply." List D8.
 - **Questioning follows her style table: Directive seeks information to determine direction, Reflective encourages
   exploration and self-awareness, Supportive encourages emotional expression while gathering information; every style
-  asks one purposeful question in nearly every reply, and looks past the event to what it may mean** (muhammad,
+  asks at most one purposeful question in a reply, and looks past the event to what it may mean** (muhammad,
   2026-11-25). Because his tester's three-mode chats opened all three styles with nearly the same question, chosen by
   the shared question jobs with no style order. `mani.md` ("Your question", "How you listen", "Your style"); regression
   TC-44 to TC-46. Not yet eval-gated. Reworded 2026-12-01 ("Supportive often asks nothing" and Reflective leaving the
@@ -422,7 +422,7 @@ the same change as the work.**
   standard is binding (muhammad's ruling, 2026-12-01): "Directive: Provides an interpretation" (Master Threshold
   Appendix), so a reading said plainly is not a fault. To build: plan Task 2 (`TurnReply.readings` and
   `check._TENTATIVE` go); list D11 in `../docs/superpowers/specs/2026-12-01-retired-decisions.md`.
-- **A reply repair: code finds the rules a reply breaks that it can see (a Directive reply that asks nothing, a known
+- **A reply repair: code finds the rules a reply breaks that it can see (a reply that steps back after frustration and asks nothing, a known
   figure of speech, a question written as a statement, a sentence that repeats their message, he or she never given,
   advice given in the understand phase when they did not ask for it) and only then one short call on the chat's model rewrites exactly those words; a clean reply makes no call. Never on a
   safety turn; a repair that asks in the text, grows, or drops a number or a drafted passage is not used** (muhammad,
@@ -482,15 +482,18 @@ the same change as the work.**
   `mani.md`. Not yet eval-gated. Reworded 2026-12-01. Because Lolly's threshold standard is binding (muhammad's ruling,
   2026-12-01): her Directive gives options only in the practical phase, with wording and no costs, and "must not provide
   premature solutions". To build: plan Tasks 5 and 7; list D13.
-- **A Directive reply to what they answered or added always ends with one question; "I don't know" or a short answer
-  means ask a smaller one (how it shows up, when it started), never stop asking; Supportive and Reflective may still
-  leave the question out when they understand the person** (muhammad, 2026-11-30). Because his tester's Directive chat
+- **A reply asks at most one question, in every style including Directive, and may end instead on an acknowledgement,
+  an observation, a direct answer or a practical next step that still gives them somewhere to go, never on an
+  invitation to say more; "I don't know" or a short answer means ask a smaller one, never stop asking**
+  Because Manasa confirmed on 2026-12-15 that one purposeful question is a maximum, not a requirement, in all three
+  styles (changed 2026-12-15; the 2026-11-30 rule that Directive always asks, and its repair, are removed). Before
+  that (muhammad, 2026-11-30), because his tester's Directive chat
   ended on "You can say more whenever you want to" after "I am scared of life": the model read two "I don't know"
   answers as "they have answered several questions in a row with short answers", the prompt's own reason to ask nothing.
-  The prompt's reason now needs real content, and when a Directive reply still asks nothing the repair writes one
-  question (`check._leaves_them_hanging`, the style travels on `runner._Request.style`);
-  `test_a_directive_reply_that_asks_nothing_is_named`,
-  `test_a_directive_reply_that_asks_nothing_is_given_one_open_question`. Reworded 2026-12-01 ("open" dropped). Because
+  The repair still writes one question into a reply that steps back after frustration and asks nothing
+  (`check._leaves_them_hanging`, `phase.turning_back`);
+  `test_a_reply_that_asks_nothing_is_left_as_it_is_in_every_style`,
+  `test_a_reply_that_steps_back_and_asks_nothing_is_given_one_open_question`. Reworded 2026-12-01 ("open" dropped). Because
   Lolly's threshold standard is binding (muhammad's ruling, 2026-12-01): her Directive asks closed questions ("Have you
   ever tried addressing the timing of these requests with him?"). To build: plan Task 2; list D14 and C4.
 - **"I'm not going anywhere" is cut from ordinary replies (a guarded turn and the fixed crisis text keep it)**
@@ -912,7 +915,7 @@ the same change as the work.**
   `test_not_sure_inside_the_framework_is_met_with_judgment_and_never_the_same_question`,
   `test_the_closing_replies_never_say_their_answer_or_the_last_reply_again` in `test_abcde_content.py`; stage
   `effective` in `content/frameworks/abcde.md`, `## framework`, `## takeaway` and `## effectiveness` in
-  `content/prompts/phases.md`. The prompt size limit is 30,700 characters (`test_facts.PROMPT_BUDGET`, raised from 29,750 on 2026-12-11, from 30,050 on 2026-12-12 for the clause that lets a phase hold back an outright ask, from 30,100 the same day for the wording that serves two frameworks, from 30,150 on 2026-12-14 for Reflective's D and the corrected belief at B, from 30,250 the same day for the rule on what they do not accept, from 30,500 the same day for the Library exercise at a goodbye, and from 30,600 the same day for the link at the move to D never reading as blame), and the reply that ends the framework may be 2,450 longer (`ENDING_REPLY_BUDGET`, raised from 2,300 on 2026-12-11), and a style's
+  `content/prompts/phases.md`. The prompt size limit is 31,300 characters (`test_facts.PROMPT_BUDGET`, raised from 31,250 on 2026-12-15 for Supportive's line on warmth without naming the feeling again, from 31,050 the same day for the sentence that says what an observation is, from 31,000 the same day for the conversational Library line of a goodbye, from 30,750 the same day for the sentence that lets a reply end without a question, from 29,750 on 2026-12-11, from 30,050 on 2026-12-12 for the clause that lets a phase hold back an outright ask, from 30,100 the same day for the wording that serves two frameworks, from 30,150 on 2026-12-14 for Reflective's D and the corrected belief at B, from 30,250 the same day for the rule on what they do not accept, from 30,500 the same day for the Library exercise at a goodbye, from 30,600 the same day for the link at the move to D never reading as blame, and from 30,700 the same day for `resource` being set in a goodbye), and the reply that ends the framework may be 2,450 longer (`ENDING_REPLY_BUDGET`, raised from 2,300 on 2026-12-11), and a style's
   `## abcde` section may hold four of her exchanges. Seen live on 2026-12-10: E and "not sure" in one chat, the
   conclusion in two (a step chosen, none chosen). Seen live on 2026-12-11 for an accepted belief with the feeling
   remaining; the other cases not yet. Seen live on 2026-12-11 in one Directive chat: the conclusion said what they
@@ -1509,20 +1512,18 @@ the same change as the work.**
   `test_the_starting_turn_opens_the_first_stage_only`, `test_finish_before_the_last_stage_opens_the_feelings_check`,
   `test_stop_records_the_framework_declined` in `test_decide.py`;
   `test_after_e_the_feelings_check_then_the_closing_buttons` in `test_turn.py`.
-- **Phase 1 follows her benchmarks: each reply asks one question, taken from what they just said; before the
+- **Phase 1 follows her benchmarks: a reply asks at most one question, taken from what they just said; before the
   framework Mani understands the concrete problem, what they tried, what they fear or concluded, what is at stake,
   how it affects them and what they want, in whatever order the conversation gives them and never worked through as
-  a list; the offer comes once Mani understands these, never in the reply to something heavy until the offer has been held three replies in a row, after which something heavy is answered and the framework is still introduced (2026-12-14: due at her 4th message, made at her 9th; `facts.OFFER_FIRM`, `OFFER_HELD_MOST`); a reply the offer waits on asks the one question their message leads to, never the next thing not yet asked (2026-12-14), and never before their
-  fifth message** (muhammad, 2026-12-02; the order and the offer's timing changed 2026-12-11).
+  a list; the offer comes once Mani understands these and what happened, including what was said or done and by whom (2026-12-15: an offer at her 4th message came before Mani knew what her manager had said), never in the reply to something heavy until the offer has been held three replies in a row, after which something heavy is answered and the framework is still introduced (2026-12-14: due at her 4th message, made at her 9th; `facts.OFFER_FIRM`, `OFFER_HELD_MOST`); a reply the offer waits on asks the one question their message leads to, never the next thing not yet asked (2026-12-14). No count of messages decides the offer in either direction, except that none comes in the reply to their first message: Mani may take the time it needs to understand them, their situation and what they believe about it, about themselves and about others, and a reply that adds nothing is the fault, never the count (Lolly, 2026-10-12 and 2026-11-20; Manasa, 2026-12-14; muhammad, 2026-12-15: the five-message minimum and the wait after an answer were ours and are removed). Mani reports in each reply what it knows of what happened, what they tried, what is at stake, how it affects them and what they want (`signals.understood`), and the next reply is told what is still unknown, to consider before the framework: it asks for it when that would add to its understanding, and code refuses no offer over it (Manasa, 2026-12-15: these are principles that guide Mani's judgment, never another mandatory exchange, and an observation is not required before every invitation; the hold built earlier that day is removed). After four replies that were told what is unknown, the reply is told to introduce the framework; a reply told to introduce it that did not counts as holding the offer, never as one of the four (Talha's review, 2026-12-15). The offer names the central belief in one sentence and how the framework would help, never a summary. Each style has a line for each case (Talha's review, 2026-12-15: one line went out beside both instructions and contradicted each). While something is unknown: Directive may do both in one reply, an observation and the question toward what is unknown; Supportive acknowledges the feeling first whether it asks or introduces the framework; Reflective's one question may instead deepen what the belief means to them. Once told to introduce it: Supportive acknowledges the feeling first, Reflective may ask one deepening question first, and Directive has no line (`facts.CONSIDERS_PACE`, `facts.DUE_PACE`). `decide.unknown_areas`, `decide.offer_considers`, `facts.OFFER_CONSIDERS`, `rec.OFFER_CONSIDERED_MOST`; `test_code_refuses_no_offer_over_what_mani_does_not_know_yet`, `test_a_due_offer_is_told_what_mani_does_not_know_yet_to_consider_first`** (muhammad, 2026-12-02; the order and the offer's timing changed 2026-12-11).
   Because three chats of 2026-12-11 showed Mani choosing its next question from the list and passing over "it would
   mean I'm selfish", and muhammad ruled that understanding may take more turns and a late offer is not a fault
   (2026-12-11). `phases.md` understand, `facts.OFFER_WHEN_IT_FITS`.
-  The offer is due once MANI has recorded a belief or troubling thought in their own words and their fifth message
-  has come, with no safety, barred or "would not help" reason against it. A due offer never cuts across the person:
-  while their message brings something new or answers a question MANI just asked about them, the reply stays with
+  The offer is due once MANI has recorded a belief or troubling thought in their own words, from their second message, with no safety, barred or "would not help" reason against it. A due offer never cuts across the person:
+  while their message brings something new or painful, or something still unknown could change the belief or the fit, the reply stays with
   it, and the framework is introduced when nothing new is left to stay with, or after two such replies (muhammad,
   2026-12-13: an offer made straight after a fear they had just voiced read as completing a checklist). MANI chooses
-  which framework (`facts.OFFER_DUE_STAY`, `facts.OFFER_HELD_FOR`, `rec.OFFER_HELD`). With no such belief recorded the offer is never due. Because in Lolly's
+  which framework (`facts.OFFER_CONSIDERS`, `facts.OFFER_DUE`, `rec.OFFER_HELD`). With no such belief recorded the offer is never due. Because in Lolly's
   four chats and the rerun of 2026-12-13 MANI was allowed to offer and kept asking questions instead (2026-12-13).
   `signals.belief_shown`, `decide.offer_due`, `facts.OFFER_DUE`, the trace's `offer_due` and `belief_shown`;
   `test_the_offer_is_due_once_a_belief_in_their_words_is_recorded_and_nothing_stands_against_it`.
@@ -1557,6 +1558,14 @@ the same change as the work.**
   to say for each of two worries (2026-12-11). `phases.md` practical;
   `test_a_worry_about_their_response_is_met_with_what_to_do_and_no_further_script` in `test_abcde_content.py`. Seen
   live on 2026-12-11 in two Directive chats, three worries, no further script.
+- **Wording, a step or a plan Mani already gave is carried forward after a framework's last stage, in every style:
+  Mani names it in a few words and asks whether they want to adapt it or use it as it is, takes up in the same reply a
+  worry about using it that is still open, never raises one they resolved, and the practical options start from it,
+  with other approaches only when they want something different.**
+  Because in Manasa's Directive chat of 2026-12-14 Mani gave her wording before the framework and after E offered to
+  work out what to say as if none had been given (2026-12-15). `facts._running_line`, `phases.md` practical;
+  `test_help_already_given_is_carried_into_the_options_after_the_last_stage`; the ending allowance is 2,650
+  (`test_facts.ENDING_REPLY_BUDGET`).
 - **Once Mani's reply gathers what was worked through with them (the chosen approach and how the other person may
   respond, or the last step tried, or their own conclusion once an option or step has been worked through), code asks "Of everything we discussed today, what feels
   most helpful to you?";
@@ -1579,11 +1588,9 @@ the same change as the work.**
   `test_someone_still_unsure_who_adds_nothing_more_gets_the_conclusion_and_is_not_asked_how_they_feel_again`.
 - **The line that shows Mani heard them is its own part of the reply (`acknowledgement`), and code decides whether it
   is shown: in Supportive always, in Directive in Mani's first two replies, in Reflective never, and in every style
-  when the conversation is on safety, or they have just corrected Mani or not accepted something it said (2026-12-14: Mani went on as if they had agreed; `reply.Question.disagrees`, `test_a_disagreement_shows_the_acknowledgement_in_every_style`). What the instructions require Mani to say back or take in (a changed belief, a corrected
+  when the conversation is on safety, or they have just corrected Mani or not accepted something it said, including a step it proposed that they do not take up or have a worry about (2026-12-15) (2026-12-14: Mani went on as if they had agreed; `reply.Question.disagrees`, `test_a_disagreement_shows_the_acknowledgement_in_every_style`). What the instructions require Mani to say back or take in (a changed belief, a corrected
   understanding, what they learned, what they want before an offer) is part of the text and always shown. Its
-  response to something heavy they just said (a loss, a death, shame, loneliness, a harsh judgment of their own
-  worth; narrowed 2026-12-14 after a Directive chat marked all eight Phase 1 replies) is the acknowledgement, which code shows in every style whenever Mani names something heavy in their
-  message, in every phase and inside the framework (2026-12-14).**
+  response to something heavy they just said (a loss, a death, shame, loneliness, a harsh judgment of their own worth, which counts when said as a doubt (2026-12-15); narrowed 2026-12-14 after a Directive chat marked all eight Phase 1 replies) is the acknowledgement, which code shows in every style whenever Mani names something heavy in their message, in every phase and inside the framework (2026-12-14). Mani reports the word its acknowledgement uses for how their experience feels (`feeling_named`), and once two recent replies used one, the next is told which and to show what it understood instead (Manasa, 2026-12-15: "painful" in reply after reply felt formulaic; Supportive shows warmth through understanding, not by characterizing their experience again).**
   Because the response to something heavy was asked for in two fields and a Reflective chat hid it three times
   (2026-12-14). `reply.Question.heavy`; `test_something_heavy_shows_the_acknowledgement_in_every_style`.
   Because Lolly asked on 2026-12-11 for the summaries to stop after the first or second exchange, five wording rules
@@ -1617,7 +1624,9 @@ the same change as the work.**
   `test_a_line_that_says_their_message_back_is_never_named_or_rewritten`,
   `test_every_style_acknowledges_with_something_of_its_own_understands_before_it_questions_and_sets_out_approaches`.
 - **The conclusion reinforces what they learned and the steps agreed, encourages using them on their own, recommends a
-  Library resource, then the closing capsules; it asks nothing new and comes only once the issue is resolved**
+  Library resource in a paragraph of its own, offered as support they may want for what is ahead of them, with what
+  it could help them do there and never its title said again (Manasa and muhammad, 2026-12-15), then the closing
+  capsules; it asks nothing new and comes only once the issue is resolved**
   (muhammad, 2026-12-01). Because Lolly's threshold standard is binding (muhammad's ruling, 2026-12-01): her "Conclusion
   and Library recommendation" section (Master Threshold Appendix). It replaces "the close names what moved and what is
   still open, with no praise" (R172, 2026-11-25). To build: plan Task 5; list D40.

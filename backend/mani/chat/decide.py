@@ -19,9 +19,9 @@ from mani.models.rows import Framework, TechniqueOutcome, TechniqueState
 
 
 # The person's message an offer may come with at the earliest, counted over the whole thread; the style tap is not one
-# of theirs. Her earliest offer comes with their 5th message (the arc design of 2026-12-01, section 5.2): a floor
-# against premature offers, the client's most repeated complaint.
-OFFER_FROM_MESSAGE = 5
+# of theirs. No offer comes in the reply to their first message (Lolly, 2026-10-12, R1); no other count decides it
+# (Lolly, 2026-11-20, R162; Manasa, 2026-12-14).
+OFFER_FROM_MESSAGE = 2
 
 
 @dataclass(frozen=True)
@@ -115,6 +115,22 @@ def offer_due(record: dict, person_messages: int) -> bool:
     is never due (Lolly's four chats and the rerun of 2026-12-13: allowed to offer, Mani kept asking questions)."""
     return (bool(rec.belief_shown(record)) and not rec.unfit_last(record) and offer_permitted(record, person_messages)
             and not (rec.offer_made(record) or rec.on_ask_only(record) or rec.completed(record)))
+
+
+# The areas Mani understands before a framework, beside the belief (reply.Understood), in the order they are named.
+AREAS = ("happened", "tried", "at_stake", "affects", "wants")
+
+
+def unknown_areas(reply: TurnReply) -> list[str]:
+    """The areas this reply reports it does not know yet: those it left empty."""
+    return [area for area in AREAS if not getattr(reply.signals.understood, area).strip()]
+
+
+def offer_considers(record: dict, person_messages: int) -> bool:
+    """Whether the reply a due offer comes on is first told what Mani does not know yet: its last reply reported an
+    area unknown, and fewer than rec.OFFER_CONSIDERED_MOST replies have considered one."""
+    return (offer_due(record, person_messages) and bool(rec.areas_unknown(record))
+            and rec.offer_considered(record) < rec.OFFER_CONSIDERED_MOST)
 
 
 def _with(ids: list[str], framework_id: str) -> list[str]:
