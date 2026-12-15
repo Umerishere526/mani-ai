@@ -261,3 +261,14 @@ async def test_the_onboarding_answers_are_stored_and_a_partial_edit_keeps_them(a
     refused = await api.put("/v1/profile", json={"feeling": "fine"})
     assert refused.status_code == 422
     assert (await api.get("/v1/profile")).json()["feeling"] == "stressed"
+
+
+async def test_the_profile_says_whether_they_have_chatted_once_a_message_of_theirs_is_kept(api, model):  # noqa: F811
+    """Home greets them as returning from its first frame, on the profile it already loaded (Manasa, 2026-12-15)."""
+    model(said("I'm here. What has been going on?"))
+    await _a_thread()
+    assert (await api.get("/v1/profile")).json()["has_chatted"] is False
+
+    await api.post("/v1/threads", json={"content": "I've been feeling low", "style": "supportive"})
+
+    assert (await api.get("/v1/profile")).json()["has_chatted"] is True
