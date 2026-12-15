@@ -43,7 +43,7 @@ export function ConversationStylePicker({ greeting, options, defaultStyle, onSel
           />
         ))}
       </View>
-      <AiDisclosure className="mt-4 self-center font-body text-[12px] text-sage" />
+      <AiDisclosure className="mt-7 self-center font-body text-[12px] text-sage" />
     </ScrollView>
   );
 }
