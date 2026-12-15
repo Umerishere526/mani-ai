@@ -60,6 +60,17 @@ describe('formationDots', () => {
     expect(formationDots('visualization', SIZE, 30)[0].x).not.toBeCloseTo(formationDots('visualization', SIZE, 0)[0].x);
   });
 
+  it('gives the Visualization disc lighter and darker dots with a lighter shade passing across them', () => {
+    const tones = formationDots('visualization', SIZE, 0).map((dot) => dot.tone ?? 0);
+    expect(Math.max(...tones) - Math.min(...tones)).toBeGreaterThanOrEqual(1.5);
+    // Dots the pass lifts leave their own two shades; where they sit moves left to right.
+    const passAt = (seconds: number) => {
+      const lifted = formationDots('visualization', SIZE, seconds).filter((dot) => Math.min(Math.abs((dot.tone ?? 0) - 0.6), Math.abs((dot.tone ?? 0) - 2.4)) > 0.3);
+      return lifted.reduce((sum, dot) => sum + dot.x, 0) / lifted.length;
+    };
+    expect(passAt(10)).toBeGreaterThan(passAt(5));
+  });
+
   it('draws the Stories spiral from one centre dot, one dot at a time, each in its final place', () => {
     const shown = (built: number) => formationDots('stories', SIZE, 0, built).filter((dot) => dot.scale > 0);
     expect(shown(0.1)).toHaveLength(1);

@@ -149,8 +149,8 @@ function meditation(c: number, R: number, seconds: number, v: Variation): Dot[] 
   return dots;
 }
 
-/** Visualization: how long the disc takes to turn once. */
-const DISC_TURN_SECONDS = 120;
+/** Visualization: how long the disc takes to turn once, very slowly (Manasa, 2026-12-15). */
+const DISC_TURN_SECONDS = 240;
 
 /** A repeatable value between 0 and 1 for `i`, so the scatter is the same on every frame and every phone. */
 function scatter(i: number, salt: number): number {
@@ -158,26 +158,27 @@ function scatter(i: number, salt: number): number {
   return fraction(Math.sin(i * 12.9898 + salt * 78.233) * 43758.5453);
 }
 
-/** A flat disc of dots scattered evenly across it, in a few sizes and shades, turning slowly on the screen, as the
- * image in Manasa's motion reference draws it (2026-12-15: the turning sphere read as a globe). */
+/** A flat, round field of dots as Manasa's Visualization card draws it (2026-12-15): irregularly spaced, gathering
+ * towards the rim and sparser inside, each a lighter or a darker shade of the topic, turning very slowly while a
+ * slightly lighter shade passes across it, as on Meditation. */
 function visualization(c: number, R: number, seconds: number, v: Variation): Dot[] {
   'worklet';
-  const n = count(210, v);
+  const n = count(190, v);
   const golden = Math.PI * (3 - Math.sqrt(5));
   const turn = (TAU * seconds) / DISC_TURN_SECONDS + v.turn;
+  const peak = -0.1 + 1.2 * ease(((seconds + v.lead) % GRID_PASS_SECONDS) / (GRID_PASS_SECONDS / 2));
   const dots: Dot[] = [];
   for (let i = 0; i < n; i++) {
-    // Evenly spread across the disc, each nudged off the pattern so it reads as a scatter.
-    const reach = Math.min(1, Math.sqrt((i + 0.5) / n) + (scatter(i, 1) - 0.5) * 0.06);
-    const a = golden * i + (scatter(i, 2) - 0.5) * 0.25 + turn;
-    const bright = scatter(i, 3);
-    dots.push({
-      x: c + R * 0.92 * reach * Math.cos(a),
-      y: c + R * 0.92 * reach * Math.sin(a),
-      shade: reach,
-      scale: 0.45 + 0.4 * bright,
-      tone: 1.5 - 1.5 * bright,
-    });
+    // A sphere's points seen flat: more of them near the rim; each nudged off the pattern so the spacing is irregular.
+    const height = 1 - (2 * (i + 0.5)) / n;
+    const reach = Math.min(1, Math.sqrt(1 - height * height) + (scatter(i, 1) - 0.5) * 0.05);
+    const a = golden * i + (scatter(i, 2) - 0.5) * 0.3 + turn;
+    const x = c + R * 0.92 * reach * Math.cos(a);
+    const y = c + R * 0.92 * reach * Math.sin(a);
+    const across = (x - c + R) / (2 * R) + 0.16 * ((y - c) / (2 * R)) - peak;
+    const light = Math.exp(-(across * across) / 0.026);
+    const own = scatter(i, 3) < 0.5 ? 0.6 : 2.4;
+    dots.push({ x, y, shade: reach, scale: 0.75 + 0.15 * scatter(i, 4), tone: Math.max(0, own - 1.1 * light) });
   }
   return dots;
 }
