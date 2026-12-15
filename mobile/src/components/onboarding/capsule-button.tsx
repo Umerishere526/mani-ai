@@ -5,7 +5,7 @@ import * as Haptics from 'expo-haptics';
 import type { ReactNode } from 'react';
 import { Pressable, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import { cn } from '@/lib/utils';
-import { Text } from '@/components/shared';
+import { ManiLogo, Text } from '@/components/shared';
 
 export interface CapsuleButtonProps extends Omit<PressableProps, 'style'> {
   label: string;
@@ -21,6 +21,8 @@ export interface CapsuleButtonProps extends Omit<PressableProps, 'style'> {
   /** Drawn at the capsule's left, in the same place on every capsule so a stack of them lines its icons up in one
    * column, centred on the label's line; the label stays centred in the capsule. */
   icon?: ReactNode;
+  /** The mani logo after the label, naming mani in the label as Manasa's Roca Two logo rather than the word. */
+  logoAfterLabel?: boolean;
   /** In the pressed green, for an option the person has chosen. */
   selected?: boolean;
   /** A capsule by default; a card is a rounded rectangle filled with the supporting green, for options with a description. */
@@ -43,6 +45,8 @@ const NO_BREAK_SPACE = '\u00A0';
 // half of their sum, so the label sits in the middle of the card until its detail arrives.
 const DETAIL_LINE = { card: 20, capsule: 18 } as const;
 const DETAIL_GAP = 4;
+// The logo after a label, as tall as the label's text so its lowercase letters sit level with the label's.
+const LABEL_LOGO = 17;
 
 export function CapsuleButton({
   label,
@@ -51,6 +55,7 @@ export function CapsuleButton({
   detailLines,
   reserveDetailLine = false,
   icon,
+  logoAfterLabel = false,
   selected = false,
   shape = 'capsule',
   serifLabel = false,
@@ -72,7 +77,7 @@ export function CapsuleButton({
   const detailLine = DETAIL_LINE[shape];
   const isDetailWaiting = reserveDetailLine && !detail;
   // A label beside an icon stays on its one line, shrinking a little if a large system text size would wrap it.
-  const labelText = (
+  const labelWords = (
     <Text
       numberOfLines={icon ? 1 : undefined}
       adjustsFontSizeToFit={icon !== undefined}
@@ -86,6 +91,14 @@ export function CapsuleButton({
     >
       {label}
     </Text>
+  );
+  const labelText = logoAfterLabel ? (
+    <View className="flex-row items-baseline gap-x-1.5">
+      {labelWords}
+      <ManiLogo height={LABEL_LOGO} />
+    </View>
+  ) : (
+    labelWords
   );
 
   const detailText =

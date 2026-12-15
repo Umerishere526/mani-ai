@@ -54,8 +54,8 @@ function clamp01(value: number): number {
 }
 
 /** How a formation differs from the others of its type in a topic, so no two of them look alike (Lolly, 2026-12-11):
- * each later one starts turned further, and the sphere and the rays hold a fifth more dots (up to the fifth) and take
- * the next of their three arrangements. */
+ * each later one starts turned further, the disc and the rays hold a fifth more dots (up to the fifth), and the rays
+ * take the next of their three arrangements. */
 interface Variation {
   density: number;
   turn: number;
@@ -115,9 +115,11 @@ const GRID_ROWS = 11;
 const GRID_HALF = 0.8;
 /** How long a change of shade takes to cross the grid and come back. */
 const GRID_PASS_SECONDS = 34;
+/** How strongly the passing shade lights the dots at its centre, as in Manasa's reference. */
+const GRID_LIGHT = 0.82;
 
-/** A grid of dots, larger towards its centre, fixed in place and size, with a lighter shade passing slowly across it
- * and back (Manasa, 2026-12-12). */
+/** A grid of dots, larger towards its centre, fixed in place and size, in the topic's darkest shade, with its lightest
+ * passing slowly across it and back (Manasa, 2026-12-12). */
 function meditation(c: number, R: number, seconds: number, v: Variation): Dot[] {
   'worklet';
   const step = (2 * GRID_HALF * R) / (GRID_COLUMNS - 1);
@@ -132,40 +134,51 @@ function meditation(c: number, R: number, seconds: number, v: Variation): Dot[] 
       const x = left + i * step;
       const y = top + j * step;
       const across = (x - left) / width + 0.16 * ((y - c) / width) - peak;
-      const light = 0.82 * Math.exp(-(across * across) / 0.026);
+      const light = GRID_LIGHT * Math.exp(-(across * across) / 0.026);
       dots.push({
         x,
         y,
         shade: (i + j) / (GRID_COLUMNS + GRID_ROWS - 2),
         scale: 0.45 + 0.55 * (1 - Math.hypot(x - c, y - c) / corner),
-        tone: 2 - 2 * light,
+        // From the topic's darkest shade to its lightest where the pass is, the reach of her reference's dots from
+        // their own green to near white (Manasa, 2026-12-15: the pass was too faint to see).
+        tone: 3 - 3 * (light / GRID_LIGHT),
       });
     }
   }
   return dots;
 }
 
-/** A sphere of dots turning slowly about an axis tilted one of three ways; the far side is darker and smaller. */
+/** Visualization: how long the disc takes to turn once, very slowly (Manasa, 2026-12-15). */
+const DISC_TURN_SECONDS = 240;
+
+/** A repeatable value between 0 and 1 for `i`, so the scatter is the same on every frame and every phone. */
+function scatter(i: number, salt: number): number {
+  'worklet';
+  return fraction(Math.sin(i * 12.9898 + salt * 78.233) * 43758.5453);
+}
+
+/** A flat, round field of dots as Manasa's Visualization card draws it (2026-12-15): irregularly spaced, gathering
+ * towards the rim and sparser inside, each a lighter or a darker shade of the topic, turning very slowly while a
+ * slightly lighter shade passes across it, as on Meditation. */
 function visualization(c: number, R: number, seconds: number, v: Variation): Dot[] {
   'worklet';
-  const n = count(110, v);
+  const n = count(190, v);
   const golden = Math.PI * (3 - Math.sqrt(5));
-  const turn = (TAU * seconds) / 60 + v.turn;
-  const tilt = [0.4, 1.1, -0.6][v.kind];
+  const turn = (TAU * seconds) / DISC_TURN_SECONDS + v.turn;
+  const peak = -0.1 + 1.2 * ease(((seconds + v.lead) % GRID_PASS_SECONDS) / (GRID_PASS_SECONDS / 2));
   const dots: Dot[] = [];
   for (let i = 0; i < n; i++) {
-    const y = 1 - (2 * (i + 0.5)) / n;
-    const ring = Math.sqrt(1 - y * y);
-    const a = golden * i + turn;
-    const x = ring * Math.cos(a);
-    const z = ring * Math.sin(a);
-    const depth = (y * Math.sin(tilt) + z * Math.cos(tilt) + 1) / 2;
-    dots.push({
-      x: c + R * 0.92 * x,
-      y: c + R * 0.92 * (y * Math.cos(tilt) - z * Math.sin(tilt)),
-      shade: 1 - depth,
-      scale: 0.55 + 0.45 * depth,
-    });
+    // A sphere's points seen flat: more of them near the rim; each nudged off the pattern so the spacing is irregular.
+    const height = 1 - (2 * (i + 0.5)) / n;
+    const reach = Math.min(1, Math.sqrt(1 - height * height) + (scatter(i, 1) - 0.5) * 0.05);
+    const a = golden * i + (scatter(i, 2) - 0.5) * 0.3 + turn;
+    const x = c + R * 0.92 * reach * Math.cos(a);
+    const y = c + R * 0.92 * reach * Math.sin(a);
+    const across = (x - c + R) / (2 * R) + 0.16 * ((y - c) / (2 * R)) - peak;
+    const light = Math.exp(-(across * across) / 0.026);
+    const own = scatter(i, 3) < 0.5 ? 0.6 : 2.4;
+    dots.push({ x, y, shade: reach, scale: 0.75 + 0.15 * scatter(i, 4), tone: Math.max(0, own - 1.1 * light) });
   }
   return dots;
 }
@@ -241,8 +254,9 @@ function stories(c: number, R: number, seconds: number, built: number, v: Variat
     const appeared = clamp01((built - i * STORY_DOT_SECONDS) / STORY_APPEAR_SECONDS);
     const age = seconds + v.lead - recolourFrom - i * STORY_RECOLOUR_SECONDS;
     const passes = age < 0 ? 0 : 1 + Math.floor(age / pass);
-    const from = STORY_TONES[passes % STORY_TONES.length];
-    const to = STORY_TONES[(passes + 1) % STORY_TONES.length];
+    // Each pass fills the dot from the shade the last one left it in with the next, and the dot keeps it.
+    const from = STORY_TONES[Math.max(0, passes - 1) % STORY_TONES.length];
+    const to = STORY_TONES[passes % STORY_TONES.length];
     const turning = passes === 0 ? 0 : ease(Math.min(1, (age % pass) / STORY_RECOLOUR_SECONDS));
     const a = angle + v.turn;
     return {

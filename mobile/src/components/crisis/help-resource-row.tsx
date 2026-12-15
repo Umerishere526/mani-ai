@@ -28,7 +28,7 @@ export function HelpResourceRow({ label, name, phone, sms, smsBody }: HelpResour
         <Text className="font-body text-[10px] uppercase tracking-[1.5px] text-sage">{label}</Text>
         <Text className="mt-0.5 font-serif text-[18px] leading-[24px] text-pearl">{name}</Text>
       </View>
-      <View className="items-stretch gap-2">
+      <View className="items-stretch gap-3">
         <CrisisHelpLink compact label={getHelp.call} url={`tel:${phone}`} accessibilityLabel={fillTemplate(getHelp.callLabel, { name })} />
         {sms ? (
           <CrisisHelpLink compact label={getHelp.text} url={smsUrl(sms, smsBody)} accessibilityLabel={fillTemplate(getHelp.textLabel, { name })} />

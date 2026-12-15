@@ -351,7 +351,6 @@
     "noChats": "No conversations yet",
     "library": "Library",
     "safety": "Safety",
-    "getInTouch": "Get in Touch with mani",
     "faq": "FAQ",
     "privacyPolicy": "Privacy Policy",
     "terms": "Terms and Conditions",
@@ -363,6 +362,36 @@
     "reddit": "Reddit",
     "expand": "show more",
     "collapse": "show less"
+  },
+  "menuPages": {
+    "faq": {
+      "title": "FAQ",
+      "items": [
+        { "question": "What can I use MANI™ for?", "answer": "MANI™ offers emotional support for everyday life. You can talk through something that’s on your mind, reflect on a situation, or try a guided exercise. You can use it for things like stress, relationships, sleep, and workplace challenges, or simply when you want a moment to check in with yourself." },
+        { "question": "Where should I start?", "answer": "If there’s something you’d like to talk through, tap Chat. If you’d prefer a guided exercise, try Daily Practice on Home or explore a topic in the Library." },
+        { "question": "How do I choose an exercise in the Library?", "answer": "Start with a topic that feels relevant to you. Each exercise shows its type and duration so you can choose what fits the time you have and what you feel like doing." },
+        { "question": "Who can use MANI™?", "answer": "The MANI™ app is designed for adults ages 18 and older." },
+        { "question": "Can I use MANI™ alongside therapy or coaching?", "answer": "Yes. You can use MANI™ for everyday reflection and guided practice alongside the support you already receive. MANI™ is not a substitute for therapy, counseling, medical care, or crisis support." },
+        { "question": "Where can I find urgent support?", "answer": "Tap Get Help in the app to find crisis support resources and see the available call and text options." },
+        { "question": "Who creates the Library exercises?", "answer": "MANI™ develops its guided exercises with contributions from experienced professionals and subject matter experts. The exercises are informed by research, professional expertise, and practical experience." },
+        { "question": "Why is it called MANI™?", "answer": "The name was inspired by the Sanskrit word manas, meaning “mind.” It reflects our commitment to helping people better understand themselves, navigate life’s challenges, and create meaningful change." }
+      ]
+    },
+    "privacy": {
+      "title": "Privacy Policy",
+      "body": "Our privacy policy is coming soon."
+    },
+    "terms": {
+      "title": "Terms and Conditions",
+      "body": "Our terms and conditions are coming soon."
+    },
+    "feedback": {
+      "title": "Feedback",
+      "body": "Tell us what is working for you and what could be better.",
+      "contact": "Contact",
+      "contactSpoken": "Contact mani",
+      "contactPending": "Coming soon"
+    }
   },
   "settings": {
     "title": "Settings",
@@ -484,7 +513,6 @@
     "rewindLabel": "Back 15 seconds",
     "forwardLabel": "Forward 15 seconds",
     "skipSeconds": "15",
-    "exerciseProgressLabel": "Exercise progress",
     "playbackProgressLabel": "Playback progress",
     "formationLabel": "The exercise's dot formation",
     "favoriteLabel": "Save to Favorites",

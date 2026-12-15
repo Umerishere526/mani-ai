@@ -1,5 +1,5 @@
 // ABOUTME: Home with its data: the greeting by name (a first greeting until any conversation exists), today's exercise
-// ABOUTME: (GET /v1/exercises/home), and the latest favourite and most recent exercise named under their capsules.
+// ABOUTME: among those featured (GET /v1/exercises/home), the latest favourite and the most recent exercise.
 
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -8,20 +8,23 @@ import { useLoad } from '@/hooks/useLoad';
 import { useRecentExercises } from '@/hooks/useRecentExercises';
 import { getExercises, getHomeExercises } from '@/lib/api/exercises';
 import { listThreads } from '@/lib/api/threads';
+import { dailyPractice } from '@/lib/home/daily-practice';
 import { greeting } from '@/lib/home/greeting';
 import { inOrder } from '@/lib/library-lists';
 import { useOnboarding } from '@/providers';
 import { HomeScreenContent } from './home-screen-content';
 
 export function HomeScreen() {
-  const { nickname } = useOnboarding();
+  const { nickname, hasChatted: chattedAtLaunch } = useOnboarding();
   const home = useLoad('home', getHomeExercises);
   const threads = useLoad('threads', listThreads);
   const catalog = useLoad('catalog', getExercises);
   const favorites = useFavorites();
   const recent = useRecentExercises();
-  const hasChatted = (threads.data?.threads?.length ?? 0) > 0;
-  const daily = home.data?.[0] ?? null;
+  // The profile read at launch decides the greeting from the first frame; the thread list catches a first conversation
+  // had since then.
+  const hasChatted = chattedAtLaunch || (threads.data?.threads?.length ?? 0) > 0;
+  const daily = dailyPractice(home.data ?? [], new Date());
   // Favourites are kept in the order they were added and recent ones newest first.
   const latestFavorite = inOrder(favorites.ids, catalog.data ?? []).at(-1);
   const latestRecent = inOrder(recent.ids, catalog.data ?? [])[0];
@@ -33,7 +36,6 @@ export function HomeScreen() {
     <>
       <HomeScreenContent
         greeting={greeting(nickname, hasChatted)}
-        greetingKnown={threads.data !== null || threads.failed}
         dailyPracticeTitle={daily?.title}
         favoriteTitle={latestFavorite?.title}
         recentTitle={latestRecent?.title}
