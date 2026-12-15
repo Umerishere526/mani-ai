@@ -191,9 +191,11 @@ def test_the_acknowledgement_is_its_own_part_of_the_reply_and_what_must_be_said_
         assert "goes in `acknowledgement`, never in `text`" in prompt, style
         assert "your text and your question read complete without it" in prompt, style
         assert "is not an acknowledgement and goes in `text`" in prompt, style
-        # Three lines that mattered were hidden with the acknowledgement on 2026-12-11: a condolence for a father's
-        # death, the answer to "I'm nobody in that family" inside the framework, and what she wanted before the offer.
-        assert "what they just said they want before an offer" in prompt, style
+        # Two lines that mattered were hidden with the acknowledgement on 2026-12-11: a condolence for a father's
+        # death and the answer to "I'm nobody in that family" inside the framework. What they want before an offer
+        # is not said back: it opened the invitation by repeating their last message (Manasa, 2026-12-15: the
+        # invitation is concise and on the central belief).
+        assert "want before an offer" not in prompt, style
         assert "name it in `question.heavy` and answer it in `acknowledgement`, which is then always shown" in prompt, style
 
 

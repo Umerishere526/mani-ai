@@ -1558,6 +1558,14 @@ the same change as the work.**
   to say for each of two worries (2026-12-11). `phases.md` practical;
   `test_a_worry_about_their_response_is_met_with_what_to_do_and_no_further_script` in `test_abcde_content.py`. Seen
   live on 2026-12-11 in two Directive chats, three worries, no further script.
+- **The feelings buttons follow only the question about how they feel; at a framework's last stage an unsure
+  answer, a worry or something new is stayed with, and nothing ends.**
+  Because a chat of 2026-12-15 showed the three buttons under "What would help you feel more comfortable bringing it
+  up with them?": the last-stage line gave only two ways on (they agree to options, or ask how they feel and
+  finish), so "Maybe" with a worry was labelled a finish (muhammad, 2026-12-15: the framework and what follows it
+  are still a chat; Mani stays with the person and never rushes them to the end). `decide._moved`
+  (`refused: finish`), `facts._running_line`;
+  `test_a_finish_beside_a_question_that_is_not_about_how_they_feel_opens_no_feelings_check`.
 - **Wording, a step or a plan Mani already gave is carried forward after a framework's last stage, in every style:
   Mani names it in a few words and asks whether they want to adapt it or use it as it is, takes up in the same reply a
   worry about using it that is still open, never raises one they resolved, and the practical options start from it,
@@ -1589,7 +1597,7 @@ the same change as the work.**
 - **The line that shows Mani heard them is its own part of the reply (`acknowledgement`), and code decides whether it
   is shown: in Supportive always, in Directive in Mani's first two replies, in Reflective never, and in every style
   when the conversation is on safety, or they have just corrected Mani or not accepted something it said, including a step it proposed that they do not take up or have a worry about (2026-12-15) (2026-12-14: Mani went on as if they had agreed; `reply.Question.disagrees`, `test_a_disagreement_shows_the_acknowledgement_in_every_style`). What the instructions require Mani to say back or take in (a changed belief, a corrected
-  understanding, what they learned, what they want before an offer) is part of the text and always shown. Its
+  understanding, what they learned) is part of the text and always shown (what they want before an offer was removed from this list on 2026-12-15: Manasa asked for a concise invitation on the central belief, and this item opened the invitation by repeating their last message). Its
   response to something heavy they just said (a loss, a death, shame, loneliness, a harsh judgment of their own worth, which counts when said as a doubt (2026-12-15); narrowed 2026-12-14 after a Directive chat marked all eight Phase 1 replies) is the acknowledgement, which code shows in every style whenever Mani names something heavy in their message, in every phase and inside the framework (2026-12-14). Mani reports the word its acknowledgement uses for how their experience feels (`feeling_named`), and once two recent replies used one, the next is told which and to show what it understood instead (Manasa, 2026-12-15: "painful" in reply after reply felt formulaic; Supportive shows warmth through understanding, not by characterizing their experience again).**
   Because the response to something heavy was asked for in two fields and a Reflective chat hid it three times
   (2026-12-14). `reply.Question.heavy`; `test_something_heavy_shows_the_acknowledgement_in_every_style`.

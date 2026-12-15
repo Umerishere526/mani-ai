@@ -558,9 +558,12 @@ def _running_line(framework, phase: str | None, *, held: bool) -> str:
                  "whether they would like to adapt it or use it as it is; a worry about using it that is still open "
                  "is taken up in the same reply, and one they resolved is never raised again; when they accept the belief "
                  "and say a feeling is still there, ask whether they would like practical ways to manage what they "
-                 "still feel. When they agree, set action to finish and ready_for_steps: that reply begins the options. Otherwise ask how they are "
-                 "feeling after working through this, and set action to finish; her three buttons follow, so never "
-                 "list them.")
+                 "still feel. When they agree, set action to finish and ready_for_steps: that reply begins the options. "
+                 "When their answer is unsure, or brings a worry or something new, stay with it: answer it and ask "
+                 "the one question it leads to, with action none, and nothing ends. Only when they want no options "
+                 "and nothing they raised is open, ask how they are feeling after working through this, and set "
+                 "action to finish in that same reply; her three buttons follow, so never list them, and never set "
+                 "finish in a reply that asks anything else.")
     if not held:
         after += ASKED_FOR_HELP
     return (f"{framework.name} is running. You are on stage `{stages[at]}` (its line, already said: "

@@ -42,7 +42,8 @@ class Decision:
     ended_set: bool = False
     # This reply agrees the plan: code asks what feels most helpful in place of its question.
     asks_what_helped: bool = False
-    # What code refused of the reply, each traced: "resource" (a Library title not in the list), "offer", "steps".
+    # What code refused of the reply, each traced: "resource" (a Library title not in the list), "offer", "steps",
+    # "finish" (a feelings check beside a question that is not about how they feel).
     refused: list[str] = field(default_factory=list)
     # The library section the conversation is closest to, or None while none is known; Go to Library opens it.
     library: str | None = None
@@ -291,6 +292,10 @@ def _moved(base: Decision, reply: TurnReply, framework: Framework, running: Tech
         return dataclasses.replace(base, finished=_with(base.finished, framework.id), retire_technique=True,
                                    unhelped=[fid for fid in base.unhelped if fid != framework.id], ended_set=True,
                                    stopped_at=stopped)
+    if reply.action == "finish" and reply.question.ask.strip() and reply.question.intent.strip() != "feeling":
+        # Her three buttons answer how they feel. A reply that asks about anything else stays on its stage: Mani is
+        # still with what they just said, and the feelings check waits for the reply that asks it.
+        return _refused(base, "finish")
     if reply.action == "finish":
         return dataclasses.replace(base, technique=running.model_copy(update={"phase": FEELINGS}),
                                    prompts=feelings_buttons())

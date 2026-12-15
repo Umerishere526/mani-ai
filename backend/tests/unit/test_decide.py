@@ -95,6 +95,22 @@ def test_finish_on_the_last_stage_opens_the_feelings_check_and_finishes_nothing_
     assert d.finished == [] and not d.retire_technique
 
 
+def test_a_finish_beside_a_question_that_is_not_about_how_they_feel_opens_no_feelings_check():
+    """A chat of 2026-12-15: asked whether they were open to practical options, they said "Maybe" with a worry about
+    looking needy. The reply stayed with the worry ("What would help you feel more comfortable bringing it up?",
+    which it reported as a question about what they want) and set finish, so her three buttons sat under a question
+    they do not answer. The buttons follow only the question about how they feel; otherwise the stage stays open."""
+    staying = reply(action="finish", stage="effective",
+                    question=Question(ask="What would help you bring it up with them?", intent="wants"))
+    d = decided(staying, running=running("abcde", "effective"))
+    assert labels(d) == [] and d.technique is None and d.refused == ["finish"]
+    assert d.finished == [] and not d.retire_technique
+    asking = reply(action="finish", stage="effective",
+                   question=Question(ask="How are you feeling after working through this?", intent="feeling"))
+    d = decided(asking, running=running("abcde", "effective"))
+    assert labels(d) == ["Feel better", "Feel the same", "I'm not sure yet"] and d.refused == []
+
+
 def test_a_finish_they_agreed_to_take_to_practical_options_ends_the_set_with_no_buttons():
     """Her Workplace conversations: after E, "Are you open to exploring some practical options?", and their "Okay"
     goes straight to the options, with no feelings check."""
