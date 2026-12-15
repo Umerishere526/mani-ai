@@ -25,7 +25,7 @@ export default function ExercisePlayerScreen() {
   const { width, height } = useWindowDimensions();
   const loaded = useLoad(id ?? null, () => getExercise(id ?? ""));
   const exercise = loaded.data;
-  const playback = useExercisePlayback(exercise?.audioUrl ?? null, (exercise?.durationMinutes ?? 0) * 60);
+  const playback = useExercisePlayback(exercise?.id ?? null, exercise?.audioUrl ?? null, (exercise?.durationMinutes ?? 0) * 60);
   const feedback = useExerciseRating(id ?? "");
   const formationSize = Math.min(width - 48, MAX_FORMATION_SIZE, height * 0.4);
   const type = formationType(exercise?.type ?? typeName ?? null);
