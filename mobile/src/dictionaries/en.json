@@ -351,7 +351,6 @@
     "noChats": "No conversations yet",
     "library": "Library",
     "safety": "Safety",
-    "getInTouch": "Get in Touch with mani",
     "faq": "FAQ",
     "privacyPolicy": "Privacy Policy",
     "terms": "Terms and Conditions",
@@ -363,6 +362,26 @@
     "reddit": "Reddit",
     "expand": "show more",
     "collapse": "show less"
+  },
+  "menuPages": {
+    "faq": {
+      "title": "FAQ",
+      "body": "Answers to common questions are coming soon."
+    },
+    "privacy": {
+      "title": "Privacy Policy",
+      "body": "Our privacy policy is coming soon."
+    },
+    "terms": {
+      "title": "Terms and Conditions",
+      "body": "Our terms and conditions are coming soon."
+    },
+    "feedback": {
+      "title": "Feedback",
+      "body": "Tell us what is working for you and what could be better.",
+      "contact": "Contact mani",
+      "contactPending": "Coming soon"
+    }
   },
   "settings": {
     "title": "Settings",
