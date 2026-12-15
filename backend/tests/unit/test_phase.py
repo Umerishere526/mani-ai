@@ -17,8 +17,7 @@ def test_current_phase_comes_from_the_row_first(running_row):
     assert phase.current({"phase": "practical"}, running_row, None) == phase.FRAMEWORK
 
 
-def test_current_phase_from_the_feelings_check_the_offer_and_the_record():
-    assert phase.current({}, running("abcde", "feelings_check"), None) == phase.FEELINGS
+def test_current_phase_from_the_offer_and_the_record():
     assert phase.current({}, None, offered("abcde", "offering")) == phase.OFFER
     assert phase.current({}, None, offered("abcde", "steps")) == phase.EXPLAIN
     assert phase.current({"phase": "practical"}, None, None) == phase.PRACTICAL
@@ -56,16 +55,22 @@ def test_ready_to_conclude_in_understand_after_the_offer_asks_what_helped_first(
 
 
 def test_a_turn_held_for_safety_leaves_the_record_as_it_was():
-    """Review Focus 2: a safety disclosure during the practical phase or a set's feelings answer moves nothing."""
+    """Review Focus 2: a safety disclosure during the practical phase or on the reply that ends a set moves nothing."""
     practical = {"phase": "practical", "finished": ["abcde"]}
     assert after(practical, "practical", guarded=True, gathers=True, not_helped=True) == practical
-    assert after({}, "feelings", guarded=True, finished_set=True) == {}
+    assert after({}, "framework", guarded=True, finished_set=True) == {}
 
 
-def test_a_sets_feelings_answer_moves_to_practical_or_steps_back_to_understand_once():
-    assert after({}, "feelings", finished_set=True) == {"phase": "practical"}
-    assert after({}, "feelings", finished_set=True, not_helped=True) == {"phase": "understand", "stepped_back": True}
-    assert after({"stepped_back": True}, "feelings", finished_set=True, not_helped=True)["phase"] == "practical"
+def test_a_set_that_ends_moves_to_the_options_they_agreed_to_what_helped_or_steps_back_to_understand_once():
+    """muhammad, 2026-12-15: how they feel is asked once, at the end. A set that ends with no options wanted goes to
+    her question on what helped, and their answer to it brings the question about how they feel."""
+    assert after({}, "framework", finished_set=True, ready_for_steps=True) == {"phase": "practical"}
+    assert after({}, "framework", finished_set=True, asks_for="practical_help") == {"phase": "practical"}
+    helped = after({}, "framework", finished_set=True)
+    assert helped == {"phase": "takeaway"}
+    assert after(helped, "takeaway") == {"phase": "effectiveness"}
+    assert after({}, "framework", finished_set=True, not_helped=True) == {"phase": "understand", "stepped_back": True}
+    assert after({"stepped_back": True}, "framework", finished_set=True, not_helped=True)["phase"] == "practical"
 
 
 def test_an_agreed_plan_asks_what_helped_and_their_answer_brings_how_they_feel():
@@ -150,7 +155,7 @@ def test_a_concluded_conversation_that_goes_on_is_after_and_never_concludes_agai
     assert again == {"phase": "after", "concluded": True}
 
 
-def test_not_helped_in_understand_or_after_a_set_steps_back_as_the_feelings_answer_does():
+def test_not_helped_in_understand_or_after_a_set_steps_back():
     done = {"finished": ["abcde"]}
     assert after({**done, "phase": "after"}, "after", not_helped=True)["phase"] == "understand"
     assert after({**done, "phase": "understand", "stepped_back": True}, "understand",
@@ -243,7 +248,7 @@ def test_help_asked_for_before_the_offer_is_given_and_the_framework_stays_ahead(
     assert after({"phase": "understand"}, "understand", none_active=True, **asking)["phase"] == "practical"
 
 
-def test_not_helped_while_a_set_runs_steps_back_as_the_feelings_answer_does():
+def test_not_helped_while_a_set_runs_steps_back():
     assert after({}, "abcde", finished_set=True, not_helped=True) == {"phase": "understand", "stepped_back": True}
 
 
@@ -277,21 +282,3 @@ def test_a_conversation_in_the_safety_track_moves_no_phase_however_calm():
     conversation, even on a turn code did not hold."""
     record = {"phase": "practical", "offer_made": True, "safety_track": True}
     assert after(record, "practical", gathers=True, ready_to_conclude=True) == record
-
-
-def test_feeling_better_after_the_framework_brings_her_question_and_how_they_feel_is_not_asked_again():
-    """The job-in-another-city chat (2026-12-03, Directive): they declined practical options, tapped Feel better at
-    the framework's feelings check, and were then asked what helped twice and how they feel a second time. Her
-    appendix: never repeat an assessment the answer already gave."""
-    better = phase.after_turn({}, now="feelings", signals=Signals(), finished_set=True, guarded=False, felt_better=True)
-    assert better == {"phase": "effectiveness", "felt_better": True}
-    assert after(better, "effectiveness", ready_to_conclude=True) == {
-        "phase": "conclusion", "concluded": True, "felt_better": False}
-    # Anything else at the feelings check still goes on to practical options, and a wish to stop is never held up.
-    assert after({}, "feelings", finished_set=True) == {"phase": "practical"}
-    stop = phase.after_turn({}, now="feelings", signals=Signals(), finished_set=True, guarded=False, felt_better=True,
-                            stopping=True)
-    assert stop == {"phase": "practical"}
-    unhelped = phase.after_turn({}, now="feelings", signals=Signals(not_helped=True), finished_set=True, guarded=False,
-                                felt_better=True)
-    assert unhelped == {"phase": "understand", "stepped_back": True}

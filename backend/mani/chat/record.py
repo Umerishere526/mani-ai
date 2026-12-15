@@ -94,9 +94,6 @@ UNRESOLVED_HEARD = "unresolved_heard"
 # The last reply asked to move on to practical steps while the conversation was still in understand, and code
 # refused it: the next reply is told, with what comes first.
 STEPS_REFUSED = "steps_refused"
-# At the framework's own feelings check they said they feel better: her question on what helped follows, and how
-# they feel is never asked a second time.
-FELT_BETTER = "felt_better"
 CONCLUDED = "concluded"
 # The closing buttons went out under a wish to stop before the conclusion: they never show again, and the conclusion
 # still comes if they carry on.
@@ -107,7 +104,7 @@ PLAN_AGREED = "plan_agreed"
 # Their answer to how they feel about the plan neither settled them nor said it did not help (Feel the same, I'm not
 # sure yet), and the conversation went back to practical. False once how they feel is asked again.
 UNSETTLED = "unsettled"
-# The frameworks whose set ended because it was not helping: unlike one worked through to its feelings check, it comes
+# The frameworks whose set ended because it was not helping: unlike one worked through, it comes
 # back when they ask for it.
 UNHELPED = "unhelped"
 # The frameworks an outright ask for practical help ended before the last stage, each with the stage it stopped at:
@@ -176,11 +173,6 @@ def unresolved_heard(record: dict) -> bool:
     return bool(record.get(UNRESOLVED_HEARD))
 
 
-def felt_better(record: dict) -> bool:
-    """Whether they already said, at the framework's feelings check, that they feel better."""
-    return bool(record.get(FELT_BETTER))
-
-
 def steps_refused(record: dict) -> bool:
     """Whether code refused the last reply's move to practical steps."""
     return bool(record.get(STEPS_REFUSED))
@@ -227,7 +219,7 @@ def stopped_at(record: dict) -> dict[str, str]:
 
 
 def completed(record: dict) -> list[str]:
-    """The frameworks worked through to the feelings check, after which no framework is offered."""
+    """The frameworks worked through, after which no framework is offered."""
     return [framework_id for framework_id in finished(record) if framework_id not in unhelped(record)]
 
 

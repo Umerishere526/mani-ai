@@ -10,7 +10,7 @@ from mani.chat.decide import OFFER_FROM_MESSAGE
 from mani.chat.greeting import style_label
 from mani.chat.pause import ReturnCheck
 from mani.chat.safety import State
-from mani.chat.techniques import FEELINGS, FIRST_STAGE_OPENING, STEPS, Registry, line_of, stages_of
+from mani.chat.techniques import FIRST_STAGE_OPENING, STEPS, Registry, line_of, stages_of
 from mani.db.threads import TurnContext
 from mani.models.rows import TechniqueState
 from mani.prompts import cache, composer
@@ -103,6 +103,10 @@ JOBS = {
                           "about handling the situation they came with, named in their words; the buttons Feel better, "
                           "Feel the same and I'm not sure yet follow, so never list them."),
 }
+# Said on the turn that answers her question on what helped (muhammad, 2026-12-15: the closing cadence is still a chat).
+ANSWERS_WHAT_HELPED = ("This message answers what feels most helpful to them. When it brings a worry, something new or "
+                       "a question instead, stay with that first: answer it and ask the one question it leads to. How "
+                       "they feel is asked in a later reply, and her three buttons follow only the reply that asks it.")
 # Said with the conclusion's job unless the closing buttons were already shown, under a wish to stop.
 CLOSE_FOLLOWS = " The closing buttons follow it."
 # What a turn held for safety reads in place of its phase's sections: the style's safety exchanges and that job.
@@ -113,14 +117,14 @@ SAFETY = "safety"
 # inside a framework are that framework's own.
 STYLE_SECTIONS = {
     phase.UNDERSTAND: ("understand", "offer"), phase.AFTER: ("understand",), phase.OFFER: ("offer",),
-    phase.EXPLAIN: ("offer",), phase.FRAMEWORK: (), phase.FEELINGS: (), phase.PRACTICAL: ("practical",),
+    phase.EXPLAIN: ("offer",), phase.FRAMEWORK: (), phase.PRACTICAL: ("practical",),
     phase.TAKEAWAY: ("takeaway",), phase.EFFECTIVENESS: ("conclusion",), phase.CONCLUSION: ("understand",),
     SAFETY: ("safety",),
 }
 # The phases whose reply may need the framework guide: while the framework is offered or running.
-WITH_GUIDE = (phase.OFFER, phase.EXPLAIN, phase.FRAMEWORK, phase.FEELINGS)
-# The phases in which a framework runs.
-RUNNING = (phase.FRAMEWORK, phase.FEELINGS)
+WITH_GUIDE = (phase.OFFER, phase.EXPLAIN, phase.FRAMEWORK)
+# The phase in which a framework runs.
+RUNNING = phase.FRAMEWORK
 # The phases whose reply still decides on the offer, so the guide says when it fits and when never to offer it.
 OFFERING = (phase.OFFER, phase.EXPLAIN)
 STEPPED_BACK = ("They were not helped by what you worked on: ask the one question that turns back to what is still "
@@ -183,11 +187,11 @@ def framework_guide(registry: Registry, *, fits: bool = True, stages: bool = Tru
 
 def opens_practical(registry, running: TechniqueState | None) -> bool:
     """Whether this turn's reply may end the framework and begin the practical options in the same reply: the
-    framework is at its last stage, or at its feelings check."""
+    framework is at its last stage."""
     if running is None or (framework := registry.get(running.framework_id)) is None:
         return False
     stages = stages_of(framework)
-    return running.phase == FEELINGS or (bool(stages) and running.phase == stages[-1])
+    return bool(stages) and running.phase == stages[-1]
 
 
 def system_prompt(config: cache.Config, ctx: TurnContext, *, summary_due: bool, style: str, phase: str,
@@ -200,7 +204,7 @@ def system_prompt(config: cache.Config, ctx: TurnContext, *, summary_due: bool, 
     id of the framework offered or running, the only one the guide then carries, and whose exchanges the style gives
     while it runs."""
     styled = config.require(cache.STYLE_PROMPTS[style]).content
-    sections = (framework,) if phase in RUNNING and framework else STYLE_SECTIONS[phase]
+    sections = (framework,) if phase == RUNNING and framework else STYLE_SECTIONS[phase]
     exchanges = [f"## Examples ({name})\n\n{text}" for name in sections
                  if (text := composer.section(styled, name))]
     phases = config.require(cache.PHASES_PROMPT).content
@@ -428,13 +432,11 @@ def after_set_lines(record: dict, now: str, resources: dict[str, str]) -> list[s
             return [closing, resource_line(record, resources)] if resources else [closing]
         return ["Code asks what feels most helpful to them under the reply you mark with action gather."]
     if now == phase.TAKEAWAY:
-        return []
+        return [ANSWERS_WHAT_HELPED]
     if now == phase.EFFECTIVENESS:
         if rec.concluded(record):
             return [CONCLUDED]
-        said = (["They already said they feel better, and this message answers what feels most helpful to them: "
-                 "never ask how they feel again."] if rec.felt_better(record) else [])
-        conclusion = [*said, "This reply is the conclusion only when you set ready_to_conclude."
+        conclusion = ["This reply is the conclusion only when you set ready_to_conclude."
                       f"{'' if rec.close_shown(record) else CLOSE_FOLLOWS}"]
         return [*conclusion, resource_line(record, resources)] if resources else conclusion
     return [CONCLUDED] if rec.concluded(record) else []
@@ -528,18 +530,15 @@ LEAVING_FOR_HELP = ("They asked outright for practical help, so the framework en
                     "practical phase says, and set action to finish and asks_for to practical_help.")
 
 
+# How a reply ends the framework when no practical options follow it (muhammad, 2026-12-15: how they feel is asked
+# once, at the end, after her question on what helped).
+ENDS_WITH_NO_STEPS = ("say in one sentence what they now have from this, ask nothing, and set action to finish. Code "
+                      "then asks what feels most helpful to them. How they feel is asked later, once, so never ask it "
+                      "here.")
+
+
 def _running_line(framework, phase: str | None, *, held: bool) -> str:
     """Where the running framework stands and what moves it."""
-    if phase == FEELINGS and held:
-        return (f"{framework.name}'s last stage is done and you asked how they feel. This reply is about their safety: "
-                "answer that, and say nothing about the set or a next step. The set stays open and nothing closes now.")
-    if phase == FEELINGS:
-        return (f"{framework.name}'s last stage is done and you asked how they feel now. Answer how they feel in a "
-                "sentence or two: name briefly, in their words, what moved and what is still open, including any part "
-                "of what they came with that the set did not reach. No praise, never calling the set a success, no "
-                "retelling of the set, and force no question: if it didn't help or they feel the same, ask what they "
-                "still need; otherwise offer a next step only if one would clearly help. If it has not helped, or the "
-                "real problem is elsewhere, set not_helped. Code closes the set, and this reply is not the close.")
     stages = stages_of(framework)
     at = stages.index(phase) if phase in stages else 0
     if held:
@@ -548,8 +547,7 @@ def _running_line(framework, phase: str | None, *, held: bool) -> str:
         after = (f" The next stage is `{stages[at + 1]}`, and its line is "
                  f"\"{line_of(framework, stages[at + 1])}\": say it only in the reply that moves there, once this "
                  "stage's purpose is met. Never move further than that. If they say they already "
-                 "have what they came for, never push on through the steps left: ask how they feel now and set action "
-                 "to finish.")
+                 "have what they came for, never push on through the steps left: " + ENDS_WITH_NO_STEPS)
     else:
         after = (" It is the last stage. Once its purpose is met and they have responded to the new belief, believing it "
                  "or not, acknowledge it and never press it. When what they came with needs something done (a person to handle, a "
@@ -561,9 +559,7 @@ def _running_line(framework, phase: str | None, *, held: bool) -> str:
                  "still feel. When they agree, set action to finish and ready_for_steps: that reply begins the options. "
                  "When their answer is unsure, or brings a worry or something new, stay with it: answer it and ask "
                  "the one question it leads to, with action none, and nothing ends. Only when they want no options "
-                 "and nothing they raised is open, ask how they are feeling after working through this, and set "
-                 "action to finish in that same reply; her three buttons follow, so never list them, and never set "
-                 "finish in a reply that asks anything else.")
+                 "and nothing they raised is open: " + ENDS_WITH_NO_STEPS)
     if not held:
         after += ASKED_FOR_HELP
     return (f"{framework.name} is running. You are on stage `{stages[at]}` (its line, already said: "

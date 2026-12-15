@@ -177,7 +177,7 @@ the same change as the work.**
   `rec.went_on_without`; `test_keep_chatting_sets_the_offer_aside_and_it_comes_back_only_when_they_ask`,
   `test_after_keep_chatting_the_belief_the_offer_named_is_taken_up_in_conversation_when_it_returns`.
 - **Whether a message means they want to end the conversation is Mani's to judge from the whole conversation, and no
-  phrase decides it in code. When they are finished, Mani says goodbye and asks nothing; once something was worked through with them (a framework ended or reached its feelings check, or the options began), the goodbye also offers one Library exercise by name, in conversational words as support they may want (Manasa, 2026-12-15), and counts as the conclusion given; a goodbye before that names no exercise and ends naturally (Manasa, 2026-12-15). A wish to end is never read from thanks, agreement, a stated plan or being done with one subject (muhammad, 2026-12-14: the cadence always ends with one; `phase.worked_through`, `facts.LEAVING`, `test_a_goodbye_that_recommends_an_exercise_after_work_is_the_conclusion_given`); when it is unclear what they
+  phrase decides it in code. When they are finished, Mani says goodbye and asks nothing; once something was worked through with them (a framework ended, or the options began), the goodbye also offers one Library exercise by name, in conversational words as support they may want (Manasa, 2026-12-15), and counts as the conclusion given; a goodbye before that names no exercise and ends naturally (Manasa, 2026-12-15). A wish to end is never read from thanks, agreement, a stated plan or being done with one subject (muhammad, 2026-12-14: the cadence always ends with one; `phase.worked_through`, `facts.LEAVING`, `test_a_goodbye_that_recommends_an_exercise_after_work_is_the_conclusion_given`); when it is unclear what they
   are finished with, Mani asks; when they want to stop out of frustration with Mani or with where the conversation
   went, Mani first corrects course with one question from a new angle, and says goodbye if they still want to stop**
   (muhammad, 2026-12-08). Because the client's V2 protocol reads a statement in its context and never by a keyword
@@ -249,8 +249,8 @@ the same change as the work.**
     crisis text and her V2 texts (`danger.RESPONSES`), `crisis.FAILED`, `crisis.welcome_back` and `greeting.COPIED_BACK`
     (the return opener and the end-of-framework safety question retired 2026-12-02);
   - an offer only when code ends the understand phase, with Try it | Tell me more | Keep chatting (`decide._offer`);
-  - one stage step per turn; a finish on any stage opens the feelings check, or the practical options when they
-    agreed to them or asked outright for help (`decide.stage_of`, `decide._moved`);
+  - one stage step per turn; a finish on any stage ends the set: the practical options follow when they
+    agreed to them or asked outright for help, her question on what helped otherwise (`decide.stage_of`, `decide._moved`);
   - the declined and finished lists on the thread record (`chat/record.py`);
   - the safety rule, fed by the reply's `safety` fields (`worry.step`);
   - dashes replaced (`repairs.without_dashes`), and the client's checkable rules on Mani's own words (`enforce.py`,
@@ -1493,11 +1493,7 @@ the same change as the work.**
   (`decide.stage_of`; 2026-11-18). A stage of another framework changes nothing. After E, when what they came with
   needs something done, Mani asks whether they are open to exploring practical options, and their yes ends the set and
   goes straight to the options with no feelings check (`action` finish with `ready_for_steps`; her Workplace
-  conversations; muhammad, 2026-12-02). Otherwise the check asks how they are feeling after working through it, with
-  Feel better | Feel the same | I'm not sure yet and her line "You can also describe how you feel in your own words."
-  (`greeting.OWN_WORDS`, her Personal conversations, 2026-12-02); a typed answer counts and it is not asked again once
-  answered, and it leads to the practical phase, not the close (reworded 2026-12-01, because Lolly's threshold standard
-  is binding, muhammad's ruling: her capsule specification and phases).
+  conversations; muhammad, 2026-12-02). Otherwise the set ends and her question on what helped follows (2026-12-15).
   The closing reply forces no question: a next step only when useful, a check only when it is unclear they got what they
   came for (Lolly 2026-11-20, approved by muhammad 2026-11-24, superseding R120; `facts._running_line`); what it says is
   "The conclusion reinforces what they learned". E ends on the new belief, with no "one thing they'll do" (muhammad,
@@ -1509,9 +1505,9 @@ the same change as the work.**
   (answer what they said first, never ask again what they told, never narrate, the new belief in their own words) is
   `mani.md`'s "Inside the set of questions". Their own last reply sent back still gets `greeting.COPIED_BACK` with no
   model call (R67). `test_a_stage_two_ahead_is_held_to_the_next_one`,
-  `test_the_starting_turn_opens_the_first_stage_only`, `test_finish_before_the_last_stage_opens_the_feelings_check`,
+  `test_the_starting_turn_opens_the_first_stage_only`, `test_a_finish_with_no_options_wanted_ends_the_set_and_asks_what_helped_with_no_feelings_buttons`,
   `test_stop_records_the_framework_declined` in `test_decide.py`;
-  `test_after_e_the_feelings_check_then_the_closing_buttons` in `test_turn.py`.
+  `test_after_e_the_options_what_helped_how_they_feel_once_and_one_conclusion` in `test_turn.py`.
 - **Phase 1 follows her benchmarks: a reply asks at most one question, taken from what they just said; before the
   framework Mani understands the concrete problem, what they tried, what they fear or concluded, what is at stake,
   how it affects them and what they want, in whatever order the conversation gives them and never worked through as
@@ -1558,14 +1554,15 @@ the same change as the work.**
   to say for each of two worries (2026-12-11). `phases.md` practical;
   `test_a_worry_about_their_response_is_met_with_what_to_do_and_no_further_script` in `test_abcde_content.py`. Seen
   live on 2026-12-11 in two Directive chats, three worries, no further script.
-- **The feelings buttons follow only the question about how they feel; at a framework's last stage an unsure
-  answer, a worry or something new is stayed with, and nothing ends.**
-  Because a chat of 2026-12-15 showed the three buttons under "What would help you feel more comfortable bringing it
-  up with them?": the last-stage line gave only two ways on (they agree to options, or ask how they feel and
-  finish), so "Maybe" with a worry was labelled a finish (muhammad, 2026-12-15: the framework and what follows it
-  are still a chat; Mani stays with the person and never rushes them to the end). `decide._moved`
-  (`refused: finish`), `facts._running_line`;
-  `test_a_finish_beside_a_question_that_is_not_about_how_they_feel_opens_no_feelings_check`.
+- **The three feelings buttons are asked once, at the end: after "what feels most helpful" and before the conclusion
+  and the Library. No feelings check follows a framework's last stage. At the last stage an unsure answer, a worry or
+  something new is stayed with, and nothing ends.**
+  Because a chat of 2026-12-15 showed the buttons straight after the last stage and again after the plan (muhammad,
+  2026-12-15; her Workplace conversations ask once, her Personal ones twice, and her appendix says not to repeat an
+  assessment unnecessarily). A framework that ends with no options wanted goes to "most helpful". A reply that ends
+  it while asking about something they brought ends nothing. The reply that makes the offer asks nothing (1 offer in
+  99 carried one, 2026-12-09). `decide._moved`, `phase.after_turn`, `facts.ENDS_WITH_NO_STEPS`;
+  `test_a_framework_ended_with_no_options_wanted_asks_what_helped_then_how_they_feel_once`.
 - **Wording, a step or a plan Mani already gave is carried forward after a framework's last stage, in every style:
   Mani names it in a few words and asks whether they want to adapt it or use it as it is, takes up in the same reply a
   worry about using it that is still open, never raises one they resolved, and the practical options start from it,
@@ -1578,10 +1575,7 @@ the same change as the work.**
   respond, or the last step tried, or their own conclusion once an option or step has been worked through), code asks "Of everything we discussed today, what feels
   most helpful to you?";
   the reply to their answer says what they now have and asks how they feel, with her three buttons; after Feel the
-  same or I'm not sure yet it is not asked again; when they already said Feel better at the framework's own feelings
-  check, her question follows at once, their answer brings the conclusion, and how they feel is never asked a second
-  time (2026-12-03, after a chat asked it twice; `rec.FELT_BETTER`,
-  `test_feel_better_after_the_framework_is_asked_what_helped_once_then_concluded`)** (muhammad, 2026-12-02). Because Lolly's email after the threshold
+  same or I'm not sure yet it is not asked again. A reply to "most helpful" that stays with a worry or something new asks about that, and the feelings buttons wait for the reply that asks how they feel. A framework that ends with no options wanted reaches this question the same way (2026-12-15)** (muhammad, 2026-12-02). Because Lolly's email after the threshold
   standard: "Before concluding, MANI should also ask: 'Of everything we discussed today, what feels most helpful to
   you?' MANI must allow the user to respond before providing a relevant Library recommendation", and her Personal
   conversations ask it before the effectiveness check. Reworded 2026-12-03. Because the exit read a judgment about

@@ -24,7 +24,7 @@ from tests.unit.frameworks import REGISTRY, offered, running
 NOW = dt.datetime(2026, 11, 17, tzinfo=dt.UTC)
 CONFIG = Config(prompts={}, registry=REGISTRY, loaded_at=time.monotonic())
 STYLES = ("directive", "reflective", "supportive")
-EVERY_PHASE = (phase.UNDERSTAND, phase.OFFER, phase.EXPLAIN, phase.FRAMEWORK, phase.FEELINGS, phase.PRACTICAL,
+EVERY_PHASE = (phase.UNDERSTAND, phase.OFFER, phase.EXPLAIN, phase.FRAMEWORK, phase.PRACTICAL, phase.TAKEAWAY,
                phase.EFFECTIVENESS, phase.CONCLUSION, phase.AFTER, SAFETY)
 
 
@@ -107,7 +107,7 @@ def test_practical_help_they_asked_for_waits_while_the_framework_runs_and_comes_
     (muhammad, 2026-12-08)."""
     tapped = facts_for(ctx(), record=REQUEST, open_offer=offered("abcde"), starting=True)
     for told in (tapped, *(facts_for(ctx(), record=REQUEST, running=running("abcde", stage))
-                           for stage in ("activate", "belief", "consequence", "dispute", "effective", "feelings"))):
+                           for stage in ("activate", "belief", "consequence", "dispute", "effective"))):
         assert "not fully given yet: how to say it without being that person." in told
         assert "Give it in this reply" not in told and "wherever the conversation is" not in told
         assert "never give it inside the framework" in told and "keep it in request_open" in told
@@ -273,7 +273,6 @@ def test_the_reply_that_ends_the_framework_and_begins_the_options_is_given_the_p
     earlier = system_prompt(config, ctx(), summary_due=False, style="reflective", phase=phase.FRAMEWORK, may_offer=False)
     assert practical not in earlier
     assert facts_module.opens_practical(REGISTRY, running("abcde", "effective"))
-    assert facts_module.opens_practical(REGISTRY, running("abcde", "feelings_check"))
     assert not facts_module.opens_practical(REGISTRY, running("abcde", "dispute"))
     assert not facts_module.opens_practical(REGISTRY, None)
 
@@ -284,7 +283,7 @@ FITS = ("It fits when:", "Never offer it when:", "reinterpreted as harmless")
 
 def test_the_framework_stages_come_only_while_the_framework_is_offered_or_running():
     for now, shown in ((phase.UNDERSTAND, False), (phase.PRACTICAL, False), (SAFETY, False), (phase.OFFER, True),
-                       (phase.EXPLAIN, True), (phase.FRAMEWORK, True), (phase.FEELINGS, True)):
+                       (phase.EXPLAIN, True), (phase.FRAMEWORK, True)):
         prompt = system_prompt(seeded(), ctx(), summary_due=False, style="supportive", phase=now, may_offer=False)
         assert (STAGE_LIST in prompt) is shown, now
 
@@ -357,7 +356,7 @@ def test_a_framework_offered_or_running_is_the_only_one_the_prompt_carries():
     for style in STYLES:
         choosing = system_prompt(seeded(), ctx(), summary_due=False, style=style, phase=phase.UNDERSTAND, may_offer=True)
         assert "## ABCDE (id: abcde)" in choosing and "## Thought Reframe (id: thought_reframe)" in choosing
-        for now in (phase.OFFER, phase.EXPLAIN, phase.FRAMEWORK, phase.FEELINGS):
+        for now in (phase.OFFER, phase.EXPLAIN, phase.FRAMEWORK):
             reframe = system_prompt(seeded(), ctx(), summary_due=False, style=style, phase=now, may_offer=False,
                                     framework="thought_reframe")
             assert "Step 1 is Identify the Thought." in reframe and "A is for Activating Event." not in reframe
@@ -538,15 +537,23 @@ def test_understand_is_her_phase_one_with_nothing_to_tick_off_and_cost_never_a_t
 TURNS_BACK = "the one question that turns back to what is still unresolved"
 
 
-def test_after_frustration_a_feelings_answer_or_a_step_back_the_reply_asks_the_question_that_turns_back():
+def test_after_frustration_or_a_step_back_the_reply_asks_the_question_that_turns_back():
     """The arc design, 5.5: her reply after "this isn't helping" asks the question that opens what is unresolved."""
-    phases, core = seeded().require("phases").content, seeded().require("mani").content
-    for told in (composer.section(phases, "feelings"), STEPPED_BACK):
-        assert TURNS_BACK in told, told[:60]
+    core = seeded().require("mani").content
+    assert TURNS_BACK in STEPPED_BACK
     # Frustrated with Mani, they are asked from a new angle, never the question that frustrated them (muhammad,
     # 2026-12-08).
     assert "what is still unresolved from a new angle, never the one that frustrated them" in core
     assert "Leave it out when they are frustrated" not in core
+
+
+def test_the_closing_replies_are_told_they_may_stay_with_what_the_person_brings():
+    """muhammad, 2026-12-15: the framework, the practical options and the closing cadence are all still a chat. A
+    worry or something new in the answer to what helped is stayed with."""
+    answering = facts_for(ctx(), record={"phase": "takeaway", "finished": ["abcde"]})
+    assert ("When it brings a worry, something new or a question instead, stay with that first: answer it and ask "
+            "the one question it leads to.") in answering
+    assert "her three buttons follow only the reply that asks it" in answering
 
 
 def test_practical_and_effectiveness_say_the_plan_once():
@@ -593,9 +600,8 @@ def test_the_yes_that_starts_a_set_never_skips_its_first_stage():
     assert "Never open with a later stage's line" in steps
 
 
-def test_the_last_stage_asks_how_they_feel_and_the_check_in_presumes_no_success():
+def test_the_last_stage_asks_whether_they_want_practical_options():
     last = facts_for(ctx(), running=running("abcde", "effective"))
-    assert "ask how they are feeling after working through this" in last and "set action to finish" in last
     assert "open to exploring practical options" in last and "ready_for_steps" in last, "her Workplace E"
     assert "say a feeling is still there, ask whether they would like practical ways to manage" in last, "Lolly, 12-11"
 
@@ -613,18 +619,16 @@ def test_help_already_given_is_carried_into_the_options_after_the_last_stage():
     assert ("When you already gave them wording, a step or a plan, start from it: adapt it with them or go on from "
             "it, and set out other approaches only when they want something different.") in practical
     assert "believing it or not" in last and "in their own words" not in last, "her E: they respond to the alternative"
-    check_in = facts_for(ctx(), running=running("abcde", "feelings_check"))
-    assert "never calling the set a success" in check_in and "force no question" in check_in
-    assert "what is still open" in check_in and "No praise" in check_in, "R172: the close names what is still open"
-    assert "if it didn't help" in check_in and "only if one would clearly help" in check_in and "is for" not in check_in
-    assert "practical options come next" not in check_in, "not_helped steps back instead"
 
 
-def test_a_held_feelings_check_is_about_their_safety_and_promises_no_close():
-    """The final review, 2026-11-18: held for safety, the check's line still said to ask nothing and that code closes."""
-    held = facts_for(ctx(safety="unsure"), running=running("abcde", "feelings_check"), holding=True)
-    assert "ask nothing" not in held and "code closes the set" not in held and "safety" in held
-    assert "say nothing about the set or a next step" in held
+def test_a_framework_that_ends_with_no_options_wanted_is_told_what_helped_comes_next_and_never_how_they_feel():
+    """muhammad, 2026-12-15: how they feel is asked once, at the end, after her question on what helped, so no stage
+    is told to ask it."""
+    for stage in ("dispute", "effective"):
+        told = facts_for(ctx(), running=running("abcde", stage))
+        assert facts_module.ENDS_WITH_NO_STEPS in told, stage
+        assert "ask how they feel now" not in told and "ask how they are feeling" not in told, stage
+    assert "How they feel is asked later, once, so never ask it here." in facts_module.ENDS_WITH_NO_STEPS
 
 
 def test_no_offer_is_allowed_in_the_reply_to_their_first_message():
@@ -807,7 +811,7 @@ def test_a_plan_agreed_before_a_goodbye_is_asked_about_when_they_return():
     assert PLAN_WAITING not in facts_for(ctx(), record={"phase": "practical", "plan_agreed": False})
 
 
-def test_after_didnt_help_at_the_feelings_check_the_facts_say_only_the_step_back():
+def test_after_a_set_that_did_not_help_the_facts_say_only_the_step_back():
     """PR 65 review 3: the facts said both that the set was worked through and that it did not help."""
     record = {"phase": "understand", "stepped_back": True, "finished": ["abcde"], "unhelped": ["abcde"],
               "offer_made": True}
@@ -911,9 +915,6 @@ def test_a_goodbye_after_work_is_told_which_exercises_it_may_recommend():
                    {"phase": "understand", "finished": ["abcde"]}):
         told = told_for(ctx(), record)
         assert leaving in told and told.count(titles) == 1, record
-    # Manasa's Reflective chat of 2026-12-14: she left at the feelings check and the goodbye named no exercise.
-    feeling = facts(ctx(), config, **{**FACT_ARGS, "running": running("abcde", "feelings_check")})
-    assert leaving in feeling and feeling.count(titles) == 1
     for told in (told_for(ctx(), {"phase": "understand"}),
                  facts(ctx(), config, **{**FACT_ARGS, "running": running("abcde", "effective")}),
                  told_for(ctx(), {"phase": "after", "concluded": True}),

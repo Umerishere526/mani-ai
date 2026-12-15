@@ -396,3 +396,27 @@ trace before agreeing with an outside review.
 - At the last stage, "Maybe" with a worry (asking after her mum might look like smoothing things over) got a reply that stayed with it, action none, no buttons: "What would you want to express by asking about her mum?". The guard was not needed; the wording alone held in this run.
 - Her next message said what she wanted to say; that reply ended the framework for the options and gave two wordings. A further worry (she may say fine and walk off) was taken up before "most helpful". Feelings buttons came only under "How do you feel now about handling things with your roommate at home?". Conclusion: what she recognised, the step for tonight, one Library line.
 - Seen: offer at her 2nd message (she had given what happened, the fear, what she tried and what she wants by then); stage A asked what needs to change (a question about wants at A); one reply said her sentence back word for word ("You'd have said what you meant, and the rest is up to her."); "It can hurt" in the first reply.
+
+## 2026-12-15, three causes behind the recurring small faults, and steps 1 and 2 of the fix
+
+muhammad asked why small faults keep coming back. Read of `decide.py`, `phase.py`, `turn.py`, `facts.py`, `reply.py` and the prompts:
+
+1. **Words and labels are written separately, and code trusted the label.** Feelings buttons under a practical question (label `finish`); `asks_for_help` set 8 times and right twice on 2026-12-12; `ready_for_steps` marked on the offer turn in 4 of 8 chats today. Where code writes the question itself this never happens.
+2. **Moves triggered by where the conversation is, not by the person.** The last stage's two-way gate; Feel better going straight to "most helpful"; any answer to "most helpful" attaching the feelings buttons.
+3. **A sentence per incident, and the sentences contradict.** Four faults today were our own earlier wording against newer wording.
+
+History rules out both simple answers: left to judge, the model never moves (2026-12-02, 2026-12-13); stacked gates looped or stalled. The offer's design is the one that works: code says when a move is due, Mani may hold it for a reason from their message, and code attaches nothing the words do not fit. Steps 1 and 2 apply that to the close (approved):
+
+- The reply that makes the offer asks nothing (1 of 99 offers in eight days carried a question).
+- The feelings buttons follow only a question Mani reports is about how they feel, at the last stage and after "most helpful"; otherwise the conversation waits there.
+- Feel better with `ready_for_steps` or an outright ask goes on to the practical conversation, `felt_better` kept, so "most helpful" follows the gathered plan and how they feel is not asked twice. Narrower than "not settled": it must not send someone who is fine into options.
+- Two per-turn facts say the closing replies may stay (`ANSWERS_WHAT_HELPED`, the feelings line). Facts, because the closing prompts have 84 characters of room.
+- Two test scripts asked the feelings question with no `intent`; a fake reply has to carry the report a real one does.
+
+Not run in a chat yet. Step 3, a read of all instruction text for contradictions, is with a review agent.
+
+## 2026-12-15, check chat on the closing changes (brother's loan, Directive; 14 turns, $0.48, repaired 0, refused 0)
+
+- Options declined at the last stage: "How are you feeling after working through this?" with the three buttons. Feel better, nothing open: "most helpful" followed. Her answer to it brought something new (what if he cannot pay at once): the reply stayed with it, gave a way to handle it and asked when she needs the money, with no buttons. Pass on both changes.
+- Found: after that, the plan was gathered and "How do you feel now about asking your brother…" came with the buttons a second time, though she had tapped Feel better. Existing path: effectiveness without `ready_to_conclude` goes to practical as unsettled and clears `felt_better`. Against the decision "how they feel is never asked a second time"; put to muhammad.
+- The contradiction review is in [[instruction-contradictions-review-2026-12-15]].
