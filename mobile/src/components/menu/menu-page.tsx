@@ -8,7 +8,8 @@ import { AppHeader, Text } from '@/components/shared';
 
 export interface MenuPageProps {
   title: string;
-  body: string;
+  /** The page's text under its title; a page that lays out its own (the FAQ) leaves it out. */
+  body?: string;
   children?: ReactNode;
 }
 
@@ -20,7 +21,7 @@ export function MenuPage({ title, body, children }: MenuPageProps) {
         <Text className="font-serif text-[26px] leading-[34px] text-pearl" accessibilityRole="header">
           {title}
         </Text>
-        <Text className="mt-4 font-body text-[14px] leading-[21px] text-sage">{body}</Text>
+        {body ? <Text className="mt-4 font-body text-[14px] leading-[21px] text-sage">{body}</Text> : null}
         {children}
       </ScrollView>
     </View>
