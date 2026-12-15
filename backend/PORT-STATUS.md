@@ -1865,8 +1865,19 @@ Earlier:
   for openers; more prose rules did not.
 - Revisit the grief veto (Behavioral Activation after loss words) with real transcripts.
 
+- **Home's Daily Practice is a rotation the admin portal orders by each exercise's Daily Practice position: a person
+  sees position 1 on their first day, the next at each local midnight, and the first again after the last. The first
+  day is kept on the phone. Only recorded exercises are shown.** Because Manasa set seven exercises in rotation order,
+  starting with Breathe In Calm, and every investor's first look should be the first of them (muhammad, 2026-12-15).
+  `admin.exercises.daily_practice_position` (`20261215130000_exercise_daily_practice_position.sql`),
+  `exercises.list_active(daily_practice=True)`, `mobile/src/lib/home/daily-practice.ts`; `test_queries.py`
+  (`test_daily_practice_holds_its_rotation_in_order...`), `daily-practice.test.ts`.
+
 ## Open engineering
 
+- **Drop `admin.exercises.show_on_home_screen` once the API that reads `daily_practice_position` is live.** Nothing
+  reads it since 2026-12-15; it stays one deploy so the API that still selects it keeps working until the deploy. Drop
+  it with `idx_exercises_home` in a later migration.
 - **Re-gate the evaluation after the 2026-11-18 changes:** the guide's contraindications (a longer prompt), MiniMax's
   effort now sent, and `run_eval` building production's request. The last gate (3.62, all 21 rules, 2026-11-17)
   measured a different request, so a shift may come from the request, not the code.

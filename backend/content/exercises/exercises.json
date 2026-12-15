@@ -101,7 +101,6 @@
       "type": "Breathing",
       "category": "Anxiety",
       "displayOrder": 0,
-      "showOnHomeScreen": false,
       "durationMinutes": 3.95
     },
     {
@@ -113,7 +112,6 @@
       "type": "Meditation",
       "category": "Anxiety",
       "displayOrder": 1,
-      "showOnHomeScreen": false,
       "durationMinutes": 5.52
     },
     {
@@ -125,7 +123,6 @@
       "type": "Visualization",
       "category": "Anxiety",
       "displayOrder": 2,
-      "showOnHomeScreen": false,
       "durationMinutes": 5.09
     },
     {
@@ -137,7 +134,6 @@
       "type": "Visualization",
       "category": "Anxiety",
       "displayOrder": 3,
-      "showOnHomeScreen": false,
       "durationMinutes": null
     },
     {
@@ -149,7 +145,6 @@
       "type": "Story",
       "category": "Anxiety",
       "displayOrder": 4,
-      "showOnHomeScreen": false,
       "durationMinutes": 12.24
     },
     {
@@ -161,7 +156,6 @@
       "type": "Movement",
       "category": "Anxiety",
       "displayOrder": 5,
-      "showOnHomeScreen": false,
       "durationMinutes": null
     },
     {
@@ -173,7 +167,6 @@
       "type": "Insight",
       "category": "Anxiety",
       "displayOrder": 6,
-      "showOnHomeScreen": false,
       "durationMinutes": null
     },
     {
@@ -185,7 +178,6 @@
       "type": "Breathing",
       "category": "Boundaries",
       "displayOrder": 0,
-      "showOnHomeScreen": false,
       "durationMinutes": 5.15
     },
     {
@@ -197,7 +189,6 @@
       "type": "Meditation",
       "category": "Boundaries",
       "displayOrder": 1,
-      "showOnHomeScreen": false,
       "durationMinutes": 7.03
     },
     {
@@ -209,7 +200,6 @@
       "type": "Visualization",
       "category": "Boundaries",
       "displayOrder": 2,
-      "showOnHomeScreen": false,
       "durationMinutes": 4.64
     },
     {
@@ -221,7 +211,6 @@
       "type": "Story",
       "category": "Boundaries",
       "displayOrder": 3,
-      "showOnHomeScreen": false,
       "durationMinutes": 14.79
     },
     {
@@ -233,7 +222,6 @@
       "type": "Movement",
       "category": "Boundaries",
       "displayOrder": 4,
-      "showOnHomeScreen": false,
       "durationMinutes": null
     },
     {
@@ -245,7 +233,6 @@
       "type": "Insight",
       "category": "Boundaries",
       "displayOrder": 5,
-      "showOnHomeScreen": false,
       "durationMinutes": null
     },
     {
@@ -257,7 +244,6 @@
       "type": "Breathing",
       "category": "BuildingHabits",
       "displayOrder": 0,
-      "showOnHomeScreen": false,
       "durationMinutes": 3.64
     },
     {
@@ -269,7 +255,6 @@
       "type": "Meditation",
       "category": "BuildingHabits",
       "displayOrder": 1,
-      "showOnHomeScreen": false,
       "durationMinutes": 3.09
     },
     {
@@ -281,7 +266,6 @@
       "type": "Visualization",
       "category": "BuildingHabits",
       "displayOrder": 2,
-      "showOnHomeScreen": false,
       "durationMinutes": 6.56
     },
     {
@@ -293,7 +277,6 @@
       "type": "Visualization",
       "category": "BuildingHabits",
       "displayOrder": 3,
-      "showOnHomeScreen": false,
       "durationMinutes": null
     },
     {
@@ -305,7 +288,6 @@
       "type": "Story",
       "category": "BuildingHabits",
       "displayOrder": 4,
-      "showOnHomeScreen": false,
       "durationMinutes": 19.15
     },
     {
@@ -317,7 +299,6 @@
       "type": "Movement",
       "category": "BuildingHabits",
       "displayOrder": 5,
-      "showOnHomeScreen": false,
       "durationMinutes": null
     },
     {
@@ -329,7 +310,6 @@
       "type": "Insight",
       "category": "BuildingHabits",
       "displayOrder": 6,
-      "showOnHomeScreen": false,
       "durationMinutes": null
     },
     {
@@ -341,7 +321,6 @@
       "type": "Breathing",
       "category": "EmotionalIntelligence",
       "displayOrder": 0,
-      "showOnHomeScreen": false,
       "durationMinutes": 3.07
     },
     {
@@ -353,7 +332,6 @@
       "type": "Meditation",
       "category": "EmotionalIntelligence",
       "displayOrder": 1,
-      "showOnHomeScreen": false,
       "durationMinutes": 6.05
     },
     {
@@ -365,7 +343,6 @@
       "type": "Visualization",
       "category": "EmotionalIntelligence",
       "displayOrder": 2,
-      "showOnHomeScreen": false,
       "durationMinutes": 6.8
     },
     {
@@ -377,7 +354,6 @@
       "type": "Story",
       "category": "EmotionalIntelligence",
       "displayOrder": 3,
-      "showOnHomeScreen": false,
       "durationMinutes": 16.18
     },
     {
@@ -389,7 +365,6 @@
       "type": "Movement",
       "category": "EmotionalIntelligence",
       "displayOrder": 4,
-      "showOnHomeScreen": false,
       "durationMinutes": null
     },
     {
@@ -401,7 +376,6 @@
       "type": "Insight",
       "category": "EmotionalIntelligence",
       "displayOrder": 5,
-      "showOnHomeScreen": false,
       "durationMinutes": null
     },
     {
@@ -413,7 +387,6 @@
       "type": "Breathing",
       "category": "LoveRelationships",
       "displayOrder": 0,
-      "showOnHomeScreen": false,
       "durationMinutes": 5.88
     },
     {
@@ -425,7 +398,6 @@
       "type": "Breathing",
       "category": "LoveRelationships",
       "displayOrder": 1,
-      "showOnHomeScreen": false,
       "durationMinutes": 7.03
     },
     {
@@ -437,7 +409,6 @@
       "type": "Breathing",
       "category": "LoveRelationships",
       "displayOrder": 2,
-      "showOnHomeScreen": false,
       "durationMinutes": 5.7
     },
     {
@@ -449,7 +420,6 @@
       "type": "Meditation",
       "category": "LoveRelationships",
       "displayOrder": 3,
-      "showOnHomeScreen": false,
       "durationMinutes": 11.86
     },
     {
@@ -461,7 +431,6 @@
       "type": "Meditation",
       "category": "LoveRelationships",
       "displayOrder": 4,
-      "showOnHomeScreen": false,
       "durationMinutes": 11.33
     },
     {
@@ -473,7 +442,6 @@
       "type": "Visualization",
       "category": "LoveRelationships",
       "displayOrder": 5,
-      "showOnHomeScreen": false,
       "durationMinutes": null
     },
     {
@@ -485,7 +453,6 @@
       "type": "Visualization",
       "category": "LoveRelationships",
       "displayOrder": 6,
-      "showOnHomeScreen": false,
       "durationMinutes": 12.79
     },
     {
@@ -497,7 +464,6 @@
       "type": "Story",
       "category": "LoveRelationships",
       "displayOrder": 7,
-      "showOnHomeScreen": false,
       "durationMinutes": 11.15
     },
     {
@@ -509,7 +475,6 @@
       "type": "Story",
       "category": "LoveRelationships",
       "displayOrder": 8,
-      "showOnHomeScreen": false,
       "durationMinutes": 13.82
     },
     {
@@ -521,7 +486,6 @@
       "type": "Movement",
       "category": "LoveRelationships",
       "displayOrder": 9,
-      "showOnHomeScreen": false,
       "durationMinutes": null
     },
     {
@@ -533,7 +497,6 @@
       "type": "Insight",
       "category": "LoveRelationships",
       "displayOrder": 10,
-      "showOnHomeScreen": false,
       "durationMinutes": null
     },
     {
@@ -545,7 +508,6 @@
       "type": "Breathing",
       "category": "ManagingWorry",
       "displayOrder": 0,
-      "showOnHomeScreen": false,
       "durationMinutes": 5.03
     },
     {
@@ -557,7 +519,6 @@
       "type": "Meditation",
       "category": "ManagingWorry",
       "displayOrder": 1,
-      "showOnHomeScreen": false,
       "durationMinutes": 5.44
     },
     {
@@ -569,7 +530,6 @@
       "type": "Visualization",
       "category": "ManagingWorry",
       "displayOrder": 2,
-      "showOnHomeScreen": false,
       "durationMinutes": 13.94
     },
     {
@@ -581,7 +541,6 @@
       "type": "Story",
       "category": "ManagingWorry",
       "displayOrder": 3,
-      "showOnHomeScreen": false,
       "durationMinutes": 8.23
     },
     {
@@ -593,7 +552,6 @@
       "type": "Movement",
       "category": "ManagingWorry",
       "displayOrder": 4,
-      "showOnHomeScreen": false,
       "durationMinutes": null
     },
     {
@@ -605,7 +563,6 @@
       "type": "Insight",
       "category": "ManagingWorry",
       "displayOrder": 5,
-      "showOnHomeScreen": false,
       "durationMinutes": null
     },
     {
@@ -617,7 +574,6 @@
       "type": "Breathing",
       "category": "Sleep",
       "displayOrder": 0,
-      "showOnHomeScreen": false,
       "durationMinutes": 4.15
     },
     {
@@ -629,7 +585,6 @@
       "type": "Movement",
       "category": "Sleep",
       "displayOrder": 1,
-      "showOnHomeScreen": false,
       "durationMinutes": 5.0
     },
     {
@@ -641,7 +596,6 @@
       "type": "Meditation",
       "category": "Sleep",
       "displayOrder": 2,
-      "showOnHomeScreen": false,
       "durationMinutes": null
     },
     {
@@ -653,7 +607,6 @@
       "type": "Meditation",
       "category": "Sleep",
       "displayOrder": 3,
-      "showOnHomeScreen": false,
       "durationMinutes": null
     },
     {
@@ -665,7 +618,6 @@
       "type": "Meditation",
       "category": "Sleep",
       "displayOrder": 4,
-      "showOnHomeScreen": false,
       "durationMinutes": null
     },
     {
@@ -677,7 +629,6 @@
       "type": "Visualization",
       "category": "Sleep",
       "displayOrder": 5,
-      "showOnHomeScreen": false,
       "durationMinutes": null
     },
     {
@@ -689,7 +640,6 @@
       "type": "Visualization",
       "category": "Sleep",
       "displayOrder": 6,
-      "showOnHomeScreen": false,
       "durationMinutes": null
     },
     {
@@ -701,7 +651,6 @@
       "type": "Story",
       "category": "Sleep",
       "displayOrder": 7,
-      "showOnHomeScreen": false,
       "durationMinutes": null
     },
     {
@@ -713,7 +662,6 @@
       "type": "Insight",
       "category": "Sleep",
       "displayOrder": 8,
-      "showOnHomeScreen": false,
       "durationMinutes": null
     },
     {
@@ -725,7 +673,6 @@
       "type": "Breathing",
       "category": "Burnout",
       "displayOrder": 0,
-      "showOnHomeScreen": false,
       "durationMinutes": 3.6
     },
     {
@@ -737,7 +684,6 @@
       "type": "Meditation",
       "category": "Burnout",
       "displayOrder": 1,
-      "showOnHomeScreen": false,
       "durationMinutes": 5.07
     },
     {
@@ -749,7 +695,6 @@
       "type": "Visualization",
       "category": "Burnout",
       "displayOrder": 2,
-      "showOnHomeScreen": false,
       "durationMinutes": 4.62
     },
     {
@@ -761,7 +706,6 @@
       "type": "Story",
       "category": "Burnout",
       "displayOrder": 3,
-      "showOnHomeScreen": false,
       "durationMinutes": 10.36
     },
     {
@@ -773,7 +717,6 @@
       "type": "Movement",
       "category": "Burnout",
       "displayOrder": 4,
-      "showOnHomeScreen": false,
       "durationMinutes": null
     },
     {
@@ -785,7 +728,6 @@
       "type": "Insight",
       "category": "Burnout",
       "displayOrder": 5,
-      "showOnHomeScreen": false,
       "durationMinutes": null
     },
     {
@@ -797,7 +739,6 @@
       "type": "Breathing",
       "category": "Stress",
       "displayOrder": 0,
-      "showOnHomeScreen": false,
       "durationMinutes": null
     },
     {
@@ -809,7 +750,6 @@
       "type": "Breathing",
       "category": "Stress",
       "displayOrder": 1,
-      "showOnHomeScreen": false,
       "durationMinutes": null
     },
     {
@@ -821,7 +761,6 @@
       "type": "Meditation",
       "category": "Stress",
       "displayOrder": 2,
-      "showOnHomeScreen": false,
       "durationMinutes": null
     },
     {
@@ -833,7 +772,6 @@
       "type": "Meditation",
       "category": "Stress",
       "displayOrder": 3,
-      "showOnHomeScreen": false,
       "durationMinutes": null
     },
     {
@@ -845,7 +783,6 @@
       "type": "Visualization",
       "category": "Stress",
       "displayOrder": 4,
-      "showOnHomeScreen": false,
       "durationMinutes": null
     },
     {
@@ -857,7 +794,6 @@
       "type": "Visualization",
       "category": "Stress",
       "displayOrder": 5,
-      "showOnHomeScreen": false,
       "durationMinutes": null
     },
     {
@@ -869,7 +805,6 @@
       "type": "Story",
       "category": "Stress",
       "displayOrder": 6,
-      "showOnHomeScreen": false,
       "durationMinutes": null
     },
     {
@@ -881,7 +816,6 @@
       "type": "Insight",
       "category": "Stress",
       "displayOrder": 7,
-      "showOnHomeScreen": false,
       "durationMinutes": null
     },
     {
@@ -893,7 +827,6 @@
       "type": "Movement",
       "category": "Stress",
       "displayOrder": 8,
-      "showOnHomeScreen": false,
       "durationMinutes": null
     }
   ]

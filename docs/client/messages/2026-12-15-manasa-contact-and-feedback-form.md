@@ -1,12 +1,12 @@
-# Contact MANI email, its acknowledgment, and the Feedback form
+# Contact MANI email, its acknowledgment, the Feedback form, and the Daily Practice rotation
 
 - **From:** Manasa, email to muhammad, 2026-12-15 (given to Claude the same day).
-- **Requirements drawn from it:** R462 to R466 in [requirements.md](../requirements.md).
+- **Requirements drawn from it:** R462 to R467 in [requirements.md](../requirements.md).
 - **What it overrides:** R457's Feedback screen holding only Contact MANI: Feedback becomes a form, planned for public launch.
 - **Reply:** drafted 2026-12-15, not yet sent.
 - **Left out for privacy:** nothing.
 
-## Her email, verbatim
+## Her email on Contact and Feedback, 1:06 PM, verbatim
 
 Hi Muhammad,
 
@@ -73,6 +73,26 @@ Submit the form on the Feedback page and show “Thank you for sharing your feed
 Could you let me know what’s needed to build the form and where we’d review submissions? 
 
 Please keep the investor build with the working contact function as the immediate priority. we can plan the feedback form for public launch.
+
+Thank you,
+Manasa
+
+## Her Daily Practice email, 1:08 PM the same day, verbatim
+
+Hi Muhammad,
+
+Here are the seven exercises I’d like to feature in Daily Practice, in rotation order:
+
+Breathe In Calm
+Finding Calm
+Release the Tension
+Every Storm Runs Out of Rain
+Deep Release Meditation
+The Sorting Table Visualization
+Monkey Anchor Breathing
+Please start with Breathe In Calm, advance to the next exercise at the user’s local midnight, and repeat the sequence after the seventh exercise. If any of these titles aren’t available in the current build, please let me know which one needs a replacement.
+
+Also, please let me know if there is any exercise or two or three that resonated with you/Emma that you think we should include in this rotation! 
 
 Thank you,
 Manasa

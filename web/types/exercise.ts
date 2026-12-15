@@ -11,7 +11,8 @@ export interface AdminExercise {
   audioPath: string;
   durationMinutes: number | null;
   displayOrder: number;
-  showOnHomeScreen: boolean;
+  /** Its place in Home's Daily Practice rotation, 1 first; null when it is not in the rotation. */
+  dailyPracticePosition: number | null;
   frameworkId: string | null;
   isActive: boolean;
   createdAt: string;

@@ -18,7 +18,8 @@ export interface SaveExerciseResult extends ActionResult {
 
 interface ExerciseFieldChanges {
   isActive?: boolean;
-  showOnHomeScreen?: boolean;
+  /** Null takes the exercise out of Daily Practice. */
+  dailyPracticePosition?: number | null;
   displayOrder?: number;
 }
 
@@ -32,6 +33,7 @@ function exercisePath(exerciseId: string): string {
 
 function readForm(formData: FormData) {
   const duration = String(formData.get("durationMinutes") ?? "").trim();
+  const position = String(formData.get("dailyPracticePosition") ?? "").trim();
   return exerciseFormSchema.safeParse({
     title: String(formData.get("title") ?? ""),
     description: String(formData.get("description") ?? ""),
@@ -40,7 +42,7 @@ function readForm(formData: FormData) {
     audioPath: String(formData.get("audioPath") ?? ""),
     durationMinutes: duration ? Number(duration) : null,
     displayOrder: Number(formData.get("displayOrder") ?? 0),
-    showOnHomeScreen: formData.get("showOnHomeScreen") === "true",
+    dailyPracticePosition: position ? Number(position) : null,
     isActive: formData.get("isActive") === "true",
   });
 }
@@ -59,7 +61,7 @@ export async function saveExercise(exerciseId: string | null, formData: FormData
     audio_path: data.audioPath,
     duration_minutes: data.durationMinutes ?? undefined,
     display_order: data.displayOrder,
-    show_on_home_screen: data.showOnHomeScreen,
+    daily_practice_position: data.dailyPracticePosition,
     is_active: data.isActive,
   };
 
@@ -78,9 +80,13 @@ export async function updateExerciseFields(exerciseId: string, changes: Exercise
   if (changes.displayOrder !== undefined && (!Number.isInteger(changes.displayOrder) || changes.displayOrder < 0)) {
     return { error: STRINGS.invalidInput };
   }
+  const position = changes.dailyPracticePosition;
+  if (position !== undefined && position !== null && (!Number.isInteger(position) || position < 1)) {
+    return { error: STRINGS.invalidInput };
+  }
   const body = {
     is_active: changes.isActive,
-    show_on_home_screen: changes.showOnHomeScreen,
+    daily_practice_position: changes.dailyPracticePosition,
     display_order: changes.displayOrder,
   };
   const result = await runAdminAction(() => adminFetch(exercisePath(exerciseId), { method: "PATCH", body }));

@@ -8,14 +8,14 @@ import uuid
 from typing import Any
 
 import asyncpg
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from mani.llm.schema import section_title
 from mani.models.rows import Exercise, Row
 
 _EXERCISE_COLUMNS = (
     "id", "title", "subtitle", "description", "type", "category", "audio_path",
-    "duration_minutes", "display_order", "show_on_home_screen", "framework_id",
+    "duration_minutes", "display_order", "daily_practice_position", "framework_id",
 )
 COLUMNS = ", ".join(_EXERCISE_COLUMNS)
 ADMIN_COLUMNS = COLUMNS + ", is_active, created_at, updated_at"
@@ -64,7 +64,8 @@ class ExerciseInput(BaseModel):
     audio_path: str | None = None
     duration_minutes: float | None = None
     display_order: int | None = None
-    show_on_home_screen: bool | None = None
+    # Null takes the exercise out of Daily Practice, so a null sent for it is written, unlike the other fields.
+    daily_practice_position: int | None = Field(default=None, ge=1)
     is_active: bool | None = None
     # Which framework this exercise follows when it finishes. Null is the ordinary
     # library exercise, which is most of them.
@@ -84,12 +85,12 @@ async def list_active(
     conn: asyncpg.Connection,
     category: str | None = None,
     *,
-    home_screen: bool | None = None,
+    daily_practice: bool = False,
 ) -> list[ListedExercise]:
     """The catalog a signed-in user may browse, ordered as the portal arranged it.
 
     `category` narrows it to one topic: the exercises it owns, then those it lists from other topics, each under
-    its subcategory. `home_screen` None is the whole catalog; True or False narrows it to one side.
+    its subcategory. `daily_practice` narrows it to Home's Daily Practice rotation, in its order.
     """
     columns = ", ".join(f"e.{name}" for name in _EXERCISE_COLUMNS)
     rows = await conn.fetch(
@@ -98,11 +99,12 @@ async def list_active(
           from admin.exercises e
           left join admin.exercise_topic_links l on l.exercise_id = e.id and l.topic_id = $2
          where e.is_active
-           and ($1::boolean is null or e.show_on_home_screen = $1)
+           and (not $1::boolean or e.daily_practice_position is not null)
            and ($2::text is null or e.category = $2 or l.topic_id is not null)
-         order by l.display_order nulls first, e.category, e.display_order, e.title
+         order by case when $1::boolean then e.daily_practice_position end,
+                  l.display_order nulls first, e.category, e.display_order, e.title
         """,
-        home_screen, category,
+        daily_practice, category,
     )
     return ListedExercise.from_records(rows)
 
@@ -180,14 +182,14 @@ async def create(conn: asyncpg.Connection, values: ExerciseInput) -> AdminExerci
         f"""
         insert into admin.exercises
             (title, subtitle, description, type, category, audio_path,
-             duration_minutes, display_order, show_on_home_screen, is_active, framework_id)
+             duration_minutes, display_order, daily_practice_position, is_active, framework_id)
         values ($1, $2, coalesce($3, ''), $4, $5, $6,
-                $7, coalesce($8, 0), coalesce($9, false), coalesce($10, true), $11)
+                $7, coalesce($8, 0), $9, coalesce($10, true), $11)
         returning {ADMIN_COLUMNS}
         """,
         values.title, values.subtitle, values.description, values.type,
         values.category, values.audio_path, values.duration_minutes,
-        values.display_order, values.show_on_home_screen, values.is_active,
+        values.display_order, values.daily_practice_position, values.is_active,
         values.framework_id,
     )
     return AdminExercise.model_validate(dict(row))
@@ -202,6 +204,8 @@ async def update(
     request body says can name a column that was not meant to be editable.
     """
     supplied: dict[str, Any] = values.model_dump(exclude_none=True)
+    if "daily_practice_position" in values.model_fields_set:
+        supplied["daily_practice_position"] = values.daily_practice_position
     if not supplied:
         row = await conn.fetchrow(
             f"select {ADMIN_COLUMNS} from admin.exercises where id = $1", exercise_id

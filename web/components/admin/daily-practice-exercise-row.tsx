@@ -1,5 +1,5 @@
-// ABOUTME: One row in the Home Screen section — edit link, inline display-order editor, remove.
-// ABOUTME: Order and removal run through the updateExerciseFields server action.
+// ABOUTME: One row in the Daily Practice section — edit link, inline position editor, remove from the rotation.
+// ABOUTME: Position and removal run through the updateExerciseFields server action.
 
 "use client";
 
@@ -10,42 +10,42 @@ import { updateExerciseFields } from "@/lib/actions/exercises";
 import type { AdminExercise } from "@/types";
 import dictionary from "@/dictionaries/en.json";
 
-const STRINGS = dictionary.admin.pages.exercises.homeScreen;
+const STRINGS = dictionary.admin.pages.exercises.dailyPractice;
 
 const SECONDARY_BUTTON =
   "rounded-mani-md border border-mani-border px-3 py-1.5 text-sm font-medium text-mani-text transition-colors duration-200 hover:border-mani-text-light hover:bg-mani-bg disabled:cursor-not-allowed disabled:opacity-50";
 const DANGER_BUTTON =
   "rounded-mani-md border border-mani-border px-3 py-1.5 text-sm font-medium text-mani-error transition-colors duration-200 hover:border-mani-text-light hover:bg-mani-bg disabled:cursor-not-allowed disabled:opacity-50";
 
-interface HomeScreenExerciseRowProps {
+interface DailyPracticeExerciseRowProps {
   exercise: AdminExercise;
-  position: number;
 }
 
-export function HomeScreenExerciseRow({ exercise, position }: HomeScreenExerciseRowProps) {
+export function DailyPracticeExerciseRow({ exercise }: DailyPracticeExerciseRowProps) {
+  const position = exercise.dailyPracticePosition ?? 0;
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [isEditing, setIsEditing] = useState(false);
-  const [orderValue, setOrderValue] = useState(exercise.displayOrder.toString());
+  const [positionValue, setPositionValue] = useState(position.toString());
 
   const handleRemove = () => {
     setError(null);
     startTransition(async () => {
-      const result = await updateExerciseFields(exercise.id, { showOnHomeScreen: false });
+      const result = await updateExerciseFields(exercise.id, { dailyPracticePosition: null });
       setError(result.error);
     });
   };
 
-  const handleUpdateOrder = () => {
-    const newOrder = parseInt(orderValue, 10);
-    if (isNaN(newOrder) || newOrder === exercise.displayOrder) {
+  const handleUpdatePosition = () => {
+    const newPosition = parseInt(positionValue, 10);
+    if (isNaN(newPosition) || newPosition === position) {
       setIsEditing(false);
       return;
     }
 
     setError(null);
     startTransition(async () => {
-      const result = await updateExerciseFields(exercise.id, { displayOrder: newOrder });
+      const result = await updateExerciseFields(exercise.id, { dailyPracticePosition: newPosition });
       setError(result.error);
       if (!result.error) setIsEditing(false);
     });
@@ -71,19 +71,19 @@ export function HomeScreenExerciseRow({ exercise, position }: HomeScreenExercise
           <>
             <input
               type="number"
-              value={orderValue}
-              onChange={(e) => setOrderValue(e.target.value)}
+              value={positionValue}
+              onChange={(e) => setPositionValue(e.target.value)}
               className="w-16 rounded-mani-md border border-mani-border bg-mani-bg-card px-2 py-1 text-sm text-mani-text"
-              min="0"
+              min="1"
               disabled={isPending}
             />
-            <button onClick={handleUpdateOrder} disabled={isPending} className={SECONDARY_BUTTON}>
+            <button onClick={handleUpdatePosition} disabled={isPending} className={SECONDARY_BUTTON}>
               {STRINGS.saveButton}
             </button>
             <button
               onClick={() => {
                 setIsEditing(false);
-                setOrderValue(exercise.displayOrder.toString());
+                setPositionValue(position.toString());
               }}
               disabled={isPending}
               className={SECONDARY_BUTTON}
@@ -96,14 +96,14 @@ export function HomeScreenExerciseRow({ exercise, position }: HomeScreenExercise
             <button
               onClick={() => setIsEditing(true)}
               disabled={isPending}
-              title={STRINGS.orderTitle}
+              title={STRINGS.positionTitle}
               className={SECONDARY_BUTTON}
             >
-              {STRINGS.orderPrefix}
-              {exercise.displayOrder}
+              {STRINGS.positionPrefix}
+              {position}
             </button>
             <button onClick={handleRemove} disabled={isPending} className={DANGER_BUTTON}>
-              {STRINGS.deleteButton}
+              {STRINGS.removeButton}
             </button>
           </>
         )}
