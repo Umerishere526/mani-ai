@@ -120,6 +120,19 @@ class Person(BaseModel):
         "What they said about this person, in their words, under 25 words. Never your reading."))
 
 
+class Understood(BaseModel):
+    """What the person has told Mani of the areas it understands before a framework, beside the belief."""
+
+    happened: str = Field(default="", description="What happened: what was said or done, and by whom.")
+    tried: str = Field(default="", description=(
+        "What they have tried, or how they have handled it before, and what came of it."))
+    at_stake: str = Field(default="", description=(
+        "What it puts at stake for them: what the outcome they fear would do to them."))
+    affects: str = Field(default="", description=(
+        "How it is affecting them or how they are responding to it now: what they feel, do or avoid."))
+    wants: str = Field(default="", description="What they want, from the situation or from this conversation.")
+
+
 class Event(BaseModel):
     """Something that happened, is happening or is coming, kept as they said it so past and upcoming never swap."""
 
@@ -152,11 +165,10 @@ class Signals(BaseModel):
     framework_barred: bool = Field(default=False, description=(
         "The only thing left to examine would be whether abuse, threats, or a medical, legal or financial danger to "
         "the person themselves was real. A worry about an employer's or a business's future is not this." + THEIR_WORDS))
-    still_missing: str = Field(default="", description=(
-        "Only when this reply's question asks about it: the one thing you still do not know about their situation or "
-        "what they believe about it, about themselves or about the others in it, that could change what their belief "
-        "is or whether a framework would help them, in a few words. Empty when your question follows what they just "
-        "said or when you know enough, and never something they already told you."))
+    understood: Understood = Field(default_factory=Understood, description=(
+        "What their own words have told you so far about each of these, in a few of their words, from the whole "
+        "conversation. Leave one empty while they have not said it; never fill one from what you infer. When you "
+        "asked about one and they could not say, write \"could not say\"."))
     framework_unfit: Literal["", "needs_hearing", "declines_examining"] = Field(default="", description=(
         "Empty unless one of these is true, and then its name. "
         "needs_hearing: their distress is rising (panic, going numb, deepening depression) and they need to be heard "

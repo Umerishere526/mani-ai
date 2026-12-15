@@ -35,15 +35,13 @@ BELIEF_SHOWN = "belief_shown"
 UNFIT_LAST = "unfit_last"
 # How many replies in a row held back an offer that was due, to stay with what the person had just said.
 OFFER_HELD = "offer_held"
-# What Mani's last reply said it still did not know that could change the belief or whether a framework would help,
-# and how many replies explored while the offer was due: asked about such a thing, or followed something new they
-# had just said. Such a reply is not counted as one that held the offer: Mani may take the time it needs to
-# understand them, and a reply that adds nothing is the fault (muhammad, 2026-12-15). EXPLORED_MOST times at most,
-# and never for the thing the reply before named: left to itself Mani asked questions on five replies it could have
-# offered on (the rerun of 2026-12-13).
-MISSING_NAMED = "missing_named"
-EXPLORED = "explored"
-EXPLORED_MOST = 4
+# The areas Mani's last reply reported it does not know yet (decide.AREAS), and how many replies waited on one while
+# the offer was due. Code accepts an offer only when none is unknown (Manasa, 2026-12-15: readiness is what Mani has
+# established, not the number of exchanges), or after OFFER_WAITED_MOST replies that waited: left to itself Mani asked
+# questions on five replies it could have offered on (the rerun of 2026-12-13).
+AREAS_UNKNOWN = "areas_unknown"
+OFFER_WAITED = "offer_waited"
+OFFER_WAITED_MOST = 4
 # The most of the belief kept: connected beliefs are said together, so it may run to two sentences.
 BELIEF_CHARS = 300
 REQUEST_CHARS = 200
@@ -245,31 +243,33 @@ def offer_held(record: dict) -> int:
     return int(record.get(OFFER_HELD) or 0)
 
 
-def missing_named(record: dict) -> str:
-    """What Mani's last reply said it still did not know before the framework, or "" when it named nothing."""
-    return str(record.get(MISSING_NAMED) or "")
+def areas_unknown(record: dict) -> list[str]:
+    """The areas Mani's last reply reported it does not know yet, or none."""
+    return list(record.get(AREAS_UNKNOWN) or [])
 
 
-def _same_thing(named: str, before: str) -> bool:
-    """Whether two things named as missing are the same words, whatever their case or closing punctuation."""
-    return bool(named) and named.casefold().rstrip(".!? ") == before.casefold().rstrip(".!? ")
+def offer_waited(record: dict) -> int:
+    """How many replies waited on an unknown area while the offer was due."""
+    return int(record.get(OFFER_WAITED) or 0)
 
 
-def with_offer_held(record: dict, due: bool, missing: str = "", *, brought_new: bool = False) -> dict:
+def with_areas_unknown(record: dict, unknown: list[str]) -> dict:
+    """The record with the areas this reply reported unknown; they replace what the reply before reported."""
+    after = {key: value for key, value in record.items() if key != AREAS_UNKNOWN}
+    return {**after, AREAS_UNKNOWN: unknown} if unknown else after
+
+
+def with_offer_held(record: dict, due: bool, *, waited: bool = False) -> dict:
     """The record after a reply written while the offer was due (`due`) counts one more reply that held it, unless
-    the reply explored: it named what is still `missing` (kept, and never the thing the reply before named), or their
-    message brought something new (`brought_new`). An exploring reply is not counted, EXPLORED_MOST times at most; a
-    reply written while the offer was not due clears the counts."""
-    after = {key: value for key, value in record.items() if key not in (OFFER_HELD, MISSING_NAMED, EXPLORED)}
+    the reply waited on an area it does not know yet (`waited`), which is counted apart, OFFER_WAITED_MOST times at
+    most; a reply written while the offer was not due clears the counts."""
+    after = {key: value for key, value in record.items() if key not in (OFFER_HELD, OFFER_WAITED)}
     if not due:
         return after
-    explored = int(record.get(EXPLORED) or 0)
-    named = _clip(missing, REQUEST_CHARS)
-    asks_new_gap = bool(named) and not _same_thing(named, missing_named(record))
-    if (asks_new_gap or (brought_new and not named)) and explored < EXPLORED_MOST:
-        kept = {MISSING_NAMED: named} if named else {}
-        return {**after, OFFER_HELD: offer_held(record), **kept, EXPLORED: explored + 1}
-    return {**after, OFFER_HELD: offer_held(record) + 1, **({EXPLORED: explored} if explored else {})}
+    so_far = offer_waited(record)
+    if waited and so_far < OFFER_WAITED_MOST:
+        return {**after, OFFER_HELD: offer_held(record), OFFER_WAITED: so_far + 1}
+    return {**after, OFFER_HELD: offer_held(record) + 1, **({OFFER_WAITED: so_far} if so_far else {})}
 
 
 def with_belief(record: dict, belief: str, unfit: bool) -> dict:

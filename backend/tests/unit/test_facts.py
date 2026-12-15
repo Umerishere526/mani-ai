@@ -297,7 +297,7 @@ LONGEST_SUMMARY = ("The user is dealing with a manager who hands out work at the
 
 # Raised from 24,000 for the rules of 2026-12-08; the repetition found that day was about 340 characters (muhammad).
 # 27,200 holds D's further question when they say nothing challenges the belief (muhammad, 2026-12-09).
-PROMPT_BUDGET = 31_050
+PROMPT_BUDGET = 31_250
 # The reply that ends the framework and begins the options is written with the framework's rules and the practical
 # phase's together: one reply in a conversation (muhammad agreed the ceiling, 2026-12-04). It rises with
 # PROMPT_BUDGET, since it carries the same framework rules.
@@ -369,82 +369,67 @@ def test_when_the_offer_is_due_the_reply_is_told_to_introduce_the_framework_with
                                                                     person_messages=6, state=State.UNSURE)
 
 
-def test_a_due_offer_stays_with_what_they_just_said_and_is_introduced_after_two_replies_held():
-    """The friend chat (2026-12-13): Mani asked what she feared her friend would say, she answered, and the next reply
-    gave the fear one sentence and offered. muhammad: that reads as completing a checklist. They come first: the reply
-    stays with what is new, and the framework is introduced when nothing new is left, or after two such replies."""
-    belief = {"belief_shown": "I care about this friendship more than she does"}
-    stay = "Take the replies you need to understand them before the framework"
-    firm = 'more than she does". Introduce the framework in this reply, as your phase says, after you take in'
-    for held in (0, 1):
-        told = facts_for(ctx(), record={**belief, "offer_held": held}, person_messages=6)
-        assert stay in told and firm not in told
-        # Manasa, 2026-12-14: her answers to Mani's own questions held an offer due at her 5th message until her 7th.
-        assert "answers a question you just asked" not in told
-        assert "never something they already told you, and never a belief they have already made clear" in told
-        assert "could change what the belief is or whether a framework would help" in told
-        # muhammad, 2026-12-15: no count binds the offer; Mani takes its time, and a reply that adds nothing is the fault.
-        assert "their situation, what they believe about it, about themselves and about the others in it" in told
-        assert "When nothing like that is left, introduce the framework in this reply" in told
-        # A Directive chat of 2026-12-15: named "whether they discussed advancement" as missing and asked it at her
-        # 2nd message, past "I'm still in exactly the same place".
-        assert "asks the one question their message leads to. Only when their message leaves nothing of its own" in told
-    after_two = facts_for(ctx(), record={**belief, "offer_held": 2}, person_messages=7)
-    assert firm in after_two and stay not in after_two
-    assert "something heavy" in after_two and "does it wait for your next reply" in after_two
+def test_a_due_offer_waits_on_what_mani_does_not_know_yet_and_is_then_introduced():
+    """Manasa, 2026-12-15: readiness is what Mani has established, not the number of exchanges. Her Directive chat
+    was offered ABCDE at her 2nd message, with what happened, the belief, the fear and the stakes known, and what she
+    had tried, how she was responding and what she wanted not. While Mani's last reply reported an area unknown, the
+    reply is told the offer waits and on what; once none is, it is told to introduce the framework."""
+    belief = {"belief_shown": "if I were better at my job I'd get both done"}
+    waits = "The framework waits while you do not yet know: "
+    introduce = 'get both done". Introduce the framework in this reply, as your phase says, after you take in'
+    told = facts_for(ctx(), record={**belief, "areas_unknown": ["tried", "affects", "wants"]}, person_messages=2)
+    assert (waits + "what they have tried or how they handled it before; how it is affecting them or how they are "
+            "responding; what they want.") in told and introduce not in told
+    # The question is never taken from the list (three chats of 2026-12-11 passed over "it would mean I'm selfish").
+    assert "Take the question from their message" in told and "never go down these as a list" in told
+    assert "adds an observation of your own" in told and "Never ask for something they already told you" in told
+    assert "When their latest message gives what was unknown, introduce the framework in this reply" in told
+    assert "Something new or painful, a correction, frustration with you or help they ask for outright" in told
+    known = facts_for(ctx(), record=belief, person_messages=2)
+    assert introduce in known and waits not in known
+    assert "something heavy" in known and "does it wait for your next reply" in known
     # A Supportive chat of 2026-12-14: the offer waited for "I've lost something that was part of who I was", and the
     # reply asked what she wants, the one thing not asked yet, not about what she had just said.
-    assert "this reply then asks the one question their message leads to" in after_two
+    assert "this reply then asks the one question their message leads to" in known
     # A Directive chat of 2026-12-14: every reply answered something heavy, so the offer due at her 4th message came
-    # at her 9th. After one more reply held, something heavy is answered and the framework is still introduced.
+    # at her 9th. After three replies held, something heavy is answered and the framework is still introduced.
     after_three = facts_for(ctx(), record={**belief, "offer_held": 3}, person_messages=8)
     assert "something heavy is answered in your acknowledgement and the framework is still introduced" in after_three
-    assert "does it wait for your next reply" not in after_three and stay not in after_three
+    assert "does it wait for your next reply" not in after_three and waits not in after_three
+
+
+def test_the_wait_on_what_is_unknown_is_never_without_end():
+    """The rerun of 2026-12-13: left to itself Mani asked questions on five replies it could have offered on. A reply
+    that waits on an unknown area is counted apart from one that held a due offer, four times at most; after that
+    the reply is told to introduce the framework and code accepts the offer."""
     assert rec.with_offer_held({"offer_held": 1}, True) == {"offer_held": 2}
-    assert rec.with_offer_held({"offer_held": 2}, False) == {}
-
-
-def test_a_reply_that_explores_does_not_count_against_the_offer_and_never_holds_it_for_long():
-    """Manasa, 2026-12-14: no fixed turn decides the offer; when missing information could change Mani's understanding
-    of the belief or whether a framework suits, further exploration is warranted. muhammad, 2026-12-15: Mani may take
-    the time it needs to understand them, and a reply that adds nothing is the fault. A reply that follows something
-    new they just said, or asks about what is still missing, is not counted as a reply that held the offer: four times
-    at most between them, and never for the thing the reply before named, so the offer is never held without end (the
-    rerun of 2026-12-13: left to itself Mani asked questions on five replies it could have offered on)."""
-    first = rec.with_offer_held({"offer_held": 1}, True, "what she has tried")
-    assert first == {"offer_held": 1, "missing_named": "what she has tried", "explored": 1}
-    again = rec.with_offer_held(first, True, "What she has tried.")
-    assert again["offer_held"] == 2, "the same thing named twice adds nothing, so the reply counts"
-    # Two Directive chats of 2026-12-15 named a gap on every reply and asked "what they tried" past what she had just
-    # said: a reply that follows something new names no gap, and is not counted either.
-    followed = rec.with_offer_held(first, True, "", brought_new=True)
-    assert followed == {"offer_held": 1, "explored": 2}
-    record = followed
-    for n, missing in enumerate(("what she believes about him", "what it says about her"), 3):
-        record = rec.with_offer_held(record, True, missing)
-        assert (record["offer_held"], record["explored"]) == (1, n)
-    assert rec.with_offer_held(record, True, "how long it has gone on")["offer_held"] == 2
-    assert rec.with_offer_held(record, True, "", brought_new=True)["offer_held"] == 2
-    assert rec.with_offer_held(record, True)["offer_held"] == 2
+    record = {}
+    for n in range(1, rec.OFFER_WAITED_MOST + 1):
+        record = rec.with_offer_held(record, True, waited=True)
+        assert record == {"offer_held": 0, "offer_waited": n}
+    assert rec.with_offer_held(record, True, waited=True) == {"offer_held": 1, "offer_waited": 4}
     assert rec.with_offer_held(record, False) == {}
-    belief = {"belief_shown": "I care about this friendship more than she does"}
-    told = facts_for(ctx(), record={**belief, **first}, person_messages=3)
-    assert 'Your last reply said this could still change it: "what she has tried".' in told
-    assert "never hold the framework for the same thing twice" in told
-    assert "Your last reply said this could still change it" not in facts_for(ctx(), record=belief, person_messages=3)
-    assert "Only then name it in signals.still_missing" in told
+    assert rec.with_areas_unknown({"areas_unknown": ["tried"], "phase": "understand"}, []) == {"phase": "understand"}
+    belief = {"belief_shown": "I care about this friendship more than she does", "areas_unknown": ["wants"]}
+    assert "The framework waits" in facts_for(ctx(), record={**belief, "offer_waited": 3}, person_messages=6)
+    used_up = facts_for(ctx(), record={**belief, "offer_waited": 4}, person_messages=7)
+    assert "The framework waits" not in used_up and "Introduce the framework in this reply" in used_up
 
 
-def test_how_soon_a_due_offer_comes_follows_the_style():
+def test_how_a_due_offer_comes_follows_the_style():
     """Manasa, 2026-12-14: the timing applies in all three styles, Directive progressing more efficiently, Supportive
-    allowing space for emotional acknowledgment, Reflective encouraging deeper exploration."""
-    belief = {"belief_shown": "I care about this friendship more than she does"}
-    told = {style: facts_for(ctx(), record=belief, person_messages=3, style=style)
-            for style in ("directive", "supportive", "reflective")}
-    # The same chat offered at her 4th message before it knew what her manager had said about the decision.
-    assert "In Directive, once you understand what happened and can name the belief accurately" in told["directive"]
-    assert "In Supportive, acknowledge what they feel about it first" in told["supportive"]
-    assert "In Reflective, one question that deepens what the belief means to them may come first, once" in told["reflective"]
+    allowing space for emotional acknowledgment, Reflective encouraging deeper exploration. 2026-12-15: told to
+    introduce it as soon as the belief could be named, Directive offered at her 2nd message; it now keeps its
+    efficiency by making one reply do both, an observation and the question toward what is unknown."""
+    belief = {"belief_shown": "I care about this friendship more than she does", "areas_unknown": ["tried"]}
+    for record in (belief, {"belief_shown": belief["belief_shown"]}):
+        told = {style: facts_for(ctx(), record=record, person_messages=3, style=style)
+                for style in ("directive", "supportive", "reflective")}
+        assert ("In Directive, one reply does both: an observation, then the question that reaches what is still "
+                "unknown. Introduce the framework in the reply where the last of it becomes known.") in told["directive"]
+        assert "can name the belief accurately, introduce it without a further question" not in told["directive"]
+        assert "In Supportive, acknowledge what they feel about it first" in told["supportive"]
+        assert "In Reflective, one question that deepens what the belief means to them may come first, once" in told["reflective"]
 
 
 def test_a_framework_that_stopped_for_practical_help_is_named_by_how_its_stage_line_opens():
@@ -899,5 +884,10 @@ def test_the_framework_waits_until_mani_understands_what_happened():
     """A Directive chat of 2026-12-15: the offer came at her 4th message because "their fear and doubts are clear
     enough", and what her manager had said about the decision only came out at stage A."""
     understand = composer.section(seeded().require(cache.PHASES_PROMPT).content, "understand")
-    assert ("Introduce the framework once you understand what happened (what was said or done, and by whom) and "
-            "enough of these to name the belief accurately") in understand
+    assert "Introduce the framework once you understand each of these, or they could not tell you" in understand
+    assert ("One still missing is asked for before the framework, in a question that starts from what they just "
+            "said.") in understand
+    # Manasa, 2026-12-15: a reply adds a meaningful observation and never largely repeats what they provided.
+    assert ("An observation sets two things they told you beside each other, or names what follows from them, so "
+            "they see something they may have overlooked; it is never one thing they said, said again.") in (
+        seeded().require("mani").content)

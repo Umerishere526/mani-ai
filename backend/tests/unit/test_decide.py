@@ -6,7 +6,7 @@ from mani.chat.reply import Question, Safety, Signals, TurnReply
 from mani.chat.taps import TapEvent
 from mani.chat.techniques import Registry
 from mani.models.rows import TechniqueOutcome
-from tests.unit.frameworks import REGISTRY, THREAD, offered, running
+from tests.unit.frameworks import KNOWN, REGISTRY, THREAD, offered, offering_with_areas_known, running
 
 ABCDE = REGISTRY.get("abcde")
 ASKS = Signals(asks_for_framework=True)
@@ -16,7 +16,8 @@ RESOURCES = {"Strengthening Your Confidence": "BuildingHabits", "Winding Down fo
 
 
 def reply(**fields) -> TurnReply:
-    return TurnReply(**{"text": "Mani's words.", "safety": Safety(level="none"), "notes": "n", **fields})
+    return offering_with_areas_known(
+        TurnReply(**{"text": "Mani's words.", "safety": Safety(level="none"), "notes": "n", **fields}))
 
 
 def decided(answer: TurnReply, **given):
@@ -165,6 +166,23 @@ def test_no_offer_in_the_reply_to_their_first_message():
     d = decided(reply(action="offer", framework="abcde"), person_messages=1)
     assert d.refused == ["offer"] and d.prompts == [] and d.technique is None
     assert labels(decided(reply(action="offer", framework="abcde"), person_messages=2)) == OFFER_LABELS
+
+
+def test_an_offer_is_accepted_only_when_the_reply_knows_each_area_or_the_wait_is_used_up():
+    """Manasa, 2026-12-15: ABCDE at her 2nd message came before what she had tried, how she was responding and what
+    she wanted; she accepts an offer in the second reply when it is all known. Code reads the reply's own report."""
+    partly = KNOWN.model_copy(update={"tried": "", "wants": ""})
+    early = reply(action="offer", framework="abcde", signals=Signals(understood=partly))
+    d = decided(early, person_messages=2)
+    assert d.refused == ["offer"] and d.prompts == [] and d.technique is None
+    assert labels(decided(reply(action="offer", framework="abcde"), person_messages=2)) == OFFER_LABELS
+    could_not = KNOWN.model_copy(update={"wants": "could not say"})
+    assert labels(decided(reply(action="offer", framework="abcde", signals=Signals(understood=could_not)))) == OFFER_LABELS
+    # They ask for the framework themselves, or four replies have waited: the offer no longer waits.
+    asked = reply(action="offer", framework="abcde", signals=Signals(understood=partly, asks_for_framework=True))
+    assert labels(decided(asked)) == OFFER_LABELS
+    assert decided(early, record={"offer_waited": 3}).refused == ["offer"]
+    assert labels(decided(early, record={"offer_waited": 4})) == OFFER_LABELS
 
 
 def test_no_offer_while_a_safety_worry_is_unresolved_however_many_messages_have_passed():

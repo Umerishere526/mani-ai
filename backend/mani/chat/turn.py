@@ -572,7 +572,7 @@ async def _apply(
     trace = {key: value for key, value in {
         "phase": phase.current(record, running, open_offer), "phased": decision.phased,
         "signals": [name for name, value in reply.signals if value is True or (name in ("framework_unfit", "asks_for") and value)],
-        "unfit_because": reply.signals.framework_unfit, "still_missing": reply.signals.still_missing, "asks_for": reply.signals.asks_for, "resource": decision.resource,
+        "unfit_because": reply.signals.framework_unfit, "areas_unknown": decide_mod.unknown_areas(reply), "asks_for": reply.signals.asks_for, "resource": decision.resource,
         "belief_shown": reply.signals.belief_shown.strip(),
         "heavy": reply.question.heavy.strip() or None,
         "disagrees": reply.question.disagrees.strip() or None,
@@ -681,8 +681,10 @@ def _updates(ctx, reply: TurnReply, decision, judgment, *, record, check, answer
     if not holding:
         after = rec.with_belief(after, reply.signals.belief_shown, bool(reply.signals.framework_unfit))
     # `due`: the offer was due on this reply; one that made it leaves the count unread, since it is no longer due.
-    after = rec.with_offer_held(after, due, reply.signals.still_missing,
-                                brought_new=reply.question.latest == "adds_more")
+    unknown = decide_mod.unknown_areas(reply)
+    if not holding:
+        after = rec.with_areas_unknown(after, unknown)
+    after = rec.with_offer_held(after, due, waited=bool(unknown))
     if pending := reply.request_open.strip()[:rec.REQUEST_CHARS]:
         after[rec.PENDING_REQUEST] = pending
     else:

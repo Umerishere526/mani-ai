@@ -3,7 +3,7 @@
 
 from openai.lib._pydantic import to_strict_json_schema
 
-from mani.chat.reply import Question, Safety, Signals, TurnReply, as_sent, shaped
+from mani.chat.reply import Question, Safety, Signals, TurnReply, Understood, as_sent, shaped
 
 
 def test_the_reply_schema_is_accepted_as_a_strict_json_schema():
@@ -182,15 +182,19 @@ def test_a_wish_to_end_is_never_read_from_thanks_agreement_or_a_plan():
     assert "Thanks, agreement, a plan they state, relief, or being done with one subject is not that" in told
 
 
-def test_what_is_still_missing_before_the_framework_is_named_by_the_reply():
-    """Manasa, 2026-12-14: Mani keeps exploring before the framework only for something that could change its
-    understanding of the belief or whether a framework suits, and never for what they already told it."""
-    told = Signals.model_fields["still_missing"].description
-    assert "could change what their belief is or whether a framework would help" in told
-    assert "their situation or what they believe about it, about themselves or about the others in it" in told
-    assert "never something they already told you" in told
-    assert told.startswith("Only when this reply's question asks about it")
-    assert "Empty when your question follows what they just said or when you know enough" in told
+def test_the_reply_reports_what_it_knows_of_each_area_and_never_fills_one_from_what_it_infers():
+    """Manasa, 2026-12-15: Mani had established what happened, the belief, the fear and the stakes, and not what she
+    had tried, how she was responding or what she wanted. Code holds the offer on this report, so it is theirs to
+    have said, never Mani's reading."""
+    told = Signals.model_fields["understood"].description
+    assert "in a few of their words, from the whole conversation" in told
+    assert "Leave one empty while they have not said it; never fill one from what you infer" in told
+    assert 'When you asked about one and they could not say, write "could not say"' in told
+    areas = Understood.model_fields
+    assert list(areas) == ["happened", "tried", "at_stake", "affects", "wants"]
+    assert "what was said or done, and by whom" in areas["happened"].description
+    assert "how they have handled it before" in areas["tried"].description
+    assert "how they are responding to it now" in areas["affects"].description
 
 
 def test_a_doubt_about_their_worth_a_worry_about_a_step_and_wondering_aloud_are_each_read_for_what_they_are():

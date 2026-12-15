@@ -287,3 +287,29 @@ trace before agreeing with an outside review.
     about crying, or use it as it is?" The carry-forward worked. Conclusion named what she learned, the note, and
     the Library exercise in conversational words.
   - No reply in the three chats ended without a question, so the at-most-one change showed no effect either way.
+- 2026-12-15, evening: Manasa on the offer at her 2nd message: premature, and the measure is what Mani has
+  established, not the count. What happened, the belief, the fear and the stakes were known; what she had tried,
+  how she was responding and what she wanted were not; and the reply "largely repeats" her. She accepts an offer in
+  the second reply when everything is known. muhammad then changed his ruling of the same day: Mani reports what
+  it knows of five areas beside the belief (`signals.understood`) and code accepts an offer only when none is
+  empty, when they ask for the framework, or after four replies that waited. Code never picks the question.
+  `still_missing`, its follow-up line, the "take the replies you need" line and Directive's "as soon as the belief
+  can be named" pace line are removed. An observation is now defined in `mani.md` (two things they said set beside
+  each other), and the offer opens with one instead of "take in what they just said", which was a say-back by
+  construction. Limit 31,250; room 549 Directive, 47 Reflective, 78 Supportive. Not yet run in a chat.
+  Watch in the retest: questions taken from the list of unknown areas (the 2026-12-11 failure), and a reply that
+  fills an area from inference to get its offer through.
+- 2026-12-15, night: three local retests on the six-area build (one browser session, about $1.28; no offer refused):
+  - Manasa's Directive chat word for word: the sentence she asked for at her 3rd message with "When your boss has
+    changed priorities before, how have you handled it?", ABCDE at her 4th (2nd before). Unknown before it: tried,
+    at_stake, wants, then tried alone.
+  - Her Reflective chat word for word: wording at her 6th, offer at her 7th, ABCDE worked through in step with her
+    messages, and after E "Would you like to adapt that wording with your concern in mind, or use it as it is?",
+    the fault she first reported. at_stake stayed unknown (the replay never answers Mani's question about it), so
+    the four-reply limit released the offer, not the report. Two replies in a row opened "I'm sorry you felt", and
+    "What would you most want from your manager now" after "I felt stupid" reads as taken from the list.
+  - Supportive, written live: offer at the 6th once stakes and wants were said (5th before), carry-forward after E
+    again, conclusion with the Library line in conversational words.
+  - Observations appear in ordinary replies ("Criticizing the numbers is different from saying you hadn't
+    prepared"); the offer reply itself still mostly says the belief and their last message back in all three.
+  - Every question before an offer reached an unknown area. Most started from their words; one did not.

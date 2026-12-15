@@ -1884,7 +1884,10 @@ async def test_a_belief_mani_recorded_makes_the_offer_due_on_the_next_reply_and_
     assert "a framework can work on" not in facts_of(scripted)
     turn = await send(alice, thread.id, "i think he isn't happy with my work")
     told = facts_of(scripted)
-    assert 'a framework can work on: "he isn\'t happy with my work". Take the replies you need' in told
+    # The reply that recorded the belief reported no area known, so the offer is told to wait on them; the reply that
+    # makes it reports each one known, and code accepts it.
+    assert ('a framework can work on: "he isn\'t happy with my work". The framework waits while you do not yet know: '
+            'what happened') in told
     assert turn.trace["offer_due"] is True and [p.label for p in turn.prompts] == ["Try it", "Tell me more", "Keep chatting"]
     await send(alice, thread.id, "what is it?")
     assert "a framework can work on" not in facts_of(scripted), "an offer made is no longer due"
