@@ -73,9 +73,10 @@ def test_he_or_she_for_someone_whose_gender_they_never_gave_is_named():
     assert not any('says "he"' in p for p in check.problems(guessed, "my boss... he never listens"))
 
 
-def test_a_directive_reply_to_what_they_added_that_asks_nothing_is_named():
+def test_a_reply_that_owes_a_question_to_what_they_added_and_asks_nothing_is_named():
     """muhammad's tester (2026-11-30): "I am scared of life" after two "I don't know" was answered with "You can say more
-    whenever you want to", and the person was left with nothing to answer."""
+    whenever you want to", and the person was left with nothing to answer. Only a reply that owes a question is
+    named: one purposeful question is a maximum in every style (Manasa, 2026-12-15)."""
     hanging = reply("Scared of life itself. You can say more whenever you want to.", "")
     hanging = hanging.model_copy(update={"question": Question(latest="adds_more", ask="")})
     named = check.problems(hanging, owes_question=True)

@@ -3,7 +3,7 @@
 
 from openai.lib._pydantic import to_strict_json_schema
 
-from mani.chat.reply import Question, Safety, TurnReply, as_sent, shaped
+from mani.chat.reply import Question, Safety, Signals, TurnReply, as_sent, shaped
 
 
 def test_the_reply_schema_is_accepted_as_a_strict_json_schema():
@@ -172,3 +172,35 @@ def test_reflective_never_shows_the_acknowledgement_outside_safety():
     for their_messages in (1, 2, 5):
         sent = as_sent(_written(), style="reflective", their_messages=their_messages, on_safety=False)
         assert sent.text == "The timing is the part you can raise."
+
+
+def test_a_wish_to_end_is_never_read_from_thanks_agreement_or_a_plan():
+    """muhammad, 2026-12-14: Mani reads their message with the whole conversation, so it never ends a conversation
+    with someone who was just talking to it."""
+    told = Question.model_fields["latest"].description
+    assert "ends the conversation itself" in told
+    assert "Thanks, agreement, a plan they state, relief, or being done with one subject is not that" in told
+
+
+def test_what_is_still_missing_before_the_framework_is_named_by_the_reply():
+    """Manasa, 2026-12-14: Mani keeps exploring before the framework only for something that could change its
+    understanding of the belief or whether a framework suits, and never for what they already told it."""
+    told = Signals.model_fields["still_missing"].description
+    assert "could change what their belief is or whether a framework would help" in told
+    assert "their situation or what they believe about it, about themselves or about the others in it" in told
+    assert "never something they already told you" in told
+    assert told.startswith("Only when this reply's question asks about it")
+    assert "Empty when your question follows what they just said or when you know enough" in told
+
+
+def test_a_doubt_about_their_worth_a_worry_about_a_step_and_wondering_aloud_are_each_read_for_what_they_are():
+    """A Directive chat of 2026-12-15: "maybe I've been fooling myself thinking I have what it takes" was not marked
+    heavy and the offer came in that reply; "I'd worry pushing would make me seem difficult" was answered in an
+    acknowledgement Directive hid; "I don't even know why I'm so bothered" was read as a request and Mani supplied
+    the reason."""
+    assert 'counts when it is said as a doubt ("maybe I\'ve been fooling myself"' in Question.model_fields["heavy"].description
+    disagrees = Question.model_fields["disagrees"].description
+    assert "A step or option you proposed that they do not take up, or take up with a worry about it" in disagrees
+    asks = Signals.model_fields["asks_for"].description
+    assert 'Wondering aloud about themselves ("I don\'t even know why I\'m so bothered by it") asks you for nothing' in asks
+    assert "never supply the reason yourself" in asks

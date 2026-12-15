@@ -187,3 +187,103 @@ something that was part of who I was" Mani asked what she wants, the one Phase 1
 Claude first told muhammad that C had skipped the feeling; wrong, C's purpose already says to ask only for the side
 not told, she had told the feeling in Phase 1, and the link sentence named it. Read the stage's purpose and the
 trace before agreeing with an outside review.
+
+## 2026-12-14, evening: Manasa's hosted chats after the deploy
+
+- Her Reflective chat (hosted thread `39b1093c`) ended at the framework's feelings check with "That's enough for me
+  today" and got "Take care" with no exercise named. Cause: `phase.worked_through` listed practical, takeaway and
+  effectiveness but not the feelings check, and `finished` is only recorded by the reply that answers it, so the
+  goodbye line never reached the facts. Fixed by counting the feelings check; tests in `test_facts` and `test_decide`.
+  Lesson: when a rule is keyed on phases, walk every phase in `phase.py` and say for each whether it applies.
+- The same commit (`c602c699`) had swallowed the `def` line of `test_not_helped_while_a_set_runs_ends_it_and_steps_back`
+  into the test above it; the assertions still ran, under the wrong name. Restored.
+- Open, for muhammad: `mani.md` says of `resource` "in the conclusion … Otherwise null", while the goodbye rule and the
+  facts tell a goodbye to set it. The goodbye path has not been seen setting `resource` in any live chat.
+- Her Directive chat (`7d6d3fcf`): offer due at her 5th, made at her 7th, because `OFFER_DUE_STAY` waits when their
+  message "answers a question you just asked about them" and Mani asks a question on every reply. Waiting on her
+  answers to the email of 2026-12-14 before any change.
+- Built the same evening on muhammad's word: before anything is worked through, a goodbye from someone who has what
+  they came for recommends one exercise and closes nothing (`facts.LEAVING_WITH_WHAT_THEY_CAME_FOR`); `question.latest`
+  says thanks, agreement, a stated plan or being done with one subject is not a wish to end; `resource` may be set in
+  a goodbye; limit 30,750. Two local chats: a Directive lease chat ("Thanks, that works. I'll use it." was answered,
+  "That's all I needed for today. Bye." got the exercise by name, phase stayed understand) and a replay of Manasa's
+  Reflective chat, where the same last message got an exercise by name. That replay left through the practical phase,
+  not the feelings check (the model finished E with ready_for_steps), so the feelings-check path is held by its tests
+  only. One reply in it failed on two provider timeouts and was resent.
+
+## 2026-12-15: the five-message floor and the wait on an answer are removed (Manasa, 2026-12-14)
+
+- Neither was in her threshold documents (the appendix has no count; Lolly, 2026-11-20: "should not require a fixed
+  number of exchanges"). `decide.OFFER_FROM_MESSAGE` is 2 (no offer in the reply to the first message, R1), and
+  `OFFER_DUE_STAY` no longer waits for an answer to Mani's own question.
+- The clock counted replies, not understanding, so a reply now names what is still missing
+  (`signals.still_missing`) and is not counted as holding the offer, twice at most (`rec.MISSING_HELD_MOST`): the
+  bound is there because Mani left to itself asked questions on five replies (rerun of 2026-12-13).
+- Her Directive chat replayed locally (thread `db48c15c`, $0.12): sentence at her 3rd message, ABCDE offered at her
+  4th (hosted yesterday: her 7th). Seen in that one run: `still_missing` was filled on every reply before the offer,
+  as if it were "what my question is about", and `belief_shown` was written in the third person ("They worry…")
+  where the hosted run had her words. One run; watch both in the retests before changing anything.
+- Same day, muhammad on "no fixed turn requirement": it means Mani is not bound to offer at any count and may take
+  its time understanding them (their situation, what they believe about it, themselves and others); a reply that adds
+  nothing is the fault. The first build leaned toward "sooner" ("Stay one more reply only when…", a cap of two), so
+  `OFFER_DUE_STAY` now opens with "Take the replies you need to understand them", the cap is four
+  (`rec.MISSING_HELD_MOST`), and a reply that names the same missing thing as the one before counts as holding the
+  offer. Lesson: I read her request as "offer earlier" and built toward a turn number; the request was "no count".
+  Not yet run in a chat.
+- Same day: the replay on that build offered at her 2nd message ("belief and fear clear enough"), and muhammad's own
+  Directive promotion chat (thread `20ed0f85`, his rating 8.4/10) offered at her 4th before it knew what her manager
+  had said. Cause in both: my wording set the bar at "name the belief accurately". Claude recommended that Mani
+  report what it understood of the six areas and code decide; muhammad ruled against it: the model decides when to
+  offer, and a code gate feels like a checklist. Five wordings he approved are in: the bar is understanding what
+  happened; a self-judgment said as a doubt is heavy; the question comes from their message before anything
+  missing (my `still_missing` line had pulled "what they tried" from the list at her 2nd message, the 2026-12-11
+  failure again); a worry about a step Mani proposed is `disagrees`, so Directive shows the line it had hidden at
+  two practical replies; wondering aloud asks Mani for nothing. Not yet run in a chat.
+- Read the hidden acknowledgement before agreeing a feeling was missed: at both practical replies Mani had written
+  the right line and code hid it.
+- 2026-12-15, later: the full rerun of the promotion chat (trace kept as `promo-v3`, $0.62) fixed the heavy line,
+  the offer timing, the wondering aloud and both step worries, but Mani still asked list-driven questions at her 2nd
+  and 3rd messages. Cause: the stay line said to name a gap in `still_missing` "whichever you ask", so every reply
+  named one and then asked about it. With muhammad's approval the gap is named only when the reply's question asks
+  about it, and a reply that follows something new they said (`latest == "adds_more"`) is also not counted as
+  holding the offer; the two share one allowance of four (`rec.EXPLORED_MOST`). Not yet run in a chat.
+- 2026-12-15: the replay after the early-question change (thread `abcca129`, $0.56) named no gap on any reply; the
+  question at her 2nd message asked what happened, the one at her 3rd still passed over her conclusion for a
+  situation question, and the offer came at her 7th message (5th before), chosen by Mani under the stay line. Not
+  patched again on one run; watch both in the five retests Manasa asked for.
+- 2026-12-15: the early-exit Library recommendation of 2026-12-14 (`facts.LEAVING_WITH_WHAT_THEY_CAME_FOR`) is
+  removed. Manasa: her documents give no guidance for it, so early exits conclude naturally. It was built on
+  muhammad's and Claude's reading before she was asked; where her documents are silent, ask before building.
+- 2026-12-15: help already given is carried into the options after the last stage (Manasa's point 3, all styles):
+  the last-stage facts line names wording, a step or a plan Mani already gave and asks whether to adapt it or use
+  it, takes up a worry about it that is still open in the same reply, and the practical phase starts from it. The
+  ending allowance rose from 2,450 to 2,650; measured room after: 392 Directive, 45 Reflective, 76 Supportive. Not
+  yet run in a chat.
+- 2026-12-15: one purposeful question is a maximum in every style, Directive included (Manasa's answer to our
+  question). `mani.md` says a reply need not ask and what it may end on; Directive's "always ends with one" and the
+  code repair that wrote a question into a Directive reply are removed (the repair stays for a reply that steps back
+  after frustration). The limit rose from 30,750 to 31,000; measured room: 543 Directive, 41 Reflective, 72
+  Supportive. Risk to watch in the retests: the 2026-11-30 failure ("You can say more whenever you want to") now
+  rests on wording alone, and in Phase 1 a reply without a question can only end on an acknowledgement or an
+  observation. Not yet run in a chat.
+- 2026-12-15: a goodbye after work now offers the Library exercise "as support they may want, in conversational
+  words" (`mani.md` and `facts.LEAVING`), after Manasa rewrote "I recommend…" as "If you'd like a little support
+  beforehand, … could be helpful." The full conclusion keeps "I recommend": her six threshold conclusions use it.
+  Limit 31,050; measured room 539 Directive, 37 Reflective, 68 Supportive. Not yet run in a chat.
+- 2026-12-15, three local retests on the branch (one browser session, about $1.20):
+  - Manasa's Directive chat word for word (thread `9a1c3999`): ABCDE offered at her 2nd message, before her request
+    for a sentence at her 3rd. why_now: "They have explained the situation, their self-judgment, and what they fear
+    losing." Our Directive pace line says to introduce it once Mani understands what happened and can name the
+    belief, and both were true at her 2nd message, so Mani followed the wording. She had called her 4th appropriate
+    and warned about a premature offer when a belief comes early. Third time the offer wording has missed on this
+    chat (5 then 7 on hosted, 4, 2, now 2 again): not patched; brought to muhammad as a design question.
+  - Her Reflective chat word for word: offer at her 5th (7th on hosted), personal. Her request for wording at her
+    6th then landed inside stage A and ended the framework, as the decision on an outright ask inside ABCDE says, so
+    ABCDE was not worked through and her later messages no longer matched. An earlier offer makes this more likely.
+    The goodbye at the end read "Strengthening Your Confidence in the Library may offer support as you speak up."
+  - A Supportive chat written live (presentation torn apart in front of the team): wording given at her 4th when
+    asked, offer at her 5th with the feeling first, ABCDE worked through, a corrected belief said back and confirmed
+    at B, and after E: "Would you like to adapt the wording we came up with for tomorrow to account for your worry
+    about crying, or use it as it is?" The carry-forward worked. Conclusion named what she learned, the note, and
+    the Library exercise in conversational words.
+  - No reply in the three chats ended without a question, so the at-most-one change showed no effect either way.

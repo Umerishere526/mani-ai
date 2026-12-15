@@ -108,7 +108,7 @@ def problems(reply: TurnReply, everything: str | None = None, *, owes_question: 
     """The client's rules this reply breaks that code can find, each as an instruction naming the exact words. Drafted
     wording written for them to send is theirs and never counted. A question code drops (`question_dropped`: the
     conclusion, a reply to a wish to stop) is read as none, and the reply is never named for asking nothing.
-    `owes_question`: a Directive conversation, or one that stepped back to find what is unresolved. `earlier`: MANI's
+    `owes_question`: a conversation that stepped back to find what is unresolved. `earlier`: MANI's
     replies so far in this conversation. `too_early`: the conversation is in its understand phase with no request of
     theirs waiting, where advice comes only when they ask outright."""
     found, ask = [], "" if question_dropped else reply.question.ask.strip()

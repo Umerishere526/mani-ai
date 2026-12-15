@@ -19,9 +19,9 @@ from mani.models.rows import Framework, TechniqueOutcome, TechniqueState
 
 
 # The person's message an offer may come with at the earliest, counted over the whole thread; the style tap is not one
-# of theirs. Her earliest offer comes with their 5th message (the arc design of 2026-12-01, section 5.2): a floor
-# against premature offers, the client's most repeated complaint.
-OFFER_FROM_MESSAGE = 5
+# of theirs. No offer comes in the reply to their first message (Lolly, 2026-10-12, R1); no other count decides it
+# (Lolly, 2026-11-20, R162; Manasa, 2026-12-14).
+OFFER_FROM_MESSAGE = 2
 
 
 @dataclass(frozen=True)

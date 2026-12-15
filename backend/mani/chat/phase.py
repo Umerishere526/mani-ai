@@ -35,9 +35,11 @@ def current(record: dict, running: TechniqueState | None, open_offer: TechniqueS
 
 
 def worked_through(record: dict, now: str) -> bool:
-    """Whether something was worked through with them and no conclusion was given yet: a framework ended, or the
-    conversation reached its practical options or what follows them. A goodbye there recommends a Library exercise."""
-    return not rec.concluded(record) and (bool(rec.finished(record)) or now in (PRACTICAL, TAKEAWAY, EFFECTIVENESS))
+    """Whether something was worked through with them and no conclusion was given yet: a framework ended or reached
+    its feelings check, or the conversation reached its practical options or what follows them. A goodbye there
+    recommends a Library exercise."""
+    return not rec.concluded(record) and (
+        bool(rec.finished(record)) or now in (FEELINGS, PRACTICAL, TAKEAWAY, EFFECTIVENESS))
 
 
 def turning_back(record: dict, now: str) -> bool:
