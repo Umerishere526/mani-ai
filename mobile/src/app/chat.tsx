@@ -1,5 +1,5 @@
 // ABOUTME: Chat screen route: mani's greeting with the conversation styles it offers over the message box, then the conversation, its composer and the
-// ABOUTME: suggested-reply buttons, over the bottom nav; the safety pause blocks sending in every thread.
+// ABOUTME: suggested-reply buttons, over the bottom nav; it reopens the conversation left open, and the safety pause blocks sending.
 
 import { useEffect, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, StatusBar, View } from "react-native";
@@ -8,12 +8,16 @@ import { AppHeader, BottomNav } from "@/components/shared";
 import { ChatConversation, ChatInputBar, ChatOpening, LoadFailed, type ChatInputBarRef } from "@/components/chat";
 import { useChat } from "@/hooks/useChat";
 import { useChatSafety } from "@/providers";
-import { promptAction } from "@/lib/chat";
+import { openConversation, promptAction } from "@/lib/chat";
+import { useSession } from "@/hooks/useSession";
 import type { SmartPrompt } from "@/types/chat";
 import en from "@/dictionaries/en.json";
 
 export default function ChatScreen() {
   const params = useLocalSearchParams<{ threadId?: string; requestNewThread?: string; opener?: string }>();
+  const userId = useSession().session?.user?.id ?? null;
+  // Coming back to Chat without a thread named reopens the conversation left open there (Manasa, 2026-12-15).
+  const [resumed] = useState(() => (params.requestNewThread === "true" ? undefined : openConversation.resumeFor(userId)));
   const safety = useChatSafety();
   const chatInputRef = useRef<ChatInputBarRef>(null);
   const [inputValue, setInputValue] = useState("");
@@ -21,8 +25,12 @@ export default function ChatScreen() {
   const pendingOpener = useRef<string | null>(null);
   // The pause is account-wide: a new chat or another thread starts paused too.
   const paused = safety.pause !== null;
-  const chat = useChat(params.threadId, { onTurn: safety.noteTurn, onSendError: safety.noteSendError });
+  const chat = useChat(params.threadId ?? resumed, { onTurn: safety.noteTurn, onSendError: safety.noteSendError });
   const isWaitingForReply = chat.state.sending !== null;
+
+  useEffect(() => {
+    if (userId) openConversation.remember(userId, chat.state.threadId);
+  }, [userId, chat.state.threadId]);
 
   useEffect(() => {
     if (params.requestNewThread === "true") {
