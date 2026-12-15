@@ -654,7 +654,8 @@ def _listed_only(text: str, reply: TurnReply, decision) -> str:
 
 def _ledger_entry(reply: TurnReply, text: str, asked: str, *, open_chat: bool) -> dict:
     """What the reply asked and gave, as rec.with_reply takes it: the question it sent with its job (in a set, the stage
-    it asks), whether it was in the open chat, its move and gist, and its text."""
+    it asks), whether it was in the open chat, its move and gist, its text, and the word its acknowledgement used for
+    how their experience feels."""
     intent = reply.question.intent.strip().lower()
     if not asked:
         intent = "none"
@@ -663,7 +664,8 @@ def _ledger_entry(reply: TurnReply, text: str, asked: str, *, open_chat: bool) -
     elif intent not in questions.INTENTS:
         intent = "unsaid"
     return {"question": asked, "intent": intent, "open_chat": open_chat, "move": reply.said.move,
-            "gist": reply.said.gist, "text": text}
+            "gist": reply.said.gist, "text": text,
+            "feeling": reply.feeling_named if reply.acknowledgement.strip() else ""}
 
 
 def _updates(ctx, reply: TurnReply, decision, judgment, *, record, check, answering, wants_title,
@@ -684,7 +686,7 @@ def _updates(ctx, reply: TurnReply, decision, judgment, *, record, check, answer
     unknown = decide_mod.unknown_areas(reply)
     if not holding:
         after = rec.with_areas_unknown(after, unknown)
-    after = rec.with_offer_held(after, due, waited=bool(unknown))
+    after = rec.with_offer_held(after, due, considered=bool(unknown))
     if pending := reply.request_open.strip()[:rec.REQUEST_CHARS]:
         after[rec.PENDING_REQUEST] = pending
     else:

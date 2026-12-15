@@ -8,7 +8,7 @@ from mani.chat.reply import Question, Safety, Signals, TurnReply, Understood, as
 
 def test_the_reply_schema_is_accepted_as_a_strict_json_schema():
     schema = to_strict_json_schema(TurnReply)
-    assert set(schema["properties"]) == {"question", "people", "events", "acknowledgement", "text", "request_open", "said", "action", "framework", "stage",
+    assert set(schema["properties"]) == {"question", "people", "events", "acknowledgement", "feeling_named", "text", "request_open", "said", "action", "framework", "stage",
                                          "safety", "notes", "library", "resource", "title", "signals"}
 
     # The acknowledgement is written before the text, so the text is what the reply adds.

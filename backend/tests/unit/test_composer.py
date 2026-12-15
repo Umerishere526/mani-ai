@@ -203,9 +203,12 @@ def test_the_offer_names_the_belief_or_pattern_it_would_examine():
     phases = parse_prompt(PROMPTS_DIR / "phases.md")["content"]
     understand = composer.section(phases, "understand")
     assert "your style may first name the pattern" not in understand
-    assert "then name, once and in one sentence, the whole belief their words show" in understand
-    # Manasa, 2026-12-15: the reply that offered "largely repeats information the individual has already provided".
-    assert "first an observation on what they just said, never their message said back" in understand
+    assert "name, once and in one sentence, the central belief their words show" in understand
+    # Manasa, 2026-12-15: the invitation "summarizes several previous statements at considerable length"; concise,
+    # on the central belief and how the framework could help, with an observation only when appropriate.
+    assert "never a summary of what they told you or every worry they mentioned" in understand
+    assert "how it would help them with that belief, and where it could start" in understand
+    assert "An observation comes first only when it helps them see something they may have overlooked." in understand
 
 
 def test_a_worry_added_once_stakes_and_effect_are_heard_is_taken_in_not_opened():

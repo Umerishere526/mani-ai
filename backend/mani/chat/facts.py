@@ -18,6 +18,11 @@ from mani.prompts import cache, composer
 # How many of the latest replies the facts show what they gave and how they opened.
 SAID_SHOWN = 6
 OPENERS_SHOWN = 4
+# How many recent replies are read for the words their acknowledgements used for how the person's experience feels, and
+# how many such words it takes before the next reply is told (Manasa, 2026-12-15: "painful" in reply after reply felt
+# formulaic).
+FEELINGS_SHOWN = 4
+FEELINGS_NAMED_FOR = 2
 # The most Library titles the facts list for the conclusion.
 RESOURCES_SHOWN = 20
 NO_OFFER = "You cannot offer a set of questions in this reply: never ask whether they would like to try one."
@@ -34,9 +39,10 @@ OFFER_WHEN_IT_FITS = ("Introduce the framework, before any practical steps, once
                       "situation. Practical help they ask for outright is given when you know enough for it to fit them, and the "
                       "framework is still introduced afterwards.")
 # Said in place of OFFER_WHEN_IT_FITS once the offer is due (decide.offer_due). {belief}: the belief or thought Mani's
-# last reply recorded from their words. While that reply reported an area unknown the offer waits (OFFER_WAITS,
-# decide.offer_waits); once none is, or the wait is used up, it is introduced (OFFER_DUE). An answer to Mani's own
-# question is no reason to wait: it held an offer due at her 5th message until her 7th (Manasa, 2026-12-14).
+# last reply recorded from their words. While that reply reported an area unknown, this one is told what to consider
+# first (OFFER_CONSIDERS, decide.offer_considers); otherwise, or once that was said often enough, it is told to
+# introduce the framework (OFFER_DUE). An answer to Mani's own question is no reason to wait: it held an offer due at
+# her 5th message until her 7th (Manasa, 2026-12-14).
 AREA_NAMES = {
     "happened": "what happened (what was said or done, and by whom)",
     "tried": "what they have tried or how they handled it before",
@@ -44,19 +50,20 @@ AREA_NAMES = {
     "affects": "how it is affecting them or how they are responding",
     "wants": "what they want",
 }
-OFFER_WAITS = ("Their words show a belief or thought a framework can work on: \"{belief}\". The framework waits "
-               "while you do not yet know: {unknown}. This reply responds to what they just said, adds an "
-               "observation of your own, and asks one question. Take the question from their message, and when it "
-               "can start from their words and reach one of these, ask it that way. Never ask for something they "
-               "already told you, and never go down these as a list. Something new or painful, a correction, "
-               "frustration with you or help they ask for outright is answered first. When their latest message "
-               "gives what was unknown, introduce the framework in this reply, as your phase says. When it would "
-               "not help them now, set framework_unfit to the reason.")
+OFFER_CONSIDERS = ("Their words show a belief or thought a framework can work on: \"{belief}\". Before you "
+                   "introduce the framework, consider what you do not yet know: {unknown}. When knowing it would "
+                   "add to your understanding of them, this reply asks for it, in one question that starts from "
+                   "what they just said. When it would not, or their latest message gives it, introduce the "
+                   "framework in this reply, as your phase says. Never ask for something they already told you, "
+                   "and never go down these as a list. An observation of your own belongs in this reply when it "
+                   "helps them see something they may have overlooked. Something new or painful, a correction, "
+                   "frustration with you or help they ask for outright is answered first. When it would not help "
+                   "them now, set framework_unfit to the reason.")
 # How a due offer comes in each style (Manasa, 2026-12-14: Directive progresses more efficiently, Supportive allows
 # space for emotional acknowledgment, Reflective encourages deeper exploration).
 OFFER_PACE = {
-    "directive": ("In Directive, one reply does both: an observation, then the question that reaches what is still "
-                  "unknown. Introduce the framework in the reply where the last of it becomes known."),
+    "directive": ("In Directive, one reply can do both: an observation and the question toward what is unknown, so "
+                  "no reply is spent on one alone."),
     "supportive": ("In Supportive, acknowledge what they feel about it first, then introduce it in the same reply."),
     "reflective": ("In Reflective, one question that deepens what the belief means to them may come first, once; "
                    "then introduce it."),
@@ -376,11 +383,11 @@ def phase_lines(record: dict, running: TechniqueState | None, open_offer: Techni
         return [line, *refused, *kept]
     if decide.offer_due(record, person_messages):
         # The move to steps that code refused is not held against this reply: the offer is what comes next.
-        waits = decide.offer_waits(record, person_messages)
-        firm = not waits and rec.offer_held(record) >= OFFER_HELD_MOST
-        if waits:
+        considers = decide.offer_considers(record, person_messages)
+        firm = not considers and rec.offer_held(record) >= OFFER_HELD_MOST
+        if considers:
             unknown = "; ".join(AREA_NAMES[area] for area in rec.areas_unknown(record))
-            told = OFFER_WAITS.format(belief=rec.belief_shown(record), unknown=unknown)
+            told = OFFER_CONSIDERS.format(belief=rec.belief_shown(record), unknown=unknown)
         else:
             told = (OFFER_FIRM if firm else OFFER_DUE).format(belief=rec.belief_shown(record))
         pace = [OFFER_PACE[style]] if style in OFFER_PACE and not firm else []
@@ -470,6 +477,10 @@ def ledger_lines(kept: list[dict], *, open_chat: bool) -> list[str]:
     if opened := [entry["opens"] for entry in kept[-OPENERS_SHOWN:] if entry.get("opens")]:
         lines.append(f"Your recent replies opened with: {'; '.join(f'\"{words}\"' for words in opened)}. Open this "
                      "one differently.")
+    named = [entry["feeling"] for entry in kept[-FEELINGS_SHOWN:] if entry.get("feeling")]
+    if len(named) >= FEELINGS_NAMED_FOR:
+        lines.append(f"Your acknowledgements so far called their experience: {', '.join(f'\"{word}\"' for word in named)}. "
+                     "This one does not characterize it again: show what you understood about them instead.")
     run = next((i for i, entry in enumerate(reversed(kept)) if not (entry.get("q") and entry.get("open_chat"))),
                len(kept))
     if open_chat and run >= 3:

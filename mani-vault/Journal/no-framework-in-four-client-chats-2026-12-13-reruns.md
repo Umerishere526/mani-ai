@@ -313,3 +313,32 @@ trace before agreeing with an outside review.
   - Observations appear in ordinary replies ("Criticizing the numbers is different from saying you hadn't
     prepared"); the offer reply itself still mostly says the belief and their last message back in all three.
   - Every question before an offer reached an unknown area. Most started from their words; one did not.
+- 2026-12-15, late: Manasa confirmed the reading with one clarification: what they tried, how they are responding
+  and what they want are principles that guide Mani's judgment, "never another mandatory exchange", and an
+  observation is not required before every invitation. The hold committed in `2647cb9c` was mandatory, so with
+  muhammad's approval it became guidance the same night: Mani still reports the areas and is told what is unknown
+  to consider, and code refuses no offer over it. The offer names the central belief in one sentence and how the
+  framework would help, never a summary. Her Directive chat replayed without the hold (about $0.22): sentence at her
+  3rd message with "When your boss has changed priorities before, how have you handled it?", ABCDE at her 4th in
+  two sentences. Lesson: I built the stricter reading of her email before she had answered the question we put to
+  her; her answer came a few hours later and loosened it.
+- 2026-12-15, late: "painful" in reply after reply (Manasa, on the Supportive transcript). The Supportive prompt
+  already said "never the feeling word your last reply used" and it was not followed, so the rule is now backed
+  by code: the reply reports the word its acknowledgement used (`feeling_named`), the ledger keeps it, and once two
+  of the last four replies used one the next is told which and to show what it understood instead. Limit 31,300;
+  Supportive's framework prompt has 46 of room. Not yet run in a chat.
+- 2026-12-15, late: the Library line in the conclusion and the goodbye is tied to their own situation and what is
+  ahead of them, never the title said again as what it helps with (Manasa: "may help you build confidence in your
+  work" was repetitive). Mani knows an exercise's title and section only, not what the recording does. Supportive
+  has 20 characters of room under 31,300. Not yet run in a chat.
+- 2026-12-15, late: muhammad gave an example ending, and the conclusion's Library clause now follows its shape: a
+  paragraph of its own, offered as support they may want for what is ahead, with what it could help them do there.
+  His text is not in the prompt (a quoted line was copied word for word on 2026-12-11). Her six threshold
+  conclusions in the style prompts still say "I recommend…", so Mani may copy that; watch it in the check chat.
+- 2026-12-15, late: one Supportive check chat on the refinements (same presentation scenario, about $0.58):
+  feeling words named in 3 of 17 replies ("exposing", "humiliating", then none for six replies, "painful" once at
+  B), against "painful" in reply after reply before; the fact was shown after the second and the next replies named
+  none. Offer at the 6th message in three sentences on the central belief and how ABCDE helps. Conclusion ended, in
+  a paragraph of its own, "You might find Strengthening Your Confidence in the Library helpful as you speak up
+  about feedback." Stage A asked "What would you most want to be different about how your lead gives you
+  feedback?", which is not about the event: noted, not chased on one chat.

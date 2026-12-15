@@ -241,6 +241,9 @@ class TurnReply(BaseModel):
         "The one short sentence that shows you heard them, exactly as they would read it; empty when your question "
         "or your text already shows it, never empty when they just told you something heavy. See Cadence in your "
         "instructions."))
+    feeling_named: str = Field(default="", description=(
+        "The word your acknowledgement uses for how their experience feels or is (\"painful\", \"hard\", "
+        "\"exhausting\"), when it uses one. Empty when it names none, or uses their own word for it."))
     text: str = Field(description=(
         "What you add or give, exactly as they will read it, before your question: an insight, a connection, "
         "direction, or the help they asked for; empty when the question is enough by itself. It holds no "

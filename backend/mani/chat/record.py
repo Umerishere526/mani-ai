@@ -22,6 +22,8 @@ REPLIES_KEPT = 12
 # What a reply mainly does (TurnReply.said.move); anything else is kept as "other".
 MOVES = ("acknowledge", "reflect", "reassure", "highlight", "summarize", "explain", "help")
 GIST_CHARS = 80
+# The most of the word an acknowledgement used for how their experience feels.
+FEELING_CHARS = 30
 OPENING_WORDS = 4
 DECLINED = "declined"
 FINISHED = "finished"
@@ -35,13 +37,14 @@ BELIEF_SHOWN = "belief_shown"
 UNFIT_LAST = "unfit_last"
 # How many replies in a row held back an offer that was due, to stay with what the person had just said.
 OFFER_HELD = "offer_held"
-# The areas Mani's last reply reported it does not know yet (decide.AREAS), and how many replies waited on one while
-# the offer was due. Code accepts an offer only when none is unknown (Manasa, 2026-12-15: readiness is what Mani has
-# established, not the number of exchanges), or after OFFER_WAITED_MOST replies that waited: left to itself Mani asked
-# questions on five replies it could have offered on (the rerun of 2026-12-13).
+# The areas Mani's last reply reported it does not know yet (decide.AREAS), and how many replies considered one while
+# the offer was due. The next reply is told what is unknown, to consider before the framework; these are principles
+# that guide its judgment, and code refuses no offer over them (Manasa, 2026-12-15). After OFFER_CONSIDERED_MOST such
+# replies it is told to introduce the framework: left to itself Mani asked questions on five replies it could have
+# offered on (the rerun of 2026-12-13).
 AREAS_UNKNOWN = "areas_unknown"
-OFFER_WAITED = "offer_waited"
-OFFER_WAITED_MOST = 4
+OFFER_CONSIDERED = "offer_considered"
+OFFER_CONSIDERED_MOST = 4
 # The most of the belief kept: connected beliefs are said together, so it may run to two sentences.
 BELIEF_CHARS = 300
 REQUEST_CHARS = 200
@@ -248,9 +251,9 @@ def areas_unknown(record: dict) -> list[str]:
     return list(record.get(AREAS_UNKNOWN) or [])
 
 
-def offer_waited(record: dict) -> int:
-    """How many replies waited on an unknown area while the offer was due."""
-    return int(record.get(OFFER_WAITED) or 0)
+def offer_considered(record: dict) -> int:
+    """How many replies had an unknown area to consider while the offer was due."""
+    return int(record.get(OFFER_CONSIDERED) or 0)
 
 
 def with_areas_unknown(record: dict, unknown: list[str]) -> dict:
@@ -259,17 +262,17 @@ def with_areas_unknown(record: dict, unknown: list[str]) -> dict:
     return {**after, AREAS_UNKNOWN: unknown} if unknown else after
 
 
-def with_offer_held(record: dict, due: bool, *, waited: bool = False) -> dict:
+def with_offer_held(record: dict, due: bool, *, considered: bool = False) -> dict:
     """The record after a reply written while the offer was due (`due`) counts one more reply that held it, unless
-    the reply waited on an area it does not know yet (`waited`), which is counted apart, OFFER_WAITED_MOST times at
-    most; a reply written while the offer was not due clears the counts."""
-    after = {key: value for key, value in record.items() if key not in (OFFER_HELD, OFFER_WAITED)}
+    the reply still had an area unknown to consider (`considered`), which is counted apart, OFFER_CONSIDERED_MOST
+    times at most; a reply written while the offer was not due clears the counts."""
+    after = {key: value for key, value in record.items() if key not in (OFFER_HELD, OFFER_CONSIDERED)}
     if not due:
         return after
-    so_far = offer_waited(record)
-    if waited and so_far < OFFER_WAITED_MOST:
-        return {**after, OFFER_HELD: offer_held(record), OFFER_WAITED: so_far + 1}
-    return {**after, OFFER_HELD: offer_held(record) + 1, **({OFFER_WAITED: so_far} if so_far else {})}
+    so_far = offer_considered(record)
+    if considered and so_far < OFFER_CONSIDERED_MOST:
+        return {**after, OFFER_HELD: offer_held(record), OFFER_CONSIDERED: so_far + 1}
+    return {**after, OFFER_HELD: offer_held(record) + 1, **({OFFER_CONSIDERED: so_far} if so_far else {})}
 
 
 def with_belief(record: dict, belief: str, unfit: bool) -> dict:
@@ -296,8 +299,8 @@ def library(record: dict) -> str | None:
 
 def replies(record: dict) -> list[dict]:
     """The replies kept, oldest first, each as {"q": the question or "", "intent": what it was for, "open_chat": whether
-    it was in the open chat, "move", "gist", "opens": its first words}, with "answer" once their next message answered
-    the question."""
+    it was in the open chat, "move", "gist", "opens": its first words}, with "feeling" when its acknowledgement
+    named how their experience feels, and "answer" once their next message answered the question."""
     return list(record.get(REPLIES) or [])
 
 
@@ -316,11 +319,15 @@ def with_answer(record: dict, answer: str) -> dict:
     return {**record, REPLIES: [*kept[:-1], {**kept[-1], "answer": answer}]}
 
 
-def with_reply(record: dict, *, question: str, intent: str, open_chat: bool, move: str, gist: str, text: str) -> dict:
-    """The record with this reply added, keeping the latest REPLIES_KEPT."""
+def with_reply(record: dict, *, question: str, intent: str, open_chat: bool, move: str, gist: str, text: str,
+               feeling: str = "") -> dict:
+    """The record with this reply added, keeping the latest REPLIES_KEPT. `feeling`: the word its acknowledgement
+    used for how their experience feels, when it used one."""
     move = move.strip().lower()
     entry = {"q": question, "intent": intent, "open_chat": open_chat, "move": move if move in MOVES else "other",
              "gist": _clip(gist, GIST_CHARS), "opens": opening_words(text)}
+    if named := _clip(feeling, FEELING_CHARS).lower():
+        entry["feeling"] = named
     return {**record, REPLIES: [*replies(record), entry][-REPLIES_KEPT:]}
 
 

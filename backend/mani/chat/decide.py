@@ -126,11 +126,11 @@ def unknown_areas(reply: TurnReply) -> list[str]:
     return [area for area in AREAS if not getattr(reply.signals.understood, area).strip()]
 
 
-def offer_waits(record: dict, person_messages: int) -> bool:
-    """Whether a due offer waits on what Mani does not know yet: its last reply reported an area unknown, and fewer
-    than rec.OFFER_WAITED_MOST replies have waited."""
+def offer_considers(record: dict, person_messages: int) -> bool:
+    """Whether the reply a due offer comes on is first told what Mani does not know yet: its last reply reported an
+    area unknown, and fewer than rec.OFFER_CONSIDERED_MOST replies have considered one."""
     return (offer_due(record, person_messages) and bool(rec.areas_unknown(record))
-            and rec.offer_waited(record) < rec.OFFER_WAITED_MOST)
+            and rec.offer_considered(record) < rec.OFFER_CONSIDERED_MOST)
 
 
 def _with(ids: list[str], framework_id: str) -> list[str]:
@@ -324,15 +324,11 @@ def _offer(decision: Decision, reply: TurnReply, registry: Registry, thread_id, 
            person_messages: int, blocked: bool) -> Decision:
     """The offer the reply makes is accepted when nothing blocks it and the record permits it (offer_permitted); after
     one was set aside or declined, or a set ended as not helping, only when they ask for the framework; never after a
-    set they worked through to its feelings check; never in a reply that says it would not help them now; and never
-    while the reply reports an area it does not know yet (unknown_areas), unless they ask for the framework or
-    rec.OFFER_WAITED_MOST replies have waited."""
+    set they worked through to its feelings check; and never in a reply that says it would not help them now."""
     if reply.action != "offer":
         return decision
     welcome = not rec.on_ask_only(record) or reply.signals.asks_for_framework
-    understood = (not unknown_areas(reply) or reply.signals.asks_for_framework
-                  or rec.offer_waited(record) >= rec.OFFER_WAITED_MOST)
-    allowed = (not blocked and welcome and understood and offer_permitted(record, person_messages)
+    allowed = (not blocked and welcome and offer_permitted(record, person_messages)
                and reply.framework in registry and not rec.completed(record) and not reply.signals.framework_unfit)
     if not allowed:
         return _refused(decision, "offer")
