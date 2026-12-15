@@ -16,7 +16,7 @@ export interface MenuPageProps {
 export function MenuPage({ title, body, children }: MenuPageProps) {
   return (
     <View className="flex-1 bg-primary-900">
-      <AppHeader showBack hideBorder onBack={() => router.back()} />
+      <AppHeader showBack transparent onBack={() => router.back()} />
       <ScrollView className="flex-1 px-5 pt-10" contentContainerStyle={{ paddingBottom: 28 }}>
         <Text className="font-serif text-[26px] leading-[34px] text-pearl" accessibilityRole="header">
           {title}

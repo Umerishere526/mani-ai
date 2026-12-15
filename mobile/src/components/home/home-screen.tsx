@@ -5,6 +5,8 @@ import { useEffect, useState } from 'react';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useFavorites } from '@/hooks/useFavorites';
+import { useSession } from '@/hooks/useSession';
+import { earlyOr } from '@/lib/api/early-loads';
 import { useLoad } from '@/hooks/useLoad';
 import { useRecentExercises } from '@/hooks/useRecentExercises';
 import { getExercises, getHomeExercises } from '@/lib/api/exercises';
@@ -18,9 +20,10 @@ import { HomeScreenContent } from './home-screen-content';
 
 export function HomeScreen() {
   const { nickname, hasChatted: chattedAtLaunch } = useOnboarding();
-  const home = useLoad('home', getHomeExercises);
+  const userId = useSession().session?.user?.id ?? '';
+  const home = useLoad('home', () => earlyOr(`home:${userId}`, getHomeExercises));
   const threads = useLoad('threads', listThreads);
-  const catalog = useLoad('catalog', getExercises);
+  const catalog = useLoad('catalog', () => earlyOr(`catalog:${userId}`, getExercises));
   const favorites = useFavorites();
   const recent = useRecentExercises();
   // The profile read at launch decides the greeting from the first frame; the thread list catches a first conversation
