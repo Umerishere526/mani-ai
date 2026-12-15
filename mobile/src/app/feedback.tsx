@@ -11,7 +11,13 @@ export default function FeedbackScreen() {
   return (
     <MenuPage title={copy.title} body={copy.body}>
       <View className="mt-8">
-        <CapsuleButton label={copy.contact} detail={copy.contactPending} disabled />
+        <CapsuleButton
+          label={copy.contact}
+          logoAfterLabel
+          detail={copy.contactPending}
+          accessibilityLabel={`${copy.contactSpoken}. ${copy.contactPending}`}
+          disabled
+        />
       </View>
     </MenuPage>
   );

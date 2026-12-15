@@ -388,7 +388,8 @@
     "feedback": {
       "title": "Feedback",
       "body": "Tell us what is working for you and what could be better.",
-      "contact": "Contact mani",
+      "contact": "Contact",
+      "contactSpoken": "Contact mani",
       "contactPending": "Coming soon"
     }
   },
