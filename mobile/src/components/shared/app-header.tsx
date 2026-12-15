@@ -25,8 +25,8 @@ const LABEL_ON_ICON = { transform: [{ translateY: 1 }] } as const;
 export interface AppHeaderProps {
   /** Optional title to display in center, in place of the wordmark */
   title?: string;
-  /** Content between the left and right buttons, in place of the wordmark, such as the player's progress bar */
-  center?: ReactNode;
+  /** Show the wordmark beside the menu or back button (default: true); the exercise player leaves it out */
+  showWordmark?: boolean;
   /** Show a back button instead of hamburger menu */
   showBack?: boolean;
   /** Icon to use for back button (default: chevron-left) */
@@ -55,7 +55,7 @@ export interface AppHeaderProps {
 
 export function AppHeader({
   title,
-  center,
+  showWordmark = true,
   showBack = false,
   backIcon = 'chevron-left',
   onBack,
@@ -95,11 +95,10 @@ export function AppHeader({
               <Feather name="menu" size={24} color={iconColor} />
             </Pressable>
           )}
-          {title || center ? null : <Wordmark className="ml-2" />}
+          {title || !showWordmark ? null : <Wordmark className="ml-2" />}
         </View>
 
         {title ? <Text className="mx-2 flex-1 text-center font-serif text-[17px] text-pearl">{title}</Text> : null}
-        {center ? <View className="mx-2 flex-1">{center}</View> : null}
 
         {rightContent ?? (
           <View className="flex-row items-center">

@@ -484,7 +484,6 @@
     "rewindLabel": "Back 15 seconds",
     "forwardLabel": "Forward 15 seconds",
     "skipSeconds": "15",
-    "exerciseProgressLabel": "Exercise progress",
     "playbackProgressLabel": "Playback progress",
     "formationLabel": "The exercise's dot formation",
     "favoriteLabel": "Save to Favorites",

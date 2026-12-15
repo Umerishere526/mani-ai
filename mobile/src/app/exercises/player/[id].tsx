@@ -5,7 +5,8 @@ import { useEffect } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import { useWindowDimensions, View } from "react-native";
 import Animated, { FadeOut } from "react-native-reanimated";
-import { AppHeader, BottomNav, ProgressBar } from "@/components/shared";
+import { AppHeader, BottomNav } from "@/components/shared";
+import { cn } from "@/lib/utils";
 import { BodyText, Heading } from "@/components/onboarding";
 import { ExerciseFeedback, FavoriteButton, LibraryLoading, PlaybackBar, PlayerControls, PlayerFormation } from "@/components/exercises";
 import { useExercisePlayback } from "@/hooks/useExercisePlayback";
@@ -15,7 +16,6 @@ import { getExercise } from "@/lib/api/exercises";
 import { formationType } from "@/lib/dot-formations";
 import { LIBRARY_TEXT, topicPalette } from "@/lib/library-palette";
 import { recordRecentExercise } from "@/lib/recent-exercises";
-import en from "@/dictionaries/en.json";
 
 const MAX_FORMATION_SIZE = 360;
 const SKIP_SECONDS = 15;
@@ -42,19 +42,13 @@ export default function ExercisePlayerScreen() {
         transparent
         iconColor={LIBRARY_TEXT.title}
         onBack={() => router.back()}
+        showWordmark={false}
         onNewChatPress={() => router.push({ pathname: "/chat", params: { requestNewThread: "true" } })}
-        center={
-          <ProgressBar
-            progress={playback.progress}
-            fillColor={palette.accent}
-            trackColor={LIBRARY_TEXT.track}
-            accessibilityLabel={en.exercises.exerciseProgressLabel}
-          />
-        }
       />
       {exercise ? (
         <View className="flex-1 items-center px-6 pb-10">
-          <View className="mt-5 flex-row items-center">
+          {/* Lower once it plays, into the room the description leaves (Manasa, 2026-12-15). */}
+          <View className={cn("flex-row items-center", playback.hasStarted ? "mt-12" : "mt-5")}>
             <Heading level={2} className="text-center" style={{ color: LIBRARY_TEXT.title }}>{exercise.title}</Heading>
             <View className="absolute -right-12">
               <FavoriteButton exerciseId={exercise.id} />
@@ -62,7 +56,7 @@ export default function ExercisePlayerScreen() {
           </View>
           {playback.hasStarted ? null : (
             <Animated.View exiting={FadeOut.duration(400)}>
-              <BodyText className="mt-4 max-w-[260px] text-center text-[12px] leading-[18px]" style={{ color: palette.description }}>
+              <BodyText className="mt-7 max-w-[280px] text-center text-[14px] leading-[21px]" style={{ color: palette.description }}>
                 {exercise.description}
               </BodyText>
             </Animated.View>
