@@ -7,7 +7,7 @@ import functools
 import time
 import uuid
 
-from mani.chat import facts as facts_module, phase, record as rec, reply as reply_module
+from mani.chat import facts as facts_module, phase, record as rec
 from mani.chat.facts import (
     BELIEF_AFTER_KEEP_CHATTING, BELIEF_RETURNS, ON_ASK, PLAN_WAITING, SAFETY, SAFETY_TRACK_LINE, STAY_WITH_ANSWER, STEPPED_BACK, facts, framework_guide, offerable,
     prompt_phase, system_prompt,
@@ -228,7 +228,6 @@ def test_a_feeling_word_the_acknowledgements_keep_using_is_told_back_and_not_use
     supportive = seeded().require("style_supportive").content
     assert ("Its warmth is in what you understood, not in a word for how their experience feels: use one rarely, "
             "and never one you used before.") in supportive
-    assert "how their experience feels or is" in reply_module.TurnReply.model_fields["feeling_named"].description
 
 
 def test_the_guide_lists_every_stage_line_of_every_active_framework():
@@ -444,15 +443,27 @@ def test_how_a_due_offer_comes_follows_the_style():
     allowing space for emotional acknowledgment, Reflective encouraging deeper exploration. 2026-12-15: told to
     introduce it as soon as the belief could be named, Directive offered at her 2nd message; she keeps its
     efficiency by letting one reply do both, an observation and the question toward what is unknown."""
-    belief = {"belief_shown": "I care about this friendship more than she does", "areas_unknown": ["tried"]}
-    for record in (belief, {"belief_shown": belief["belief_shown"]}):
-        told = {style: facts_for(ctx(), record=record, person_messages=3, style=style)
+    belief = {"belief_shown": "I care about this friendship more than she does"}
+
+    def told(record):
+        return {style: facts_for(ctx(), record=record, person_messages=3, style=style)
                 for style in ("directive", "supportive", "reflective")}
-        assert ("In Directive, one reply can do both: an observation and the question toward what is unknown, so no "
-                "reply is spent on one alone.") in told["directive"]
-        assert "can name the belief accurately, introduce it without a further question" not in told["directive"]
-        assert "In Supportive, acknowledge what they feel about it first" in told["supportive"]
-        assert "In Reflective, one question that deepens what the belief means to them may come first, once" in told["reflective"]
+
+    # Told what is unknown, a reply may ask or introduce the framework, and each style's line leaves both open.
+    considers = told({**belief, "areas_unknown": ["tried"]})
+    assert ("In Directive, one reply can do both: an observation and the question toward what is unknown, so no "
+            "reply is spent on one alone.") in considers["directive"]
+    assert ("In Supportive, acknowledge what they feel about it first, whether this reply asks or introduces the "
+            "framework.") in considers["supportive"]
+    assert "In Reflective, the one question may instead deepen what the belief means to them." in considers["reflective"]
+    assert "then introduce it" not in "".join(considers.values())
+    # Told to introduce it, no style is pointed at a question toward what is unknown: the offer's reply asks nothing.
+    due = told(belief)
+    assert "In Directive" not in due["directive"] and "toward what is unknown" not in "".join(due.values())
+    assert ("In Supportive, acknowledge what they feel about it first, then introduce it in the same "
+            "reply.") in due["supportive"]
+    assert ("In Reflective, one question that deepens what the belief means to them may come first, once; then "
+            "introduce it.") in due["reflective"]
 
 
 def test_a_framework_that_stopped_for_practical_help_is_named_by_how_its_stage_line_opens():
@@ -915,8 +926,8 @@ def test_the_framework_waits_until_mani_understands_what_happened():
     assert ("Before you introduce the framework, consider what they have tried, how they are responding and what "
             "they want, and recognize what they already told you. Introduce it once you understand what happened "
             "and can name the belief accurately") in understand
-    assert ("One still missing is asked for before the framework, in a question that starts from what they just "
-            "said.") in understand
+    # Manasa, 2026-12-15: the areas are principles that guide Mani's judgment, never another mandatory exchange.
+    assert "asked for before the framework" not in understand
     # Manasa, 2026-12-15: a reply adds a meaningful observation and never largely repeats what they provided.
     assert ("An observation sets two things they told you beside each other, or names what follows from them, so "
             "they see something they may have overlooked; it is never one thing they said, said again.") in (

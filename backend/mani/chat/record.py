@@ -252,7 +252,7 @@ def areas_unknown(record: dict) -> list[str]:
 
 
 def offer_considered(record: dict) -> int:
-    """How many replies had an unknown area to consider while the offer was due."""
+    """How many replies were told what is unknown, to consider while the offer was due."""
     return int(record.get(OFFER_CONSIDERED) or 0)
 
 
@@ -264,7 +264,7 @@ def with_areas_unknown(record: dict, unknown: list[str]) -> dict:
 
 def with_offer_held(record: dict, due: bool, *, considered: bool = False) -> dict:
     """The record after a reply written while the offer was due (`due`) counts one more reply that held it, unless
-    the reply still had an area unknown to consider (`considered`), which is counted apart, OFFER_CONSIDERED_MOST
+    the reply was told what is unknown to consider (`considered`), which is counted apart, OFFER_CONSIDERED_MOST
     times at most; a reply written while the offer was not due clears the counts."""
     after = {key: value for key, value in record.items() if key not in (OFFER_HELD, OFFER_CONSIDERED)}
     if not due:

@@ -8,7 +8,7 @@ import pytest
 from mani.chat import crisis, runner
 from mani.chat.greeting import OWN_WORDS, WHAT_HELPED
 from mani.config import get_settings
-from mani.chat.reply import Event, Person, Question, Safety, Said, Signals
+from mani.chat.reply import Event, Person, Question, Safety, Said, Signals, Understood
 from mani.chat.safety import Urgency
 from mani.db import threads
 from mani.errors import ErrorCategory, ServiceError
@@ -1906,6 +1906,21 @@ async def test_a_turn_held_for_safety_keeps_the_belief_recorded_before_it(alice,
     held = await send(alice, thread.id, "i just mean i'm tired")
     assert held.trace["phase"] == "understand"
     assert (await thread_row(alice, thread.id)).understanding["belief_shown"] == "he isn't happy with my work"
+
+
+async def test_a_reply_told_to_offer_that_did_not_counts_as_holding_the_offer(alice, model):
+    """Only a reply that was told what is unknown counts as one that considered it. A reply told to introduce the
+    framework that did not, and reported something unknown, held the offer: counting it as considering put off the
+    reply that is told the framework no longer waits."""
+    belief = "he isn't happy with my work"
+    known = Understood(happened="x", tried="x", at_stake="x", affects="x", wants="x")
+    model(said("That sounds heavy.", signals=Signals(belief_shown=belief, understood=known)),
+          said("What happened next?", signals=Signals(belief_shown=belief, understood=Understood(happened="x"))))
+    thread = await start(alice)
+    await send(alice, thread.id, "i think he isn't happy with my work")
+    await send(alice, thread.id, "he said nothing in the meeting")
+    record = (await thread_row(alice, thread.id)).understanding
+    assert record["offer_held"] == 1 and "offer_considered" not in record
 
 
 async def test_thought_reframe_runs_from_its_offer_and_an_ask_for_help_ends_it_as_it_ends_abcde(alice, model):

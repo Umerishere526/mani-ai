@@ -60,13 +60,15 @@ OFFER_CONSIDERS = ("Their words show a belief or thought a framework can work on
                    "frustration with you or help they ask for outright is answered first. When it would not help "
                    "them now, set framework_unfit to the reason.")
 # How a due offer comes in each style (Manasa, 2026-12-14: Directive progresses more efficiently, Supportive allows
-# space for emotional acknowledgment, Reflective encourages deeper exploration).
-OFFER_PACE = {
+# space for emotional acknowledgment, Reflective encourages deeper exploration). CONSIDERS_PACE goes with
+# OFFER_CONSIDERS, where the reply may ask or introduce the framework; DUE_PACE goes with OFFER_DUE, where it
+# introduces it, and Directive needs no line there.
+CONSIDERS_PACE = {
     "directive": ("In Directive, one reply can do both: an observation and the question toward what is unknown, so "
                   "no reply is spent on one alone."),
-    "supportive": ("In Supportive, acknowledge what they feel about it first, then introduce it in the same reply."),
-    "reflective": ("In Reflective, one question that deepens what the belief means to them may come first, once; "
-                   "then introduce it."),
+    "supportive": ("In Supportive, acknowledge what they feel about it first, whether this reply asks or introduces "
+                   "the framework."),
+    "reflective": "In Reflective, the one question may instead deepen what the belief means to them.",
 }
 OFFER_DUE = ("Their words show a belief or thought a framework can work on: \"{belief}\". Introduce the framework in "
              "this reply, as your phase says, after you take in what they just said. Only when this reply answers "
@@ -74,6 +76,11 @@ OFFER_DUE = ("Their words show a belief or thought a framework can work on: \"{b
              "just put to you does it wait for your next reply: this reply then asks the one question their message "
              "leads to, never one about something else you have not asked yet; when "
              "it would not help them now, set framework_unfit to the reason.")
+DUE_PACE = {
+    "supportive": ("In Supportive, acknowledge what they feel about it first, then introduce it in the same reply."),
+    "reflective": ("In Reflective, one question that deepens what the belief means to them may come first, once; "
+                   "then introduce it."),
+}
 # Said once the offer was held OFFER_HELD_MOST replies in a row: something heavy no longer makes it wait (a Directive
 # chat of 2026-12-14 answered something heavy on every reply, and the offer due at her 4th message came at her 9th).
 OFFER_HELD_MOST = 3
@@ -390,7 +397,8 @@ def phase_lines(record: dict, running: TechniqueState | None, open_offer: Techni
             told = OFFER_CONSIDERS.format(belief=rec.belief_shown(record), unknown=unknown)
         else:
             told = (OFFER_FIRM if firm else OFFER_DUE).format(belief=rec.belief_shown(record))
-        pace = [OFFER_PACE[style]] if style in OFFER_PACE and not firm else []
+        paces = CONSIDERS_PACE if considers else {} if firm else DUE_PACE
+        pace = [paces[style]] if style in paces else []
         return [line, *kept, told, *pace]
     return [line, *refused, *kept, OFFER_WHEN_IT_FITS]
 

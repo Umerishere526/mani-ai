@@ -342,3 +342,25 @@ trace before agreeing with an outside review.
   a paragraph of its own, "You might find Strengthening Your Confidence in the Library helpful as you speak up
   about feedback." Stage A asked "What would you most want to be different about how your lead gives you
   feedback?", which is not about the event: noted, not chased on one chat.
+
+## 2026-12-15, remaining scenarios on the guidance build (`bcbeb105`), local, one browser session
+
+- **Limited context, Directive** ("I feel like a failure." and short answers; $0.14): no offer for five replies, each question from her last words; ABCDE at her 6th message on one belief (the missed play as proof she is letting her daughter down). Unknown areas fell from four to one (wants) before the offer. Pass.
+- **Painful news where the offer was due, Supportive** (Mum did not recognise her; $0.17): the reply answered the news and made no offer, the next explored, ABCDE came at her 5th message on the deeper belief. Pass. A first attempt ($0.11) offered at her 3rd message before the news had been sent, so it tested nothing: put the painful message on the turn the offer is due.
+- **Manasa's Reflective chat, word for word** ($0.26): offer at her 5th message in two sentences. Her 6th message (her request for wording) then fell inside stage A, which ended the framework for practical help, as the decision says. At her 7th the provider stalled twice (`StreamChunkTimeoutError` after 1,230 chunks, then `TimeoutError`), so the person saw "I'm having trouble responding right now"; not our code. Carry-forward after E and the goodbye were not reached on this build in Reflective.
+- Seen, not fixed: "sounds painful" opened two acknowledgements in a row at her 3rd and 4th (shown because she said something heavy; the feeling-word fact only starts after two uses). Questions at her 3rd and 4th ("What would you want from your manager now…", "What would getting that promotion mean to you?") follow the unknown-areas list more than her last words.
+- A word-for-word replay stops fitting once the offer lands on a different message than in her chat: her next lines answer a question MANI did not ask. For Reflective the later part needs a live chat, not the replay.
+
+## 2026-12-15, live Reflective chat on the guidance build (friend cancelling; 16 turns, $0.53, repaired 0)
+
+- Wording asked for outright at her 3rd message was given in that reply; ABCDE offered at her 4th, on one belief. All five stages worked through; her correction at B was said back and confirmed before C; D asked what makes her think it and what points another way.
+- After E: "Would you like to adapt the check-in we wrote, or use it as it is?", then the wording adapted as she asked. Feelings check, conclusion with the step and one Library line tied to waiting for the reply ("Pause the Worry"), plain goodbye with no second Library mention. Pass on carry-forward and the goodbye in Reflective.
+- Seen, not fixed: the offer opened with a sentence repeating her last message before naming the belief; the reply after E said her new belief back in three sentences nearly word for word; the conclusion had no line for what she learned (the reply before had said it); every reply but the conclusion and goodbye ended on a question; "painful" twice in 16 replies (1st reply and stage C).
+- Code refused one thing: the model marked ready_for_steps on the turn it offered (`refused: steps`), which did not change the reply.
+
+## 2026-12-15, Talha's review of the branch
+
+- One style line (`OFFER_PACE`) went out beside both offer instructions and contradicted each: Supportive and Reflective were told to introduce it while told to consider asking, and Directive was pointed at a question while told to introduce it. Now one set per case (`CONSIDERS_PACE`, `DUE_PACE`), no Directive line once told to introduce it. A line added to a fact that has two cases is read against both.
+- "One still missing is asked for before the framework" was left in `phases.md` when the code hold became guidance. When a ruling is reversed, grep the prompts for the sentences written for it, not only the code.
+- The asked count read the reply's own report, not what the reply had been told; it now counts from `decide.offer_considers` before the turn.
+- Not run in a chat yet on this wording.

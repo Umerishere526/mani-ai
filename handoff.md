@@ -116,7 +116,7 @@ belief could be named); her 4th with code holding the offer; her 4th with the ho
 | `backend/content/prompts/style_supportive.md` | Warmth is in what MANI understood, not in a word for the feeling |
 | `backend/mani/chat/reply.py` | `Understood` and `signals.understood`; `feeling_named`; wider `heavy`, `disagrees`, `asks_for`, `latest` |
 | `backend/mani/chat/decide.py` | `OFFER_FROM_MESSAGE = 2`; `unknown_areas`, `offer_considers`; the goodbye at the feelings check concludes |
-| `backend/mani/chat/facts.py` | `OFFER_CONSIDERS`, `AREA_NAMES`, `OFFER_PACE`; the feeling-word line; `LEAVING`; the last-stage line carries help forward |
+| `backend/mani/chat/facts.py` | `OFFER_CONSIDERS`, `AREA_NAMES`, `CONSIDERS_PACE`, `DUE_PACE`; the feeling-word line; `LEAVING`; the last-stage line carries help forward |
 | `backend/mani/chat/record.py` | `AREAS_UNKNOWN`, `OFFER_CONSIDERED`; a reply's `feeling` in the ledger |
 | `backend/mani/chat/phase.py`, `turn.py`, `check.py` | `worked_through` includes the feelings check; the areas and the feeling word recorded; Directive owes no question |
 | `backend/tests/` | `test_facts.py`, `test_decide.py`, `test_reply.py`, `test_check.py`, `test_composer.py`, `integration/test_turn.py`, `integration/test_reply_check.py` |
