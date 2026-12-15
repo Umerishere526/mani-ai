@@ -193,6 +193,8 @@ class ProfileOut(BaseModel):
     chat_paused_until: dt.datetime | None = None
     # The number the pause's pop-up leads with, "911" or "988"; null when no pause runs or it kept no kind.
     chat_paused_lead: Literal["911", "988"] | None = None
+    # Whether any conversation of theirs holds a message, so Home greets them as returning from its first frame.
+    has_chatted: bool = False
 
 
 FeedbackRating = Literal["up", "down"]

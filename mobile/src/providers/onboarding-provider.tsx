@@ -1,5 +1,5 @@
 // ABOUTME: Knows whether the signed-in person has finished onboarding (chosen a default conversation style) and
-// ABOUTME: their nickname, read from GET /v1/profile; sends the answers collected before sign-up to the profile.
+// ABOUTME: their nickname and whether they have chatted, read from GET /v1/profile; sends the answers collected before sign-up to the profile.
 
 import { createContext, useContext, useEffect, useEffectEvent, useState, type ReactNode } from 'react';
 import { getProfile, updateProfile } from '@/lib/api/profile';
@@ -12,6 +12,8 @@ export type OnboardingStatus = 'signedOut' | 'checking' | 'needed' | 'done' | 'e
 interface OnboardingContextValue {
   status: OnboardingStatus;
   nickname: string | null;
+  /** Whether any conversation of theirs holds a message, as the profile said when it was read. */
+  hasChatted: boolean;
   retry: () => void;
   /** PUTs the answers kept on the device to the profile, then marks onboarding done. */
   submitAnswers: () => Promise<void>;
@@ -24,6 +26,7 @@ interface Checked {
   userId: string;
   status: Extract<OnboardingStatus, 'needed' | 'done' | 'error'>;
   nickname: string | null;
+  hasChatted: boolean;
   /** True when this check sent the answers itself: Welcome has not been seen yet. */
   justOnboarded: boolean;
 }
@@ -41,9 +44,9 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
     try {
       const saved = await updateProfile(profileFromAnswers(answers));
       clear();
-      return { userId: forUser, status: 'done', nickname: saved?.nickname ?? null, justOnboarded: true };
+      return { userId: forUser, status: 'done', nickname: saved?.nickname ?? null, hasChatted: saved?.has_chatted ?? false, justOnboarded: true };
     } catch {
-      return { userId: forUser, status: 'error', nickname: null, justOnboarded: false };
+      return { userId: forUser, status: 'error', nickname: null, hasChatted: false, justOnboarded: false };
     }
   };
 
@@ -53,11 +56,11 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
   const check = useEffectEvent(async (forUser: string): Promise<Checked> => {
     try {
       const profile = await getProfile();
-      if (profile?.support_style) return { userId: forUser, status: 'done', nickname: profile?.nickname ?? null, justOnboarded: false };
+      if (profile?.support_style) return { userId: forUser, status: 'done', nickname: profile?.nickname ?? null, hasChatted: profile?.has_chatted ?? false, justOnboarded: false };
       if (answers?.style) return sendAnswers(forUser);
-      return { userId: forUser, status: 'needed', nickname: profile?.nickname ?? null, justOnboarded: false };
+      return { userId: forUser, status: 'needed', nickname: profile?.nickname ?? null, hasChatted: profile?.has_chatted ?? false, justOnboarded: false };
     } catch {
-      return { userId: forUser, status: 'error', nickname: null, justOnboarded: false };
+      return { userId: forUser, status: 'error', nickname: null, hasChatted: false, justOnboarded: false };
     }
   });
 
@@ -79,6 +82,7 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
   const value: OnboardingContextValue = {
     status,
     nickname: current?.nickname ?? null,
+    hasChatted: current?.hasChatted ?? false,
     retry: () => {
       setChecked(null);
       setAttempt((count) => count + 1);

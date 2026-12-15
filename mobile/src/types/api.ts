@@ -13,6 +13,7 @@ export interface ProfileOut {
   membership_access: MembershipAccess | null;
   chat_paused_from: string | null;
   chat_paused_until: string | null;
+  has_chatted: boolean;
 }
 
 // Partial by design: a field left out keeps its stored value.
