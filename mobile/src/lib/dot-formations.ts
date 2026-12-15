@@ -18,7 +18,7 @@ export interface Dot {
   y: number;
   /** Which completion shade the dot settles into at rest: 0 the lightest, 1 the darkest. */
   shade: number;
-  /** Against the standard dot radius; for Movement's lines, how strongly the line is drawn at that point. */
+  /** Against the standard dot radius. */
   scale: number;
   /** Where its colour sits among the topic's four shades, 0 the lightest and 3 the darkest, between two of them while
    * it changes; without one it takes the type's dot colour. */
@@ -54,8 +54,8 @@ function clamp01(value: number): number {
 }
 
 /** How a formation differs from the others of its type in a topic, so no two of them look alike (Lolly, 2026-12-11):
- * each later one starts turned further, and the sphere and the rays hold a fifth more dots (up to the fifth) and take
- * the next of their three arrangements. */
+ * each later one starts turned further, the disc and the rays hold a fifth more dots (up to the fifth), and the rays
+ * take the next of their three arrangements. */
 interface Variation {
   density: number;
   turn: number;
@@ -115,9 +115,11 @@ const GRID_ROWS = 11;
 const GRID_HALF = 0.8;
 /** How long a change of shade takes to cross the grid and come back. */
 const GRID_PASS_SECONDS = 34;
+/** How strongly the passing shade lights the dots at its centre, as in Manasa's reference. */
+const GRID_LIGHT = 0.82;
 
-/** A grid of dots, larger towards its centre, fixed in place and size, with a lighter shade passing slowly across it
- * and back (Manasa, 2026-12-12). */
+/** A grid of dots, larger towards its centre, fixed in place and size, in the topic's darkest shade, with its lightest
+ * passing slowly across it and back (Manasa, 2026-12-12). */
 function meditation(c: number, R: number, seconds: number, v: Variation): Dot[] {
   'worklet';
   const step = (2 * GRID_HALF * R) / (GRID_COLUMNS - 1);
@@ -132,39 +134,49 @@ function meditation(c: number, R: number, seconds: number, v: Variation): Dot[] 
       const x = left + i * step;
       const y = top + j * step;
       const across = (x - left) / width + 0.16 * ((y - c) / width) - peak;
-      const light = 0.82 * Math.exp(-(across * across) / 0.026);
+      const light = GRID_LIGHT * Math.exp(-(across * across) / 0.026);
       dots.push({
         x,
         y,
         shade: (i + j) / (GRID_COLUMNS + GRID_ROWS - 2),
         scale: 0.45 + 0.55 * (1 - Math.hypot(x - c, y - c) / corner),
-        tone: 2 - 2 * light,
+        // From the topic's darkest shade to its lightest where the pass is, the reach of her reference's dots from
+        // their own green to near white (Manasa, 2026-12-15: the pass was too faint to see).
+        tone: 3 - 3 * (light / GRID_LIGHT),
       });
     }
   }
   return dots;
 }
 
-/** A sphere of dots turning slowly about an axis tilted one of three ways; the far side is darker and smaller. */
+/** Visualization: how long the disc takes to turn once. */
+const DISC_TURN_SECONDS = 120;
+
+/** A repeatable value between 0 and 1 for `i`, so the scatter is the same on every frame and every phone. */
+function scatter(i: number, salt: number): number {
+  'worklet';
+  return fraction(Math.sin(i * 12.9898 + salt * 78.233) * 43758.5453);
+}
+
+/** A flat disc of dots scattered evenly across it, in a few sizes and shades, turning slowly on the screen, as the
+ * image in Manasa's motion reference draws it (2026-12-15: the turning sphere read as a globe). */
 function visualization(c: number, R: number, seconds: number, v: Variation): Dot[] {
   'worklet';
-  const n = count(110, v);
+  const n = count(210, v);
   const golden = Math.PI * (3 - Math.sqrt(5));
-  const turn = (TAU * seconds) / 60 + v.turn;
-  const tilt = [0.4, 1.1, -0.6][v.kind];
+  const turn = (TAU * seconds) / DISC_TURN_SECONDS + v.turn;
   const dots: Dot[] = [];
   for (let i = 0; i < n; i++) {
-    const y = 1 - (2 * (i + 0.5)) / n;
-    const ring = Math.sqrt(1 - y * y);
-    const a = golden * i + turn;
-    const x = ring * Math.cos(a);
-    const z = ring * Math.sin(a);
-    const depth = (y * Math.sin(tilt) + z * Math.cos(tilt) + 1) / 2;
+    // Evenly spread across the disc, each nudged off the pattern so it reads as a scatter.
+    const reach = Math.min(1, Math.sqrt((i + 0.5) / n) + (scatter(i, 1) - 0.5) * 0.06);
+    const a = golden * i + (scatter(i, 2) - 0.5) * 0.25 + turn;
+    const bright = scatter(i, 3);
     dots.push({
-      x: c + R * 0.92 * x,
-      y: c + R * 0.92 * (y * Math.cos(tilt) - z * Math.sin(tilt)),
-      shade: 1 - depth,
-      scale: 0.55 + 0.45 * depth,
+      x: c + R * 0.92 * reach * Math.cos(a),
+      y: c + R * 0.92 * reach * Math.sin(a),
+      shade: reach,
+      scale: 0.45 + 0.4 * bright,
+      tone: 1.5 - 1.5 * bright,
     });
   }
   return dots;
@@ -241,8 +253,9 @@ function stories(c: number, R: number, seconds: number, built: number, v: Variat
     const appeared = clamp01((built - i * STORY_DOT_SECONDS) / STORY_APPEAR_SECONDS);
     const age = seconds + v.lead - recolourFrom - i * STORY_RECOLOUR_SECONDS;
     const passes = age < 0 ? 0 : 1 + Math.floor(age / pass);
-    const from = STORY_TONES[passes % STORY_TONES.length];
-    const to = STORY_TONES[(passes + 1) % STORY_TONES.length];
+    // Each pass fills the dot from the shade the last one left it in with the next, and the dot keeps it.
+    const from = STORY_TONES[Math.max(0, passes - 1) % STORY_TONES.length];
+    const to = STORY_TONES[passes % STORY_TONES.length];
     const turning = passes === 0 ? 0 : ease(Math.min(1, (age % pass) / STORY_RECOLOUR_SECONDS));
     const a = angle + v.turn;
     return {
@@ -262,10 +275,10 @@ const LINE_SECONDS = 1.18;
 const LINE_APPEAR_SECONDS = 0.9;
 const LIGHT_FROM_SECONDS = 4.8;
 const LIGHT_PASS_SECONDS = 10.5;
-/** Movement: the points along each line. */
-export const WAVE_POINTS = 40;
+/** Movement: the dots along each line, spaced so each reads as a dot of its own (Manasa, 2026-12-15: only the dots). */
+export const WAVE_POINTS = 22;
 
-/** Four curved lines across the square that appear one after another and then stay fixed, with a soft light
+/** Four curved lines of dots across the square that appear one after another and then stay fixed, with a soft light
  * travelling along them from left to right, each line a moment behind the one above. Every other one in a topic
  * curves the other way up. */
 function movement(c: number, R: number, seconds: number, built: number, v: Variation): Dot[] {

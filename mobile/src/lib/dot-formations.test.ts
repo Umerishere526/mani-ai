@@ -48,6 +48,18 @@ describe('formationDots', () => {
     expect(lightestAt(later)).toBeGreaterThan(lightestAt(early));
   });
 
+  it('passes a shade through the Meditation grid that stands out from the rest of it, as her reference does', () => {
+    const tones = formationDots('meditation', SIZE, 8).map((dot) => dot.tone ?? 0);
+    expect(Math.max(...tones) - Math.min(...tones)).toBeGreaterThanOrEqual(2.5);
+  });
+
+  it('turns the Visualization disc flat on the screen, every dot keeping its distance from the centre', () => {
+    const fromCentre = (seconds: number) => formationDots('visualization', SIZE, seconds).map((dot) => Math.hypot(dot.x - SIZE / 2, dot.y - SIZE / 2));
+    const still = fromCentre(0);
+    fromCentre(30).forEach((reach, i) => expect(reach).toBeCloseTo(still[i]));
+    expect(formationDots('visualization', SIZE, 30)[0].x).not.toBeCloseTo(formationDots('visualization', SIZE, 0)[0].x);
+  });
+
   it('draws the Stories spiral from one centre dot, one dot at a time, each in its final place', () => {
     const shown = (built: number) => formationDots('stories', SIZE, 0, built).filter((dot) => dot.scale > 0);
     expect(shown(0.1)).toHaveLength(1);
@@ -70,6 +82,17 @@ describe('formationDots', () => {
     expect(changed[0]).toBe(true);
     expect(changed[changed.length - 1]).toBe(false);
     expect(changed.indexOf(false)).toBe(changed.lastIndexOf(true) + 1);
+  });
+
+  it('fills each Stories dot with a second shade that it keeps while the fill moves on (Manasa, 2026-12-15)', () => {
+    const formed = (seconds: number) => formationDots('stories', SIZE, seconds, FORMED_SECONDS);
+    const toneAt = (seconds: number) => formed(seconds)[0].tone ?? 0;
+    const drawn = toneAt(FORMED_SECONDS);
+    // The fill begins 2 seconds after the spiral is drawn, from the shade the dot was drawn in, with no jump.
+    expect(toneAt(FORMED_SECONDS + 2.01)).toBeCloseTo(drawn, 1);
+    const filled = toneAt(FORMED_SECONDS + 4);
+    expect(Math.abs(filled - drawn)).toBeGreaterThanOrEqual(2);
+    expect(toneAt(FORMED_SECONDS + 20)).toBeCloseTo(filled);
   });
 
   it('brings exactly four Movement lines in one at a time, then holds them while a light travels left to right', () => {
