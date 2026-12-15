@@ -364,3 +364,9 @@ trace before agreeing with an outside review.
 - "One still missing is asked for before the framework" was left in `phases.md` when the code hold became guidance. When a ruling is reversed, grep the prompts for the sentences written for it, not only the code.
 - The asked count read the reply's own report, not what the reply had been told; it now counts from `decide.offer_considers` before the turn.
 - Not run in a chat yet on this wording.
+
+## 2026-12-15, three live chats on the split style lines (`578ad191`), one per style, to the offer ($0.39)
+
+- Directive (missed deadline), Supportive (not visiting her sister's baby after a loss), Reflective (forgotten anniversary): each offered ABCDE at the 4th message, in two or three sentences, with no question in the offer. Repaired 0.
+- All three were told what is unknown on messages 2, 3 and 4 (`CONSIDERS_PACE`), and each asked on 2 and 3 and offered on 4. No reply got the old pairing of "consider asking" with "then introduce it". `DUE_PACE` was never sent: `at_stake` or `wants` was still reported unknown at every turn, so the "introduce it" case is untested in a chat.
+- Seen: the Directive and Supportive offers open with a clause on her last message before the belief; "sounds painful" or "feel painful" in the first reply of all three and twice running in Directive (messages 1 and 2); every reply before the offer ends on a question.
