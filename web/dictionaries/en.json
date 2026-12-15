@@ -62,8 +62,8 @@
         "titlePlaceholder": "e.g., Box Breathing",
         "descriptionLabel": "Description",
         "descriptionPlaceholder": "A brief description of what this exercise does...",
-        "showOnHomeScreenLabel": "Show on Home Screen",
-        "showOnHomeScreenHelper": "Home screen exercises appear as quick-action cards on the mobile app home screen.",
+        "dailyPracticePositionLabel": "Daily Practice position",
+        "dailyPracticePositionHelper": "Its place in the Daily Practice rotation on the app's Home: 1 is a person's first day, then one a day in order, starting over after the last. Leave empty to keep it out of the rotation.",
         "categoryLabel": "Category",
         "categoryPlaceholder": "Choose a category",
         "typeLabel": "Type",
@@ -168,17 +168,17 @@
         "editSubmitLabel": "Update Exercise",
         "newTitle": "New Exercise",
         "newSubmitLabel": "Create Exercise",
-        "homeScreen": {
-          "title": "Home Screen",
-          "description": "These exercises appear as quick-action cards on the mobile app home screen. Exercises are shown in order by their display order.",
-          "empty": "No exercises assigned to home screen.",
-          "emptyHelper": " Enable \"Show on Home Screen\" for an exercise to add it here.",
-          "orderPrefix": "Order: ",
+        "dailyPractice": {
+          "title": "Daily Practice",
+          "description": "The app's Home shows one of these a day, in this order: each person starts at 1 on their first day and moves to the next at their local midnight, starting over after the last. Only recorded exercises are shown. They stay in the Library too.",
+          "empty": "No exercises in the Daily Practice rotation.",
+          "emptyHelper": " Give an exercise a Daily Practice position to add it here.",
+          "positionPrefix": "Position: ",
           "editButton": "Edit",
           "saveButton": "Save",
           "cancelButton": "Cancel",
-          "deleteButton": "Delete",
-          "orderTitle": "Edit display order"
+          "removeButton": "Remove",
+          "positionTitle": "Edit Daily Practice position"
         },
         "actions": {
           "edit": "Edit",

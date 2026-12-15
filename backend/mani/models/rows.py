@@ -175,7 +175,8 @@ class Exercise(Row):
     audio_path: str | None = None
     duration_minutes: float | None = None
     display_order: int = 0
-    show_on_home_screen: bool = False
+    # Its place in Home's Daily Practice rotation, 1 first; null when it is not in the rotation.
+    daily_practice_position: int | None = None
     # Which framework this exercise follows when it finishes. Null for the ordinary
     # library exercise, which is most of them.
     framework_id: str | None = None

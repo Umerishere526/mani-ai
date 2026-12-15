@@ -40,8 +40,8 @@ async def list_exercises(
 
 
 @router.get("/home", response_model=list[ExerciseOut])
-async def home_screen(user: CurrentUser, conn: UserConn) -> list[ExerciseOut]:
-    return await _with_urls(conn, user.user_id, await exercises_db.list_active(conn, home_screen=True))
+async def daily_practice(user: CurrentUser, conn: UserConn) -> list[ExerciseOut]:
+    return await _with_urls(conn, user.user_id, await exercises_db.list_active(conn, daily_practice=True))
 
 
 @router.get("/topics", response_model=list[TopicOut])

@@ -1,6 +1,7 @@
 // ABOUTME: Home with its data: the greeting by name (a first greeting until any conversation exists), today's exercise
-// ABOUTME: among those featured (GET /v1/exercises/home), the latest favourite and the most recent exercise.
+// ABOUTME: in the Daily Practice rotation (GET /v1/exercises/home), the latest favourite and the most recent exercise.
 
+import { useEffect, useState } from 'react';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useFavorites } from '@/hooks/useFavorites';
@@ -9,6 +10,7 @@ import { useRecentExercises } from '@/hooks/useRecentExercises';
 import { getExercises, getHomeExercises } from '@/lib/api/exercises';
 import { listThreads } from '@/lib/api/threads';
 import { dailyPractice } from '@/lib/home/daily-practice';
+import { firstDailyPracticeDay } from '@/lib/home/daily-practice-store';
 import { greeting } from '@/lib/home/greeting';
 import { inOrder } from '@/lib/library-lists';
 import { useOnboarding } from '@/providers';
@@ -24,7 +26,11 @@ export function HomeScreen() {
   // The profile read at launch decides the greeting from the first frame; the thread list catches a first conversation
   // had since then.
   const hasChatted = chattedAtLaunch || (threads.data?.threads?.length ?? 0) > 0;
-  const daily = dailyPractice(home.data ?? [], new Date());
+  const [firstDay, setFirstDay] = useState<number | null>(null);
+  useEffect(() => {
+    firstDailyPracticeDay(new Date()).then(setFirstDay);
+  }, []);
+  const daily = firstDay === null ? null : dailyPractice(home.data ?? [], new Date(), firstDay);
   // Favourites are kept in the order they were added and recent ones newest first.
   const latestFavorite = inOrder(favorites.ids, catalog.data ?? []).at(-1);
   const latestRecent = inOrder(recent.ids, catalog.data ?? [])[0];

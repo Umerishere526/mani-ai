@@ -1,8 +1,8 @@
-// ABOUTME: Admin Exercises list — home screen section plus library exercises grouped by category.
+// ABOUTME: Admin Exercises list — the Daily Practice rotation, then every library exercise grouped by category.
 // ABOUTME: Reads the whole catalog, inactive exercises included, from the backend on each request.
 
 import { EmptyState, PageHeader } from "@/components/shared";
-import { HomeScreenSection } from "@/components/admin/home-screen-section";
+import { DailyPracticeSection } from "@/components/admin/daily-practice-section";
 import { ExerciseCategoryTable } from "@/components/admin/exercise-category-table";
 import { listExercises } from "@/lib/api/exercises";
 import type { AdminExercise } from "@/types";
@@ -12,9 +12,8 @@ const STRINGS = dictionary.admin.pages.exercises;
 
 export default async function ExercisesPage() {
   const exercises = await listExercises();
-  const libraryExercises = exercises.filter((e) => !e.showOnHomeScreen);
 
-  const exercisesByCategory = libraryExercises.reduce<Record<string, AdminExercise[]>>((acc, exercise) => {
+  const exercisesByCategory = exercises.reduce<Record<string, AdminExercise[]>>((acc, exercise) => {
     acc[exercise.category] ??= [];
     acc[exercise.category].push(exercise);
     return acc;
@@ -25,14 +24,14 @@ export default async function ExercisesPage() {
     <div>
       <PageHeader title={STRINGS.title} action={{ label: STRINGS.newButton, href: "/admin/exercises/new" }} />
 
-      <HomeScreenSection exercises={exercises} />
+      <DailyPracticeSection exercises={exercises} />
 
       <div className="mb-4">
         <h2 className="text-lg font-medium text-mani-text">{STRINGS.libraryTitle}</h2>
         <p className="text-sm text-mani-text-muted">{STRINGS.libraryDescription}</p>
       </div>
 
-      {libraryExercises.length === 0 ? (
+      {exercises.length === 0 ? (
         <EmptyState message={STRINGS.empty} action={{ label: STRINGS.emptyAction, href: "/admin/exercises/new" }} />
       ) : (
         <div className="space-y-8">

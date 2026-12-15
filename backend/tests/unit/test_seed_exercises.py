@@ -9,7 +9,7 @@ from scripts.seed_exercises import ManifestEntry, ManifestTopic, load_manifest, 
 
 ENTRY = {
     "id": "4847c6ce-b2cd-46c4-a918-dd2c185237e0", "filename": "x.mp3", "title": "X", "description": "",
-    "type": "Breathing", "category": "Anxiety", "displayOrder": 0, "showOnHomeScreen": False, "durationMinutes": 1.0,
+    "type": "Breathing", "category": "Anxiety", "displayOrder": 0, "durationMinutes": 1.0,
 }
 
 

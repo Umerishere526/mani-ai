@@ -14,7 +14,7 @@ export interface ExerciseRecord {
   audio_path: string;
   duration_minutes?: number | null;
   display_order?: number | null;
-  show_on_home_screen?: boolean | null;
+  daily_practice_position?: number | null;
   framework_id?: string | null;
   is_active?: boolean | null;
   created_at: string;
@@ -32,7 +32,7 @@ export function toExercise(record: ExerciseRecord): AdminExercise {
     audioPath: record.audio_path,
     durationMinutes: record.duration_minutes ?? null,
     displayOrder: record.display_order ?? 0,
-    showOnHomeScreen: record.show_on_home_screen ?? false,
+    dailyPracticePosition: record.daily_practice_position ?? null,
     frameworkId: record.framework_id ?? null,
     isActive: record.is_active ?? true,
     createdAt: record.created_at,

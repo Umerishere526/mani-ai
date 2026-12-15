@@ -239,7 +239,8 @@ class ExerciseOut(BaseModel):
     # Rounded to the nearest 30 seconds (0.5 minutes), the length the apps show.
     duration_minutes: float | None = None
     display_order: int = 0
-    show_on_home_screen: bool = False
+    # Its place in Home's Daily Practice rotation, 1 first; null when it is not in the rotation.
+    daily_practice_position: int | None = None
     framework_id: str | None = None
     # False for an item the client has not recorded yet: shown as coming soon, with no audio_url.
     recorded: bool

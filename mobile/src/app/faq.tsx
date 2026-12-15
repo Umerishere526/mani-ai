@@ -10,8 +10,8 @@ export default function FaqScreen() {
     <MenuPage title={en.menuPages.faq.title}>
       {en.menuPages.faq.items.map(({ question, answer }) => (
         <View key={question} className="mt-7">
-          <TrademarkText text={question} markSize={11} className="font-serif text-[18px] leading-[24px] text-pearl" accessibilityRole="header" />
-          <TrademarkText text={answer} markSize={9} className="mt-2 font-body text-[14px] leading-[21px] text-sage" />
+          <TrademarkText text={question} textSize={18} markSize={11} className="font-serif text-[18px] leading-[24px] text-pearl" accessibilityRole="header" />
+          <TrademarkText text={answer} textSize={14} markSize={9} className="mt-2 font-body text-[14px] leading-[21px] text-sage" />
         </View>
       ))}
     </MenuPage>

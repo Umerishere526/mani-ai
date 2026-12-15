@@ -60,7 +60,6 @@ class ManifestEntry(BaseModel):
     type: str
     category: LibrarySection
     display_order: int = Field(alias="displayOrder")
-    show_on_home_screen: bool = Field(alias="showOnHomeScreen")
     duration_minutes: float | None = Field(alias="durationMinutes")
 
     @model_validator(mode="after")
@@ -139,8 +138,8 @@ async def _upsert_rows(topics: list[ManifestTopic], entries: list[ManifestEntry]
                     """
                     insert into admin.exercises
                         (id, title, subtitle, description, type, category, audio_path,
-                         duration_minutes, display_order, show_on_home_screen)
-                    values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+                         duration_minutes, display_order)
+                    values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
                     on conflict (id) do update set
                         title = excluded.title,
                         subtitle = excluded.subtitle,
@@ -149,11 +148,10 @@ async def _upsert_rows(topics: list[ManifestTopic], entries: list[ManifestEntry]
                         category = excluded.category,
                         audio_path = excluded.audio_path,
                         duration_minutes = excluded.duration_minutes,
-                        display_order = excluded.display_order,
-                        show_on_home_screen = excluded.show_on_home_screen
+                        display_order = excluded.display_order
                     """,
                     e.id, e.title, e.subtitle, e.description, e.type, e.category.value,
-                    e.filename, e.duration_minutes, e.display_order, e.show_on_home_screen,
+                    e.filename, e.duration_minutes, e.display_order,
                 )
             # The manifest's links replace a topic's, so one it no longer collects leaves that topic's listing.
             await conn.execute(

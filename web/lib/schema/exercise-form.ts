@@ -11,7 +11,7 @@ export const exerciseFormSchema = z.object({
   audioPath: z.string().trim().min(1),
   durationMinutes: z.number().positive().nullable(),
   displayOrder: z.number().int().min(0),
-  showOnHomeScreen: z.boolean(),
+  dailyPracticePosition: z.number().int().min(1).nullable(),
   isActive: z.boolean(),
 });
 
