@@ -51,3 +51,7 @@ Spacing. Please move the text under the Get Help heading and the options slightl
 Thanks, Muhammad. Please let me know what you recommend on the open questions and when I can review the next build in Expo Go.
 
 Also please cross reference my last feedback to ensure everything is addressed in the next build.
+
+## Her clarification, the same day, verbatim
+
+Muhammad a quick clarification in my email: for the movement exercises please remove the dots in the lines. I just want the lines and the current animation that exists. There are dots inside the lines that I want removed.

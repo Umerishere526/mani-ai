@@ -18,7 +18,7 @@ export interface Dot {
   y: number;
   /** Which completion shade the dot settles into at rest: 0 the lightest, 1 the darkest. */
   shade: number;
-  /** Against the standard dot radius. */
+  /** Against the standard dot radius; for Movement's lines, how strongly the line is drawn at that point. */
   scale: number;
   /** Where its colour sits among the topic's four shades, 0 the lightest and 3 the darkest, between two of them while
    * it changes; without one it takes the type's dot colour. */
@@ -275,10 +275,10 @@ const LINE_SECONDS = 1.18;
 const LINE_APPEAR_SECONDS = 0.9;
 const LIGHT_FROM_SECONDS = 4.8;
 const LIGHT_PASS_SECONDS = 10.5;
-/** Movement: the dots along each line, spaced so each reads as a dot of its own (Manasa, 2026-12-15: only the dots). */
-export const WAVE_POINTS = 22;
+/** Movement: the points along each line. */
+export const WAVE_POINTS = 40;
 
-/** Four curved lines of dots across the square that appear one after another and then stay fixed, with a soft light
+/** Four curved lines across the square that appear one after another and then stay fixed, with a soft light
  * travelling along them from left to right, each line a moment behind the one above. Every other one in a topic
  * curves the other way up. */
 function movement(c: number, R: number, seconds: number, built: number, v: Variation): Dot[] {
