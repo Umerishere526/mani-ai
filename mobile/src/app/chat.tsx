@@ -1,5 +1,5 @@
-// ABOUTME: Chat screen route: mani's greeting with the conversation styles it offers over the message box, then the conversation, its composer and the
-// ABOUTME: suggested-reply buttons, over the bottom nav; it reopens the conversation left open, and the safety pause blocks sending.
+// ABOUTME: Chat screen route: the conversation left open, after a relaunch too, or mani's greeting with its styles over
+// ABOUTME: the message box; the conversation, its composer and suggested replies over the bottom nav; the pause blocks sending.
 
 import { useEffect, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, StatusBar, View } from "react-native";

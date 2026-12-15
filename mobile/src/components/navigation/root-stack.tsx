@@ -1,7 +1,7 @@
 // ABOUTME: The app's route guard: signed out reaches only onboarding, sign-in and sign-up, signed in but not onboarded
 // ABOUTME: only onboarding, everyone else the app itself; it also notes whether the launch began signed in, for Home.
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -9,6 +9,7 @@ import { ProfileLoadError } from '@/components/onboarding';
 import en from '@/dictionaries/en.json';
 import { useSession } from '@/hooks/useSession';
 import { sessionManager } from '@/lib/api';
+import { openConversation } from '@/lib/chat';
 import { launchBreath } from '@/lib/home/launch-breath';
 import { colors } from '@/lib/tokens';
 import { useOnboarding } from '@/providers';
@@ -18,10 +19,13 @@ export function RootStack() {
   const { status } = useSession();
   const onboarding = useOnboarding();
   const isSignedIn = status === 'signedIn';
-  const isSettled = status !== 'loading' && onboarding.status !== 'checking';
+  // The conversation left open in Chat is read before any screen shows, so Chat reopens it from its first frame.
+  const [conversationRead, setConversationRead] = useState(false);
+  const isSettled = status !== 'loading' && onboarding.status !== 'checking' && conversationRead;
 
   useEffect(() => {
     sessionManager.load();
+    openConversation.load().then(() => setConversationRead(true));
   }, []);
 
   useEffect(() => {
