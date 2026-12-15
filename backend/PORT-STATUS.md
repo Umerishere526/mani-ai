@@ -1875,9 +1875,6 @@ Earlier:
 
 ## Open engineering
 
-- **Drop `admin.exercises.show_on_home_screen` once the API that reads `daily_practice_position` is live.** Nothing
-  reads it since 2026-12-15; it stays one deploy so the API that still selects it keeps working until the deploy. Drop
-  it with `idx_exercises_home` in a later migration.
 - **Re-gate the evaluation after the 2026-11-18 changes:** the guide's contraindications (a longer prompt), MiniMax's
   effort now sent, and `run_eval` building production's request. The last gate (3.62, all 21 rules, 2026-11-17)
   measured a different request, so a shift may come from the request, not the code.
