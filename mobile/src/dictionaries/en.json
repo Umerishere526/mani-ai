@@ -390,7 +390,8 @@
       "body": "Tell us what is working for you and what could be better.",
       "contact": "Contact",
       "contactSpoken": "Contact mani",
-      "contactPending": "Coming soon"
+      "contactAddress": "contact@mymani.ai",
+      "contactSubject": "Contact MANI™"
     }
   },
   "settings": {
