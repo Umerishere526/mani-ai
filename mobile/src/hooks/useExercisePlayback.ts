@@ -1,5 +1,5 @@
 // ABOUTME: Plays an exercise's recording from the signed audio URL, audible even on silent: play/pause, 15-second
-// ABOUTME: skips, elapsed and total time, progress, completion, and replay from the start.
+// ABOUTME: skips, a chosen starting point, elapsed and total time, progress, completion, and replay from the start.
 
 import { useEffect, useState } from 'react';
 import { useEventListener } from 'expo';
@@ -40,6 +40,12 @@ export function useExercisePlayback(audioUrl: string | null, listedSeconds: numb
     player.seekTo(Math.min(totalSeconds, Math.max(0, status.currentTime + seconds)));
   };
 
+  /** Moves the recording to `position`, 0 its start and 1 its end, before or during playback. */
+  const seekTo = (position: number) => {
+    setIsComplete(false);
+    player.seekTo(position * totalSeconds);
+  };
+
   return {
     isPlaying: status.playing,
     hasStarted,
@@ -49,5 +55,6 @@ export function useExercisePlayback(audioUrl: string | null, listedSeconds: numb
     progress: totalSeconds > 0 ? elapsedSeconds / totalSeconds : 0,
     togglePlayback,
     seekBy,
+    seekTo,
   };
 }

@@ -75,7 +75,7 @@ export default function ExercisePlayerScreen() {
             />
           </View>
 
-          <PlaybackBar progress={playback.progress} elapsedSeconds={playback.elapsedSeconds} totalSeconds={playback.totalSeconds} color={palette.accent} timerColor={palette.timer} />
+          <PlaybackBar progress={playback.progress} elapsedSeconds={playback.elapsedSeconds} totalSeconds={playback.totalSeconds} color={palette.accent} timerColor={palette.timer} onSeek={playback.seekTo} />
           <View className="mt-4 h-14 justify-center">
             {playback.isComplete ? (
               <ExerciseFeedback rating={feedback.rating} onRate={feedback.rate} />
