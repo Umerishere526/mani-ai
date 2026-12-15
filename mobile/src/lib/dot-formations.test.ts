@@ -53,14 +53,28 @@ describe('formationDots', () => {
     expect(Math.max(...tones) - Math.min(...tones)).toBeGreaterThanOrEqual(2.5);
   });
 
-  it('turns the Visualization disc flat on the screen, every dot keeping its distance from the centre', () => {
-    const fromCentre = (seconds: number) => formationDots('visualization', SIZE, seconds).map((dot) => Math.hypot(dot.x - SIZE / 2, dot.y - SIZE / 2));
-    const still = fromCentre(0);
-    fromCentre(30).forEach((reach, i) => expect(reach).toBeCloseTo(still[i]));
-    expect(formationDots('visualization', SIZE, 30)[0].x).not.toBeCloseTo(formationDots('visualization', SIZE, 0)[0].x);
+  it('turns the Visualization sphere left to right about its vertical axis, every dot keeping its height', () => {
+    const at = (seconds: number) => formationDots('visualization', SIZE, seconds);
+    const still = at(0);
+    const later = at(2);
+    later.forEach((dot, i) => expect(dot.y).toBeCloseTo(still[i].y));
+    // The near side's dots (the larger ones) move right; the far side's move left.
+    const near = still.map((dot, i) => ({ moved: later[i].x - dot.x, scale: dot.scale })).filter(({ scale }) => scale > 0.75);
+    expect(near.length).toBeGreaterThan(0);
+    expect(near.filter(({ moved }) => moved > 0).length).toBeGreaterThan(near.length * 0.8);
   });
 
-  it('gives the Visualization disc lighter and darker dots with a lighter shade passing across them', () => {
+  it('centres the finished Stories spiral in its card (Manasa, 2026-12-15)', () => {
+    for (const variant of [0, 1, 2]) {
+      const formed = formationDots('stories', SIZE, 0, FORMED_SECONDS, variant);
+      const xs = formed.map((dot) => dot.x);
+      const ys = formed.map((dot) => dot.y);
+      expect((Math.min(...xs) + Math.max(...xs)) / 2).toBeCloseTo(SIZE / 2, 0);
+      expect((Math.min(...ys) + Math.max(...ys)) / 2).toBeCloseTo(SIZE / 2, 0);
+    }
+  });
+
+  it('gives the Visualization sphere lighter and darker dots with a lighter shade passing across them', () => {
     const tones = formationDots('visualization', SIZE, 0).map((dot) => dot.tone ?? 0);
     expect(Math.max(...tones) - Math.min(...tones)).toBeGreaterThanOrEqual(1.5);
     // Dots the pass lifts leave their own two shades; where they sit moves left to right.
@@ -117,9 +131,9 @@ describe('formationDots', () => {
     expect(lines(2)).toBe(2);
     expect(lines(FORMED_SECONDS)).toBe(4);
     const at = (seconds: number) => formationDots('movement', SIZE, seconds).slice(0, WAVE_POINTS);
-    at(6).forEach((dot, i) => expect(dot.y).toBeCloseTo(at(12)[i].y));
+    at(8).forEach((dot, i) => expect(dot.y).toBeCloseTo(at(14)[i].y));
     const brightestX = (seconds: number) => at(seconds).reduce((best, dot) => ((dot.tone ?? 9) < (best.tone ?? 9) ? dot : best)).x;
-    expect(brightestX(8)).toBeGreaterThan(brightestX(6));
+    expect(brightestX(10)).toBeGreaterThan(brightestX(8));
   });
 
   it.each(FORMATION_TYPES)('never draws two %s formations in a topic alike', (type) => {
