@@ -2,7 +2,7 @@
 // ABOUTME: as a superscript mark rather than a letter on the line; everything else about the text is the caller's.
 
 import { Fragment } from 'react';
-import { Text as RNText, View } from 'react-native';
+import { View } from 'react-native';
 import { Text, type TextProps } from '@/components/shared';
 
 const MARK = '™';
@@ -13,17 +13,21 @@ export interface TrademarkTextProps extends Omit<TextProps, 'children'> {
   text: string;
   /** The text's font size, which sets how high the sign is raised. */
   textSize: number;
-  /** The sign's font size, smaller than the text's; it keeps the text's face and colour. */
+  /** The sign's font size, smaller than the text's. */
   markSize: number;
+  /** The text's face and colour for the sign, which its raised box keeps from reaching it from the text. */
+  markClassName: string;
 }
 
-export function TrademarkText({ text, textSize, markSize, ...props }: TrademarkTextProps) {
+export function TrademarkText({ text, textSize, markSize, markClassName, ...props }: TrademarkTextProps) {
   const parts = text.split(MARK);
   // An inline box stands on the line's baseline; as tall as the capitals, with the sign at its top, it raises the sign
   // to their top, which a smaller sign set in the line itself (on the baseline) cannot reach.
   const mark = (
     <View style={{ height: textSize * CAP_HEIGHT }}>
-      <RNText style={{ fontSize: markSize, lineHeight: markSize }}>{MARK}</RNText>
+      <Text className={markClassName} style={{ fontSize: markSize, lineHeight: markSize }}>
+        {MARK}
+      </Text>
     </View>
   );
   return (
