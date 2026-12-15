@@ -55,3 +55,60 @@ Also please cross reference my last feedback to ensure everything is addressed i
 ## Her clarification, the same day, verbatim
 
 Muhammad a quick clarification in my email: for the movement exercises please remove the dots in the lines. I just want the lines and the current animation that exists. There are dots inside the lines that I want removed.
+
+## Her approval and direction, 12:41 PM the same day, verbatim
+
+Attachment: [her Visualization card](../attachments/2026-12-15-manasa-visualization-card.png).
+
+Hi Muhammad,
+
+Thank you for walking through each of these. Please proceed with the next Expo Go build for review with the following direction.
+
+Chat
+When someone taps Chat, please take them back to the conversation they were in, including when they reopen the app. If they haven’t started a conversation yet, open a fresh chat. They should also be able to start a new conversation using the new-chat icon, Start New Chat in the menu, or a topic on Home. Please keep Previous Chats available in the menu.
+
+Playback slider
+Please make the slider draggable both before pressing Play and during playback. If someone paused an exercise or is returning to it later, they should be able to pick up where they left off or go back to a section they want to hear again.
+
+Visualization
+Please use the attached Visualization card as the reference for the formation. Keep the flat, circular arrangement with the same irregular spacing, and use round dots throughout. The dots should have a mix of lighter and darker shades from the topic’s monochromatic palette, as shown in the reference. Let the whole formation rotate very slowly while a subtle pass of a slightly lighter shade travels across the dots, similar to the color pass on Meditation.
+
+Movement
+Please keep the four lines and their current animation. Remove the dots inside the lines so only the moving lines remain.
+
+Daily Practice
+I’ll select seven exercises from the existing Library across different topics and exercise types. Do you need them in rotation order, or would you like me to assign a specific exercise to each day of the week?
+
+Menu and Feedback
+I’ve attached the FAQ copy and will share the Privacy and Terms information shortly. For Contact MANI, could you confirm what happens when someone taps it? Will it open a pre-addressed email in their email app, or will they submit their message from the Feedback screen? I’ll confirm which inbox to use.
+
+Thank you,
+Manasa
+
+FAQ COPY:
+
+Muhammad please review this and let me know if there is anything you think we should add that I am missing based on your previous work on apps!
+
+What can I use MANI™ for?
+MANI™ offers emotional support for everyday life. You can talk through something that’s on your mind, reflect on a situation, or try a guided exercise. You can use it for things like stress, relationships, sleep, and workplace challenges, or simply when you want a moment to check in with yourself.
+
+Where should I start?
+If there’s something you’d like to talk through, tap Chat. If you’d prefer a guided exercise, try Daily Practice on Home or explore a topic in the Library.
+
+How do I choose an exercise in the Library?
+Start with a topic that feels relevant to you. Each exercise shows its type and duration so you can choose what fits the time you have and what you feel like doing.
+
+Who can use MANI™?
+The MANI™ app is designed for adults ages 18 and older.
+
+Can I use MANI™ alongside therapy or coaching?
+Yes. You can use MANI™ for everyday reflection and guided practice alongside the support you already receive. MANI™ is not a substitute for therapy, counseling, medical care, or crisis support.
+
+Where can I find urgent support?
+Tap Get Help in the app to find crisis support resources and see the available call and text options.
+
+Who creates the Library exercises?
+MANI™ develops its guided exercises with contributions from experienced professionals and subject matter experts. The exercises are informed by research, professional expertise, and practical experience.
+
+Why is it called MANI™?
+The name was inspired by the Sanskrit word manas, meaning “mind.” It reflects our commitment to helping people better understand themselves, navigate life’s challenges, and create meaningful change.
