@@ -1,9 +1,9 @@
 # Contact MANI email, its acknowledgment, the Feedback form, and the Daily Practice rotation
 
 - **From:** Manasa, email to muhammad, 2026-12-15 (given to Claude the same day).
-- **Requirements drawn from it:** R462 to R467 in [requirements.md](../requirements.md).
+- **Requirements drawn from it:** R462 to R467 and R485 to R487 in [requirements.md](../requirements.md).
 - **What it overrides:** R457's Feedback screen holding only Contact MANI: Feedback becomes a form, planned for public launch.
-- **Reply:** drafted 2026-12-15, not yet sent.
+- **Reply:** muhammad, 1:38 PM (the Lighthouse story resonated with him and Emma); her answer at 2:00 PM, below.
 - **Left out for privacy:** nothing.
 
 ## Her email on Contact and Feedback, 1:06 PM, verbatim
@@ -93,6 +93,50 @@ Monkey Anchor Breathing
 Please start with Breathe In Calm, advance to the next exercise at the user’s local midnight, and repeat the sequence after the seventh exercise. If any of these titles aren’t available in the current build, please let me know which one needs a replacement.
 
 Also, please let me know if there is any exercise or two or three that resonated with you/Emma that you think we should include in this rotation! 
+
+Thank you,
+Manasa
+
+## Her answer, 2:00 PM the same day, verbatim
+
+Hi Muhammad,
+
+Thank you for confirming how the Daily Practice rotation will work. I also appreciate you sharing that the lighthouse story stood out to you and Emma
+
+Daily Practice
+
+Let’s start with a breathing exercise and use this rotation for the investor build.
+
+Open Heart Breath
+Calm Your Mind
+The lighthouse story from Managing Worry
+The Sorting Table
+The Empty Chair
+Strengthening Your Confidence
+Resting Pose
+Please use the titles as they appear in the Library and start each user’s rotation with Open Heart Breath. If any of these don’t have playable audio in the investor build, please let me know which ones need a replacement.
+
+Contact MANI™
+
+The pre-addressed email and the visible email address both work for me. Google Workspace hosts contact@mymani.ai. If our setup supports it, let’s send the automatic acknowledgment once per sender so people don’t receive it again when they reply. Please use this wording.
+
+Hi,
+
+Thank you for reaching out to MANI™. We’ve received your message and will send you an initial reply within 48 hours.
+
+If you’re reporting a technical issue, please tell us what you were trying to do, what happened, and whether you’re using an iPhone or Android device. If you know your app version, please include it. Please leave out passwords and private chat details.
+
+This inbox is for app support and is not monitored for emergencies. If you or someone else is in immediate danger, call your local emergency services. In the U.S., call 911. For crisis support in the U.S., call 988 or text 988. You can also find support resources under Get Help in the MANI™ app.
+
+The MANI™ Team
+
+Feedback
+
+Please give Feedback and Contact MANI™ their own menu items. Feedback should open a page where users can complete and submit the form inside the app. Please also include a Contact MANI™ link below the form for anyone who needs help.
+
+Let’s link each feedback submission to the user’s account so we can follow up. Please tell users on the form that their feedback is linked to their account and that we may contact them about it. The submission should include the device type and app version automatically. Please keep the full submission in the admin panel and send a brief notification to contact@mymani.ai when new feedback comes in.
+
+Let’s include Daily Practice and Contact MANI™ in the investor build and plan the in-app Feedback form for public launch.
 
 Thank you,
 Manasa
