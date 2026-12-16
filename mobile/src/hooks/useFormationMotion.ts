@@ -1,5 +1,5 @@
-// ABOUTME: Advances a dot formation's motion on the UI thread: at full pace during playback, a gentle idle otherwise,
-// ABOUTME: easing to a stop when it rests, building itself again once told to, still and formed under reduced motion.
+// ABOUTME: Advances a dot formation's motion on the UI thread: at full pace during playback, a gentle idle before it,
+// ABOUTME: easing to a stop when paused or at rest, building itself again once told to, still under reduced motion.
 
 import { useEffect } from 'react';
 import { useFrameCallback, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -19,7 +19,10 @@ export function useFormationMotion(playing: boolean, resting: boolean, building:
   const built = useSharedValue(FORMED_SECONDS);
   const pace = useSharedValue(0);
   const rest = useSharedValue(resting ? 1 : 0);
-  const target = calm || resting ? 0 : playing ? 1 : IDLE_PACE;
+  // Paused once playback has begun (`building`), it eases to a stop and holds, as the recording does (Manasa,
+  // 2026-12-16); before playback, and on the Library's capsules, it idles gently.
+  const paused = building && !playing;
+  const target = calm || resting || paused ? 0 : playing ? 1 : IDLE_PACE;
 
   useEffect(() => {
     pace.set(withTiming(target, { duration: SETTLE_MS }));
