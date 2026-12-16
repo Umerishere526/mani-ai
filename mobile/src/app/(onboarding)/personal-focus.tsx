@@ -52,7 +52,7 @@ export default function PersonalFocusScreen() {
       onBack={previous ? () => setStage(previous) : undefined}
     >
       {stage === 'goal' || goal === null ? (
-        <FocusStage title={copy.title} options={GOAL_OPTIONS} selected={goal ? [goal] : []} onPress={chooseGoal} tileAspect={GOAL_TILE_ASPECT} action={action} />
+        <FocusStage title={copy.title} options={GOAL_OPTIONS} selected={goal ? [goal] : []} onPress={chooseGoal} tileAspect={GOAL_TILE_ASPECT} action={action} raised />
       ) : stage === 'followUp' ? (
         <GoalFollowUp goal={goal} note={note} onChangeNote={setNote} choice={help} onChoose={setHelp} action={action} />
       ) : (

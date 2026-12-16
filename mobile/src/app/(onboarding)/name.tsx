@@ -35,7 +35,7 @@ export default function NameScreen() {
           {en.onboarding.name.title}
         </Heading>
         <View style={GAP} />
-        <NameField value={name} onChangeText={setTyped} onSubmitEditing={submit} />
+        <NameField value={name} onChangeText={setTyped} />
         <View style={CONTINUE_GAP} />
         <CapsuleButton label={en.onboarding.continue} onPress={submit} disabled={trimmed === ''} />
         <View style={{ flex: 2 }} />

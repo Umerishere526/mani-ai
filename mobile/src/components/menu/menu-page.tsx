@@ -1,5 +1,5 @@
 // ABOUTME: A page the menu opens (FAQ, Privacy Policy, Terms and Conditions, Feedback): solid mani green, a back
-// ABOUTME: button, the page's title in the heading serif, then its text and anything else it shows.
+// ABOUTME: button and the menu, the page's title in the heading serif, then its text and anything else it shows.
 
 import type { ReactNode } from 'react';
 import { router } from 'expo-router';
@@ -16,7 +16,7 @@ export interface MenuPageProps {
 export function MenuPage({ title, body, children }: MenuPageProps) {
   return (
     <View className="flex-1 bg-primary-900">
-      <AppHeader showBack transparent onBack={() => router.back()} />
+      <AppHeader showBack showMenuWithBack transparent onBack={() => router.back()} />
       <ScrollView className="flex-1 px-5 pt-10" contentContainerStyle={{ paddingBottom: 28 }}>
         <Text className="font-serif text-[26px] leading-[34px] text-pearl" accessibilityRole="header">
           {title}

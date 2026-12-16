@@ -1,5 +1,5 @@
-// ABOUTME: A labeled password input with a show/hide toggle, used by sign-in, sign-up
-// ABOUTME: and change-password.
+// ABOUTME: A labeled password input with a show/hide toggle, used by sign-in and
+// ABOUTME: sign-up.
 
 import { forwardRef, useState } from 'react';
 import { Pressable, type TextInputInstance, type TextInputProps as RNTextInputProps } from 'react-native';
@@ -38,7 +38,7 @@ export const PasswordField = forwardRef<TextInputInstance, PasswordFieldProps>(f
         onPress={() => setIsVisible((visible) => !visible)}
         className="px-4 py-4"
         hitSlop={8}
-        accessibilityLabel={isVisible ? en.changePassword.hidePassword : en.changePassword.showPassword}
+        accessibilityLabel={isVisible ? en.passwordField.hidePassword : en.passwordField.showPassword}
         accessibilityRole="button"
       >
         <Ionicons name={isVisible ? 'eye-off-outline' : 'eye-outline'} size={22} color="rgba(255, 244, 225, 0.6)" />

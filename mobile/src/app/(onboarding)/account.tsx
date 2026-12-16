@@ -3,7 +3,8 @@
 
 import { router } from 'expo-router';
 import { View } from 'react-native';
-import { BodyText, CapsuleButton, Heading, HeadingLine, OnboardingShell } from '@/components/onboarding';
+import { AuthLayout } from '@/components/auth';
+import { BodyText, CapsuleButton, Heading, OnboardingShell } from '@/components/onboarding';
 import { ProviderOptions } from '@/components/onboarding/account';
 import { TermsAgreement } from '@/components/onboarding/terms';
 import en from '@/dictionaries/en.json';
@@ -31,23 +32,23 @@ export default function AccountScreen() {
     );
   }
 
-  // The heading on the line every onboarding screen shares, the providers, then Log In with the terms line directly
-  // under it, and the room left over below.
+  // Welcome back's composition, its heading on the same line, with Log In and the terms line directly under it.
   return (
     <OnboardingShell route={ROUTE}>
-      <View className="flex-1">
-        <HeadingLine />
-        <Heading className="text-center">{en.onboarding.account.title}</Heading>
-        <View className="mt-8">
-          <ProviderOptions providers={['apple', 'google', 'facebook']} onEmail={() => router.push('/sign-up')} />
-        </View>
-        <View className="mt-10 items-center gap-3">
-          <BodyText>{en.onboarding.account.haveAccount}</BodyText>
-          <CapsuleButton className="w-3/5" label={en.onboarding.account.logIn} onPress={() => router.push('/sign-in')} />
-        </View>
-        <TermsAgreement className="mt-6" middle={en.onboarding.account.agreeMiddle} />
-        <View style={{ flex: 1 }} />
-      </View>
+      <AuthLayout
+        title={en.onboarding.account.title}
+        footer={
+          <>
+            <View className="items-center gap-3">
+              <BodyText>{en.onboarding.account.haveAccount}</BodyText>
+              <CapsuleButton className="w-3/5" label={en.onboarding.account.logIn} onPress={() => router.push('/sign-in')} />
+            </View>
+            <TermsAgreement className="mt-6" middle={en.onboarding.account.agreeMiddle} />
+          </>
+        }
+      >
+        <ProviderOptions providers={['apple', 'google', 'facebook']} onEmail={() => router.push('/sign-up')} />
+      </AuthLayout>
     </OnboardingShell>
   );
 }

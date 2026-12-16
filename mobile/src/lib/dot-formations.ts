@@ -152,8 +152,12 @@ function meditation(c: number, R: number, seconds: number, v: Variation): Dot[] 
   return dots;
 }
 
-/** Visualization: how long the sphere takes to turn once about its vertical axis, slowly (Manasa, 2026-12-15). */
-const SPHERE_TURN_SECONDS = 90;
+/** Visualization: how long the sphere takes to turn once about its vertical axis, slowly enough that the dots stay
+ * the focus (Manasa, 2026-12-16). */
+const SPHERE_TURN_SECONDS = 150;
+/** Visualization: how far, against its radius, and how slowly each dot drifts about its place, for a softer feel. */
+const SPHERE_DRIFT = 0.012;
+const SPHERE_DRIFT_SECONDS = 9;
 /** How much smaller and darker a dot is on the far side of the sphere, so its turning reads. */
 const FAR_SIDE_SCALE = 0.7;
 const FAR_SIDE_DARKER = 0.6;
@@ -181,8 +185,9 @@ function visualization(c: number, R: number, seconds: number, v: Variation): Dot
     const height = 1 - (2 * (i + 0.5)) / n;
     const ring = Math.min(1, Math.sqrt(1 - height * height) + (scatter(i, 1) - 0.5) * 0.05);
     const around = golden * i + (scatter(i, 2) - 0.5) * 0.3 - turn;
-    const x = c + R * 0.92 * ring * Math.cos(around);
-    const y = c - R * 0.92 * height;
+    const drift = (TAU * seconds) / SPHERE_DRIFT_SECONDS + TAU * scatter(i, 5);
+    const x = c + R * (0.92 * ring * Math.cos(around) + SPHERE_DRIFT * Math.cos(drift));
+    const y = c - R * (0.92 * height + SPHERE_DRIFT * Math.sin(drift * 0.8));
     // Towards the viewer, 1 on the near side and 0 on the far side.
     const near = (1 + Math.sin(around)) / 2;
     const across = (x - c + R) / (2 * R) + 0.16 * ((y - c) / (2 * R)) - peak;
@@ -228,12 +233,14 @@ function insight(c: number, R: number, seconds: number, v: Variation): Dot[] {
 /** Stories: the spiral's dots, one every this many seconds of the spiral's winding, and how long each new one takes
  * to appear; then how long after the last dot the recolouring starts and how long each dot takes to change shade
  * (Manasa's motion reference, 2026-12-12). */
-const STORY_DOT_SECONDS = 0.58;
-const STORY_APPEAR_SECONDS = 0.36;
+const STORY_DOT_SECONDS = 0.7;
+const STORY_APPEAR_SECONDS = 0.44;
 const STORY_PAUSE_SECONDS = 2;
-const STORY_RECOLOUR_SECONDS = 0.8;
-/** Stories: the shades the spiral's dots take in turn, as indices into the topic's four, lightest 0. */
-const STORY_TONES = [1, 3, 0, 2];
+/** Each colour fill moves through the spiral at the pace it formed (Manasa, 2026-12-16). */
+const STORY_RECOLOUR_SECONDS = STORY_DOT_SECONDS;
+/** Stories: the shades the spiral's dots take in turn, as indices into the topic's four, lightest 0: from the darkest
+ * to the lightest (Manasa, 2026-12-16). */
+const STORY_TONES = [3, 2, 1, 0];
 
 interface SpiralPoint {
   /** Along the spiral, from its centre. */

@@ -17,7 +17,8 @@ export default function HowHelpsScreen() {
       <View className="flex-1">
         <HeadingLine />
         <LogoHeading lead={copy.titleLead} tail={copy.titleTail} accessibilityLabel={copy.title} />
-        <View className="mt-12 gap-7">
+        {/* The sections spaced well apart, so each reads on its own (Manasa, 2026-12-16). */}
+        <View className="mt-12 gap-12">
           {copy.sections.map((section) => (
             <HelpSection key={section.title} title={section.title} body={section.body} />
           ))}

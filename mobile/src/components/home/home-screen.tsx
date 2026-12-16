@@ -34,6 +34,10 @@ export function HomeScreen() {
     firstDailyPracticeDay(new Date()).then(setFirstDay);
   }, []);
   const daily = firstDay === null ? null : dailyPractice(home.data ?? [], new Date(), firstDay);
+  // The cards show with the names under them: at launch these loaded during the breath; after signing in there is no
+  // breath, so the cards wait for them (Manasa, 2026-12-16).
+  const settled = (load: { data: unknown; failed: boolean }) => load.data !== null || load.failed;
+  const cardsReady = firstDay !== null && settled(home) && settled(catalog) && favorites.loaded && recent.loaded;
   // Favourites are kept in the order they were added and recent ones newest first.
   const latestFavorite = inOrder(favorites.ids, catalog.data ?? []).at(-1);
   const latestRecent = inOrder(recent.ids, catalog.data ?? [])[0];
@@ -45,6 +49,7 @@ export function HomeScreen() {
     <>
       <HomeScreenContent
         greeting={greeting(nickname, hasChatted)}
+        cardsReady={cardsReady}
         dailyPracticeTitle={daily?.title}
         favoriteTitle={latestFavorite?.title}
         recentTitle={latestRecent?.title}

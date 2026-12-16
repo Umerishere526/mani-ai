@@ -1,5 +1,5 @@
-// ABOUTME: The single underlined line where a person types the name mani should use, on the gradient's accent green:
-// ABOUTME: ivory text over a thin ivory rule, focused with the keyboard up once the screen has finished arriving.
+// ABOUTME: The underlined line where a person types the name mani should use, ivory on the gradient's accent green,
+// ABOUTME: focused once the screen arrives; the keyboard's checkmark only puts the keyboard away (Manasa, 2026-12-16).
 
 import { useNavigation, type NativeStackNavigationProp } from 'expo-router';
 import { useEffect, useRef } from 'react';
@@ -11,13 +11,12 @@ import en from '@/dictionaries/en.json';
 export interface NameFieldProps {
   value: string;
   onChangeText: (value: string) => void;
-  onSubmitEditing: () => void;
 }
 
 // The backend caps a nickname at 40 characters (ProfileIn.nickname).
 const NICKNAME_MAX_LENGTH = 40;
 
-export function NameField({ value, onChangeText, onSubmitEditing }: NameFieldProps) {
+export function NameField({ value, onChangeText }: NameFieldProps) {
   const field = useRef<TextInputInstance>(null);
   const navigation = useNavigation<NativeStackNavigationProp<Record<string, undefined>>>();
 
@@ -36,7 +35,6 @@ export function NameField({ value, onChangeText, onSubmitEditing }: NameFieldPro
       className="min-h-[52px] border-b border-pearl/60 py-2 font-body text-[20px] text-pearl"
       value={value}
       onChangeText={onChangeText}
-      onSubmitEditing={onSubmitEditing}
       placeholder={en.onboarding.name.placeholder}
       placeholderTextColor="rgba(243, 239, 230, 0.5)"
       selectionColor={colors.pearl}

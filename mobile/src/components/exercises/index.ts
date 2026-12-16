@@ -11,6 +11,7 @@ export { PlayerControls, type PlayerControlsProps } from './player-controls';
 export { Spirit, type SpiritProps } from './spirit';
 export { DotFormation, type DotFormationProps, type FormationType } from './dot-formation';
 export { ExerciseCapsule, type ExerciseCapsuleProps } from './exercise-capsule';
+export { CAPSULE_GAP, ExerciseCapsulePairs, type ExerciseCapsulePairsProps } from './exercise-capsule-pairs';
 export { LibraryList, type LibraryListProps } from './library-list';
 export { LibrarySearch, type LibrarySearchProps } from './library-search';
 export { QuickAccess } from './quick-access';

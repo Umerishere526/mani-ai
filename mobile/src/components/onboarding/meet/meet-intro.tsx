@@ -10,7 +10,7 @@ export function MeetIntro() {
   return (
     <View className="items-center">
       <LogoHeading size="hero" lead={en.onboarding.meet.titleLead} accessibilityLabel={en.onboarding.meet.title} />
-      <View className="mt-3 items-center">
+      <View className="mt-5 items-center">
         <BodyText className="text-center text-[17px] leading-[25px] tracking-[1px]">{en.onboarding.meet.taglineLine1}</BodyText>
         <BodyText className="text-center text-[17px] leading-[25px] tracking-[1px]">{en.onboarding.meet.taglineLine2}</BodyText>
       </View>

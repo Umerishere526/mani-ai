@@ -1,5 +1,5 @@
-// ABOUTME: How the library is laid out: topics two to a row in the lookbook's order, a search over topic
-// ABOUTME: and exercise titles, a topic's own exercises before those under each subcategory, and the way to the player.
+// ABOUTME: How the library is laid out: topics two to a row in the lookbook's order, a search over topic and exercise
+// ABOUTME: titles, a topic's own exercises before those under each subcategory, each one's formation, and the way to the player.
 
 import type { Exercise, ExerciseGroup, Topic } from '@/types/exercise';
 
@@ -86,10 +86,24 @@ export interface LibrarySearch {
   exercises: Exercise[];
 }
 
-/** The topics and exercises whose title contains the query, ignoring case; nothing for a blank query. */
+/** The topics and exercises whose title contains the query, ignoring case; nothing for a blank query. The exercises
+ * matching by their own title come first, then the matching topics' own exercises, each listed once (Manasa,
+ * 2026-12-16: "Sleep" should surface Resting Pose). */
 export function searchLibrary(query: string, topics: Topic[], exercises: Exercise[]): LibrarySearch {
   const needle = query.trim().toLowerCase();
   if (needle === '') return { topics: [], exercises: [] };
   const matches = (title: string) => title.toLowerCase().includes(needle);
-  return { topics: topics.filter((t) => matches(t.title)), exercises: exercises.filter((e) => matches(e.title)) };
+  const matchedTopics = topics.filter((t) => matches(t.title));
+  const topicIds = new Set(matchedTopics.map((t) => t.id));
+  const byTitle = exercises.filter((e) => matches(e.title));
+  const byTopic = exercises.filter((e) => topicIds.has(e.category) && !byTitle.includes(e));
+  return { topics: matchedTopics, exercises: [...byTitle, ...byTopic] };
+}
+
+/** Each catalog exercise's place among its own topic's exercises of its type, keyed by id, as its topic screen
+ * numbers it, so a card shown outside that screen draws the same formation. */
+export function ownTopicVariants(catalog: Exercise[]): Map<string, number> {
+  const byTopic = new Map<string, Exercise[]>();
+  for (const exercise of catalog) byTopic.set(exercise.category, [...(byTopic.get(exercise.category) ?? []), exercise]);
+  return new Map([...byTopic.values()].flatMap((own) => [...typeVariants(inTypeOrder(own))]));
 }

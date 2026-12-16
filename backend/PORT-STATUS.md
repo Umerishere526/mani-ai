@@ -1440,6 +1440,10 @@ the same change as the work.**
   expo-secure-store once it is installed.
 - **Mobile onboarding is complete when the profile has a `support_style`** (muhammad, 2026-11-25). Because the
   profile is the one record of onboarding the backend keeps. `mobile/src/providers/onboarding-provider.tsx`.
+- **Mobile Settings shows only controls that work: Notifications, Delete Account and Log Out, from one Settings item
+  in the menu** (muhammad, 2026-12-16). Because Change Password and Change Email reported success without changing
+  anything, and Change name and Subscription management did nothing; Manasa asked for one page of working controls
+  (R506). Each returns once it is connected. `mobile/src/app/settings.tsx`, `mobile/src/components/chat/drawer-menu.tsx`.
 - **The mobile chat pause is account-wide, held in `ChatSafetyProvider` and read from the profile, every turn and
   every 423** (muhammad, 2026-11-25). Because a pause blocks all of a person's conversations (S18), and a screen that
   read it from one chat let a new chat get around it (UX-5). `mobile/src/providers/chat-safety-provider.tsx`,

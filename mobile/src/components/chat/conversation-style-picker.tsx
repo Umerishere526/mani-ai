@@ -19,11 +19,12 @@ export interface ConversationStylePickerProps {
 
 export function ConversationStylePicker({ greeting, options, defaultStyle, onSelect }: ConversationStylePickerProps) {
   // Laid out like the conversation that follows, so choosing a style reads as answering mani and the greeting stays put;
-  // the greeting a size larger and the capsules smaller (Manasa), set a little below the greeting (muhammad).
+  // the greeting a size larger and the capsules smaller (Manasa), set a little below the greeting (muhammad); the
+  // greeting only a little larger than the messages, so the change of size is subtle (Manasa, 2026-12-16).
   return (
     <ScrollView className="flex-1" contentContainerClassName="grow py-2">
       <Text
-        className="mb-2 mt-6 px-4 font-body text-[18px] leading-[26px] text-pearl"
+        className="mb-2 mt-6 px-4 font-body text-[17px] leading-[24px] text-pearl"
         accessibilityLabel={fillTemplate(en.chat.maniMessageLabel, { message: greeting })}
       >
         {greeting}

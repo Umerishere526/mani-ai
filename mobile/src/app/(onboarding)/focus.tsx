@@ -41,7 +41,8 @@ export default function FocusScreen() {
   return (
     <OnboardingShell fit route={ROUTE}>
       <View className="flex-1">
-        <View className="gap-3">
+        {/* The title and its line set a little lower on the screen (Manasa, 2026-12-16). */}
+        <View className="mt-2 gap-3">
           <Heading className="text-center">{en.onboarding.focus.title}</Heading>
           <BodyText className="text-center">{en.onboarding.focus.intro}</BodyText>
         </View>

@@ -9,6 +9,8 @@ import { DotFormation } from './dot-formation';
 
 /** The formation's size before playback, against its full size. */
 const SMALL_OF_FULL = 0.62;
+/** How long it takes to grow to full size once playback starts: gradual (Manasa, 2026-12-16). */
+const ENLARGE_MS = 1600;
 
 export interface PlayerFormationProps {
   type: FormationType;
@@ -29,7 +31,7 @@ export function PlayerFormation({ type, color, gradient, size, enlarged, playing
   const scale = useSharedValue(enlarged ? 1 : SMALL_OF_FULL);
 
   useEffect(() => {
-    scale.set(withTiming(enlarged ? 1 : SMALL_OF_FULL, { duration: 900, easing: Easing.inOut(Easing.cubic) }));
+    scale.set(withTiming(enlarged ? 1 : SMALL_OF_FULL, { duration: ENLARGE_MS, easing: Easing.inOut(Easing.cubic) }));
   }, [enlarged, scale]);
 
   const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));

@@ -1,5 +1,5 @@
-// ABOUTME: Groups a set of SettingsRow items under an uppercase section label, with
-// ABOUTME: consistent spacing between sections.
+// ABOUTME: Groups a set of SettingsRow items under a small uppercase section label, in the drawer's
+// ABOUTME: section-label style, with consistent spacing between sections.
 
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
@@ -12,11 +12,9 @@ export interface SettingsSectionProps {
 
 export function SettingsSection({ title, children }: SettingsSectionProps) {
   return (
-    <View className="mb-6">
-      <Text className="mb-2 px-4 font-body-semibold text-xs uppercase tracking-[1px] text-secondary-400">
-        {title}
-      </Text>
-      <View className="gap-1">{children}</View>
+    <View className="mt-8">
+      <Text className="mb-1 font-body text-[11px] uppercase tracking-[2px] text-stone">{title}</Text>
+      <View>{children}</View>
     </View>
   );
 }
