@@ -22,9 +22,9 @@ Manasa tested Directive and Reflective on hosted and sent emails on 2026-12-14 a
 6. **Supportive shows warmth through understanding**, not by calling the experience "painful" again and again.
 7. **The invitation is concise**: the central belief and how the framework could help.
 8. **Her threshold documents govern**, and a new governing rule goes to her for review before it is built (R442).
-9. **MANI decides first whether a reply needs a question** (her message of 2026-12-16, R443): one focused question
+9. **MANI decides first whether a reply needs a question** (her message of 2026-12-16, R493): one focused question
    only when something is still unclear and the answer would change how MANI helps; a direct request is answered
-   directly; a concern already made clear is acknowledged. She will mark two or three turns herself (R444).
+   directly; a concern already made clear is acknowledged. She will mark two or three turns herself (R494).
 
 muhammad added two things on 2026-12-15 that bind the same way:
 
@@ -108,7 +108,7 @@ $1.01 in all; every run is in the journal note `reply-decides-whether-to-ask-202
   example word "painful" is still in the `feeling_named` description and in `OFFER_CONSIDERS`.
 - **Most questions begin "What" or "How".** In her six threshold conversations 87% of MANI's replies ask a
   question and 81% of those are What or How questions. She answered on 2026-12-16 that the change she wants is in
-  whether a reply asks at all (R443), and that a yes-or-no question or a brief lead-in is fine when it fits.
+  whether a reply asks at all (R493), and that a yes-or-no question or a brief lead-in is fine when it fits.
 - **A stage can be passed on a word that answers nothing.** A stray "Start" typed after Try it moved A to B.
 - **An offer as early as the second message** when the person gives everything at once. Manasa accepts this.
 - **After Feel the same or I'm not sure yet at the end**, the conversation returns to practical, and if new steps
@@ -169,7 +169,7 @@ On `fix/invitation-opens-on-the-belief`, against `main`.
 | `backend/tests/` | `unit/test_decide.py`, `test_phase.py`, `test_facts.py`, `test_composer.py`, `test_abcde_content.py`, `integration/test_turn.py` |
 | `chat-tester/test_trace_view.py` | One fixture names `answer_changes` |
 | `backend/PORT-STATUS.md` | The feelings-buttons entry, the "most helpful" entry, the framework entry, the goodbye entry, the acknowledgement entry, the one-question entry, the "Phase 1 follows her benchmarks" entry |
-| `docs/client/` | One Conflicts row; her message of 2026-12-16 filed, with R443 and R444 and its index row |
+| `docs/client/` | One Conflicts row; her message of 2026-12-16 filed, with R493 and R494 and its index row |
 | `mani-vault/Journal/` | `feelings-buttons-once-at-the-end-2026-12-15.md`, `instruction-contradictions-review-2026-12-15.md`, `reply-decides-whether-to-ask-2026-12-16.md`, and entries in `no-framework-in-four-client-chats-2026-12-13-reruns.md` |
 
 ## 4. Changes made
@@ -256,14 +256,14 @@ In the order I would take them.
    example exchanges end on a question, and the reply has no place to end on an acknowledgement. It recommends a
    choice of ending made before the words, then removing the per-turn report of unknown areas. muhammad has not
    ruled. It also found that her first example of 2026-12-16 lands on a turn of her own workplace threshold
-   conversation where all three styles ask a question: that contradiction goes to her before anything is built. Her marked turns (R444) will say which
+   conversation where all three styles ask a question: that contradiction goes to her before anything is built. Her marked turns (R494) will say which
    of these questions she counts as faults: her own threshold chats ask in 87% of replies. One specific cause is
    untried: the 2026-12-11 decision that "at stake" counts as heard only once they say what the feared outcome
    would do to them, which MANI uses as a bar to reach.
 1. **Finish the message to Manasa.** muhammad has the draft (what was worked on, tied to her emails; retest
    results; what is not right yet; where to test). Her answer on how questions begin and end came on 2026-12-16
-   (R443). Still to add: the point "One feelings check, at the end… Are you comfortable with that?"; what was built
-   for R443 and, plainly, that it works for a direct request and not yet before the framework, with today's
+   (R493). Still to add: the point "One feelings check, at the end… Are you comfortable with that?"; what was built
+   for R493 and, plainly, that it works for a direct request and not yet before the framework, with today's
    transcripts so her marks land on current behaviour; the Supportive assessment; that an offer can come as early
    as the second message; the Expo Go line once muhammad has checked the build. Plain language: she is not
    technical.

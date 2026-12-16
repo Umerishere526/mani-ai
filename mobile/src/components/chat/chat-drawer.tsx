@@ -77,7 +77,7 @@ export function ChatDrawer({ visible, threads, onClose, onNewChat, onNavigate, o
             onThreadPress={(threadId) => afterClose(() => onThreadPress(threadId))}
           />
           <View className="min-h-4" style={{ flex: 1, maxHeight: 120 }} />
-          <DrawerLinks />
+          <DrawerLinks onNavigate={(href) => afterClose(() => onNavigate(href))} />
         </ScrollView>
       </Animated.View>
     </View>

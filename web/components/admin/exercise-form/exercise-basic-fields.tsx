@@ -1,23 +1,17 @@
-// ABOUTME: Field group for ExerciseForm — title, description, home-screen toggle, display order.
+// ABOUTME: Field group for ExerciseForm — title, description, Daily Practice position, display order.
 // ABOUTME: Split out from exercise-form.tsx to keep the parent component under the line cap.
 
 import type { AdminExercise } from "@/types";
 import dictionary from "@/dictionaries/en.json";
-import { FORM_CHECKBOX_CLASSES, FORM_INPUT_CLASSES, FORM_LABEL_CLASSES, FORM_HELPER_CLASSES } from "../form-field-classes";
+import { FORM_INPUT_CLASSES, FORM_LABEL_CLASSES, FORM_HELPER_CLASSES } from "../form-field-classes";
 
 const STRINGS = dictionary.admin.forms.exercise;
 
 interface ExerciseBasicFieldsProps {
   exercise?: AdminExercise;
-  showOnHomeScreen: boolean;
-  onShowOnHomeScreenChange: (value: boolean) => void;
 }
 
-export function ExerciseBasicFields({
-  exercise,
-  showOnHomeScreen,
-  onShowOnHomeScreenChange,
-}: ExerciseBasicFieldsProps) {
+export function ExerciseBasicFields({ exercise }: ExerciseBasicFieldsProps) {
   return (
     <>
       <div>
@@ -51,20 +45,18 @@ export function ExerciseBasicFields({
       </div>
 
       <div>
-        <label className="flex items-center gap-2">
-          <input
-            type="checkbox"
-            name="showOnHomeScreen"
-            value="true"
-            checked={showOnHomeScreen}
-            onChange={(e) => onShowOnHomeScreenChange(e.target.checked)}
-            className={FORM_CHECKBOX_CLASSES}
-          />
-          <span className="mb-0 text-[0.9375rem] font-medium text-mani-text">
-            {STRINGS.showOnHomeScreenLabel}
-          </span>
+        <label htmlFor="dailyPracticePosition" className={FORM_LABEL_CLASSES}>
+          {STRINGS.dailyPracticePositionLabel}
         </label>
-        <p className={FORM_HELPER_CLASSES}>{STRINGS.showOnHomeScreenHelper}</p>
+        <input
+          id="dailyPracticePosition"
+          name="dailyPracticePosition"
+          type="number"
+          min={1}
+          defaultValue={exercise?.dailyPracticePosition ?? ""}
+          className={FORM_INPUT_CLASSES}
+        />
+        <p className={FORM_HELPER_CLASSES}>{STRINGS.dailyPracticePositionHelper}</p>
       </div>
 
       <div>

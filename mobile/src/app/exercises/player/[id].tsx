@@ -5,7 +5,8 @@ import { useEffect } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import { useWindowDimensions, View } from "react-native";
 import Animated, { FadeOut } from "react-native-reanimated";
-import { AppHeader, BottomNav, ProgressBar } from "@/components/shared";
+import { AppHeader, BottomNav } from "@/components/shared";
+import { cn, titleLines } from "@/lib/utils";
 import { BodyText, Heading } from "@/components/onboarding";
 import { ExerciseFeedback, FavoriteButton, LibraryLoading, PlaybackBar, PlayerControls, PlayerFormation } from "@/components/exercises";
 import { useExercisePlayback } from "@/hooks/useExercisePlayback";
@@ -15,7 +16,6 @@ import { getExercise } from "@/lib/api/exercises";
 import { formationType } from "@/lib/dot-formations";
 import { LIBRARY_TEXT, topicPalette } from "@/lib/library-palette";
 import { recordRecentExercise } from "@/lib/recent-exercises";
-import en from "@/dictionaries/en.json";
 
 const MAX_FORMATION_SIZE = 360;
 const SKIP_SECONDS = 15;
@@ -25,7 +25,7 @@ export default function ExercisePlayerScreen() {
   const { width, height } = useWindowDimensions();
   const loaded = useLoad(id ?? null, () => getExercise(id ?? ""));
   const exercise = loaded.data;
-  const playback = useExercisePlayback(exercise?.audioUrl ?? null, (exercise?.durationMinutes ?? 0) * 60);
+  const playback = useExercisePlayback(exercise?.id ?? null, exercise?.audioUrl ?? null, (exercise?.durationMinutes ?? 0) * 60);
   const feedback = useExerciseRating(id ?? "");
   const formationSize = Math.min(width - 48, MAX_FORMATION_SIZE, height * 0.4);
   const type = formationType(exercise?.type ?? typeName ?? null);
@@ -42,27 +42,23 @@ export default function ExercisePlayerScreen() {
         transparent
         iconColor={LIBRARY_TEXT.title}
         onBack={() => router.back()}
+        showWordmark={false}
         onNewChatPress={() => router.push({ pathname: "/chat", params: { requestNewThread: "true" } })}
-        center={
-          <ProgressBar
-            progress={playback.progress}
-            fillColor={palette.accent}
-            trackColor={LIBRARY_TEXT.track}
-            accessibilityLabel={en.exercises.exerciseProgressLabel}
-          />
-        }
       />
       {exercise ? (
         <View className="flex-1 items-center px-6 pb-10">
-          <View className="mt-5 flex-row items-center">
-            <Heading level={2} className="text-center" style={{ color: LIBRARY_TEXT.title }}>{exercise.title}</Heading>
+          {/* Lower once it plays, into the room the description leaves (Manasa, 2026-12-15). */}
+          <View className={cn("flex-row items-center", playback.hasStarted ? "mt-12" : "mt-8")}>
+            <Heading level={2} className="text-center text-[25px] leading-[32px]" style={{ color: LIBRARY_TEXT.title }}>
+              {titleLines(exercise.title)}
+            </Heading>
             <View className="absolute -right-12">
               <FavoriteButton exerciseId={exercise.id} />
             </View>
           </View>
           {playback.hasStarted ? null : (
             <Animated.View exiting={FadeOut.duration(400)}>
-              <BodyText className="mt-4 max-w-[260px] text-center text-[12px] leading-[18px]" style={{ color: palette.description }}>
+              <BodyText className="mt-7 max-w-[280px] text-center text-[15px] leading-[22px]" style={{ color: palette.description }}>
                 {exercise.description}
               </BodyText>
             </Animated.View>
@@ -81,7 +77,7 @@ export default function ExercisePlayerScreen() {
             />
           </View>
 
-          <PlaybackBar progress={playback.progress} elapsedSeconds={playback.elapsedSeconds} totalSeconds={playback.totalSeconds} color={palette.accent} timerColor={palette.timer} />
+          <PlaybackBar progress={playback.progress} elapsedSeconds={playback.elapsedSeconds} totalSeconds={playback.totalSeconds} color={palette.accent} timerColor={palette.timer} onSeek={playback.seekTo} />
           <View className="mt-4 h-14 justify-center">
             {playback.isComplete ? (
               <ExerciseFeedback rating={feedback.rating} onRate={feedback.rate} />

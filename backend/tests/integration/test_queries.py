@@ -296,28 +296,35 @@ async def test_config_tables_are_readable_and_seeded(users):
     assert all(f.phases[0] == "offering" for f in frameworks)
 
 
-async def test_the_library_listing_is_the_whole_catalog_home_items_included(alice):
-    """The library page shows everything; only `GET /home` narrows to the home items."""
+async def test_daily_practice_holds_its_rotation_in_order_and_the_library_still_lists_everything(alice):
+    """Home's Daily Practice is the exercises given a place in the rotation, in that order; the Library keeps them;
+    and clearing an exercise's place takes it out of the rotation."""
     from mani.db import exercises, pool
 
     async with pool.as_admin() as conn:
-        home, shelf = [
+        second, first, shelf = [
             await conn.fetchval(
-                "insert into admin.exercises (title, category, audio_path, show_on_home_screen)"
+                "insert into admin.exercises (title, category, audio_path, daily_practice_position)"
                 " values ($1, $2, $3, $4) returning id",
-                title, category, f"test-{title}.mp3", on_home,
+                title, category, f"test-{title}.mp3", position,
             )
-            for title, category, on_home in (("Home", "home", True), ("Shelf", "Burnout", False))
+            # Titles and topics that sort against the rotation, so only the positions can give its order.
+            for title, category, position in (("A second", "Anxiety", 2), ("Z first", "Stress", 1), ("Shelf", "Burnout", None))
         ]
     try:
         everything = {e.id for e in await exercises.list_active(alice)}
-        on_home = {e.id for e in await exercises.list_active(alice, home_screen=True)}
-        assert {home, shelf} <= everything
-        assert home in on_home and shelf not in on_home
+        rotation = [e.id for e in await exercises.list_active(alice, daily_practice=True) if e.id in {first, second, shelf}]
+        assert {first, second, shelf} <= everything
+        assert rotation == [first, second]
+
+        async with pool.as_admin() as conn:
+            await exercises.update(conn, first, exercises.ExerciseInput(daily_practice_position=None))
+        rotation = [e.id for e in await exercises.list_active(alice, daily_practice=True) if e.id in {first, second, shelf}]
+        assert rotation == [second]
     finally:
         async with pool.as_admin() as conn:
             await conn.execute(
-                "delete from admin.exercises where id = any($1::uuid[])", [home, shelf]
+                "delete from admin.exercises where id = any($1::uuid[])", [first, second, shelf]
             )
 
 

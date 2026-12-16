@@ -1,27 +1,39 @@
 // ABOUTME: Home with its data: the greeting by name (a first greeting until any conversation exists), today's exercise
-// ABOUTME: (GET /v1/exercises/home), and the latest favourite and most recent exercise named under their capsules.
+// ABOUTME: in the Daily Practice rotation (GET /v1/exercises/home), the latest favourite and the most recent exercise.
 
+import { useEffect, useState } from 'react';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useFavorites } from '@/hooks/useFavorites';
+import { useSession } from '@/hooks/useSession';
+import { earlyOr } from '@/lib/api/early-loads';
 import { useLoad } from '@/hooks/useLoad';
 import { useRecentExercises } from '@/hooks/useRecentExercises';
 import { getExercises, getHomeExercises } from '@/lib/api/exercises';
 import { listThreads } from '@/lib/api/threads';
+import { dailyPractice } from '@/lib/home/daily-practice';
+import { firstDailyPracticeDay } from '@/lib/home/daily-practice-store';
 import { greeting } from '@/lib/home/greeting';
 import { inOrder } from '@/lib/library-lists';
 import { useOnboarding } from '@/providers';
 import { HomeScreenContent } from './home-screen-content';
 
 export function HomeScreen() {
-  const { nickname } = useOnboarding();
-  const home = useLoad('home', getHomeExercises);
+  const { nickname, hasChatted: chattedAtLaunch } = useOnboarding();
+  const userId = useSession().session?.user?.id ?? '';
+  const home = useLoad('home', () => earlyOr(`home:${userId}`, getHomeExercises));
   const threads = useLoad('threads', listThreads);
-  const catalog = useLoad('catalog', getExercises);
+  const catalog = useLoad('catalog', () => earlyOr(`catalog:${userId}`, getExercises));
   const favorites = useFavorites();
   const recent = useRecentExercises();
-  const hasChatted = (threads.data?.threads?.length ?? 0) > 0;
-  const daily = home.data?.[0] ?? null;
+  // The profile read at launch decides the greeting from the first frame; the thread list catches a first conversation
+  // had since then.
+  const hasChatted = chattedAtLaunch || (threads.data?.threads?.length ?? 0) > 0;
+  const [firstDay, setFirstDay] = useState<number | null>(null);
+  useEffect(() => {
+    firstDailyPracticeDay(new Date()).then(setFirstDay);
+  }, []);
+  const daily = firstDay === null ? null : dailyPractice(home.data ?? [], new Date(), firstDay);
   // Favourites are kept in the order they were added and recent ones newest first.
   const latestFavorite = inOrder(favorites.ids, catalog.data ?? []).at(-1);
   const latestRecent = inOrder(recent.ids, catalog.data ?? [])[0];
@@ -33,7 +45,6 @@ export function HomeScreen() {
     <>
       <HomeScreenContent
         greeting={greeting(nickname, hasChatted)}
-        greetingKnown={threads.data !== null || threads.failed}
         dailyPracticeTitle={daily?.title}
         favoriteTitle={latestFavorite?.title}
         recentTitle={latestRecent?.title}

@@ -2,7 +2,7 @@
 type: journal
 date: 2026-12-16
 tags: [journal, cadence, questions, client-feedback, design]
-summary: "Manasa, 2026-12-16 (R443): MANI decides first whether a reply needs a question. Traces showed it asked on 101 of 101 free replies before the framework; the reply now states what the answer would change (answer_changes) before any question. First live run: no change, 9 of 9 free replies still asked."
+summary: "Manasa, 2026-12-16 (R493): MANI decides first whether a reply needs a question. Traces showed it asked on 101 of 101 free replies before the framework; the reply now states what the answer would change (answer_changes) before any question. First live run: no change, 9 of 9 free replies still asked."
 failed:
   - "Tried allowing a reply to end without a question by a sentence in mani.md alone (2026-12-15); in 320 local replies of 2026-12-15 every reply before the framework that was free to ask still asked, because the reply's fields were built around a question and why_now only ever justified the one chosen."
   - "Tried a field the reply fills before any question (answer_changes: what is unclear and what the answer would change); in three chats up to the offer on 2026-12-16 all 9 replies free to ask still asked, and the field was filled with a justification each time ('would clarify what is at stake'), as why_now was. The questions come from the areas to understand before the offer, not from the field's wording."
@@ -20,7 +20,7 @@ failed:
 
 ## What she asked
 
-Manasa's message of 2026-12-16 ([[2026-12-16-manasa-how-a-reply-ends]] in `docs/client/messages/`, R443 and R444):
+Manasa's message of 2026-12-16 ([[2026-12-16-manasa-how-a-reply-ends]] in `docs/client/messages/`, R493 and R494):
 the change is in how MANI decides whether a reply needs a question at all. Ask one focused question only when
 something is still unclear and the answer would change how MANI helps. She will mark two or three turns herself.
 

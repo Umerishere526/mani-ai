@@ -25,7 +25,6 @@ interface ExerciseFormProps {
 export function ExerciseForm({ exercise, submitLabel = STRINGS.defaultSubmit }: ExerciseFormProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const [showOnHomeScreen, setShowOnHomeScreen] = useState(exercise?.showOnHomeScreen ?? false);
   const { audioPath, durationMinutes, fileName, isUploading, uploadError, upload } = useExerciseAudioUpload({
     audioPath: exercise?.audioPath ?? null,
     durationMinutes: exercise?.durationMinutes ?? null,
@@ -49,11 +48,7 @@ export function ExerciseForm({ exercise, submitLabel = STRINGS.defaultSubmit }: 
 
   return (
     <form onSubmit={handleSubmit} className="max-w-2xl space-y-6">
-      <ExerciseBasicFields
-        exercise={exercise}
-        showOnHomeScreen={showOnHomeScreen}
-        onShowOnHomeScreenChange={setShowOnHomeScreen}
-      />
+      <ExerciseBasicFields exercise={exercise} />
 
       <ExerciseClassificationFields exercise={exercise} />
 

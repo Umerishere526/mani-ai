@@ -4,7 +4,7 @@
   MANI's questions to begin and end, which followed
   [her emails of 2026-12-15](2026-12-15-manasa-framework-readiness-and-refinements.md). Her words are kept exactly
   as sent; the time it was sent is not recorded. muhammad's question to her is not recorded here.
-- **Requirements drawn from it:** R443 and R444 in [requirements.md](../requirements.md); it sharpens R431.
+- **Requirements drawn from it:** R493 and R494 in [requirements.md](../requirements.md); it sharpens R431.
 - **What it overrides:** nothing. "At most one purposeful question" was already confirmed on 2026-12-15 (R431).
 - **Left out for privacy:** nothing.
 

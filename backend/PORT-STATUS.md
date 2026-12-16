@@ -487,7 +487,7 @@ the same change as the work.**
   understood, an observation, a direct answer or a practical next step that still gives them somewhere to go, never on
   an invitation to say more. A framework stage's own question is asked for the stage. "I don't know" or a short answer
   is never by itself a reason to ask nothing: it means ask a smaller one**
-  Because Manasa, 2026-12-16 (R443): the change she asks for is in how MANI decides whether a reply needs a question
+  Because Manasa, 2026-12-16 (R493): the change she asks for is in how MANI decides whether a reply needs a question
   at all, and in the local chats of 2026-12-15 all 101 replies before the framework that were free to ask did (changed
   2026-12-16: the reply states what their answer would change, `reply.Question.answer_changes`, before it writes a
   question; a run of questions after the conclusion now counts in Directive too). One purposeful question is a
@@ -1888,6 +1888,14 @@ Earlier:
 - The three styles still differ little in length and question rate. Schema field order was the lever that worked
   for openers; more prose rules did not.
 - Revisit the grief veto (Behavioral Activation after loss words) with real transcripts.
+
+- **Home's Daily Practice is a rotation the admin portal orders by each exercise's Daily Practice position: a person
+  sees position 1 on their first day, the next at each local midnight, and the first again after the last. The first
+  day is kept on the phone. Only recorded exercises are shown.** Because Manasa set seven exercises in rotation order,
+  starting with Breathe In Calm, and every investor's first look should be the first of them (muhammad, 2026-12-15).
+  `admin.exercises.daily_practice_position` (`20261215130000_exercise_daily_practice_position.sql`),
+  `exercises.list_active(daily_practice=True)`, `mobile/src/lib/home/daily-practice.ts`; `test_queries.py`
+  (`test_daily_practice_holds_its_rotation_in_order...`), `daily-practice.test.ts`.
 
 ## Open engineering
 

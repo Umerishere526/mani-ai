@@ -8,3 +8,5 @@ export { groupThreadsByDate, getDateGroup, type DateGroup, type GroupedThreadRow
 export { fillTemplate } from "./fill-template";
 export { isValidEmail } from "./is-valid-email";
 export { errorMessage } from "./error-message";
+export { seekPosition } from "./seek-position";
+export { titleLines } from "./title-lines";

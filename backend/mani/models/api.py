@@ -193,6 +193,8 @@ class ProfileOut(BaseModel):
     chat_paused_until: dt.datetime | None = None
     # The number the pause's pop-up leads with, "911" or "988"; null when no pause runs or it kept no kind.
     chat_paused_lead: Literal["911", "988"] | None = None
+    # Whether any conversation of theirs holds a message, so Home greets them as returning from its first frame.
+    has_chatted: bool = False
 
 
 FeedbackRating = Literal["up", "down"]
@@ -237,7 +239,8 @@ class ExerciseOut(BaseModel):
     # Rounded to the nearest 30 seconds (0.5 minutes), the length the apps show.
     duration_minutes: float | None = None
     display_order: int = 0
-    show_on_home_screen: bool = False
+    # Its place in Home's Daily Practice rotation, 1 first; null when it is not in the rotation.
+    daily_practice_position: int | None = None
     framework_id: str | None = None
     # False for an item the client has not recorded yet: shown as coming soon, with no audio_url.
     recorded: bool

@@ -250,7 +250,7 @@ Snapshot taken automatically whenever `admin.prompts` is edited via the admin AP
 | 7 | `audio_path` | text | required | Storage path, signed on demand by `mani/storage.py`. |
 | 8 | `duration_minutes` | numeric(5,2) | optional | |
 | 9 | `display_order` | integer | default `0` | |
-| 10 | `show_on_home_screen` | boolean | default `false` | |
+| 10 | `daily_practice_position` | smallint | optional, `>= 1` | Its place in Home's Daily Practice rotation, 1 first; null keeps it out. Set in the admin portal. |
 | 11 | `is_active` | boolean | default `true` | |
 | 12 | `created_at` | timestamptz | default `now()` | |
 | 13 | `updated_at` | timestamptz | default `now()` | |

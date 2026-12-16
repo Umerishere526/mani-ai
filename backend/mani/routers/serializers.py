@@ -105,16 +105,17 @@ def to_turn(turn: Turn) -> TurnOut:
     )
 
 
-def to_profile(profile: Profile | None, pause: Pause | None = None) -> ProfileOut:
-    paused = {
+def to_profile(profile: Profile | None, pause: Pause | None = None, *, has_chatted: bool = False) -> ProfileOut:
+    shared = {
+        "has_chatted": has_chatted,
         "chat_paused_from": pause.started_at if pause else None,
         "chat_paused_until": pause.ends_at if pause else None,
         "chat_paused_lead": pause_mod.lead(pause) if pause else None,
     }
     if profile is None:
-        return ProfileOut(**paused)
+        return ProfileOut(**shared)
     return ProfileOut(
-        **paused,
+        **shared,
         nickname=profile.nickname,
         topics=profile.topics,
         support_style=profile.support_style,
