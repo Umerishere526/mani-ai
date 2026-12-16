@@ -40,17 +40,25 @@ approval, and no paid run starts without it. There are no evals.
 ## 2. Current state
 
 **Branches.** PR #72 was merged into `main` as `fd03d6c0` on 2026-12-15. The work since is on
-`fix/invitation-opens-on-the-belief`, four commits, `3e02d4af`, `de9663e2`, `e64cc3fc` and `8a2a0961`, **pushed,
-not merged, not deployed**. No pull request is open: muhammad opens and merges his own. `origin/main` is 38 commits
-ahead of the branch (more than the one mobile PR, #79, noted earlier); the branch has not been updated onto it.
-The working tree is clean apart from this file.
+`fix/invitation-opens-on-the-belief`: five commits, `3e02d4af`, `de9663e2`, `e64cc3fc`, `8a2a0961` and `207923df`,
+then the merge of `main` (`95b34246`, 2026-12-16, `main` at `1554926b`, PR #80). **Pushed, not merged, not
+deployed.** muhammad has a pull request open for it and merges it himself.
+
+**The merge of `main` (`95b34246`).** Two files conflicted, `docs/client/README.md` and
+`docs/client/requirements.md`: both branches had added rows at the end, and every row from both is kept. `main` had
+already taken R443 and R444 for the Expo Go review, so the two requirements from Manasa's message of 2026-12-16 on
+how a reply ends are **R493 and R494**. The references in `backend/PORT-STATUS.md`, this file, the filed message
+and the journal note follow; the commit messages of `e64cc3fc` and `8a2a0961` still say R443 and R444. Nothing of
+the branch's chat work was changed by the merge. Not ours and left as it is: `main`'s
+`2026-12-15-manasa-slack-logout-audio-chat-library-order.md` and its R491 row cite "R444" for resuming a chat after
+relaunch; that requirement is R447.
 
 **Hosted runs PR #72 only.** It was seeded on 2026-12-15 about 12:00 PST (mani v9, phases v6, style_directive v4,
 style_reflective v4, style_supportive v3; database `aipgficduzufstilndbw`, API `mani-api-mymani.vercel.app`). A
 check chat on hosted after the seed passed. The local database is seeded with the branch (mani v79, phases v65,
 style_directive v15, style_reflective v17, style_supportive v12).
 
-**Tests.** 855 backend tests pass on `8a2a0961`. The chat-tester's trace-view tests pass (one fixture changed).
+**Tests.** 851 backend tests pass on the merge, `95b34246` (850 on `207923df`, plus one from `main`). The chat-tester's trace-view tests pass (one fixture changed).
 Mobile tests were not run; nothing there changed.
 
 **Prompt sizes.** The limit is **31,300** characters (`test_facts.PROMPT_BUDGET`), plus 2,650 for the reply that
@@ -126,6 +134,13 @@ $1.01 in all; every run is in the journal note `reply-decides-whether-to-ask-202
 
 **Local setup a new session will trip on**
 
+- **The local database and `main`'s migrations.** `main` brought `20261215130000_exercise_daily_practice_position`
+  and `20261215150000_drop_exercise_home_flag`; without them 176 backend tests fail on a missing column. They are
+  applied locally, by running the two files and recording their versions, because `supabase migration up --local`
+  refuses: the local database records `20261130190242`, a migration from another branch that is not in this
+  folder. `20261208100000_profile_feeling_membership` is still not applied locally; no test needs it. The next
+  migration will meet the same refusal: `supabase db reset` clears it but also wipes local chats and traces, so
+  ask muhammad first.
 - **After an edit in `backend/content/`**, run `python scripts/seed.py` from `backend/` and `touch backend/main.py`.
 - **To seed hosted:** from `backend/`, `set -a && source .env.hosted && set +a && python scripts/seed.py`. Print
   the target host first and ask muhammad. Never run `seed_exercises.py` against hosted. **Deploy and seed
@@ -267,8 +282,9 @@ In the order I would take them.
    transcripts so her marks land on current behaviour; the Supportive assessment; that an offer can come as early
    as the second message; the Expo Go line once muhammad has checked the build. Plain language: she is not
    technical.
-2. **Merge, deploy and seed hosted, together**, when muhammad says, showing the target first. Update the branch
-   onto `main` first. Then one hosted check chat on the no-options ending; ask before the run.
+2. **Merge, deploy and seed hosted, together**, when muhammad says, showing the target first. The branch holds
+   `main` as of `1554926b`; merge `main` again if it has moved. Hosted needs `main`'s two migrations of 2026-12-15
+   if they are not there yet. Then one hosted check chat on the no-options ending; ask before the run.
 3. **Review finding 4**: the Reflective `DUE_PACE` line allows one question before the offer, and the offer reply
    now asks nothing. They can both hold (the question comes in an earlier reply), but the line reads as if not.
    Show wording first. Then check findings 1, 2, 8, 9, 10 and 13 and bring each with a recommendation.
