@@ -551,12 +551,8 @@ async def _apply(
     if judgment.surfaces and response.line and not judgment.pausing:
         text = crisis.with_line(text, response.line, response.resource, before=asked)
     prompts = decision.prompts
-    due = (phase.current(record, running, open_offer) == phase.UNDERSTAND and not holding
-           and decide_mod.offer_due(record, person_messages))
-    considered = due and decide_mod.offer_considers(record, person_messages)
     updates, after = _updates(ctx, reply, decision, judgment, record=record, check=check, answering=answering,
-                              wants_title=wants_title, entry=entry, notes=notes, due=due, considered=considered,
-                              holding=holding)
+                              wants_title=wants_title, entry=entry, notes=notes, holding=holding)
     pair = await messages_db.create_pair(
         conn, ctx.thread.id, content, text, selected_prompt=tapped.label if tapped else None,
         prompt_options=[p.model_dump(mode="json", exclude_none=True) for p in prompts] or None,
@@ -578,7 +574,6 @@ async def _apply(
         "belief_shown": reply.signals.belief_shown.strip(),
         "heavy": reply.question.heavy.strip() or None,
         "disagrees": reply.question.disagrees.strip() or None,
-        "offer_due": due or None,
         "action": reply.action, "framework": reply.framework, "stage": reply.stage,
         "acknowledgement": {"text": reply.acknowledgement.strip(), "shown": shows_acknowledgement(
             reply, style=resolve_style(
@@ -668,8 +663,7 @@ def _ledger_entry(reply: TurnReply, text: str, asked: str, *, open_chat: bool) -
 
 
 def _updates(ctx, reply: TurnReply, decision, judgment, *, record, check, answering, wants_title,
-             entry: dict | None, notes: str, due: bool = False, considered: bool = False,
-             holding: bool = False) -> tuple[threads.ThreadUpdates, dict]:
+             entry: dict | None, notes: str, holding: bool = False) -> tuple[threads.ThreadUpdates, dict]:
     """The thread's changes and its record after this turn. `entry`: what the reply asked and gave, None when the
     fixed words went out in its place. `notes`: Mani's notes as kept, the model's or code's line for what it sent. A
     guarded turn, or one whose words were replaced, moves no phase. A turn held for safety (`holding`) is never told the
@@ -680,12 +674,7 @@ def _updates(ctx, reply: TurnReply, decision, judgment, *, record, check, answer
                               stopped=decision.stopped_at)
     after = rec.with_answer(after, reply.question.answered)
     if not holding:
-        after = rec.with_belief(after, reply.signals.belief_shown, bool(reply.signals.framework_unfit))
-    # `due`: the offer was due on this reply; one that made it leaves the count unread, since it is no longer due.
-    # `considered`: this reply was told what Mani does not know yet, to consider before the framework.
-    if not holding:
-        after = rec.with_areas_unknown(after, decide_mod.unknown_areas(reply))
-    after = rec.with_offer_held(after, due, considered=considered)
+        after = rec.with_belief(after, reply.signals.belief_shown)
     if pending := reply.request_open.strip()[:rec.REQUEST_CHARS]:
         after[rec.PENDING_REQUEST] = pending
     else:

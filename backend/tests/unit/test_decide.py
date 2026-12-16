@@ -1,7 +1,7 @@
 # ABOUTME: What code does with the turn's reply: which offer is made or refused, how far a framework moves, when it
 # ABOUTME: finishes or is declined, and which buttons the person sees. The model's text is never touched here.
 
-from mani.chat.decide import closing_buttons, decide, offer_due, offer_live, set_aside_offer, stage_of, unknown_areas
+from mani.chat.decide import closing_buttons, decide, offer_live, set_aside_offer, stage_of, unknown_areas
 from mani.chat.reply import Question, Safety, Signals, TurnReply, Understood
 from mani.chat.taps import TapEvent
 from mani.chat.techniques import Registry
@@ -415,19 +415,6 @@ def test_an_ask_for_the_framework_brings_it_back_after_a_no_or_a_set_that_was_no
         assert labels(decided(reply(action="offer", framework="abcde", signals=ASKS), record=record)) == OFFER_LABELS
     completed = decided(reply(action="offer", framework="abcde", signals=ASKS), record={"finished": ["abcde"]})
     assert completed.refused == ["offer"] and completed.prompts == []
-
-
-def test_the_offer_is_due_once_a_belief_in_their_words_is_recorded_and_nothing_stands_against_it():
-    """Lolly's four chats of 2026-12-12 and the rerun of 2026-12-13: allowed to offer from their fifth message, Mani
-    kept asking questions, once for 19 replies. Her ABCDE document names what an offer needs: the belief connected to
-    what happened. So a belief recorded from their own words makes the offer due, and with none it is never due."""
-    belief = {"belief_shown": "he doesn't seem to be happy with the quality of work"}
-    assert offer_due(belief, 2) and offer_due(belief, 12)
-    assert not offer_due({}, 9), "no belief or troubling thought in their words: Mani keeps understanding"
-    assert not offer_due(belief, 1), "never in the reply to their first message"
-    for against in ({"unfit_last": True}, {"offer_made": True}, {"set_aside": True}, {"declined": ["abcde"]},
-                    {"finished": ["abcde"]}, {"offer_barred": True}, {"safety_track": True}):
-        assert not offer_due({**belief, **against}, 9), against
 
 
 def test_one_framework_is_worked_through_in_a_conversation_and_the_other_is_never_offered_after_it():

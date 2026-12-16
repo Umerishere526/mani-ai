@@ -31,20 +31,8 @@ FINISHED = "finished"
 # fully give, as that reply wrote it; shown to the next turn until a reply gives it (muhammad's email of 2026-11-25:
 # "MANI remembers and keeps user requests in mind on every turn").
 PENDING_REQUEST = "pending_request"
-# The belief or troubling thought Mani's last reply recorded from their words, and whether that reply said the
-# framework would not help them now: what makes the offer due, or holds it back, on the next reply.
+# The belief or troubling thought Mani's last reply recorded from their words.
 BELIEF_SHOWN = "belief_shown"
-UNFIT_LAST = "unfit_last"
-# How many replies in a row held back an offer that was due, to stay with what the person had just said.
-OFFER_HELD = "offer_held"
-# The areas Mani's last reply reported it does not know yet (decide.AREAS), and how many replies considered one while
-# the offer was due. The next reply is told what is unknown, to consider before the framework; these are principles
-# that guide its judgment, and code refuses no offer over them (Manasa, 2026-12-15). After OFFER_CONSIDERED_MOST such
-# replies it is told to introduce the framework: left to itself Mani asked questions on five replies it could have
-# offered on (the rerun of 2026-12-13).
-AREAS_UNKNOWN = "areas_unknown"
-OFFER_CONSIDERED = "offer_considered"
-OFFER_CONSIDERED_MOST = 4
 # The most of the belief kept: connected beliefs are said together, so it may run to two sentences.
 BELIEF_CHARS = 300
 REQUEST_CHARS = 200
@@ -228,53 +216,11 @@ def belief_shown(record: dict) -> str:
     return record.get(BELIEF_SHOWN) or ""
 
 
-def unfit_last(record: dict) -> bool:
-    """Whether Mani's last reply said the framework would not help them now."""
-    return bool(record.get(UNFIT_LAST))
-
-
-def offer_held(record: dict) -> int:
-    """How many replies in a row held back an offer that was due."""
-    return int(record.get(OFFER_HELD) or 0)
-
-
-def areas_unknown(record: dict) -> list[str]:
-    """The areas Mani's last reply reported it does not know yet, or none."""
-    return list(record.get(AREAS_UNKNOWN) or [])
-
-
-def offer_considered(record: dict) -> int:
-    """How many replies were told what is unknown, to consider while the offer was due."""
-    return int(record.get(OFFER_CONSIDERED) or 0)
-
-
-def with_areas_unknown(record: dict, unknown: list[str]) -> dict:
-    """The record with the areas this reply reported unknown; they replace what the reply before reported."""
-    after = {key: value for key, value in record.items() if key != AREAS_UNKNOWN}
-    return {**after, AREAS_UNKNOWN: unknown} if unknown else after
-
-
-def with_offer_held(record: dict, due: bool, *, considered: bool = False) -> dict:
-    """The record after a reply written while the offer was due (`due`) counts one more reply that held it, unless
-    the reply was told what is unknown to consider (`considered`), which is counted apart, OFFER_CONSIDERED_MOST
-    times at most; a reply written while the offer was not due clears the counts."""
-    after = {key: value for key, value in record.items() if key not in (OFFER_HELD, OFFER_CONSIDERED)}
-    if not due:
-        return after
-    so_far = offer_considered(record)
-    if considered and so_far < OFFER_CONSIDERED_MOST:
-        return {**after, OFFER_HELD: offer_held(record), OFFER_CONSIDERED: so_far + 1}
-    return {**after, OFFER_HELD: offer_held(record) + 1, **({OFFER_CONSIDERED: so_far} if so_far else {})}
-
-
-def with_belief(record: dict, belief: str, unfit: bool) -> dict:
-    """The record with what this reply recorded of their belief and of the framework not helping now; each replaces
-    what the reply before recorded."""
-    after = {key: value for key, value in record.items() if key not in (BELIEF_SHOWN, UNFIT_LAST)}
+def with_belief(record: dict, belief: str) -> dict:
+    """The record with the belief this reply recorded; it replaces what the reply before recorded."""
+    after = {key: value for key, value in record.items() if key != BELIEF_SHOWN}
     if shown := _clip(belief, BELIEF_CHARS):
         after[BELIEF_SHOWN] = shown
-    if unfit:
-        after[UNFIT_LAST] = True
     return after
 
 

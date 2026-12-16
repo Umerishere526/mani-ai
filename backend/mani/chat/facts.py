@@ -29,67 +29,21 @@ NO_OFFER = "You cannot offer a set of questions in this reply: never ask whether
 # What a tap on Start says while the turn is held for safety: the set does not start, so its first line is not said.
 HELD_START = ("They tapped to start the set, but this reply is about their safety: it does not start now and you never "
               "say its line.")
-# What understand says of the offer, by their message count over the whole thread, while no offer was made and none
-# is barred: none before their OFFER_FROM_MESSAGE-th, then when it fits and would help (Lolly, 2026-12-02: "when it
-# has gathered sufficient context and determined that the framework would be appropriate and beneficial").
+# What understand says of the offer while none was made and none is barred: none in the reply to their first message
+# (OFFER_FROM_MESSAGE), then Mani decides (muhammad, 2026-12-16: with the offer due from a recorded belief, chats
+# reached the invitation at their third or fourth message, against the fifth and seventh in Lolly's threshold
+# conversations, before Mani knew what they wanted or what was at stake).
 NO_OFFER_YET = "No offer can be made yet."
-OFFER_WHEN_IT_FITS = ("Introduce the framework, before any practical steps, once you understand their situation and what "
-                      "they want, and you can say why it fits them and it would help them, never in the reply to "
-                      "something heavy they have just told you. When it would not help them now, set framework_unfit to the reason and keep understanding their "
-                      "situation. Practical help they ask for outright is given when you know enough for it to fit them, and the "
+OFFER_WHEN_IT_FITS = ("You decide when to introduce the framework. Introduce it, before any practical steps, once you "
+                      "understand what happened, what they tried, the belief their words show, how it affects them, "
+                      "what they want and what it puts at stake for them, and they have had the room to feel heard; "
+                      "never in the reply to something heavy they have just told you, and never only because a belief "
+                      "has been named. While one of these is unknown and matters to how you would help, stay with "
+                      "them and understand it, starting from what they just said. Once you understand them and the "
+                      "framework fits, introduce it in that reply: another question then adds nothing. When it would "
+                      "not help them now, set framework_unfit to the reason and keep understanding their situation. "
+                      "Practical help they ask for outright is given when you know enough for it to fit them, and the "
                       "framework is still introduced afterwards.")
-# Said in place of OFFER_WHEN_IT_FITS once the offer is due (decide.offer_due). {belief}: the belief or thought Mani's
-# last reply recorded from their words. While that reply reported an area unknown, this one is told what to consider
-# first (OFFER_CONSIDERS, decide.offer_considers); otherwise, or once that was said often enough, it is told to
-# introduce the framework (OFFER_DUE). An answer to Mani's own question is no reason to wait: it held an offer due at
-# her 5th message until her 7th (Manasa, 2026-12-14).
-AREA_NAMES = {
-    "happened": "what happened (what was said or done, and by whom)",
-    "tried": "what they have tried or how they handled it before",
-    "at_stake": "what it puts at stake for them",
-    "affects": "how it is affecting them or how they are responding",
-    "wants": "what they want",
-}
-OFFER_CONSIDERS = ("Their words show a belief or thought a framework can work on: \"{belief}\". Before you "
-                   "introduce the framework, consider what you do not yet know: {unknown}. When knowing it could "
-                   "change your understanding of the belief or whether the framework fits, this reply asks for it, "
-                   "in one question that starts from what they just said. When it could not, or their latest "
-                   "message gives it, introduce the "
-                   "framework in this reply, as your phase says. Never ask for something they already told you, "
-                   "and never go down these as a list. An observation of your own belongs in this reply when it "
-                   "helps them see something they may have overlooked. Something new or painful, a correction, "
-                   "frustration with you or help they ask for outright is answered first. When it would not help "
-                   "them now, set framework_unfit to the reason.")
-# How a due offer comes in each style (Manasa, 2026-12-14: Directive progresses more efficiently, Supportive allows
-# space for emotional acknowledgment, Reflective encourages deeper exploration). CONSIDERS_PACE goes with
-# OFFER_CONSIDERS, where the reply may ask or introduce the framework; DUE_PACE goes with OFFER_DUE, where it
-# introduces it, and Directive needs no line there.
-CONSIDERS_PACE = {
-    "directive": ("In Directive, one reply can do both: an observation and the question toward what is unknown, so "
-                  "no reply is spent on one alone."),
-    "supportive": ("In Supportive, acknowledge what they feel about it first, whether this reply asks or introduces "
-                   "the framework."),
-    "reflective": "In Reflective, the one question may instead deepen what the belief means to them.",
-}
-OFFER_DUE = ("Their words show a belief or thought a framework can work on: \"{belief}\". Introduce the framework in "
-             "this reply, as your phase says, after you take in what they just said. Only when this reply answers "
-             "something heavy, a correction, frustration with you, help they ask for outright or a question they "
-             "just put to you does it wait for your next reply: this reply then asks the one question their message "
-             "leads to, never one about something else you have not asked yet; when "
-             "it would not help them now, set framework_unfit to the reason.")
-DUE_PACE = {
-    "supportive": ("In Supportive, acknowledge what they feel about it first, then introduce it in the same reply."),
-    "reflective": ("In Reflective, one question that deepens what the belief means to them may come first, once; "
-                   "then introduce it."),
-}
-# Said once the offer was held OFFER_HELD_MOST replies in a row: something heavy no longer makes it wait (a Directive
-# chat of 2026-12-14 answered something heavy on every reply, and the offer due at her 4th message came at her 9th).
-OFFER_HELD_MOST = 3
-OFFER_FIRM = ("Their words show a belief or thought a framework can work on: \"{belief}\". Introduce the framework "
-              "in this reply, as your phase says, after you answer what they just said. It waits for your next "
-              "reply only when they correct you, are frustrated with you or ask outright for help; something heavy "
-              "is answered in your acknowledgement and the framework is still introduced. When it would not help "
-              "them now, set framework_unfit to the reason.")
 # Said in understand while no offer was made, once a reply recorded a belief: the reply rewrites the field each turn,
 # so without this the latest belief replaced the one that carries the most (the father chat, 2026-12-13).
 BELIEF_KEPT = ("The belief you recorded from their words so far: \"{belief}\". Carry it forward in belief_shown: add "
@@ -136,8 +90,8 @@ STAY_WITH_ANSWER = ("They were not helped by what you worked on, and this messag
                     "wording to use in this reply.")
 # The reply after one whose move to practical steps code refused, in understand before the offer.
 STEPS_REFUSED = ("Your last reply said they were ready for practical steps, but you do not know enough about them yet, so "
-                 "no steps or advice yet, except help they asked for outright. First ask about them, whichever of these they have not said: what this is "
-                 "doing to them, what they fear it says about them, or what they want.")
+                 "no steps or advice yet, except help they asked for outright. Stay with them and understand what this is doing "
+                 "to them, what they fear it says about them and what they want, starting from what they just said.")
 CONCLUDED = "You gave the conclusion already: never conclude again or repeat its Library recommendation."
 # A plan agreed on a reply that showed the close instead of the next question: this reply moves it on, with the job
 # of the phase it enters.
@@ -317,7 +271,7 @@ def facts(
     may_offer = offerable(config, record=record, running=running, open_offer=open_offer, holding=holding,
                           person_messages=person_messages, state=state)
     told = phase_lines(record, running, open_offer, may_offer=bool(may_offer), holding=holding,
-                       person_messages=person_messages, resources=config.resources, style=style)
+                       person_messages=person_messages, resources=config.resources)
     lines += told
     if not holding and not track and safety == "clear":
         lines += leaving_lines(record, phase.current(record, running, open_offer), config.resources, told)
@@ -371,7 +325,7 @@ def offerable(
 
 
 def phase_lines(record: dict, running: TechniqueState | None, open_offer: TechniqueState | None, *, may_offer: bool,
-                holding: bool, person_messages: int, resources: dict[str, str], style: str = "") -> list[str]:
+                holding: bool, person_messages: int, resources: dict[str, str]) -> list[str]:
     """The phase this turn is in; in understand, when the offer may come while none was made, none is barred
     and code would accept one (after a set-aside `facts` says instead that it comes only when they ask); after a set,
     the phase's job and what moves it on; while a plan agreed waits for how they feel, that this reply asks it. A turn
@@ -393,18 +347,6 @@ def phase_lines(record: dict, running: TechniqueState | None, open_offer: Techni
         return [line, *refused, *kept, NO_OFFER_YET]
     if not may_offer or rec.on_ask_only(record) or rec.offer_made(record) or rec.offer_barred(record):
         return [line, *refused, *kept]
-    if decide.offer_due(record, person_messages):
-        # The move to steps that code refused is not held against this reply: the offer is what comes next.
-        considers = decide.offer_considers(record, person_messages)
-        firm = not considers and rec.offer_held(record) >= OFFER_HELD_MOST
-        if considers:
-            unknown = "; ".join(AREA_NAMES[area] for area in rec.areas_unknown(record))
-            told = OFFER_CONSIDERS.format(belief=rec.belief_shown(record), unknown=unknown)
-        else:
-            told = (OFFER_FIRM if firm else OFFER_DUE).format(belief=rec.belief_shown(record))
-        paces = CONSIDERS_PACE if considers else {} if firm else DUE_PACE
-        pace = [paces[style]] if style in paces else []
-        return [line, *kept, told, *pace]
     return [line, *refused, *kept, OFFER_WHEN_IT_FITS]
 
 

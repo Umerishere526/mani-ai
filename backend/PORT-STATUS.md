@@ -1515,20 +1515,36 @@ the same change as the work.**
   `test_stop_records_the_framework_declined` in `test_decide.py`;
   `test_after_e_the_options_what_helped_how_they_feel_once_and_one_conclusion` in `test_turn.py`.
 - **Phase 1 follows her benchmarks: a reply asks at most one question, taken from what they just said; before the
-  framework these guide Mani's judgment: the concrete problem, what they tried, what they fear or concluded, what is
-  at stake, how it affects them and what they want, in whatever order the conversation gives them and never worked
-  through as a list; the offer comes once Mani understands what happened, including what was said or done and by whom, and can name the belief (2026-12-15: an offer at her 4th message came before Mani knew what her manager had said), never in the reply to something heavy until the offer has been held three replies in a row, after which something heavy is answered and the framework is still introduced (2026-12-14: due at her 4th message, made at her 9th; `facts.OFFER_FIRM`, `OFFER_HELD_MOST`); a reply the offer waits on asks the one question their message leads to, never the next thing not yet asked (2026-12-14). No count of messages decides the offer in either direction, except that none comes in the reply to their first message: Mani may take the time it needs to understand them, their situation and what they believe about it, about themselves and about others, and a reply that adds nothing is the fault, never the count (Lolly, 2026-10-12 and 2026-11-20; Manasa, 2026-12-14; muhammad, 2026-12-15: the five-message minimum and the wait after an answer were ours and are removed). Mani reports in each reply what it knows of what happened, what they tried, what is at stake, how it affects them and what they want (`signals.understood`), and the next reply is told what is still unknown, to consider before the framework: it asks for it only when that could change its understanding of the belief or whether the framework fits (Manasa, 2026-12-15 and 2026-12-16, R429 and R443), and code refuses no offer over it (Manasa, 2026-12-15: these are principles that guide Mani's judgment, never another mandatory exchange, and an observation is not required before every invitation; the hold built earlier that day is removed). After four replies that were told what is unknown, the reply is told to introduce the framework; a reply told to introduce it that did not counts as holding the offer, never as one of the four (Talha's review, 2026-12-15). The offer names the central belief in one sentence and how the framework would help, never a summary. Each style has a line for each case (Talha's review, 2026-12-15: one line went out beside both instructions and contradicted each). While something is unknown: Directive may do both in one reply, an observation and the question toward what is unknown; Supportive acknowledges the feeling first whether it asks or introduces the framework; Reflective's one question may instead deepen what the belief means to them. Once told to introduce it: Supportive acknowledges the feeling first, Reflective may ask one deepening question first, and Directive has no line (`facts.CONSIDERS_PACE`, `facts.DUE_PACE`). `decide.unknown_areas`, `decide.offer_considers`, `facts.OFFER_CONSIDERS`, `rec.OFFER_CONSIDERED_MOST`; `test_code_refuses_no_offer_over_what_mani_does_not_know_yet`, `test_a_due_offer_is_told_what_mani_does_not_know_yet_to_consider_first`** (muhammad, 2026-12-02; the order and the offer's timing changed 2026-12-11).
-  Because three chats of 2026-12-11 showed Mani choosing its next question from the list and passing over "it would
-  mean I'm selfish", and muhammad ruled that understanding may take more turns and a late offer is not a fault
-  (2026-12-11). `phases.md` understand, `facts.OFFER_WHEN_IT_FITS`.
-  The offer is due once MANI has recorded a belief or troubling thought in their own words, from their second message, with no safety, barred or "would not help" reason against it. A due offer never cuts across the person:
-  while their message brings something new or painful, or something still unknown could change the belief or the fit, the reply stays with
-  it, and the framework is introduced when nothing new is left to stay with, or after two such replies (muhammad,
-  2026-12-13: an offer made straight after a fear they had just voiced read as completing a checklist). MANI chooses
-  which framework (`facts.OFFER_CONSIDERS`, `facts.OFFER_DUE`, `rec.OFFER_HELD`). With no such belief recorded the offer is never due. Because in Lolly's
-  four chats and the rerun of 2026-12-13 MANI was allowed to offer and kept asking questions instead (2026-12-13).
-  `signals.belief_shown`, `decide.offer_due`, `facts.OFFER_DUE`, the trace's `offer_due` and `belief_shown`;
-  `test_the_offer_is_due_once_a_belief_in_their_words_is_recorded_and_nothing_stands_against_it`.
+  framework Mani understands the concrete problem, what they tried, what they fear or concluded, what is at stake,
+  how it affects them and what they want, in whatever order the conversation gives them and never worked through as
+  a list; it takes the replies it needs, stays with what they tell it so they feel heard, and understands what sits
+  under the problem before it names a belief. MANI decides when to introduce the framework; code never tells it an
+  offer is due. Code only refuses an offer in the reply to their first message, during safety, and where the
+  framework is barred or was declined. The offer never comes in the reply to something heavy they have just told
+  it, and never only because a belief has been named; it names the central belief in one sentence and how the
+  framework would help, never a summary. No count of messages decides the offer in either direction: Mani may take
+  the time it needs to understand them, their situation and what they believe about it, about themselves and about
+  others, and a reply that adds nothing is the fault, never the count (Lolly, 2026-10-12 and 2026-11-20; Manasa,
+  2026-12-14; muhammad, 2026-12-15: the five-message minimum and the wait after an answer were ours and are
+  removed). Mani reports in each reply what it knows of what happened, what they tried, what is at stake, how it
+  affects them and what they want (`signals.understood`) and the belief their words show (`signals.belief_shown`);
+  these are its own account, shown in the trace, and code does not act on them (Manasa, 2026-12-15: principles that
+  guide Mani's judgment, never another mandatory exchange)** (muhammad, 2026-12-02; the order and the offer's timing
+  changed 2026-12-11; who decides the offer changed 2026-12-16).
+  Because with the offer due from a recorded belief, chats of 2026-12-15 and 2026-12-16 reached the invitation at the
+  third or fourth message, against the fifth and seventh in Lolly's threshold conversations, before MANI knew what the
+  person wanted or what was at stake (muhammad, 2026-12-16). And because three chats of 2026-12-11 showed Mani
+  choosing its next question from the list and passing over "it would mean I'm selfish", and muhammad ruled that
+  understanding may take more turns and a late offer is not a fault (2026-12-11).
+  `phases.md` understand, `facts.OFFER_WHEN_IT_FITS`;
+  `test_mani_decides_when_to_introduce_the_framework_and_a_recorded_belief_never_makes_it_due`,
+  `test_an_offer_mani_chooses_to_make_is_accepted_and_no_reply_is_told_one_is_due`.
+  Removed 2026-12-16: the offer due once a belief was recorded (built 2026-12-13), the line listing unknown areas
+  back to Mani, the style lines for a due offer and the counts of replies that held or considered one
+  (`decide.offer_due`, `decide.offer_considers`, `facts.OFFER_DUE`, `OFFER_FIRM`, `OFFER_CONSIDERS`, `CONSIDERS_PACE`,
+  `DUE_PACE`, `rec.OFFER_HELD`, `OFFER_CONSIDERED`). The reason it was built still needs watching: in the rerun of
+  2026-12-13 Mani was free to offer on five replies and asked on all five. The line it now reads says "another
+  question then adds nothing"; not yet seen in a live chat.
   The belief recorded is the one that carries the most for them, with the beliefs connected to it said together as
   one; it is handed back to each reply and never replaced by a later one only because it is later (muhammad,
   2026-12-13: the father chat's offer was built on the third belief recorded, not on "he never appreciates me").

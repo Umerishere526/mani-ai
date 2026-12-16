@@ -1734,7 +1734,7 @@ async def test_their_messages_are_counted_over_the_whole_thread_not_the_context_
     monkeypatch.setattr(get_settings(), "minute_message_limit", 0)
     thirtieth = await send(alice, thread.id, "it happened again")
     assert len([m for m in scripted.last_messages if m["role"] == "assistant"]) <= 1, "the window is short"
-    assert "Introduce the framework, before any practical steps" in facts_of(scripted)
+    assert "You decide when to introduce the framework." in facts_of(scripted)
     assert [p.label for p in thirtieth.prompts] == OFFER, "counted from the window it would be their first message"
 
 
@@ -1885,23 +1885,18 @@ async def test_an_outright_ask_for_help_inside_a_stage_ends_the_framework_and_be
     assert "Never offer a set again" in told, "ended for the help they asked for, the framework counts as done"
 
 
-async def test_a_belief_mani_recorded_makes_the_offer_due_on_the_next_reply_and_the_trace_says_so(alice, model):
-    """Lolly's chats of 2026-12-12 and the rerun of 2026-12-13: allowed to offer, Mani kept asking. Once a reply
-    records a belief in their words, the next reply is told to introduce the framework."""
+async def test_an_offer_mani_chooses_to_make_is_accepted_and_no_reply_is_told_one_is_due(alice, model):
+    """muhammad, 2026-12-16: Mani decides when to introduce the framework. A belief it recorded changes nothing code
+    tells the next reply, and the offer it makes is accepted with her buttons."""
     heard = said("That sounds heavy.", signals=Signals(belief_shown="he isn't happy with my work"))
     scripted = model(*WARM_UP[:3], heard, said("ABCDE could help.", action="offer", framework="abcde"))
     thread = await start(alice)
     await warm_up(alice, thread.id)
-    assert "a framework can work on" not in facts_of(scripted)
     turn = await send(alice, thread.id, "i think he isn't happy with my work")
     told = facts_of(scripted)
-    # The reply that recorded the belief reported no area known, so this one is told what to consider first; the
-    # offer it makes all the same is accepted (Manasa, 2026-12-15: principles, never a mandatory exchange).
-    assert ('a framework can work on: "he isn\'t happy with my work". Before you introduce the framework, consider '
-            'what you do not yet know: what happened') in told
-    assert turn.trace["offer_due"] is True and [p.label for p in turn.prompts] == ["Try it", "Tell me more", "Keep chatting"]
-    await send(alice, thread.id, "what is it?")
-    assert "a framework can work on" not in facts_of(scripted), "an offer made is no longer due"
+    assert "You decide when to introduce the framework." in told and "a framework can work on" not in told
+    assert "offer_due" not in turn.trace
+    assert [p.label for p in turn.prompts] == ["Try it", "Tell me more", "Keep chatting"]
 
 
 async def test_a_turn_held_for_safety_keeps_the_belief_recorded_before_it(alice, model):
@@ -1917,21 +1912,6 @@ async def test_a_turn_held_for_safety_keeps_the_belief_recorded_before_it(alice,
     held = await send(alice, thread.id, "i just mean i'm tired")
     assert held.trace["phase"] == "understand"
     assert (await thread_row(alice, thread.id)).understanding["belief_shown"] == "he isn't happy with my work"
-
-
-async def test_a_reply_told_to_offer_that_did_not_counts_as_holding_the_offer(alice, model):
-    """Only a reply that was told what is unknown counts as one that considered it. A reply told to introduce the
-    framework that did not, and reported something unknown, held the offer: counting it as considering put off the
-    reply that is told the framework no longer waits."""
-    belief = "he isn't happy with my work"
-    known = Understood(happened="x", tried="x", at_stake="x", affects="x", wants="x")
-    model(said("That sounds heavy.", signals=Signals(belief_shown=belief, understood=known)),
-          said("What happened next?", signals=Signals(belief_shown=belief, understood=Understood(happened="x"))))
-    thread = await start(alice)
-    await send(alice, thread.id, "i think he isn't happy with my work")
-    await send(alice, thread.id, "he said nothing in the meeting")
-    record = (await thread_row(alice, thread.id)).understanding
-    assert record["offer_held"] == 1 and "offer_considered" not in record
 
 
 async def test_thought_reframe_runs_from_its_offer_and_an_ask_for_help_ends_it_as_it_ends_abcde(alice, model):

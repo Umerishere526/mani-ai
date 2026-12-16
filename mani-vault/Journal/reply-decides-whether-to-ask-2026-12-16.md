@@ -8,6 +8,8 @@ failed:
   - "Tried a field the reply fills before any question (answer_changes: what is unclear and what the answer would change); in three chats up to the offer on 2026-12-16 all 9 replies free to ask still asked, and the field was filled with a justification each time ('would clarify what is at stake'), as why_now was. The questions come from the areas to understand before the offer, not from the field's wording."
   - "Tried verifying with the three scripted chats up to the offer; they hold neither of her cases (a direct request, a concern already made clear), so the run could not show the change working. Pick the test from the behaviour asked for, not from the scripts on hand."
   - "Tried rewording the understand phase's own sentences to her test (the areas 'guide your judgment', ask only when it could change the understanding of the belief or the fit, a named fear 'taken up' not 'asked about'); in two chats the same replies still asked, one with nearly the same question. Two wording changes in one day did not move a question before the offer; a direct request was the only case that changed. Stop rewording: the patch limit is reached."
+  - "Tried treating the questions before the offer as the fault and narrowing when Mani may ask (the areas 'guide your judgment', no longer a condition of the offer); muhammad's two chats the same day were offered ABCDE at the third message without what they want or what is at stake, against the fifth and seventh message in Lolly's threshold conversations, whose phase 1 asks one purposeful question on every reply. Reverted the same day. Compare with her threshold documents before deciding which way a behaviour is wrong."
+  - "Tried code telling Mani the offer is due once a belief is recorded (built 2026-12-13, muhammad approved then); a belief is nearly always in the first message, so from the removal of the five-message minimum on 2026-12-15 offers came at the third or fourth message. Removed 2026-12-16: Mani decides."
   - "Tried recommending that 'still gives them somewhere to go' be dropped as our own addition; wrong, it is Manasa's (email 2 of 2026-12-15: not 'leaving the individual responsible for moving the conversation forward'). Grep her messages before calling a clause ours."
   - "Tried telling muhammad the run-of-questions line was the only push against asking; the code showed it applies only after the conclusion and was off in Directive, so it appeared in 0 of 393 calls. Read where a fact is sent before saying what it does."
 ---
@@ -121,6 +123,98 @@ Two chats, about $0.25. No change.
 Two wording changes for one class of problem, neither moved it: the patch limit. What changed behaviour today was a
 message that asks for something specific; what never changed was a reply in understand with no offer due. The model
 treats that reply as one that asks, whatever the sentences say.
+
+## The design review (same day, `architecture-reviewer` on Opus, read-only; it did not read the journal)
+
+Its diagnosis, with the claims Claude checked marked:
+
+1. **Understand is built as gathering until the offer, and the offer is the only reply that ends without a question.**
+   `signals.understood` is five slots filled every turn; `at_stake` is defined one level deeper than people
+   volunteer ("what the outcome they fear would do to them"), so something is always left to ask; `OFFER_CONSIDERS`
+   lists the empty slots and says "this reply asks for it". About a third of the reasons it read chase the meaning
+   of a fear already named.
+2. **The examples.** All nine understand exchanges in the three style files end on a question (checked: true); the
+   only examples without one are offers. They are her threshold lines.
+3. **There is nowhere to put the ending she describes.** The reply is assembled acknowledgement, text, question
+   (`reply.as_sent`, checked), Reflective hides the acknowledgement, and the early-advice repair takes away "a
+   practical next step". Without advice, the only "somewhere to go" left is a question.
+4. Code is not the cause, and one call is not the obstacle: the direct-request case showed one call can decide.
+
+Its recommendation (not built, not approved): replace `answer_changes` with a choice made before the words
+(`ends_on`: question, acknowledgement, observation, answer, offer); for a question, require the two branches ("if
+they say X I would…, if Y…"); when it ends on an acknowledgement, code places it last and always shows it; then, as
+a separate change, remove the areas report (`signals.understood`, `decide.unknown_areas`, `offer_considers`,
+`AREA_NAMES`, the unknown list in `OFFER_CONSIDERS`), keeping the six areas as principles in `phases.md`. It ruled
+out a second call (the judge call of 2026-12-08 added about 5 s and timed out on 7 of 93) and code deciding whether
+to ask (a judgment of meaning; the 2026-12-03 count rule).
+
+No journal note records an earlier attempt at an ending choice or an acknowledgement placed last (grepped).
+
+**A contradiction it found in her own documents.** Her first example of 2026-12-16 (the worry about a boundary
+already explained: end on a specific acknowledgement) lands on a turn of her own workplace threshold conversation,
+where after "He would punish me…" all three styles ask "How might setting a boundary affect your own performance
+review…". And "give them room to respond" pulls against "not leaving the individual responsible for moving the
+conversation forward" (2026-12-15). This goes to muhammad and to her; it is not ours to settle.
+
+Where Claude disagrees with the review: it counts earlier offers as a risk that "runs the way she wants". muhammad
+ruled on 2026-12-15 that an earlier offer is never the goal ([[no-framework-in-four-client-chats-2026-12-12]]).
+Removing the areas report has to be judged on whether MANI still understands the person before it offers.
+
+## The offer: Mani decides (same day, muhammad's ruling)
+
+muhammad pasted two local chats (backup friend, Directive; family and the sister's wedding, Supportive). Both were
+offered ABCDE at the third message. The traces: a belief recorded from the first message, the offer marked due from
+the second, the offer one reply later; "at stake" unknown or filled with a want, "what they want now" not asked.
+
+Her threshold conversations reach the invitation at the seventh message (workplace, all three styles) and the fifth
+(personal), after six and four replies that each ask one question. Ours, from the local database: median fifth to
+ninth message up to 2026-12-14, fourth on 2026-12-15 after the five-message minimum went, third or fourth today
+(eight chats). Our scripted people say more per message than hers, so the counts are not like for like; what is
+understood at the offer is the measure.
+
+muhammad: "return the understood before the framework", keep the areas and contextual judgment, deeper
+understanding, staying with them, making them feel heard; and the code offer is the cause, the model decides.
+
+Changed, with his approval of each wording:
+
+- "Before you introduce the framework you understand these" is back, and "ask about one only when what they just
+  said leads to it" is back. "A fear they name is taken up" and Reflective's "understood before the framework" stay.
+- A sentence in understand: take the replies you need, stay with what they tell you so they feel heard, understand
+  what sits under the problem before naming a belief.
+- The offer-due path is removed completely (`decide.offer_due`, `offer_considers`, `OFFER_DUE`, `OFFER_FIRM`,
+  `OFFER_CONSIDERS`, both pace lines, the held and considered counts, `unfit_last`). Every understand reply from
+  their second message reads one line: Mani decides, the six things it understands first, room to feel heard, never
+  only because a belief was named, and "another question then adds nothing" once it understands them.
+- `signals.understood` and `belief_shown` stay as Mani's own account, in the trace; code does not act on them.
+
+The journal says muhammad approved the due design on 2026-12-13; what he ruled against on 2026-12-15 was a code
+hold on the areas. The reason the due design was built is not disproved: in the rerun of 2026-12-13 Mani was free
+to offer on five replies and asked on all five. Two things that fed that are gone (a question required on every
+reply, and the offer line saying nothing about when to stop asking). Not yet seen in a live chat.
+
+Still open in the prompt, not approved to change: the understand bullet says "Introduce it once you understand what
+happened and can name the belief accurately", a lower bar than the line above; and `STEPS_REFUSED` ("First ask about
+them") now goes out beside the offer line again, which on 2026-12-13 steered two of five replies.
+
+## Fifth live run: Mani decides the offer (same day, four chats, $0.49)
+
+Before the run, with muhammad's approval: the understand bullet reads "Introduce it once you understand these and
+can name the belief accurately", and `STEPS_REFUSED` says "Stay with them and understand…" with no "First ask".
+
+| Chat | Offer before | Offer now | Areas unknown at the offer |
+|---|---|---|---|
+| Backup friend, Directive (muhammad's) | 3rd message | none by the 3rd; script ended | "at stake" still unknown |
+| Family, Supportive (muhammad's) | 3rd | 4th, naming the fear of seeming jealous | none |
+| Lolly's boss chat, Directive | none in nine (2026-12-12), 7th (2026-12-13) | 3rd, Thought Reframe | none |
+| Missed deadline, Directive | 4th | 4th | none |
+
+In all three chats that reached an offer, Mani offered on the first reply where it reported no area unknown, and not
+before. The 2026-12-13 failure (no offer at all) did not appear. The message number still sits at three or four
+because the scripted people give several areas per message; Lolly's people give one. Whether Mani weighs "room to
+feel heard" beyond the five slots being filled is not visible in these traces. One chat each: an impression.
+
+The first backup-friend question asked for a recent occasion, which the earlier run never did. The fixed second and
+third messages did not answer the new questions, so that chat is not a clean read.
 
 ## Open
 

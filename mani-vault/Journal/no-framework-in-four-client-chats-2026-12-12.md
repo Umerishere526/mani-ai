@@ -17,6 +17,7 @@ failed:
   - "Tried reading the cause from the transcripts alone; got chat 2 wrong (said the framework was lost at her 15th message; the trace showed her 4th) and chat 1's point wrong (said her 9th; the trace showed her 11th). Read the hosted traces before naming the point."
   - "Tried telling muhammad that keeping the framework available after an ask might bring an offer in the boss-feedback chat; wrong once the code was read, because her order puts the framework before the options, so past understand an offer waits for their ask."
 ---
+> Superseded 2026-12-16 (code says when the offer is due: removed, Mani decides) — see [[reply-decides-whether-to-ask-2026-12-16]]
 
 2026-12-12
 
