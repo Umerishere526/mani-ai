@@ -1,8 +1,8 @@
-// ABOUTME: Tests the library's layout: topics two to a row with each one's exercise count, the title search, a topic's
-// ABOUTME: own exercises first, then each subcategory's group, each listed by type, and each exercise's place in its type.
+// ABOUTME: Tests the library's layout: topics two to a row with each one's exercise count, the search over titles and
+// ABOUTME: topics, a topic's own exercises first, then each subcategory's group, by type, and each exercise's place in its type.
 
 import type { Exercise, Topic } from '@/types/exercise';
-import { groupBySubcategory, inHomeOrder, inTypeOrder, pairs, recordedOnly, searchLibrary, typeVariants } from './library';
+import { groupBySubcategory, inHomeOrder, inTypeOrder, ownTopicVariants, pairs, recordedOnly, searchLibrary, typeVariants } from './library';
 
 function exercise(id: string, subcategory: string | null, category = 'Stress', recorded = true): Exercise {
   return { id, title: id, description: '', subtitle: null, type: 'Breathing', category, subcategory,
@@ -39,6 +39,15 @@ describe('typeVariants', () => {
     const listed = [exercise('a', null), { ...exercise('b', null), type: 'Meditation' }, exercise('c', null),
       { ...exercise('d', null), type: 'Meditation' }, exercise('e', 'Stress & Pressure')];
     expect(Object.fromEntries(typeVariants(listed))).toEqual({ a: 0, b: 0, c: 1, d: 1, e: 2 });
+  });
+});
+
+describe('ownTopicVariants', () => {
+  it('numbers each exercise by type within its own topic, as that topic screen does', () => {
+    const typed = (id: string, type: string, category: string): Exercise => ({ ...exercise(id, null, category), type });
+    const catalog = [typed('a', 'Meditation', 'Sleep'), typed('b', 'Breathing', 'Sleep'), typed('c', 'Breathing', 'Sleep'),
+      typed('d', 'Breathing', 'Stress')];
+    expect(Object.fromEntries(ownTopicVariants(catalog))).toEqual({ a: 0, b: 0, c: 1, d: 0 });
   });
 });
 
@@ -79,6 +88,11 @@ describe('searchLibrary', () => {
     const found = searchLibrary('sLeEp', topics, catalog);
     expect(found.topics.map((t) => t.id)).toEqual(['Sleep']);
     expect(found.exercises.map((e) => e.id)).toEqual(['Sleep story']);
+  });
+
+  it('lists a matching topic’s other exercises after those matching by title, each once', () => {
+    const sleepCatalog = [exercise('Resting Pose', null, 'Sleep'), ...catalog, exercise('Sleepy stretch', null, 'Stress')];
+    expect(searchLibrary('sleep', topics, sleepCatalog).exercises.map((e) => e.id)).toEqual(['Sleep story', 'Sleepy stretch', 'Resting Pose']);
   });
 
   it('finds nothing for a blank query', () => {

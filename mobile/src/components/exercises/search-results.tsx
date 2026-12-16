@@ -17,7 +17,7 @@ export interface SearchResultsProps {
 
 function Heading({ children }: { children: string }) {
   return (
-    <Text className="mb-1 mt-5 font-body text-[11px] uppercase tracking-[1.5px] text-sage" accessibilityRole="header">
+    <Text className="mb-2 mt-8 font-body text-[11px] uppercase tracking-[1.5px] text-sage" accessibilityRole="header">
       {children}
     </Text>
   );

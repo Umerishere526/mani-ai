@@ -4,7 +4,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { AuthSwitchLink, CredentialsForm } from '@/components/auth';
+import { AuthLayout, AuthSwitchLink, CredentialsForm } from '@/components/auth';
 import { BodyText, Heading, OnboardingShell } from '@/components/onboarding';
 import en from '@/dictionaries/en.json';
 import { useAsyncAction } from '@/hooks/useAsyncAction';
@@ -22,8 +22,8 @@ export default function SignUpScreen() {
   });
   const toSignIn = <AuthSwitchLink prompt={en.onboarding.account.haveAccount} linkLabel={en.auth.signInLink} onPress={() => router.replace('/sign-in')} />;
 
-  // Create an Account's frame: the heading a fifth of the way down, the form at the providers' width under it and the
-  // sign-in line beneath, with more room above the block than below it.
+  // The confirmation stands alone, a little above the middle; the form sits in Welcome back's composition, its heading
+  // on the same line, the form at the providers' width.
   if (confirmationSentTo) {
     return (
       <OnboardingShell route={ROUTE}>
@@ -41,10 +41,8 @@ export default function SignUpScreen() {
 
   return (
     <OnboardingShell route={ROUTE}>
-      <View className="flex-1">
-        <View style={{ flex: 2 }} />
-        <Heading className="text-center">{en.onboarding.account.title}</Heading>
-        <View className="mt-8 w-5/6 self-center">
+      <AuthLayout title={en.onboarding.account.title} footer={toSignIn}>
+        <View className="w-5/6 self-center">
           <CredentialsForm
             submitLabel={en.auth.signUp}
             busyLabel={en.auth.signingUp}
@@ -56,9 +54,7 @@ export default function SignUpScreen() {
             onSubmit={signUp.run}
           />
         </View>
-        <View className="mt-10">{toSignIn}</View>
-        <View style={{ flex: 3 }} />
-      </View>
+      </AuthLayout>
     </OnboardingShell>
   );
 }

@@ -4,8 +4,8 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { AuthSwitchLink, CredentialsForm } from '@/components/auth';
-import { BodyText, Heading, OnboardingShell } from '@/components/onboarding';
+import { AuthLayout, AuthSwitchLink, CredentialsForm } from '@/components/auth';
+import { OnboardingShell } from '@/components/onboarding';
 import { ProviderOptions } from '@/components/onboarding/account';
 import en from '@/dictionaries/en.json';
 import { useAsyncAction } from '@/hooks/useAsyncAction';
@@ -25,18 +25,16 @@ export default function SignInScreen() {
   const [isEmailOpen, setIsEmailOpen] = useState(false);
   const signIn = useAsyncAction((email: string, password: string) => sessionManager.signIn(email, password));
 
-  // Closed, the heading, the providers and the sign-up line sit as one block a little above the middle, as in the
-  // lookbook. Open, the email form joins the block under its capsule and the block rises towards the top bar to make
-  // room for it and the keyboard.
+  // Create an account's composition, its heading on the same line. Open, the email form joins the block under its
+  // capsule, and the taller block sits nearer the top bar, with room for the keyboard.
   return (
     <OnboardingShell route={ROUTE} onBack={goToAccount}>
-      <View className="flex-1">
-        <View style={{ flex: isEmailOpen ? 1 : 2 }} />
-        <Heading className="text-center">{en.auth.signInTitle}</Heading>
-        <BodyText className="mt-1 text-center">{en.auth.signInIntro}</BodyText>
-        <View className="mt-8">
-          <ProviderOptions providers={['apple', 'google', 'facebook']} isEmailOpen={isEmailOpen} onEmail={() => setIsEmailOpen(true)} />
-        </View>
+      <AuthLayout
+        title={en.auth.signInTitle}
+        intro={en.auth.signInIntro}
+        footer={<AuthSwitchLink prompt={en.auth.noAccount} linkLabel={en.auth.signUpLink} onPress={goToAccount} />}
+      >
+        <ProviderOptions providers={['apple', 'google', 'facebook']} isEmailOpen={isEmailOpen} onEmail={() => setIsEmailOpen(true)} />
         {isEmailOpen ? (
           <View className="mt-8 w-5/6 self-center">
             <CredentialsForm
@@ -51,11 +49,7 @@ export default function SignInScreen() {
             />
           </View>
         ) : null}
-        <View className={isEmailOpen ? 'mt-8' : 'mt-12'}>
-          <AuthSwitchLink prompt={en.auth.noAccount} linkLabel={en.auth.signUpLink} onPress={goToAccount} />
-        </View>
-        <View style={{ flex: isEmailOpen ? 2 : 3 }} />
-      </View>
+      </AuthLayout>
     </OnboardingShell>
   );
 }

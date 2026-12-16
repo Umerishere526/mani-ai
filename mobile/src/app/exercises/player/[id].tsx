@@ -4,7 +4,7 @@
 import { useEffect } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import { useWindowDimensions, View } from "react-native";
-import Animated, { FadeOut } from "react-native-reanimated";
+import Animated, { FadeOut, LinearTransition } from "react-native-reanimated";
 import { AppHeader, BottomNav } from "@/components/shared";
 import { cn, titleLines } from "@/lib/utils";
 import { BodyText, Heading } from "@/components/onboarding";
@@ -19,6 +19,9 @@ import { recordRecentExercise } from "@/lib/recent-exercises";
 
 const MAX_FORMATION_SIZE = 360;
 const SKIP_SECONDS = 15;
+/** The description fades out first; the title then moves down into the room it left. */
+const DESCRIPTION_FADE_MS = 250;
+const TITLE_MOVE_MS = 450;
 
 export default function ExercisePlayerScreen() {
   const { id, topic, type: typeName, variant } = useLocalSearchParams<{ id: string; topic?: string; type?: string; variant?: string }>();
@@ -47,18 +50,20 @@ export default function ExercisePlayerScreen() {
       />
       {exercise ? (
         <View className="flex-1 items-center px-6 pb-10">
-          {/* Lower once it plays, into the room the description leaves (Manasa, 2026-12-15). */}
-          <View className={cn("flex-row items-center", playback.hasStarted ? "mt-12" : "mt-8")}>
-            <Heading level={2} className="text-center text-[25px] leading-[32px]" style={{ color: LIBRARY_TEXT.title }}>
+          {/* Title and heart centred as one group; once it plays the title moves closer to the formation, only after
+              the description has faded, so the two never overlap (Manasa, 2026-12-16). */}
+          <Animated.View
+            layout={LinearTransition.delay(DESCRIPTION_FADE_MS).duration(TITLE_MOVE_MS)}
+            className={cn("flex-row items-center justify-center gap-1", playback.hasStarted ? "mt-16" : "mt-8")}
+          >
+            <Heading level={2} className="shrink text-center text-[25px] leading-[32px]" style={{ color: LIBRARY_TEXT.title }}>
               {titleLines(exercise.title)}
             </Heading>
-            <View className="absolute -right-12">
-              <FavoriteButton exerciseId={exercise.id} />
-            </View>
-          </View>
+            <FavoriteButton exerciseId={exercise.id} color={palette.accent} />
+          </Animated.View>
           {playback.hasStarted ? null : (
-            <Animated.View exiting={FadeOut.duration(400)}>
-              <BodyText className="mt-7 max-w-[280px] text-center text-[15px] leading-[22px]" style={{ color: palette.description }}>
+            <Animated.View exiting={FadeOut.duration(DESCRIPTION_FADE_MS)}>
+              <BodyText className="mt-9 max-w-[280px] text-center text-[15px] leading-[22px]" style={{ color: palette.description }}>
                 {exercise.description}
               </BodyText>
             </Animated.View>

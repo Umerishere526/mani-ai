@@ -34,7 +34,7 @@ export default function NotificationsScreen() {
       <View className="flex-1">
         <HeadingLine />
         <LogoHeading tail={en.onboarding.notifications.titleTail} accessibilityLabel={en.onboarding.notifications.title} />
-        <BodyText className="mt-6 text-[17px] leading-[26px]">{en.onboarding.notifications.body}</BodyText>
+        <BodyText className="mt-8 text-[17px] leading-[26px]">{en.onboarding.notifications.body}</BodyText>
         <View className="min-h-10" style={{ flex: 2 }} />
         <View className="w-5/6 gap-5 self-center">
           <CapsuleButton label={en.onboarding.notifications.enable} disabled={enable.isRunning} onPress={() => enable.run()} />

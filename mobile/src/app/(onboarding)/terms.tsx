@@ -2,7 +2,7 @@
 // ABOUTME: before the questions about them begin.
 
 import { View } from 'react-native';
-import { BodyText, CapsuleButton, Heading, HeadingLine, OnboardingShell } from '@/components/onboarding';
+import { BodyText, CapsuleButton, Heading, HeadingLine, LogoHeading, OnboardingShell } from '@/components/onboarding';
 import { TermsAgreement } from '@/components/onboarding/terms';
 import en from '@/dictionaries/en.json';
 import { pushNextRoute } from '@/lib/onboarding/navigation';
@@ -25,13 +25,16 @@ export default function TermsScreen() {
         <Heading bold>
           {en.onboarding.terms.title}
         </Heading>
-        <Heading level={2} className="mt-8">
+        <Heading level={2} className="mt-12">
           {en.onboarding.terms.dataTitle}
         </Heading>
         <BodyText className="mt-2">{en.onboarding.terms.dataBody}</BodyText>
-        <Heading level={2} className="mt-12">
-          {en.onboarding.terms.knowTitle}
-        </Heading>
+        <LogoHeading
+          size="section"
+          lead={en.onboarding.terms.knowTitleLead}
+          accessibilityLabel={en.onboarding.terms.knowTitle}
+          className="mt-12"
+        />
         <BodyText className="mt-2">{en.onboarding.terms.knowBody}</BodyText>
         <View style={{ flex: 3, minHeight: 48 }} />
         <CapsuleButton label={en.onboarding.terms.accept} className="w-4/5 self-center" onPress={accept} />

@@ -1,17 +1,18 @@
 // ABOUTME: The heart beside an exercise's title on the player that saves it to, or removes it from, the person's
-// ABOUTME: Favorites on the device; filled while it is saved.
+// ABOUTME: Favorites on the device; an outline in the topic's colour, filled with it while it is saved.
 
 import { Pressable } from 'react-native';
-import { Feather } from '@react-native-vector-icons/feather';
+import { Ionicons } from '@react-native-vector-icons/ionicons';
 import { useFavorites } from '@/hooks/useFavorites';
-import { colors } from '@/lib/tokens';
 import en from '@/dictionaries/en.json';
 
 export interface FavoriteButtonProps {
   exerciseId: string;
+  /** The topic's colour, for the outline and the fill (Manasa, 2026-12-16). */
+  color: string;
 }
 
-export function FavoriteButton({ exerciseId }: FavoriteButtonProps) {
+export function FavoriteButton({ exerciseId, color }: FavoriteButtonProps) {
   const favorites = useFavorites();
   const saved = favorites.isFavorite(exerciseId);
 
@@ -25,7 +26,7 @@ export function FavoriteButton({ exerciseId }: FavoriteButtonProps) {
       hitSlop={8}
       className="size-11 items-center justify-center active:opacity-70"
     >
-      <Feather name="heart" size={20} color={saved ? colors.primary[200] : colors.sage} />
+      <Ionicons name={saved ? 'heart' : 'heart-outline'} size={22} color={color} />
     </Pressable>
   );
 }

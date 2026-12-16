@@ -53,11 +53,12 @@ describe('formationDots', () => {
     expect(Math.max(...tones) - Math.min(...tones)).toBeGreaterThanOrEqual(2.5);
   });
 
-  it('turns the Visualization sphere left to right about its vertical axis, every dot keeping its height', () => {
+  it('turns the Visualization sphere left to right about its vertical axis, every dot near its height', () => {
     const at = (seconds: number) => formationDots('visualization', SIZE, seconds);
     const still = at(0);
     const later = at(2);
-    later.forEach((dot, i) => expect(dot.y).toBeCloseTo(still[i].y));
+    // Each dot only drifts a little about its place (Manasa, 2026-12-16).
+    later.forEach((dot, i) => expect(Math.abs(dot.y - still[i].y)).toBeLessThan(SIZE * 0.02));
     // The near side's dots (the larger ones) move right; the far side's move left.
     const near = still.map((dot, i) => ({ moved: later[i].x - dot.x, scale: dot.scale })).filter(({ scale }) => scale > 0.75);
     expect(near.length).toBeGreaterThan(0);
@@ -109,15 +110,14 @@ describe('formationDots', () => {
     expect(changed.indexOf(false)).toBe(changed.lastIndexOf(true) + 1);
   });
 
-  it('fills each Stories dot with a second shade that it keeps while the fill moves on (Manasa, 2026-12-15)', () => {
-    const formed = (seconds: number) => formationDots('stories', SIZE, seconds, FORMED_SECONDS);
-    const toneAt = (seconds: number) => formed(seconds)[0].tone ?? 0;
-    const drawn = toneAt(FORMED_SECONDS);
-    // The fill begins 2 seconds after the spiral is drawn, from the shade the dot was drawn in, with no jump.
-    expect(toneAt(FORMED_SECONDS + 2.01)).toBeCloseTo(drawn, 1);
-    const filled = toneAt(FORMED_SECONDS + 4);
-    expect(Math.abs(filled - drawn)).toBeGreaterThanOrEqual(2);
-    expect(toneAt(FORMED_SECONDS + 20)).toBeCloseTo(filled);
+  it('fills each Stories dot from the darkest shade towards the lightest, one shade a pass (Manasa, 2026-12-16)', () => {
+    const toneAt = (seconds: number) => formationDots('stories', SIZE, seconds, FORMED_SECONDS)[0].tone ?? 0;
+    // Drawn in the darkest shade; the fill begins 2 seconds after the spiral is drawn, with no jump.
+    expect(toneAt(FORMED_SECONDS)).toBe(3);
+    expect(toneAt(FORMED_SECONDS + 2.01)).toBeCloseTo(3, 1);
+    // Each pass moves through the spiral at the pace it formed, so the next reaches the first dot a spiral later.
+    expect(toneAt(FORMED_SECONDS + 4)).toBeCloseTo(2);
+    expect(toneAt(2 * FORMED_SECONDS + 4)).toBeCloseTo(1);
   });
 
   it('brings exactly four Movement lines in one at a time, then holds them while a light travels left to right', () => {

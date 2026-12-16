@@ -7,9 +7,11 @@ import { cn } from '@/lib/utils';
 import { Heading } from './heading';
 
 // The heading's size and the logo's height beside it: the logo's lowercase letters a little shorter than the heading's,
-// so the heavier Roca Two sits level with it. A splash's hero line is a step larger.
+// so the heavier Roca Two sits level with it, and small enough not to outweigh the words (Manasa, 2026-12-16). A
+// splash's hero line is a step larger, a subheading a step smaller.
 const SIZE = {
-  title: { text: undefined, logo: 28 },
+  title: { text: undefined, logo: 24 },
+  section: { text: 'text-[22px] leading-[30px]', logo: 18 },
   hero: { text: 'text-[33px] leading-[40px]', logo: 31 },
 } as const;
 
@@ -20,7 +22,7 @@ export interface LogoHeadingProps {
   tail?: string;
   /** The whole heading as a screen reader says it. */
   accessibilityLabel: string;
-  /** A screen heading, or a splash's larger hero line. */
+  /** A screen heading, a splash's larger hero line, or a subheading. */
   size?: keyof typeof SIZE;
   className?: string;
 }

@@ -6,15 +6,14 @@ import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather } from "@react-native-vector-icons/feather";
 import { BottomNav, Text } from "@/components/shared";
-import { ExerciseCapsule, LibraryLoading } from "@/components/exercises";
+import { CAPSULE_GAP, ExerciseCapsulePairs, LibraryLoading } from "@/components/exercises";
 import { useLoad } from "@/hooks/useLoad";
 import { getTopicExercises } from "@/lib/api/exercises";
-import { groupBySubcategory, inTypeOrder, pairs, typeVariants } from "@/lib/library";
+import { groupBySubcategory, inTypeOrder, typeVariants } from "@/lib/library";
 import { LIBRARY_TEXT, topicPalette } from "@/lib/library-palette";
 import en from "@/dictionaries/en.json";
 
 const SCREEN_PADDING = 16;
-const GAP = 12;
 
 /** "WorkplaceChallenges" reads "Workplace Challenges" when the screen opens without the topic's title. */
 function spaced(id: string): string {
@@ -30,7 +29,7 @@ export default function ExerciseCategoryScreen() {
   const groups = groupBySubcategory(exercises.data ?? []).map((group) => ({ ...group, exercises: inTypeOrder(group.exercises) }));
   const variants = typeVariants(groups.flatMap((group) => group.exercises));
   const palette = topicPalette(category ?? "");
-  const capsuleSize = (width - SCREEN_PADDING * 2 - GAP) / 2;
+  const capsuleSize = (width - SCREEN_PADDING * 2 - CAPSULE_GAP) / 2;
 
   return (
     <View className="flex-1" style={{ backgroundColor: palette.background }}>
@@ -51,19 +50,13 @@ export default function ExerciseCategoryScreen() {
           </View>
         ) : (
           groups.map((group) => (
-            <View key={group.subcategory ?? ""} className="mb-3" style={{ gap: GAP }}>
+            <View key={group.subcategory ?? ""} className="mb-3" style={{ gap: CAPSULE_GAP }}>
               {group.subcategory ? (
                 <Text className="mt-2 font-body text-[11px] uppercase tracking-[1.5px] text-pearl/80" accessibilityRole="header">
                   {group.subcategory}
                 </Text>
               ) : null}
-              {pairs(group.exercises).map((row) => (
-                <View key={row[0]?.id ?? ""} className="flex-row" style={{ gap: GAP }}>
-                  {row.map((exercise) => (
-                    <ExerciseCapsule key={exercise.id} exercise={exercise} palette={palette} size={capsuleSize} variant={variants.get(exercise.id) ?? 0} />
-                  ))}
-                </View>
-              ))}
+              <ExerciseCapsulePairs exercises={group.exercises} size={capsuleSize} paletteFor={() => palette} variants={variants} />
             </View>
           ))
         )}

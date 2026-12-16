@@ -13,8 +13,6 @@ export interface CapsuleButtonProps extends Omit<PressableProps, 'style'> {
   detail?: string;
   /** Classes for the detail, for a card whose detail the lookbook draws smaller or in another colour. */
   detailClassName?: string;
-  /** The fewest lines the detail takes, so options whose details wrap differently stay the same height. */
-  detailLines?: number;
   /** Holds one line for the detail before it is known and keeps it to that line, so a card whose detail loads
    * afterwards does not grow when it arrives. */
   reserveDetailLine?: boolean;
@@ -52,7 +50,6 @@ export function CapsuleButton({
   label,
   detail,
   detailClassName,
-  detailLines,
   reserveDetailLine = false,
   icon,
   logoAfterLabel = false,
@@ -106,7 +103,7 @@ export function CapsuleButton({
       <Text
         numberOfLines={reserveDetailLine ? 1 : undefined}
         className={cn('mt-1 text-center font-body', isCard ? 'text-[15px]' : 'text-[14px]', 'text-muted', detailClassName)}
-        style={{ lineHeight: detailLine, minHeight: detailLine * (detailLines ?? 1) }}
+        style={{ lineHeight: detailLine, minHeight: detailLine }}
       >
         {detail ?? NO_BREAK_SPACE}
       </Text>
