@@ -177,7 +177,7 @@ the same change as the work.**
   `rec.went_on_without`; `test_keep_chatting_sets_the_offer_aside_and_it_comes_back_only_when_they_ask`,
   `test_after_keep_chatting_the_belief_the_offer_named_is_taken_up_in_conversation_when_it_returns`.
 - **Whether a message means they want to end the conversation is Mani's to judge from the whole conversation, and no
-  phrase decides it in code. When they are finished, Mani says goodbye and asks nothing; once something was worked through with them (a framework ended or reached its feelings check, or the options began), the goodbye also offers one Library exercise by name, in conversational words as support they may want (Manasa, 2026-12-15), and counts as the conclusion given; a goodbye before that names no exercise and ends naturally (Manasa, 2026-12-15). A wish to end is never read from thanks, agreement, a stated plan or being done with one subject (muhammad, 2026-12-14: the cadence always ends with one; `phase.worked_through`, `facts.LEAVING`, `test_a_goodbye_that_recommends_an_exercise_after_work_is_the_conclusion_given`); when it is unclear what they
+  phrase decides it in code. When they are finished, Mani says goodbye and asks nothing; once something was worked through with them (a framework ended, or the options began), the goodbye also offers one Library exercise by name, in conversational words as support they may want (Manasa, 2026-12-15), and counts as the conclusion given; a goodbye before that names no exercise and ends naturally (Manasa, 2026-12-15). A wish to end is never read from thanks, agreement, a stated plan or being done with one subject (muhammad, 2026-12-14: the cadence always ends with one; `phase.worked_through`, `facts.LEAVING`, `test_a_goodbye_that_recommends_an_exercise_after_work_is_the_conclusion_given`); when it is unclear what they
   are finished with, Mani asks; when they want to stop out of frustration with Mani or with where the conversation
   went, Mani first corrects course with one question from a new angle, and says goodbye if they still want to stop**
   (muhammad, 2026-12-08). Because the client's V2 protocol reads a statement in its context and never by a keyword
@@ -249,8 +249,8 @@ the same change as the work.**
     crisis text and her V2 texts (`danger.RESPONSES`), `crisis.FAILED`, `crisis.welcome_back` and `greeting.COPIED_BACK`
     (the return opener and the end-of-framework safety question retired 2026-12-02);
   - an offer only when code ends the understand phase, with Try it | Tell me more | Keep chatting (`decide._offer`);
-  - one stage step per turn; a finish on any stage opens the feelings check, or the practical options when they
-    agreed to them or asked outright for help (`decide.stage_of`, `decide._moved`);
+  - one stage step per turn; a finish on any stage ends the set: the practical options follow when they
+    agreed to them or asked outright for help, her question on what helped otherwise (`decide.stage_of`, `decide._moved`);
   - the declined and finished lists on the thread record (`chat/record.py`);
   - the safety rule, fed by the reply's `safety` fields (`worry.step`);
   - dashes replaced (`repairs.without_dashes`), and the client's checkable rules on Mani's own words (`enforce.py`,
@@ -482,11 +482,17 @@ the same change as the work.**
   `mani.md`. Not yet eval-gated. Reworded 2026-12-01. Because Lolly's threshold standard is binding (muhammad's ruling,
   2026-12-01): her Directive gives options only in the practical phase, with wording and no costs, and "must not provide
   premature solutions". To build: plan Tasks 5 and 7; list D13.
-- **A reply asks at most one question, in every style including Directive, and may end instead on an acknowledgement,
-  an observation, a direct answer or a practical next step that still gives them somewhere to go, never on an
-  invitation to say more; "I don't know" or a short answer means ask a smaller one, never stop asking**
-  Because Manasa confirmed on 2026-12-15 that one purposeful question is a maximum, not a requirement, in all three
-  styles (changed 2026-12-15; the 2026-11-30 rule that Directive always asks, and its repair, are removed). Before
+- **MANI decides first whether a reply needs a question: it asks one only when something is still unclear and the
+  answer would change how it helps, in every style including Directive; otherwise the reply ends on what it
+  understood, an observation, a direct answer or a practical next step that still gives them somewhere to go, never on
+  an invitation to say more. A framework stage's own question is asked for the stage. "I don't know" or a short answer
+  is never by itself a reason to ask nothing: it means ask a smaller one**
+  Because Manasa, 2026-12-16 (R493): the change she asks for is in how MANI decides whether a reply needs a question
+  at all, and in the local chats of 2026-12-15 all 101 replies before the framework that were free to ask did (changed
+  2026-12-16: the reply states what their answer would change, `reply.Question.answer_changes`, before it writes a
+  question; a run of questions after the conclusion now counts in Directive too). One purposeful question is a
+  maximum, not a requirement, in all three styles (Manasa, 2026-12-15; the 2026-11-30 rule that Directive always asks,
+  and its repair, are removed). Before
   that (muhammad, 2026-11-30), because his tester's Directive chat
   ended on "You can say more whenever you want to" after "I am scared of life": the model read two "I don't know"
   answers as "they have answered several questions in a row with short answers", the prompt's own reason to ask nothing.
@@ -1493,11 +1499,7 @@ the same change as the work.**
   (`decide.stage_of`; 2026-11-18). A stage of another framework changes nothing. After E, when what they came with
   needs something done, Mani asks whether they are open to exploring practical options, and their yes ends the set and
   goes straight to the options with no feelings check (`action` finish with `ready_for_steps`; her Workplace
-  conversations; muhammad, 2026-12-02). Otherwise the check asks how they are feeling after working through it, with
-  Feel better | Feel the same | I'm not sure yet and her line "You can also describe how you feel in your own words."
-  (`greeting.OWN_WORDS`, her Personal conversations, 2026-12-02); a typed answer counts and it is not asked again once
-  answered, and it leads to the practical phase, not the close (reworded 2026-12-01, because Lolly's threshold standard
-  is binding, muhammad's ruling: her capsule specification and phases).
+  conversations; muhammad, 2026-12-02). Otherwise the set ends and her question on what helped follows (2026-12-15).
   The closing reply forces no question: a next step only when useful, a check only when it is unclear they got what they
   came for (Lolly 2026-11-20, approved by muhammad 2026-11-24, superseding R120; `facts._running_line`); what it says is
   "The conclusion reinforces what they learned". E ends on the new belief, with no "one thing they'll do" (muhammad,
@@ -1509,24 +1511,40 @@ the same change as the work.**
   (answer what they said first, never ask again what they told, never narrate, the new belief in their own words) is
   `mani.md`'s "Inside the set of questions". Their own last reply sent back still gets `greeting.COPIED_BACK` with no
   model call (R67). `test_a_stage_two_ahead_is_held_to_the_next_one`,
-  `test_the_starting_turn_opens_the_first_stage_only`, `test_finish_before_the_last_stage_opens_the_feelings_check`,
+  `test_the_starting_turn_opens_the_first_stage_only`, `test_a_finish_with_no_options_wanted_ends_the_set_and_asks_what_helped_with_no_feelings_buttons`,
   `test_stop_records_the_framework_declined` in `test_decide.py`;
-  `test_after_e_the_feelings_check_then_the_closing_buttons` in `test_turn.py`.
+  `test_after_e_the_options_what_helped_how_they_feel_once_and_one_conclusion` in `test_turn.py`.
 - **Phase 1 follows her benchmarks: a reply asks at most one question, taken from what they just said; before the
   framework Mani understands the concrete problem, what they tried, what they fear or concluded, what is at stake,
   how it affects them and what they want, in whatever order the conversation gives them and never worked through as
-  a list; the offer comes once Mani understands these and what happened, including what was said or done and by whom (2026-12-15: an offer at her 4th message came before Mani knew what her manager had said), never in the reply to something heavy until the offer has been held three replies in a row, after which something heavy is answered and the framework is still introduced (2026-12-14: due at her 4th message, made at her 9th; `facts.OFFER_FIRM`, `OFFER_HELD_MOST`); a reply the offer waits on asks the one question their message leads to, never the next thing not yet asked (2026-12-14). No count of messages decides the offer in either direction, except that none comes in the reply to their first message: Mani may take the time it needs to understand them, their situation and what they believe about it, about themselves and about others, and a reply that adds nothing is the fault, never the count (Lolly, 2026-10-12 and 2026-11-20; Manasa, 2026-12-14; muhammad, 2026-12-15: the five-message minimum and the wait after an answer were ours and are removed). Mani reports in each reply what it knows of what happened, what they tried, what is at stake, how it affects them and what they want (`signals.understood`), and the next reply is told what is still unknown, to consider before the framework: it asks for it when that would add to its understanding, and code refuses no offer over it (Manasa, 2026-12-15: these are principles that guide Mani's judgment, never another mandatory exchange, and an observation is not required before every invitation; the hold built earlier that day is removed). After four replies that were told what is unknown, the reply is told to introduce the framework; a reply told to introduce it that did not counts as holding the offer, never as one of the four (Talha's review, 2026-12-15). The offer names the central belief in one sentence and how the framework would help, never a summary. Each style has a line for each case (Talha's review, 2026-12-15: one line went out beside both instructions and contradicted each). While something is unknown: Directive may do both in one reply, an observation and the question toward what is unknown; Supportive acknowledges the feeling first whether it asks or introduces the framework; Reflective's one question may instead deepen what the belief means to them. Once told to introduce it: Supportive acknowledges the feeling first, Reflective may ask one deepening question first, and Directive has no line (`facts.CONSIDERS_PACE`, `facts.DUE_PACE`). `decide.unknown_areas`, `decide.offer_considers`, `facts.OFFER_CONSIDERS`, `rec.OFFER_CONSIDERED_MOST`; `test_code_refuses_no_offer_over_what_mani_does_not_know_yet`, `test_a_due_offer_is_told_what_mani_does_not_know_yet_to_consider_first`** (muhammad, 2026-12-02; the order and the offer's timing changed 2026-12-11).
-  Because three chats of 2026-12-11 showed Mani choosing its next question from the list and passing over "it would
-  mean I'm selfish", and muhammad ruled that understanding may take more turns and a late offer is not a fault
-  (2026-12-11). `phases.md` understand, `facts.OFFER_WHEN_IT_FITS`.
-  The offer is due once MANI has recorded a belief or troubling thought in their own words, from their second message, with no safety, barred or "would not help" reason against it. A due offer never cuts across the person:
-  while their message brings something new or painful, or something still unknown could change the belief or the fit, the reply stays with
-  it, and the framework is introduced when nothing new is left to stay with, or after two such replies (muhammad,
-  2026-12-13: an offer made straight after a fear they had just voiced read as completing a checklist). MANI chooses
-  which framework (`facts.OFFER_CONSIDERS`, `facts.OFFER_DUE`, `rec.OFFER_HELD`). With no such belief recorded the offer is never due. Because in Lolly's
-  four chats and the rerun of 2026-12-13 MANI was allowed to offer and kept asking questions instead (2026-12-13).
-  `signals.belief_shown`, `decide.offer_due`, `facts.OFFER_DUE`, the trace's `offer_due` and `belief_shown`;
-  `test_the_offer_is_due_once_a_belief_in_their_words_is_recorded_and_nothing_stands_against_it`.
+  a list; it takes the replies it needs, stays with what they tell it so they feel heard, and understands what sits
+  under the problem before it names a belief. MANI decides when to introduce the framework; code never tells it an
+  offer is due. Code only refuses an offer in the reply to their first message, during safety, and where the
+  framework is barred or was declined. The offer never comes in the reply to something heavy they have just told
+  it, and never only because a belief has been named; it names the central belief in one sentence and how the
+  framework would help, never a summary. No count of messages decides the offer in either direction: Mani may take
+  the time it needs to understand them, their situation and what they believe about it, about themselves and about
+  others, and a reply that adds nothing is the fault, never the count (Lolly, 2026-10-12 and 2026-11-20; Manasa,
+  2026-12-14; muhammad, 2026-12-15: the five-message minimum and the wait after an answer were ours and are
+  removed). Mani reports in each reply what it knows of what happened, what they tried, what is at stake, how it
+  affects them and what they want (`signals.understood`) and the belief their words show (`signals.belief_shown`);
+  these are its own account, shown in the trace, and code does not act on them (Manasa, 2026-12-15: principles that
+  guide Mani's judgment, never another mandatory exchange)** (muhammad, 2026-12-02; the order and the offer's timing
+  changed 2026-12-11; who decides the offer changed 2026-12-16).
+  Because with the offer due from a recorded belief, chats of 2026-12-15 and 2026-12-16 reached the invitation at the
+  third or fourth message, against the fifth and seventh in Lolly's threshold conversations, before MANI knew what the
+  person wanted or what was at stake (muhammad, 2026-12-16). And because three chats of 2026-12-11 showed Mani
+  choosing its next question from the list and passing over "it would mean I'm selfish", and muhammad ruled that
+  understanding may take more turns and a late offer is not a fault (2026-12-11).
+  `phases.md` understand, `facts.OFFER_WHEN_IT_FITS`;
+  `test_mani_decides_when_to_introduce_the_framework_and_a_recorded_belief_never_makes_it_due`,
+  `test_an_offer_mani_chooses_to_make_is_accepted_and_no_reply_is_told_one_is_due`.
+  Removed 2026-12-16: the offer due once a belief was recorded (built 2026-12-13), the line listing unknown areas
+  back to Mani, the style lines for a due offer and the counts of replies that held or considered one
+  (`decide.offer_due`, `decide.offer_considers`, `facts.OFFER_DUE`, `OFFER_FIRM`, `OFFER_CONSIDERS`, `CONSIDERS_PACE`,
+  `DUE_PACE`, `rec.OFFER_HELD`, `OFFER_CONSIDERED`). The reason it was built still needs watching: in the rerun of
+  2026-12-13 Mani was free to offer on five replies and asked on all five. The line it now reads says "another
+  question then adds nothing"; not yet seen in a live chat.
   The belief recorded is the one that carries the most for them, with the beliefs connected to it said together as
   one; it is handed back to each reply and never replaced by a later one only because it is later (muhammad,
   2026-12-13: the father chat's offer was built on the third belief recorded, not on "he never appreciates me").
@@ -1558,6 +1576,15 @@ the same change as the work.**
   to say for each of two worries (2026-12-11). `phases.md` practical;
   `test_a_worry_about_their_response_is_met_with_what_to_do_and_no_further_script` in `test_abcde_content.py`. Seen
   live on 2026-12-11 in two Directive chats, three worries, no further script.
+- **The three feelings buttons are asked once, at the end: after "what feels most helpful" and before the conclusion
+  and the Library. No feelings check follows a framework's last stage. At the last stage an unsure answer, a worry or
+  something new is stayed with, and nothing ends.**
+  Because a chat of 2026-12-15 showed the buttons straight after the last stage and again after the plan (muhammad,
+  2026-12-15; her Workplace conversations ask once, her Personal ones twice, and her appendix says not to repeat an
+  assessment unnecessarily). A framework that ends with no options wanted goes to "most helpful". A reply that ends
+  it while asking about something they brought ends nothing. The reply that makes the offer asks nothing (1 offer in
+  99 carried one, 2026-12-09). `decide._moved`, `phase.after_turn`, `facts.ENDS_WITH_NO_STEPS`;
+  `test_a_framework_ended_with_no_options_wanted_asks_what_helped_then_how_they_feel_once`.
 - **Wording, a step or a plan Mani already gave is carried forward after a framework's last stage, in every style:
   Mani names it in a few words and asks whether they want to adapt it or use it as it is, takes up in the same reply a
   worry about using it that is still open, never raises one they resolved, and the practical options start from it,
@@ -1570,10 +1597,7 @@ the same change as the work.**
   respond, or the last step tried, or their own conclusion once an option or step has been worked through), code asks "Of everything we discussed today, what feels
   most helpful to you?";
   the reply to their answer says what they now have and asks how they feel, with her three buttons; after Feel the
-  same or I'm not sure yet it is not asked again; when they already said Feel better at the framework's own feelings
-  check, her question follows at once, their answer brings the conclusion, and how they feel is never asked a second
-  time (2026-12-03, after a chat asked it twice; `rec.FELT_BETTER`,
-  `test_feel_better_after_the_framework_is_asked_what_helped_once_then_concluded`)** (muhammad, 2026-12-02). Because Lolly's email after the threshold
+  same or I'm not sure yet it is not asked again. A reply to "most helpful" that stays with a worry or something new asks about that, and the feelings buttons wait for the reply that asks how they feel. A framework that ends with no options wanted reaches this question the same way (2026-12-15)** (muhammad, 2026-12-02). Because Lolly's email after the threshold
   standard: "Before concluding, MANI should also ask: 'Of everything we discussed today, what feels most helpful to
   you?' MANI must allow the user to respond before providing a relevant Library recommendation", and her Personal
   conversations ask it before the effectiveness check. Reworded 2026-12-03. Because the exit read a judgment about
@@ -1589,7 +1613,7 @@ the same change as the work.**
 - **The line that shows Mani heard them is its own part of the reply (`acknowledgement`), and code decides whether it
   is shown: in Supportive always, in Directive in Mani's first two replies, in Reflective never, and in every style
   when the conversation is on safety, or they have just corrected Mani or not accepted something it said, including a step it proposed that they do not take up or have a worry about (2026-12-15) (2026-12-14: Mani went on as if they had agreed; `reply.Question.disagrees`, `test_a_disagreement_shows_the_acknowledgement_in_every_style`). What the instructions require Mani to say back or take in (a changed belief, a corrected
-  understanding, what they learned, what they want before an offer) is part of the text and always shown. Its
+  understanding, what they learned) is part of the text and always shown (what they want before an offer was removed from this list on 2026-12-15: Manasa asked for a concise invitation on the central belief, and this item opened the invitation by repeating their last message). Its
   response to something heavy they just said (a loss, a death, shame, loneliness, a harsh judgment of their own worth, which counts when said as a doubt (2026-12-15); narrowed 2026-12-14 after a Directive chat marked all eight Phase 1 replies) is the acknowledgement, which code shows in every style whenever Mani names something heavy in their message, in every phase and inside the framework (2026-12-14). Mani reports the word its acknowledgement uses for how their experience feels (`feeling_named`), and once two recent replies used one, the next is told which and to show what it understood instead (Manasa, 2026-12-15: "painful" in reply after reply felt formulaic; Supportive shows warmth through understanding, not by characterizing their experience again).**
   Because the response to something heavy was asked for in two fields and a Reflective chat hid it three times
   (2026-12-14). `reply.Question.heavy`; `test_something_heavy_shows_the_acknowledgement_in_every_style`.

@@ -24,7 +24,7 @@ from tests.unit.frameworks import REGISTRY, offered, running
 NOW = dt.datetime(2026, 11, 17, tzinfo=dt.UTC)
 CONFIG = Config(prompts={}, registry=REGISTRY, loaded_at=time.monotonic())
 STYLES = ("directive", "reflective", "supportive")
-EVERY_PHASE = (phase.UNDERSTAND, phase.OFFER, phase.EXPLAIN, phase.FRAMEWORK, phase.FEELINGS, phase.PRACTICAL,
+EVERY_PHASE = (phase.UNDERSTAND, phase.OFFER, phase.EXPLAIN, phase.FRAMEWORK, phase.PRACTICAL, phase.TAKEAWAY,
                phase.EFFECTIVENESS, phase.CONCLUSION, phase.AFTER, SAFETY)
 
 
@@ -107,7 +107,7 @@ def test_practical_help_they_asked_for_waits_while_the_framework_runs_and_comes_
     (muhammad, 2026-12-08)."""
     tapped = facts_for(ctx(), record=REQUEST, open_offer=offered("abcde"), starting=True)
     for told in (tapped, *(facts_for(ctx(), record=REQUEST, running=running("abcde", stage))
-                           for stage in ("activate", "belief", "consequence", "dispute", "effective", "feelings"))):
+                           for stage in ("activate", "belief", "consequence", "dispute", "effective"))):
         assert "not fully given yet: how to say it without being that person." in told
         assert "Give it in this reply" not in told and "wherever the conversation is" not in told
         assert "never give it inside the framework" in told and "keep it in request_open" in told
@@ -160,8 +160,8 @@ def test_after_the_conclusion_three_replies_in_a_row_that_asked_tell_the_next_to
     after = {"phase": "after", "concluded": True}
     assert "Your last 3 replies each ended on a question" in facts_for(ctx(), record={**after, "replies": [asked] * 3})
     assert "ended on a question" not in facts_for(ctx(), record={**after, "replies": [asked, reply(), asked]})
-    # Directive always asks (muhammad, 2026-12-08), so a run of questions is never held against it.
-    assert "ended on a question" not in facts_for(ctx(), style="directive", record={**after, "replies": [asked] * 3})
+    # One question is a maximum in Directive too (Manasa, 2026-12-15).
+    assert "ended on a question" in facts_for(ctx(), style="directive", record={**after, "replies": [asked] * 3})
 
 
 def test_while_the_conversation_works_through_her_phases_a_run_of_questions_is_never_held_against_the_next():
@@ -191,9 +191,11 @@ def test_the_acknowledgement_is_its_own_part_of_the_reply_and_what_must_be_said_
         assert "goes in `acknowledgement`, never in `text`" in prompt, style
         assert "your text and your question read complete without it" in prompt, style
         assert "is not an acknowledgement and goes in `text`" in prompt, style
-        # Three lines that mattered were hidden with the acknowledgement on 2026-12-11: a condolence for a father's
-        # death, the answer to "I'm nobody in that family" inside the framework, and what she wanted before the offer.
-        assert "what they just said they want before an offer" in prompt, style
+        # Two lines that mattered were hidden with the acknowledgement on 2026-12-11: a condolence for a father's
+        # death and the answer to "I'm nobody in that family" inside the framework. What they want before an offer
+        # is not said back: it opened the invitation by repeating their last message (Manasa, 2026-12-15: the
+        # invitation is concise and on the central belief).
+        assert "want before an offer" not in prompt, style
         assert "name it in `question.heavy` and answer it in `acknowledgement`, which is then always shown" in prompt, style
 
 
@@ -271,7 +273,6 @@ def test_the_reply_that_ends_the_framework_and_begins_the_options_is_given_the_p
     earlier = system_prompt(config, ctx(), summary_due=False, style="reflective", phase=phase.FRAMEWORK, may_offer=False)
     assert practical not in earlier
     assert facts_module.opens_practical(REGISTRY, running("abcde", "effective"))
-    assert facts_module.opens_practical(REGISTRY, running("abcde", "feelings_check"))
     assert not facts_module.opens_practical(REGISTRY, running("abcde", "dispute"))
     assert not facts_module.opens_practical(REGISTRY, None)
 
@@ -282,7 +283,7 @@ FITS = ("It fits when:", "Never offer it when:", "reinterpreted as harmless")
 
 def test_the_framework_stages_come_only_while_the_framework_is_offered_or_running():
     for now, shown in ((phase.UNDERSTAND, False), (phase.PRACTICAL, False), (SAFETY, False), (phase.OFFER, True),
-                       (phase.EXPLAIN, True), (phase.FRAMEWORK, True), (phase.FEELINGS, True)):
+                       (phase.EXPLAIN, True), (phase.FRAMEWORK, True)):
         prompt = system_prompt(seeded(), ctx(), summary_due=False, style="supportive", phase=now, may_offer=False)
         assert (STAGE_LIST in prompt) is shown, now
 
@@ -355,7 +356,7 @@ def test_a_framework_offered_or_running_is_the_only_one_the_prompt_carries():
     for style in STYLES:
         choosing = system_prompt(seeded(), ctx(), summary_due=False, style=style, phase=phase.UNDERSTAND, may_offer=True)
         assert "## ABCDE (id: abcde)" in choosing and "## Thought Reframe (id: thought_reframe)" in choosing
-        for now in (phase.OFFER, phase.EXPLAIN, phase.FRAMEWORK, phase.FEELINGS):
+        for now in (phase.OFFER, phase.EXPLAIN, phase.FRAMEWORK):
             reframe = system_prompt(seeded(), ctx(), summary_due=False, style=style, phase=now, may_offer=False,
                                     framework="thought_reframe")
             assert "Step 1 is Identify the Thought." in reframe and "A is for Activating Event." not in reframe
@@ -365,105 +366,32 @@ def test_a_framework_offered_or_running_is_the_only_one_the_prompt_carries():
         assert "## Examples (abcde)" in abcde and "Step 1 is Identify the Thought." not in abcde
 
 
-def test_when_the_offer_is_due_the_reply_is_told_to_introduce_the_framework_with_the_belief_it_recorded():
-    """The boss chat rerun (2026-12-13): replies 7 and 9 were told "no steps or advice yet. First ask about them" beside
-    the line that lets an offer come, and asked about them both times. Once the offer is due that line is not said."""
-    belief = {"belief_shown": "he doesn't seem to be happy with the quality of work", "steps_refused": True}
-    due = facts_for(ctx(), record={**belief, "offer_held": 2}, person_messages=6)
-    assert ('Their words show a belief or thought a framework can work on: "he doesn\'t seem to be happy with the '
-            'quality of work". Introduce the framework in this reply') in due
-    assert "no steps or advice yet" not in due and WHEN_IT_FITS not in due
+def test_mani_decides_when_to_introduce_the_framework_and_a_recorded_belief_never_makes_it_due():
+    """muhammad, 2026-12-16: with the offer due from a recorded belief, chats reached the invitation at their third
+    or fourth message, against the fifth and seventh in Lolly's threshold conversations, before Mani knew what they
+    wanted or what was at stake. Code tells no reply that an offer is due: from their second message every reply
+    reads the same line, which names what Mani understands first and leaves the moment to it."""
+    belief = {"belief_shown": "he doesn't seem to be happy with the quality of work"}
+    for record in ({}, belief, {**belief, "steps_refused": True}):
+        for person_messages in (2, 6, 12):
+            told = facts_for(ctx(), record=record, person_messages=person_messages)
+            assert WHEN_IT_FITS in told and "Introduce the framework in this reply" not in told
+            assert "a framework can work on" not in told and "consider what you do not yet know" not in told
+    told = facts_for(ctx(), record=belief, person_messages=4)
+    assert ("once you understand what happened, what they tried, the belief their words show, how it affects them, "
+            "what they want and what it puts at stake for them, and they have had the room to feel heard") in told
+    assert "never only because a belief has been named" in told
+    # The rerun of 2026-12-13: free to offer, Mani asked on five replies in a row.
+    assert "Once you understand them and the framework fits, introduce it in that reply: another question then adds nothing." in told
     early = facts_for(ctx(), record=belief, person_messages=1)
-    assert NOT_YET in early and "Introduce the framework in this reply" not in early
+    assert NOT_YET in early and WHEN_IT_FITS not in early
     carried = ('The belief you recorded from their words so far: "he doesn\'t seem to be happy with the quality of '
                'work". Carry it forward in belief_shown')
-    assert carried in early and carried in due, "handed back so a later belief never replaces it for being later"
+    assert carried in early and carried in told, "handed back so a later belief never replaces it for being later"
     assert carried not in facts_for(ctx(), record={**belief, "offer_made": True, "set_aside": True}, person_messages=6)
-    none_yet = facts_for(ctx(), record={"steps_refused": True}, person_messages=6)
-    assert WHEN_IT_FITS in none_yet and "no steps or advice yet" in none_yet
-    for against in ({"unfit_last": True}, {"offer_made": True, "set_aside": True}):
-        assert "Introduce the framework in this reply" not in facts_for(ctx(), record={**belief, **against},
-                                                                        person_messages=6)
-    assert "Introduce the framework in this reply" not in facts_for(ctx(safety="unsure"), record=belief,
-                                                                    person_messages=6, state=State.UNSURE)
-
-
-def test_a_due_offer_is_told_what_mani_does_not_know_yet_to_consider_first():
-    """Manasa, 2026-12-15: readiness is what Mani has established, not the number of exchanges. Her Directive chat
-    was offered ABCDE at her 2nd message, with what she had tried, how she was responding and what she wanted not
-    known. Mani considers these before the framework, recognizing what was already given, as principles that guide
-    its judgment: never another mandatory exchange, and no observation required before every invitation."""
-    belief = {"belief_shown": "if I were better at my job I'd get both done"}
-    considers = "Before you introduce the framework, consider what you do not yet know: "
-    introduce = 'get both done". Introduce the framework in this reply, as your phase says, after you take in'
-    told = facts_for(ctx(), record={**belief, "areas_unknown": ["tried", "affects", "wants"]}, person_messages=2)
-    assert (considers + "what they have tried or how they handled it before; how it is affecting them or how they "
-            "are responding; what they want.") in told and introduce not in told
-    assert "When knowing it would add to your understanding of them, this reply asks for it" in told
-    assert "When it would not, or their latest message gives it, introduce the framework in this reply" in told
-    # The question is never taken from the list (three chats of 2026-12-11 passed over "it would mean I'm selfish").
-    assert "in one question that starts from what they just said" in told and "never go down these as a list" in told
-    assert "An observation of your own belongs in this reply when it helps them see something" in told
-    assert "Never ask for something they already told you" in told
-    assert "Something new or painful, a correction, frustration with you or help they ask for outright" in told
-    known = facts_for(ctx(), record=belief, person_messages=2)
-    assert introduce in known and considers not in known
-    assert "something heavy" in known and "does it wait for your next reply" in known
-    # A Supportive chat of 2026-12-14: the offer waited for "I've lost something that was part of who I was", and the
-    # reply asked what she wants, the one thing not asked yet, not about what she had just said.
-    assert "this reply then asks the one question their message leads to" in known
-    # A Directive chat of 2026-12-14: every reply answered something heavy, so the offer due at her 4th message came
-    # at her 9th. After three replies held, something heavy is answered and the framework is still introduced.
-    after_three = facts_for(ctx(), record={**belief, "offer_held": 3}, person_messages=8)
-    assert "something heavy is answered in your acknowledgement and the framework is still introduced" in after_three
-    assert "does it wait for your next reply" not in after_three and considers not in after_three
-
-
-def test_considering_what_is_unknown_is_never_without_end():
-    """The rerun of 2026-12-13: left to itself Mani asked questions on five replies it could have offered on. A reply
-    that still had an area to consider is counted apart from one that held a due offer, four times at most; after
-    that the reply is told to introduce the framework."""
-    assert rec.with_offer_held({"offer_held": 1}, True) == {"offer_held": 2}
-    record = {}
-    for n in range(1, rec.OFFER_CONSIDERED_MOST + 1):
-        record = rec.with_offer_held(record, True, considered=True)
-        assert record == {"offer_held": 0, "offer_considered": n}
-    assert rec.with_offer_held(record, True, considered=True) == {"offer_held": 1, "offer_considered": 4}
-    assert rec.with_offer_held(record, False) == {}
-    assert rec.with_areas_unknown({"areas_unknown": ["tried"], "phase": "understand"}, []) == {"phase": "understand"}
-    belief = {"belief_shown": "I care about this friendship more than she does", "areas_unknown": ["wants"]}
-    assert "consider what you do not yet know" in facts_for(ctx(), record={**belief, "offer_considered": 3},
-                                                              person_messages=6)
-    used_up = facts_for(ctx(), record={**belief, "offer_considered": 4}, person_messages=7)
-    assert "consider what you do not yet know" not in used_up and "Introduce the framework in this reply" in used_up
-
-
-def test_how_a_due_offer_comes_follows_the_style():
-    """Manasa, 2026-12-14: the timing applies in all three styles, Directive progressing more efficiently, Supportive
-    allowing space for emotional acknowledgment, Reflective encouraging deeper exploration. 2026-12-15: told to
-    introduce it as soon as the belief could be named, Directive offered at her 2nd message; she keeps its
-    efficiency by letting one reply do both, an observation and the question toward what is unknown."""
-    belief = {"belief_shown": "I care about this friendship more than she does"}
-
-    def told(record):
-        return {style: facts_for(ctx(), record=record, person_messages=3, style=style)
-                for style in ("directive", "supportive", "reflective")}
-
-    # Told what is unknown, a reply may ask or introduce the framework, and each style's line leaves both open.
-    considers = told({**belief, "areas_unknown": ["tried"]})
-    assert ("In Directive, one reply can do both: an observation and the question toward what is unknown, so no "
-            "reply is spent on one alone.") in considers["directive"]
-    assert ("In Supportive, acknowledge what they feel about it first, whether this reply asks or introduces the "
-            "framework.") in considers["supportive"]
-    assert "In Reflective, the one question may instead deepen what the belief means to them." in considers["reflective"]
-    assert "then introduce it" not in "".join(considers.values())
-    # Told to introduce it, no style is pointed at a question toward what is unknown: the offer's reply asks nothing.
-    due = told(belief)
-    assert "In Directive" not in due["directive"] and "toward what is unknown" not in "".join(due.values())
-    assert ("In Supportive, acknowledge what they feel about it first, then introduce it in the same "
-            "reply.") in due["supportive"]
-    assert ("In Reflective, one question that deepens what the belief means to them may come first, once; then "
-            "introduce it.") in due["reflective"]
+    assert WHEN_IT_FITS not in facts_for(ctx(), record={**belief, "offer_made": True, "set_aside": True},
+                                         person_messages=6)
+    assert WHEN_IT_FITS not in facts_for(ctx(safety="unsure"), record=belief, person_messages=6, state=State.UNSURE)
 
 
 def test_a_framework_that_stopped_for_practical_help_is_named_by_how_its_stage_line_opens():
@@ -511,9 +439,11 @@ def test_understand_is_her_phase_one_with_nothing_to_tick_off_and_cost_never_a_t
     assert "When you ask, ask one question, and take it from what they just said." in understand
     # Manasa, 2026-12-15: one purposeful question is a maximum in all three styles, Directive included; a reply may
     # end on an acknowledgement, an observation, a direct answer or a practical next step, and Mani still guides.
-    assert ("A reply need not ask: it may end on an acknowledgement, an observation, a direct answer or a practical "
-            "next step when that serves them better, and then its last sentence still gives them somewhere to go, "
-            "never an invitation to say more.") in core
+    # Manasa, 2026-12-16: whether the reply needs a question is decided first.
+    assert ("Decide first whether this reply needs a question. Ask only when something is still unclear and their "
+            "answer would change how you help them: then one question, in `question.ask`, never in `text`. Otherwise "
+            "end on what you understood, an observation, a direct answer or a practical next step, and the last "
+            "sentence still gives them somewhere to go, never an invitation to say more.") in core
     assert "always ends with one" not in seeded().require("style_directive").content
     # A Reflective chat of 2026-12-14 answered "maybe I'm not good enough" and "not worth investing in" with the
     # other side of each, and went back to a doubt she had just set aside.
@@ -536,15 +466,28 @@ def test_understand_is_her_phase_one_with_nothing_to_tick_off_and_cost_never_a_t
 TURNS_BACK = "the one question that turns back to what is still unresolved"
 
 
-def test_after_frustration_a_feelings_answer_or_a_step_back_the_reply_asks_the_question_that_turns_back():
+def test_after_frustration_or_a_step_back_the_reply_asks_the_question_that_turns_back():
     """The arc design, 5.5: her reply after "this isn't helping" asks the question that opens what is unresolved."""
-    phases, core = seeded().require("phases").content, seeded().require("mani").content
-    for told in (composer.section(phases, "feelings"), STEPPED_BACK):
-        assert TURNS_BACK in told, told[:60]
+    core = seeded().require("mani").content
+    assert TURNS_BACK in STEPPED_BACK
     # Frustrated with Mani, they are asked from a new angle, never the question that frustrated them (muhammad,
     # 2026-12-08).
     assert "what is still unresolved from a new angle, never the one that frustrated them" in core
     assert "Leave it out when they are frustrated" not in core
+
+
+def test_the_closing_replies_are_told_they_may_stay_with_what_the_person_brings():
+    """muhammad, 2026-12-15: the framework, the practical options and the closing cadence are all still a chat. A
+    worry or something new in the answer to what helped is stayed with."""
+    asked = {"q": "Of everything we discussed today, what feels most helpful to you?", "intent": "unsaid"}
+    record = {"phase": "takeaway", "finished": ["abcde"], "replies": [asked]}
+    answering = facts_for(ctx(), record=record)
+    assert ("When it brings a worry, something new or a question instead, stay with that first: answer it and ask "
+            "the one question it leads to.") in answering
+    assert "her three buttons follow only the reply that asks it" in answering
+    # A later turn in takeaway answers the question Mani asked about their worry, not what helped.
+    stayed = {**record, "replies": [asked, {"q": "What worries you about telling her?", "intent": "wants"}]}
+    assert "This message answers what feels most helpful to them." not in facts_for(ctx(), record=stayed)
 
 
 def test_practical_and_effectiveness_say_the_plan_once():
@@ -591,9 +534,8 @@ def test_the_yes_that_starts_a_set_never_skips_its_first_stage():
     assert "Never open with a later stage's line" in steps
 
 
-def test_the_last_stage_asks_how_they_feel_and_the_check_in_presumes_no_success():
+def test_the_last_stage_asks_whether_they_want_practical_options():
     last = facts_for(ctx(), running=running("abcde", "effective"))
-    assert "ask how they are feeling after working through this" in last and "set action to finish" in last
     assert "open to exploring practical options" in last and "ready_for_steps" in last, "her Workplace E"
     assert "say a feeling is still there, ask whether they would like practical ways to manage" in last, "Lolly, 12-11"
 
@@ -611,18 +553,16 @@ def test_help_already_given_is_carried_into_the_options_after_the_last_stage():
     assert ("When you already gave them wording, a step or a plan, start from it: adapt it with them or go on from "
             "it, and set out other approaches only when they want something different.") in practical
     assert "believing it or not" in last and "in their own words" not in last, "her E: they respond to the alternative"
-    check_in = facts_for(ctx(), running=running("abcde", "feelings_check"))
-    assert "never calling the set a success" in check_in and "force no question" in check_in
-    assert "what is still open" in check_in and "No praise" in check_in, "R172: the close names what is still open"
-    assert "if it didn't help" in check_in and "only if one would clearly help" in check_in and "is for" not in check_in
-    assert "practical options come next" not in check_in, "not_helped steps back instead"
 
 
-def test_a_held_feelings_check_is_about_their_safety_and_promises_no_close():
-    """The final review, 2026-11-18: held for safety, the check's line still said to ask nothing and that code closes."""
-    held = facts_for(ctx(safety="unsure"), running=running("abcde", "feelings_check"), holding=True)
-    assert "ask nothing" not in held and "code closes the set" not in held and "safety" in held
-    assert "say nothing about the set or a next step" in held
+def test_a_framework_that_ends_with_no_options_wanted_is_told_what_helped_comes_next_and_never_how_they_feel():
+    """muhammad, 2026-12-15: how they feel is asked once, at the end, after her question on what helped, so no stage
+    is told to ask it."""
+    for stage in ("dispute", "effective"):
+        told = facts_for(ctx(), running=running("abcde", stage))
+        assert facts_module.ENDS_WITH_NO_STEPS in told, stage
+        assert "ask how they feel now" not in told and "ask how they are feeling" not in told, stage
+    assert "How they feel is asked later, once, so never ask it here." in facts_module.ENDS_WITH_NO_STEPS
 
 
 def test_no_offer_is_allowed_in_the_reply_to_their_first_message():
@@ -655,7 +595,7 @@ def test_nothing_may_be_offered_when_code_would_refuse_it_and_the_facts_say_so()
 
 
 NOT_YET = "No offer can be made yet."
-WHEN_IT_FITS = "Introduce the framework, before any practical steps, once you understand their situation and what they want"
+WHEN_IT_FITS = "You decide when to introduce the framework. Introduce it, before any practical steps, once you understand"
 
 
 def test_the_understand_lines_name_the_phase_then_an_offer_only_when_it_fits():
@@ -805,7 +745,7 @@ def test_a_plan_agreed_before_a_goodbye_is_asked_about_when_they_return():
     assert PLAN_WAITING not in facts_for(ctx(), record={"phase": "practical", "plan_agreed": False})
 
 
-def test_after_didnt_help_at_the_feelings_check_the_facts_say_only_the_step_back():
+def test_after_a_set_that_did_not_help_the_facts_say_only_the_step_back():
     """PR 65 review 3: the facts said both that the set was worked through and that it did not help."""
     record = {"phase": "understand", "stepped_back": True, "finished": ["abcde"], "unhelped": ["abcde"],
               "offer_made": True}
@@ -909,9 +849,6 @@ def test_a_goodbye_after_work_is_told_which_exercises_it_may_recommend():
                    {"phase": "understand", "finished": ["abcde"]}):
         told = told_for(ctx(), record)
         assert leaving in told and told.count(titles) == 1, record
-    # Manasa's Reflective chat of 2026-12-14: she left at the feelings check and the goodbye named no exercise.
-    feeling = facts(ctx(), config, **{**FACT_ARGS, "running": running("abcde", "feelings_check")})
-    assert leaving in feeling and feeling.count(titles) == 1
     for told in (told_for(ctx(), {"phase": "understand"}),
                  facts(ctx(), config, **{**FACT_ARGS, "running": running("abcde", "effective")}),
                  told_for(ctx(), {"phase": "after", "concluded": True}),
@@ -924,8 +861,10 @@ def test_the_framework_waits_until_mani_understands_what_happened():
     enough", and what her manager had said about the decision only came out at stage A."""
     understand = composer.section(seeded().require(cache.PHASES_PROMPT).content, "understand")
     assert ("Before you introduce the framework, consider what they have tried, how they are responding and what "
-            "they want, and recognize what they already told you. Introduce it once you understand what happened "
-            "and can name the belief accurately") in understand
+            "they want, and recognize what they already told you. Introduce it once you understand these and can "
+            "name the belief accurately") in understand
+    # muhammad, 2026-12-16: the areas are understood before the framework, and what happened is the first of them.
+    assert "Before you introduce the framework you understand these" in understand
     # Manasa, 2026-12-15: the areas are principles that guide Mani's judgment, never another mandatory exchange.
     assert "asked for before the framework" not in understand
     # Manasa, 2026-12-15: a reply adds a meaningful observation and never largely repeats what they provided.

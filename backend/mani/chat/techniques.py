@@ -11,8 +11,6 @@ OFFERING = "offering"
 # An offer whose five steps have been shown: the next answer starts the set, sets it aside, or is answered with the
 # steps kept open once.
 STEPS = "steps"
-# A framework whose last stage is answered, while Mani asks how they feel now; the next answer closes it.
-FEELINGS = "feelings_check"
 # How the reply that starts a set opens: Lolly's A uses what they already said, a moment or the pattern, and asks
 # only what is missing (Master Threshold Appendix, Framework and progression).
 FIRST_STAGE_OPENING = ("its line, then what they already told you for that stage in a sentence, and only the question "

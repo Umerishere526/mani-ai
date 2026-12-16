@@ -127,7 +127,7 @@ def test_each_style_file_holds_two_or_three_of_her_exchanges_per_phase_from_its_
 
 
 # How long a reply runs, from her replies: about 40 words against the live test's 101 (topics rating, fault 1).
-LENGTH = ("Length: most replies are two to four sentences and one question. The practical options reply and the "
+LENGTH = ("Length: most replies are two to four sentences. The practical options reply and the "
           "conclusion may be longer. Never a second paragraph that explains the first.")
 LONGEST_EXAMPLE = 70
 

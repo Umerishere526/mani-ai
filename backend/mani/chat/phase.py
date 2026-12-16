@@ -10,7 +10,8 @@ from mani.models.rows import TechniqueState
 # The phases kept on the record, her names, and the conversation going on once the conclusion was given.
 UNDERSTAND = "understand"
 PRACTICAL = "practical"
-# The steps are agreed and Mani asked what feels most helpful; the reply to their answer asks how they feel.
+# The steps are agreed, or the framework ended with no steps wanted, and Mani asked what feels most helpful; the reply
+# to their answer asks how they feel.
 TAKEAWAY = "takeaway"
 EFFECTIVENESS = "effectiveness"
 CONCLUSION = "conclusion"
@@ -20,14 +21,13 @@ RECORD_PHASES = (UNDERSTAND, PRACTICAL, TAKEAWAY, EFFECTIVENESS, CONCLUSION, AFT
 OFFER = "offer"
 EXPLAIN = "explain"
 FRAMEWORK = "framework"
-FEELINGS = "feelings"
 
 
 def current(record: dict, running: TechniqueState | None, open_offer: TechniqueState | None) -> str:
     """The phase this turn is in: a running set's or an open offer's first, else the one kept on the record. A stored
     value that is not one of RECORD_PHASES is read as understand."""
     if running is not None:
-        return FEELINGS if running.phase == techniques.FEELINGS else FRAMEWORK
+        return FRAMEWORK
     if open_offer is not None and open_offer.phase in (techniques.OFFERING, techniques.STEPS):
         return OFFER if open_offer.phase == techniques.OFFERING else EXPLAIN
     stored = rec.phase(record)
@@ -35,11 +35,9 @@ def current(record: dict, running: TechniqueState | None, open_offer: TechniqueS
 
 
 def worked_through(record: dict, now: str) -> bool:
-    """Whether something was worked through with them and no conclusion was given yet: a framework ended or reached
-    its feelings check, or the conversation reached its practical options or what follows them. A goodbye there
-    recommends a Library exercise."""
-    return not rec.concluded(record) and (
-        bool(rec.finished(record)) or now in (FEELINGS, PRACTICAL, TAKEAWAY, EFFECTIVENESS))
+    """Whether something was worked through with them and no conclusion was given yet: a framework ended, or the
+    conversation reached its practical options or what follows them. A goodbye there recommends a Library exercise."""
+    return not rec.concluded(record) and (bool(rec.finished(record)) or now in (PRACTICAL, TAKEAWAY, EFFECTIVENESS))
 
 
 def turning_back(record: dict, now: str) -> bool:
@@ -73,18 +71,14 @@ def steps_refused(record: dict, now: str, signals: Signals, *, gathers: bool = F
             and not help_begins(record, signals, none_active) and not _offer_settled(record, signals, none_active))
 
 
-def felt_better(now: str, signals: Signals, said_better: bool) -> bool:
-    """Whether their answer to the framework's own feelings check says they feel better: Feel better tapped or typed
-    (`said_better`), or their words show they are settled, and never when it has not helped."""
-    return now == FEELINGS and not signals.not_helped and (said_better or signals.ready_to_conclude)
-
-
 def after_turn(record: dict, *, now: str, signals: Signals, finished_set: bool, guarded: bool, gathers: bool = False,
                none_active: bool = False, stopping: bool = False, offers_or_starts: bool = False,
-               felt_better: bool = False) -> dict:
+               asks_feeling: bool = False) -> dict:
     """The record with the phase this reply moves the conversation to from `now`. A turn held for safety moves nothing.
-    A barred framework is kept. After a set (`finished_set`: this reply ended it, by its feelings answer or by saying it
-    was not helping), practical options come; once the offer was made or the framework is barred (`none_active`: no
+    A barred framework is kept. A set this reply ended (`finished_set`) is followed by the practical options when they
+    agreed to explore them or asked for help, by a step back when it was not helping, and otherwise by what helped,
+    which code asks under this reply: how they feel is asked once, after their answer to it (muhammad, 2026-12-15);
+    once the offer was made or the framework is barred (`none_active`: no
     framework is active, so none can be offered), understand moves on to practical when they want to move on, or
     straight to what helped when this reply gathers the plan (`gathers`), so the check is never skipped; practical is
     left the same way, by the reply that gathers what was worked through, never by their choice of an option alone
@@ -107,10 +101,8 @@ def after_turn(record: dict, *, now: str, signals: Signals, finished_set: bool, 
     if finished_set or (now in (UNDERSTAND, AFTER) and not_helped and rec.finished(record)):
         if signals.not_helped:
             return _stepped_back(record)
-        if felt_better and not stopping:
-            # They feel better and wanted no practical options (`felt_better`): code asks what feels most helpful under
-            # this reply, and their answer brings the conclusion. How they feel is not asked again (her appendix).
-            return {**record, rec.PHASE: EFFECTIVENESS, rec.FELT_BETTER: True}
+        if not (signals.ready_for_steps or signals.asks_for_help):
+            return _asked_what_helped(record, stopping, set_ended=True)
         return {**record, rec.PHASE: PRACTICAL}
     if now == UNDERSTAND and help_begins(record, signals, none_active):
         # Help they ask for outright begins the practical possibilities once the offer is settled, or where this reply
@@ -138,26 +130,29 @@ def after_turn(record: dict, *, now: str, signals: Signals, finished_set: bool, 
     if now == TAKEAWAY and not_helped:
         return _stepped_back(record)
     if now == TAKEAWAY and not stopping:
-        return {**record, rec.PHASE: EFFECTIVENESS}
+        # Only the reply that asks how they feel (`asks_feeling`) moves on, since her three buttons answer that
+        # question: one that asks about something else they brought, or asks nothing, waits here for it.
+        return {**record, rec.PHASE: EFFECTIVENESS} if asks_feeling else record
     if now == EFFECTIVENESS and not_helped:
         return _stepped_back(record)
     if now == EFFECTIVENESS and signals.ready_to_conclude:
-        return {**_cleared(record, rec.FELT_BETTER), rec.PHASE: AFTER if rec.concluded(record) else CONCLUSION,
-                rec.CONCLUDED: True}
+        return {**record, rec.PHASE: AFTER if rec.concluded(record) else CONCLUSION, rec.CONCLUDED: True}
     if now == EFFECTIVENESS and not stopping:
-        return {**_cleared(record, rec.FELT_BETTER), rec.PHASE: PRACTICAL, rec.UNSETTLED: True}
+        return {**record, rec.PHASE: PRACTICAL, rec.UNSETTLED: True}
     if now == CONCLUSION:
         return {**record, rec.PHASE: AFTER, rec.CONCLUDED: True}
     return record
 
 
-def _asked_what_helped(record: dict, stopping: bool) -> dict:
+def _asked_what_helped(record: dict, stopping: bool, *, set_ended: bool = False) -> dict:
     """Into takeaway, where code asks what feels most helpful (her email of 2026-12-02); once they were asked how they
-    feel and were not settled (`UNSETTLED`), it was already asked, so straight to effectiveness and her three buttons.
+    feel and were not settled (`UNSETTLED`), it was already asked, so straight to effectiveness and her three buttons,
+    which follow the reply that asks how they feel about the changed steps. A reply that ends a set (`set_ended`) asks
+    nothing, so it always enters takeaway.
     When they want to stop, the close goes out in their place (PR 65 review), so the plan waits for their next reply."""
     if stopping:
         return {**record, rec.PLAN_AGREED: True}
-    enters = EFFECTIVENESS if rec.unsettled(record) else TAKEAWAY
+    enters = EFFECTIVENESS if rec.unsettled(record) and not set_ended else TAKEAWAY
     return {**_cleared(record, rec.PLAN_AGREED, rec.UNSETTLED), rec.PHASE: enters}
 
 

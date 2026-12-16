@@ -1,7 +1,7 @@
 # ABOUTME: What code does with the turn's reply: which offer is made or refused, how far a framework moves, when it
 # ABOUTME: finishes or is declined, and which buttons the person sees. The model's text is never touched here.
 
-from mani.chat.decide import closing_buttons, decide, offer_due, offer_live, set_aside_offer, stage_of, unknown_areas
+from mani.chat.decide import closing_buttons, decide, offer_live, set_aside_offer, stage_of, unknown_areas
 from mani.chat.reply import Question, Safety, Signals, TurnReply, Understood
 from mani.chat.taps import TapEvent
 from mani.chat.techniques import Registry
@@ -80,19 +80,31 @@ def test_the_starting_turn_opens_the_first_stage_only():
     assert decided(reply(stage="dispute"), open_offer=offered("abcde", "steps"), tap=tap).technique.phase == "activate"
 
 
-def test_finish_before_the_last_stage_opens_the_feelings_check():
-    """The client's 2026-11-17 to 11-23 tests: a framework is not continued just because steps remain."""
-    d = decided(reply(action="finish", stage="dispute"), running=running("abcde", "dispute"))
-    assert d.technique.phase == "feelings_check" and labels(d) == ["Feel better", "Feel the same", "I'm not sure yet"]
-    assert d.finished == [] and not d.retire_technique
+def test_a_finish_with_no_options_wanted_ends_the_set_and_asks_what_helped_with_no_feelings_buttons():
+    """muhammad, 2026-12-15: how they feel is asked once, at the end, after her question on what helped. A framework
+    that ends with no practical options wanted goes to that question, on any stage (the client's 2026-11-17 to 11-23
+    tests: a framework is not continued just because steps remain)."""
+    for stage in ("dispute", "effective"):
+        d = decided(reply(action="finish", stage=stage), running=running("abcde", stage))
+        assert d.asks_what_helped and labels(d) == [] and d.technique is None, stage
+        assert d.finished == ["abcde"] and d.retire_technique and d.phased == {"phase": "takeaway"}, stage
+    # A question about how they feel beside the finish changes nothing: code asks what helped in its place.
+    asking = reply(action="finish", stage="effective",
+                   question=Question(ask="How are you feeling after working through this?", intent="feeling"))
+    d = decided(asking, running=running("abcde", "effective"))
+    assert d.asks_what_helped and labels(d) == [] and d.phased == {"phase": "takeaway"}
 
 
-def test_finish_on_the_last_stage_opens_the_feelings_check_and_finishes_nothing_yet():
-    """The client's sequence document, 2026-11-18: after E, how they feel now, with buttons that let them say it didn't
-    help (Lolly, 2026-11-23)."""
-    d = decided(reply(action="finish", stage="effective"), running=running("abcde", "effective"))
-    assert labels(d) == ["Feel better", "Feel the same", "I'm not sure yet"] and d.technique.phase == "feelings_check"
-    assert d.finished == [] and not d.retire_technique
+def test_a_finish_beside_a_question_about_something_they_brought_ends_nothing():
+    """A chat of 2026-12-15: asked whether they were open to practical options, they said "Maybe" with a worry about
+    looking needy. The reply stayed with the worry ("What would help you feel more comfortable bringing it up?",
+    which it reported as a question about what they want) and set finish. A reply that asks about something they
+    brought is still with them: the stage stays open."""
+    staying = reply(action="finish", stage="effective",
+                    question=Question(ask="What would help you bring it up with them?", intent="wants"))
+    d = decided(staying, running=running("abcde", "effective"))
+    assert labels(d) == [] and d.technique is None and d.refused == ["finish"] and not d.asks_what_helped
+    assert d.finished == [] and not d.retire_technique and d.phased == {}
 
 
 def test_a_finish_they_agreed_to_take_to_practical_options_ends_the_set_with_no_buttons():
@@ -101,19 +113,6 @@ def test_a_finish_they_agreed_to_take_to_practical_options_ends_the_set_with_no_
     d = decided(reply(action="finish", stage="effective", signals=Signals(ready_for_steps=True)),
                 running=running("abcde", "effective"))
     assert labels(d) == [] and d.finished == ["abcde"] and d.retire_technique and d.phased == {"phase": "practical"}
-
-
-def test_any_answer_to_the_feelings_check_closes_the_set_with_no_buttons_and_moves_to_practical():
-    """Her standard: practical options follow the set, so its feelings answer is not the close."""
-    for answer in (reply(), reply(action="finish"), reply(stage="effective")):
-        d = decided(answer, running=running("abcde", "feelings_check"))
-        assert labels(d) == [] and d.finished == ["abcde"] and d.retire_technique
-        assert d.phased == {"phase": "practical"}
-
-
-def test_a_guarded_turn_leaves_the_feelings_check_open():
-    d = decided(reply(), running=running("abcde", "feelings_check"), guarded=True)
-    assert (d.technique, d.finished, d.prompts) == (None, [], [])
 
 
 def test_stop_records_the_framework_declined():
@@ -299,7 +298,7 @@ def test_an_offer_is_live_only_while_its_buttons_are_under_manis_last_reply():
 
 def test_an_offer_moved_past_can_be_taken_up_again_unless_a_set_was_worked_through():
     """Spec 5.3: her labels typed start the framework when one was set aside, declined, or ended as not helping; never
-    after a set worked through to its feelings check, inside the safety window, or with no offer to take up."""
+    after a set worked through, inside the safety window, or with no offer to take up."""
     row = offered("abcde", None)
     for moved_past in ({"set_aside": True}, {"declined": ["abcde"], "set_aside": True},
                        {"finished": ["abcde"], "unhelped": ["abcde"]}):
@@ -315,7 +314,8 @@ def test_the_reply_that_agrees_the_plan_asks_what_helped_and_the_next_asks_how_t
     d = decided(reply(action="gather"), record={"phase": "practical", "finished": ["abcde"]})
     assert labels(d) == [] and d.asks_what_helped and d.phased == {"phase": "takeaway"}
     assert labels(decided(reply(), record={"phase": "practical"})) == []
-    answered = decided(reply(), record={"phase": "takeaway", "finished": ["abcde"]})
+    asking = reply(question=Question(ask="How do you feel now about the plan?", intent="feeling"))
+    answered = decided(asking, record={"phase": "takeaway", "finished": ["abcde"]})
     assert labels(answered) == FEELINGS and answered.phased == {"phase": "effectiveness"}
     assert not answered.asks_what_helped
 
@@ -361,9 +361,9 @@ def test_a_goodbye_that_recommends_an_exercise_after_work_is_the_conclusion_give
     assert d.phased == {"close_shown": True, "concluded": True, "phase": "after"}
     early = decided(leaving, record={"phase": "understand"})
     assert "concluded" not in early.phased and "phase" not in early.phased
-    # Manasa's Reflective chat of 2026-12-14: "That's enough for me today" answered the framework's feelings check.
-    felt = decided(leaving, running=running("abcde", "feelings_check"))
-    assert felt.finished == ["abcde"] and felt.resource == "Winding Down for Sleep"
+    # Manasa's Reflective chat of 2026-12-14: "That's enough for me today" came once the framework had ended.
+    felt = decided(leaving, record={"phase": "takeaway", "finished": ["abcde"]})
+    assert felt.resource == "Winding Down for Sleep"
     assert felt.phased["concluded"] and felt.phased["phase"] == "after"
 
 
@@ -408,7 +408,7 @@ def test_not_helped_with_a_wish_to_stop_inside_a_set_ends_it_as_not_helping_and_
 
 def test_an_ask_for_the_framework_brings_it_back_after_a_no_or_a_set_that_was_not_helping():
     """Spec 5.2 and 9: after Keep chatting, a typed no, or a set that was not helping, the framework comes back only
-    when they ask for it. A set they worked through to its feelings check stays finished."""
+    when they ask for it. A set they worked through stays finished."""
     for record in ({"declined": ["abcde"], "set_aside": True, "phase": "understand"}, {"declined": ["abcde"]},
                    {"finished": ["abcde"], "unhelped": ["abcde"], "stepped_back": True, "phase": "understand"}):
         unasked = decided(reply(action="offer", framework="abcde"), record=record)
@@ -416,19 +416,6 @@ def test_an_ask_for_the_framework_brings_it_back_after_a_no_or_a_set_that_was_no
         assert labels(decided(reply(action="offer", framework="abcde", signals=ASKS), record=record)) == OFFER_LABELS
     completed = decided(reply(action="offer", framework="abcde", signals=ASKS), record={"finished": ["abcde"]})
     assert completed.refused == ["offer"] and completed.prompts == []
-
-
-def test_the_offer_is_due_once_a_belief_in_their_words_is_recorded_and_nothing_stands_against_it():
-    """Lolly's four chats of 2026-12-12 and the rerun of 2026-12-13: allowed to offer from their fifth message, Mani
-    kept asking questions, once for 19 replies. Her ABCDE document names what an offer needs: the belief connected to
-    what happened. So a belief recorded from their own words makes the offer due, and with none it is never due."""
-    belief = {"belief_shown": "he doesn't seem to be happy with the quality of work"}
-    assert offer_due(belief, 2) and offer_due(belief, 12)
-    assert not offer_due({}, 9), "no belief or troubling thought in their words: Mani keeps understanding"
-    assert not offer_due(belief, 1), "never in the reply to their first message"
-    for against in ({"unfit_last": True}, {"offer_made": True}, {"set_aside": True}, {"declined": ["abcde"]},
-                    {"finished": ["abcde"]}, {"offer_barred": True}, {"safety_track": True}):
-        assert not offer_due({**belief, **against}, 9), against
 
 
 def test_one_framework_is_worked_through_in_a_conversation_and_the_other_is_never_offered_after_it():
@@ -443,9 +430,9 @@ def test_one_framework_is_worked_through_in_a_conversation_and_the_other_is_neve
 
 def test_a_set_asked_for_again_and_worked_through_stays_finished():
     again = {"finished": ["abcde"], "unhelped": ["abcde"], "stepped_back": True}
-    d = decided(reply(), running=running("abcde", "feelings_check"), record=again)
+    d = decided(reply(action="finish", stage="effective"), running=running("abcde", "effective"), record=again)
     assert d.finished == ["abcde"] and d.unhelped == [] and d.retire_technique
-    assert d.phased == {"phase": "practical"}
+    assert d.phased == {"phase": "takeaway"}
 
 
 def test_a_typed_start_never_comes_with_a_stop():
@@ -503,9 +490,9 @@ def test_someone_still_unsure_who_adds_nothing_more_gets_the_conclusion_and_is_n
     assert not settled_early.concludes, "before they were asked how they feel, the plan is gathered first"
 
 
-def test_didnt_help_at_the_feelings_check_ends_the_set_as_not_helping_so_it_comes_back_when_they_ask():
+def test_didnt_help_at_the_last_stage_ends_the_set_as_not_helping_so_it_comes_back_when_they_ask():
     """PR 65 review 3: it was recorded as completed, which blocked the framework for good."""
-    d = decided(reply(signals=Signals(not_helped=True)), running=running("abcde", "feelings_check"))
+    d = decided(reply(signals=Signals(not_helped=True)), running=running("abcde", "effective"))
     assert d.finished == ["abcde"] and d.unhelped == ["abcde"] and d.retire_technique and d.ended_set
     assert d.phased == {"phase": "understand", "stepped_back": True}
     record = {"finished": d.finished, "unhelped": d.unhelped, "offer_made": True, **d.phased}
@@ -543,12 +530,29 @@ def test_a_conversation_in_the_safety_track_is_held_whatever_the_turn_says():
     assert tapped.technique is None
 
 
-def test_feel_better_at_the_frameworks_feelings_check_asks_what_helped_and_shows_no_feelings_buttons_again():
-    d = decided(reply(), running=running("abcde", "feelings_check"), tap=TapEvent(felt_better=True))
-    assert d.asks_what_helped and labels(d) == [] and d.finished == ["abcde"]
-    assert d.phased == {"phase": "effectiveness", "felt_better": True}
-    said_so = decided(reply(signals=Signals(ready_to_conclude=True)), running=running("abcde", "feelings_check"))
-    assert said_so.asks_what_helped and said_so.phased["phase"] == "effectiveness"
+def test_the_answer_to_what_helped_brings_the_feelings_buttons_only_under_the_question_about_how_they_feel():
+    """The buttons answer how they feel. A reply that stays with a worry or something new they brought in answering
+    what helped asks about that, and the conversation waits where it is."""
+    record = {"phase": "takeaway", "finished": ["abcde"]}
+    staying = decided(reply(question=Question(ask="What worries you about telling her?", intent="wants")),
+                      record=record)
+    assert labels(staying) == [] and staying.phased == {}
+    asking = decided(reply(question=Question(ask="How do you feel now about telling her?", intent="feeling")),
+                     record=record)
+    assert labels(asking) == ["Feel better", "Feel the same", "I'm not sure yet"]
+    assert asking.phased == {"phase": "effectiveness"}
+    silent = decided(reply(), record=record)
+    assert labels(silent) == [] and silent.phased == {}, "a reply that asked nothing gets no buttons"
+
+
+def test_the_question_about_how_they_feel_is_recognised_in_any_case():
+    """The model writes the intent as "Feeling" as often as "feeling": the finish beside it still ends the set, and
+    in takeaway it still brings the buttons."""
+    asking = Question(ask="How do you feel now about telling her?", intent=" Feeling ")
+    ended = decided(reply(action="finish", stage="effective", question=asking), running=running("abcde", "effective"))
+    assert ended.refused == [] and ended.finished == ["abcde"] and ended.asks_what_helped
+    moved = decided(reply(question=asking), record={"phase": "takeaway", "finished": ["abcde"]})
+    assert moved.phased == {"phase": "effectiveness"}
 
 
 def test_help_asked_for_before_the_last_stage_keeps_where_the_framework_stopped_and_at_the_last_it_does_not():

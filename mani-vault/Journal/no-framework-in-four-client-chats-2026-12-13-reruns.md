@@ -370,3 +370,53 @@ trace before agreeing with an outside review.
 - Directive (missed deadline), Supportive (not visiting her sister's baby after a loss), Reflective (forgotten anniversary): each offered ABCDE at the 4th message, in two or three sentences, with no question in the offer. Repaired 0.
 - All three were told what is unknown on messages 2, 3 and 4 (`CONSIDERS_PACE`), and each asked on 2 and 3 and offered on 4. No reply got the old pairing of "consider asking" with "then introduce it". `DUE_PACE` was never sent: `at_stake` or `wants` was still reported unknown at every turn, so the "introduce it" case is untested in a chat.
 - Seen: the Directive and Supportive offers open with a clause on her last message before the belief; "sounds painful" or "feel painful" in the first reply of all three and twice running in Directive (messages 1 and 2); every reply before the offer ends on a question.
+
+## 2026-12-15, PR #72 merged, hosted seeded, one check chat on hosted ($0.12)
+
+- Merged 11:56 PST; hosted (`aipgficduzufstilndbw`) seeded about 12:00 from a tree identical to `main` (mani v9, phases v6, style_directive v4, style_reflective v4, style_supportive v3). No migration in this PR.
+- Check chat on the hosted tester, Directive (snapped at her daughter): the trace has `areas unknown` on every turn, so the merged code is running; asked at messages 1 and 2, offered ABCDE at her 3rd, three sentences, no question, repaired 0.
+- The hosted tester needs the frame whose URL contains `/~/+/`; the local session script with that frame and the hosted URL worked in headed Chrome.
+
+## 2026-12-15, "what they want before an offer" removed from what Mani says back (branch `fix/invitation-opens-on-the-belief`)
+
+- Cause of invitations opening on their last message: `mani.md` listed "what they just said they want before an offer" among the things said back in the text (added 2026-12-11 so a hidden acknowledgement did not lose it). Three of the four openers marked down began "You want…". Removed with muhammad's approval; her 2026-12-15 "concise, on the central belief" is the newer message.
+- Same scripted messages as the earlier three chats. Directive: offer at the 4th, opens on the belief, the want carried inside how the framework helps ("…and spend less time replaying the mistake"). Supportive: offer at the 4th, opens with a warm line then the belief; the want is inside the framework sentence. No "You want…" opener in either.
+- Reflective not tested: the local test account reached the day's message limit (429 shown in the tester). The script saw it only as a timeout: when a send times out, read the page for an alert before blaming the provider or the browser.
+- "painful" again in the first reply of every chat, and at the 1st and 3rd replies in Supportive.
+
+## 2026-12-15, feelings buttons under a question they do not answer
+
+- muhammad's Reflective chat (friendships): after E, "Maybe" with a worry about looking needy got a reply that stayed with the worry and asked what would help, with her three feelings buttons under it. Cause: the last-stage line gave two ways on only (they agree: options; otherwise: ask how they feel and finish). A tentative answer had no place, so Mani wrote the right reply and labelled it finish. Its own report said the question was about what she wants (`intent: wants`).
+- 51 local turns with the feelings buttons in eight days: 43 after "most helpful" (all `intent: feeling`), 2 in practical, 6 straight after the last stage, of which this one was wrong.
+- Fix (approved): the last-stage line has a third way, stay with an unsure answer or a worry with action none; and `decide._moved` opens the feelings check only when the reply's question is about how they feel, otherwise `refused: finish` and the stage stays. Not yet run in a chat.
+- muhammad, same day: the framework, the practical options and the closing cadence are all still a chat; stay with the person, never rush them through stages or to the end. The closing sequence in that chat (Feel better, most helpful, one-line conclusion, the worry never taken up) is the next thing to read against this.
+
+## 2026-12-15, live Reflective chat on the last-stage fix (roommate gone quiet; 14 turns, $0.48, repaired 0, refused 0)
+
+- At the last stage, "Maybe" with a worry (asking after her mum might look like smoothing things over) got a reply that stayed with it, action none, no buttons: "What would you want to express by asking about her mum?". The guard was not needed; the wording alone held in this run.
+- Her next message said what she wanted to say; that reply ended the framework for the options and gave two wordings. A further worry (she may say fine and walk off) was taken up before "most helpful". Feelings buttons came only under "How do you feel now about handling things with your roommate at home?". Conclusion: what she recognised, the step for tonight, one Library line.
+- Seen: offer at her 2nd message (she had given what happened, the fear, what she tried and what she wants by then); stage A asked what needs to change (a question about wants at A); one reply said her sentence back word for word ("You'd have said what you meant, and the rest is up to her."); "It can hurt" in the first reply.
+
+## 2026-12-15, three causes behind the recurring small faults, and steps 1 and 2 of the fix
+
+muhammad asked why small faults keep coming back. Read of `decide.py`, `phase.py`, `turn.py`, `facts.py`, `reply.py` and the prompts:
+
+1. **Words and labels are written separately, and code trusted the label.** Feelings buttons under a practical question (label `finish`); `asks_for_help` set 8 times and right twice on 2026-12-12; `ready_for_steps` marked on the offer turn in 4 of 8 chats today. Where code writes the question itself this never happens.
+2. **Moves triggered by where the conversation is, not by the person.** The last stage's two-way gate; Feel better going straight to "most helpful"; any answer to "most helpful" attaching the feelings buttons.
+3. **A sentence per incident, and the sentences contradict.** Four faults today were our own earlier wording against newer wording.
+
+History rules out both simple answers: left to judge, the model never moves (2026-12-02, 2026-12-13); stacked gates looped or stalled. The offer's design is the one that works: code says when a move is due, Mani may hold it for a reason from their message, and code attaches nothing the words do not fit. Steps 1 and 2 apply that to the close (approved):
+
+- The reply that makes the offer asks nothing (1 of 99 offers in eight days carried a question).
+- The feelings buttons follow only a question Mani reports is about how they feel, at the last stage and after "most helpful"; otherwise the conversation waits there.
+- Feel better with `ready_for_steps` or an outright ask goes on to the practical conversation, `felt_better` kept, so "most helpful" follows the gathered plan and how they feel is not asked twice. Narrower than "not settled": it must not send someone who is fine into options.
+- Two per-turn facts say the closing replies may stay (`ANSWERS_WHAT_HELPED`, the feelings line). Facts, because the closing prompts have 84 characters of room.
+- Two test scripts asked the feelings question with no `intent`; a fake reply has to carry the report a real one does.
+
+Not run in a chat yet. Step 3, a read of all instruction text for contradictions, is with a review agent.
+
+## 2026-12-15, check chat on the closing changes (brother's loan, Directive; 14 turns, $0.48, repaired 0, refused 0)
+
+- Options declined at the last stage: "How are you feeling after working through this?" with the three buttons. Feel better, nothing open: "most helpful" followed. Her answer to it brought something new (what if he cannot pay at once): the reply stayed with it, gave a way to handle it and asked when she needs the money, with no buttons. Pass on both changes.
+- Found: after that, the plan was gathered and "How do you feel now about asking your brother…" came with the buttons a second time, though she had tapped Feel better. Existing path: effectiveness without `ready_to_conclude` goes to practical as unsettled and clears `felt_better`. Against the decision "how they feel is never asked a second time"; put to muhammad.
+- The contradiction review is in [[instruction-contradictions-review-2026-12-15]].

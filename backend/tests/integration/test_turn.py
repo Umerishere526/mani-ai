@@ -6,7 +6,7 @@ import uuid
 import pytest
 
 from mani.chat import crisis, runner
-from mani.chat.greeting import OWN_WORDS, WHAT_HELPED
+from mani.chat.greeting import WHAT_HELPED
 from mani.config import get_settings
 from mani.chat.reply import Event, Person, Question, Safety, Said, Signals, Understood
 from mani.chat.safety import Urgency
@@ -229,6 +229,18 @@ async def test_a_clear_offer_is_the_lead_in_with_her_three_buttons(alice, model)
     assert (await technique_of(alice, thread.id)).outcome is TechniqueOutcome.OFFERED
 
 
+async def test_the_reply_that_makes_the_offer_asks_nothing(alice, model):
+    """Her three buttons are the answer to the invitation. One offer in 99 over eight days (2026-12-09) ended "How do
+    you feel when you think about her saying she's busy?" above Try it, Tell me more and Keep chatting."""
+    model(*WARM_UP, said("A framework called ABCDE could help you look at that belief.", action="offer",
+                         framework="abcde", question=Question(ask="How do you feel when she says she's busy?")))
+    thread = await start(alice)
+    await warm_up(alice, thread.id)
+    turn = await send(alice, thread.id, "i think people don't want me around")
+    assert [p.label for p in turn.prompts] == OFFER
+    assert turn.content == "A framework called ABCDE could help you look at that belief."
+
+
 async def test_the_offer_runs_lead_in_explanation_then_start(alice, model):
     """Tell me more sends her explanation, with no model call, and its goal line is what the offer said ABCDE would
     help them with."""
@@ -352,7 +364,7 @@ async def test_an_offer_answered_in_prose_still_reaches_practical_what_helped_ef
           said("Here are two options you could try.", signals=Signals(ready_for_steps=True)),
           said("Good. Start with telling him what you can deliver. How do you feel about that plan?",
                action="gather"),
-          said("You have a way to say what you can deliver.", question=Question(ask="How do you feel now about saying it?")),
+          said("You have a way to say what you can deliver.", question=Question(ask="How do you feel now about saying it?", intent="feeling")),
           said("You found a way to say what you can deliver. Try the Boundaries section.",
                signals=Signals(ready_to_conclude=True)),
           said("Take care."))
@@ -450,28 +462,23 @@ async def test_a_question_asked_in_a_set_and_what_the_reply_gave_reach_the_next_
     assert "acknowledge: named the meeting moment" in told and '"That\'s a clear moment"' in told
 
 
-async def test_after_e_the_feelings_check_then_practical_effectiveness_and_one_conclusion(alice, model):
-    """Her standard after the set: practical options, how they feel about the plan, then one conclusion that asks
+async def test_after_e_the_options_what_helped_how_they_feel_once_and_one_conclusion(alice, model):
+    """Her standard after the set: practical options, what helped, how they feel, then one conclusion that asks
     nothing with the closing buttons; Review Focus 5: a stop after it shows no second close."""
-    scripted = model(
-        said("That's a strong shift. How are you feeling now?", action="finish", stage="effective"),
-        said("Good. Are you open to some practical options?"),
+    model(
+        said("That's a strong shift.", action="finish", stage="effective", signals=Signals(ready_for_steps=True),
+             question=Question(ask="Which of these fits your boss best?")),
         said("Then start with those two.", action="gather"),
-        said("You have two ways to respond.", question=Question(ask="How do you feel about handling the next request?")),
+        said("You have two ways to respond.", question=Question(ask="How do you feel about handling the next request?", intent="feeling")),
         said("You learned limits need not mean a fight. Try the Boundaries section.",
              question=Question(ask="Anything else on your mind?"), signals=Signals(ready_to_conclude=True)),
         said("Take care."),
     )
     thread = await start(alice)
     await put_technique(thread.id, "abcde", TechniqueOutcome.ACCEPTED, "effective")
-    check = await send(alice, thread.id, "I can be a team player and still say no")
-    assert [p.label for p in check.prompts] == ["Feel better", "Feel the same", "I'm not sure yet"]
-    assert check.content == f"That's a strong shift. How are you feeling now?\n\n{OWN_WORDS}"
-    assert "abcde" not in ((await thread_row(alice, thread.id)).understanding.get("finished") or [])
-    answered = await send(alice, thread.id, "I'm not sure yet")
-    assert "They tapped the button \"I'm not sure yet\"" in facts_of(scripted)
+    options = await send(alice, thread.id, "yes, I'd like some options")
     row = await thread_row(alice, thread.id)
-    assert answered.prompts == [] and row.understanding["finished"] == ["abcde"]
+    assert options.prompts == [] and row.understanding["finished"] == ["abcde"]
     assert row.understanding["phase"] == "practical"
     agreed = await send(alice, thread.id, "yes, I'll say what I can deliver and keep a record")
     assert agreed.prompts == [] and agreed.content.endswith(WHAT_HELPED)
@@ -484,23 +491,27 @@ async def test_after_e_the_feelings_check_then_practical_effectiveness_and_one_c
     assert stopped.prompts == [] and (await thread_row(alice, thread.id)).understanding["phase"] == "after"
 
 
-async def test_feel_better_after_the_framework_is_asked_what_helped_once_then_concluded(alice, model):
-    """The job-in-another-city chat (2026-12-03): how they feel was asked twice and what helped twice."""
-    scripted = model(
-        said("You have a direction in mind. How are you feeling now?", action="finish", stage="effective"),
-        said("That's a real shift.", question=Question(ask="What helped you feel better?")),
+async def test_a_framework_ended_with_no_options_wanted_asks_what_helped_then_how_they_feel_once(alice, model):
+    """muhammad, 2026-12-15: her three feelings buttons come once, at the end, after her question on what helped and
+    before the conclusion. A chat that day showed them straight after the last stage and again after the plan; the
+    job-in-another-city chat (2026-12-03) asked how they feel twice and what helped twice."""
+    model(
+        said("You have a direction in mind.", action="finish", stage="effective",
+             question=Question(ask="How are you feeling after working through this?", intent="feeling")),
+        said("That shows what mattered.", question=Question(ask="How do you feel now about the move?", intent="feeling")),
         said("You learned limits need not mean a fight. Try the Boundaries section.",
              signals=Signals(ready_to_conclude=True)),
     )
     thread = await start(alice)
     await put_technique(thread.id, "abcde", TechniqueOutcome.ACCEPTED, "effective")
-    check = await send(alice, thread.id, "no it's fine, I know what to do now")
-    assert [p.label for p in check.prompts] == FEELINGS
-    better = await send(alice, thread.id, "Feel better")
-    assert better.prompts == [] and better.content == f"That's a real shift.\n\n{WHAT_HELPED}"
-    assert (await thread_row(alice, thread.id)).understanding["phase"] == "effectiveness"
-    concluded = await send(alice, thread.id, "seeing that I can still be a good daughter")
-    assert "never ask how they feel again" in facts_of(scripted)
+    ended = await send(alice, thread.id, "no it's fine, I know what to do now")
+    assert ended.prompts == [] and ended.content == f"You have a direction in mind.\n\n{WHAT_HELPED}"
+    row = await thread_row(alice, thread.id)
+    assert row.understanding["finished"] == ["abcde"] and row.understanding["phase"] == "takeaway"
+    feeling = await send(alice, thread.id, "seeing that I can still be a good daughter")
+    assert [p.label for p in feeling.prompts] == FEELINGS
+    assert feeling.content.endswith("How do you feel now about the move?")
+    concluded = await send(alice, thread.id, "Feel better")
     assert [p.label for p in concluded.prompts] == ["Continue chatting", "Go to Library"]
     assert concluded.content == "You learned limits need not mean a fight. Try the Boundaries section."
 
@@ -1638,12 +1649,12 @@ async def test_an_empty_reply_gets_a_fixed_one_and_keeps_the_safety_judgment(ali
     assert plain.content == crisis.FAILED[Urgency.ORDINARY]
 
 
-async def test_editing_the_reply_that_opened_the_feelings_check_restores_the_last_stage(alice, model):
-    model(said("How are you feeling now?", action="finish", stage="effective"), said("Let's keep going.", stage="effective"))
+async def test_editing_the_message_whose_reply_ended_the_framework_restores_the_last_stage(alice, model):
+    model(said("You have what you came for.", action="finish", stage="effective"), said("Let's keep going.", stage="effective"))
     thread = await start(alice)
     await put_technique(thread.id, "abcde", TechniqueOutcome.ACCEPTED, "effective")
     await send(alice, thread.id, "I can say no")
-    assert (await technique_of(alice, thread.id)).phase == "feelings_check"
+    assert (await thread_row(alice, thread.id)).understanding["phase"] == "takeaway"
     await runner.edit(alice, thread.id, await last_user_message_id(thread.id), "not sure yet")
     assert (await technique_of(alice, thread.id)).phase == "effective"
 
@@ -1723,7 +1734,7 @@ async def test_their_messages_are_counted_over_the_whole_thread_not_the_context_
     monkeypatch.setattr(get_settings(), "minute_message_limit", 0)
     thirtieth = await send(alice, thread.id, "it happened again")
     assert len([m for m in scripted.last_messages if m["role"] == "assistant"]) <= 1, "the window is short"
-    assert "Introduce the framework, before any practical steps" in facts_of(scripted)
+    assert "You decide when to introduce the framework." in facts_of(scripted)
     assert [p.label for p in thirtieth.prompts] == OFFER, "counted from the window it would be their first message"
 
 
@@ -1874,23 +1885,18 @@ async def test_an_outright_ask_for_help_inside_a_stage_ends_the_framework_and_be
     assert "Never offer a set again" in told, "ended for the help they asked for, the framework counts as done"
 
 
-async def test_a_belief_mani_recorded_makes_the_offer_due_on_the_next_reply_and_the_trace_says_so(alice, model):
-    """Lolly's chats of 2026-12-12 and the rerun of 2026-12-13: allowed to offer, Mani kept asking. Once a reply
-    records a belief in their words, the next reply is told to introduce the framework."""
+async def test_an_offer_mani_chooses_to_make_is_accepted_and_no_reply_is_told_one_is_due(alice, model):
+    """muhammad, 2026-12-16: Mani decides when to introduce the framework. A belief it recorded changes nothing code
+    tells the next reply, and the offer it makes is accepted with her buttons."""
     heard = said("That sounds heavy.", signals=Signals(belief_shown="he isn't happy with my work"))
     scripted = model(*WARM_UP[:3], heard, said("ABCDE could help.", action="offer", framework="abcde"))
     thread = await start(alice)
     await warm_up(alice, thread.id)
-    assert "a framework can work on" not in facts_of(scripted)
     turn = await send(alice, thread.id, "i think he isn't happy with my work")
     told = facts_of(scripted)
-    # The reply that recorded the belief reported no area known, so this one is told what to consider first; the
-    # offer it makes all the same is accepted (Manasa, 2026-12-15: principles, never a mandatory exchange).
-    assert ('a framework can work on: "he isn\'t happy with my work". Before you introduce the framework, consider '
-            'what you do not yet know: what happened') in told
-    assert turn.trace["offer_due"] is True and [p.label for p in turn.prompts] == ["Try it", "Tell me more", "Keep chatting"]
-    await send(alice, thread.id, "what is it?")
-    assert "a framework can work on" not in facts_of(scripted), "an offer made is no longer due"
+    assert "You decide when to introduce the framework." in told and "a framework can work on" not in told
+    assert "offer_due" not in turn.trace
+    assert [p.label for p in turn.prompts] == ["Try it", "Tell me more", "Keep chatting"]
 
 
 async def test_a_turn_held_for_safety_keeps_the_belief_recorded_before_it(alice, model):
@@ -1906,21 +1912,6 @@ async def test_a_turn_held_for_safety_keeps_the_belief_recorded_before_it(alice,
     held = await send(alice, thread.id, "i just mean i'm tired")
     assert held.trace["phase"] == "understand"
     assert (await thread_row(alice, thread.id)).understanding["belief_shown"] == "he isn't happy with my work"
-
-
-async def test_a_reply_told_to_offer_that_did_not_counts_as_holding_the_offer(alice, model):
-    """Only a reply that was told what is unknown counts as one that considered it. A reply told to introduce the
-    framework that did not, and reported something unknown, held the offer: counting it as considering put off the
-    reply that is told the framework no longer waits."""
-    belief = "he isn't happy with my work"
-    known = Understood(happened="x", tried="x", at_stake="x", affects="x", wants="x")
-    model(said("That sounds heavy.", signals=Signals(belief_shown=belief, understood=known)),
-          said("What happened next?", signals=Signals(belief_shown=belief, understood=Understood(happened="x"))))
-    thread = await start(alice)
-    await send(alice, thread.id, "i think he isn't happy with my work")
-    await send(alice, thread.id, "he said nothing in the meeting")
-    record = (await thread_row(alice, thread.id)).understanding
-    assert record["offer_held"] == 1 and "offer_considered" not in record
 
 
 async def test_thought_reframe_runs_from_its_offer_and_an_ask_for_help_ends_it_as_it_ends_abcde(alice, model):
@@ -2122,12 +2113,12 @@ async def test_im_not_sure_yet_then_too_soon_to_tell_closes_with_what_they_take_
     assert (await thread_row(alice, thread.id)).understanding["phase"] == "conclusion"
 
 
-async def test_didnt_help_at_the_feelings_check_records_the_set_as_not_helping(alice, model):
+async def test_didnt_help_at_the_last_stage_records_the_set_as_not_helping(alice, model):
     """PR 65 review 3: the set came back as completed, so the framework was blocked for good."""
     scripted = model(said("I'm sorry it didn't help. What is still in the way?", signals=Signals(not_helped=True)),
                      said("Tell me more about that."))
     thread = await start(alice)
-    await put_technique(thread.id, "abcde", TechniqueOutcome.ACCEPTED, "feelings_check")
+    await put_technique(thread.id, "abcde", TechniqueOutcome.ACCEPTED, "effective")
     await send(alice, thread.id, "it didn't really help")
     record = (await thread_row(alice, thread.id)).understanding
     assert record["finished"] == ["abcde"] and record["unhelped"] == ["abcde"]

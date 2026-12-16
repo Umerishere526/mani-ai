@@ -19,12 +19,12 @@ from mani.chat import (
     taps, worry,
 )
 from mani.chat.greeting import (
-    COPIED_BACK, OPENERS, OPENING_MESSAGES, OWN_WORDS, STYLE_OPTIONS, WHAT_HELPED, explanation, greeting,
+    COPIED_BACK, OPENERS, OPENING_MESSAGES, STYLE_OPTIONS, WHAT_HELPED, explanation, greeting,
     resolve_style, section_line,
 )
 from mani.chat.repairs import clean_title, start_buttons
 from mani.chat.reply import TurnReply, as_sent, shaped, shows_acknowledgement
-from mani.chat.techniques import FEELINGS, OFFERING, STEPS
+from mani.chat.techniques import OFFERING, STEPS
 from mani.config import get_settings
 from mani.text import copies_last_reply
 from mani.db import llm_calls, messages as messages_db, pauses, profiles, threads
@@ -281,7 +281,7 @@ async def _respond(
         reasoning_effort=parameters.get("reasoning_effort"), routing=routing, user_id=claims.user_id,
         thread_id=ctx.thread.id, prompt_version_id=None,
         owes_question=phase.turning_back(record, now),
-        drops_question=functools.partial(_drops_question, record, now, content, holding=holding),
+        drops_question=functools.partial(_drops_question, record, now, holding=holding),
         too_early=now == phase.UNDERSTAND and not record.get(rec.PENDING_REQUEST),
         leaving_system=leaving,
         as_sent=functools.partial(as_sent, style=style_name, their_messages=messages_sent, on_safety=holding),
@@ -495,8 +495,12 @@ async def _apply(
         text = said if "988" in said else " ".join(part for part in (said, crisis.CALL_988) if part)
         ask = crisis.FOLLOW_UP_QUESTION
     elif decision.asks_what_helped:
-        # The reply that agrees the plan asks what feels most helpful, in her words, in place of any question it asked.
+        # The reply that agrees the plan, or ends the framework with no steps wanted, asks what feels most helpful, in
+        # her words, in place of any question it asked.
         text, ask = questions.kept(written, lambda _, sentence: not questions.asks(sentence)), WHAT_HELPED
+    elif reply.action == "offer" and decision.prompts and "offer" not in decision.refused:
+        # The reply that makes the offer asks nothing: her three buttons are the answer to it.
+        text = questions.kept(written, lambda _, sentence: not questions.asks(sentence))
     elif decision.concludes:
         # The conclusion asks nothing, in its text or after it: her closing buttons follow it. It names only a Library
         # title the facts listed.
@@ -546,17 +550,9 @@ async def _apply(
     # question it ends on (V2, Part Two 6: the number is in the response, not only the pop-up).
     if judgment.surfaces and response.line and not judgment.pausing:
         text = crisis.with_line(text, response.line, response.resource, before=asked)
-    if decision.technique is not None and decision.technique.phase == FEELINGS and (
-            running is None or running.phase != FEELINGS):
-        # Her line after the feelings question that ends a framework: a typed answer is welcome.
-        text = f"{text}\n\n{OWN_WORDS}"
     prompts = decision.prompts
-    due = (phase.current(record, running, open_offer) == phase.UNDERSTAND and not holding
-           and decide_mod.offer_due(record, person_messages))
-    considered = due and decide_mod.offer_considers(record, person_messages)
     updates, after = _updates(ctx, reply, decision, judgment, record=record, check=check, answering=answering,
-                              wants_title=wants_title, entry=entry, notes=notes, due=due, considered=considered,
-                              holding=holding)
+                              wants_title=wants_title, entry=entry, notes=notes, holding=holding)
     pair = await messages_db.create_pair(
         conn, ctx.thread.id, content, text, selected_prompt=tapped.label if tapped else None,
         prompt_options=[p.model_dump(mode="json", exclude_none=True) for p in prompts] or None,
@@ -578,7 +574,6 @@ async def _apply(
         "belief_shown": reply.signals.belief_shown.strip(),
         "heavy": reply.question.heavy.strip() or None,
         "disagrees": reply.question.disagrees.strip() or None,
-        "offer_due": due or None,
         "action": reply.action, "framework": reply.framework, "stage": reply.stage,
         "acknowledgement": {"text": reply.acknowledgement.strip(), "shown": shows_acknowledgement(
             reply, style=resolve_style(
@@ -629,15 +624,12 @@ def _framework_names(config) -> tuple[str, ...]:
                  for name in (framework_id, config.registry.get(framework_id).name))
 
 
-def _drops_question(record: dict, now: str, content: str, reply: TurnReply, *, holding: bool) -> bool:
+def _drops_question(record: dict, now: str, reply: TurnReply, *, holding: bool) -> bool:
     """Whether code will drop the reply's question: on a turn not held for safety, the conclusion asks nothing, and
-    neither does a reply to a wish to stop, as the reply reads their message;
-    after Feel better at the framework's feelings check, her question on what helped takes its place.
+    neither does a reply to a wish to stop, as the reply reads their message.
     A held turn keeps its question."""
     if holding:
         return False
-    if phase.felt_better(now, reply.signals, content.strip().lower() == taps.FEEL_BETTER):
-        return True
     return (phase.concludes(record, now, reply.signals)
             or reply.question.latest.strip().lower() == questions.WANTS_TO_STOP)
 
@@ -671,8 +663,7 @@ def _ledger_entry(reply: TurnReply, text: str, asked: str, *, open_chat: bool) -
 
 
 def _updates(ctx, reply: TurnReply, decision, judgment, *, record, check, answering, wants_title,
-             entry: dict | None, notes: str, due: bool = False, considered: bool = False,
-             holding: bool = False) -> tuple[threads.ThreadUpdates, dict]:
+             entry: dict | None, notes: str, holding: bool = False) -> tuple[threads.ThreadUpdates, dict]:
     """The thread's changes and its record after this turn. `entry`: what the reply asked and gave, None when the
     fixed words went out in its place. `notes`: Mani's notes as kept, the model's or code's line for what it sent. A
     guarded turn, or one whose words were replaced, moves no phase. A turn held for safety (`holding`) is never told the
@@ -683,12 +674,7 @@ def _updates(ctx, reply: TurnReply, decision, judgment, *, record, check, answer
                               stopped=decision.stopped_at)
     after = rec.with_answer(after, reply.question.answered)
     if not holding:
-        after = rec.with_belief(after, reply.signals.belief_shown, bool(reply.signals.framework_unfit))
-    # `due`: the offer was due on this reply; one that made it leaves the count unread, since it is no longer due.
-    # `considered`: this reply was told what Mani does not know yet, to consider before the framework.
-    if not holding:
-        after = rec.with_areas_unknown(after, decide_mod.unknown_areas(reply))
-    after = rec.with_offer_held(after, due, considered=considered)
+        after = rec.with_belief(after, reply.signals.belief_shown)
     if pending := reply.request_open.strip()[:rec.REQUEST_CHARS]:
         after[rec.PENDING_REQUEST] = pending
     else:
