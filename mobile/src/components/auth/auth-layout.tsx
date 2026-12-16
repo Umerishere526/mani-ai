@@ -1,10 +1,13 @@
 // ABOUTME: The composition Welcome back and Create an account share: the heading and its intro line, the ways in, and
 // ABOUTME: under them the line offering the other screen, with the heading on the same line on every screen that uses it.
 
-import { useState, type ReactNode } from 'react';
-import { View } from 'react-native';
+import type { ReactNode } from 'react';
+import { useWindowDimensions, View } from 'react-native';
 import { BodyText, Heading } from '@/components/onboarding';
 
+/** Where the heading starts: a share of the screen's height alone, so nothing below it (a taller footer on Create an
+ * account, a phone too short for it) can move it (Manasa, 2026-12-16). */
+const HEADING_TOP_OF_SCREEN = 0.14;
 // An empty line still takes a line's height, which a screen without an intro keeps so its heading lines up.
 const NO_BREAK_SPACE = ' ';
 
@@ -20,24 +23,19 @@ export interface AuthLayoutProps {
 }
 
 export function AuthLayout({ title, intro, children, footer }: AuthLayoutProps) {
-  const [footerHeight, setFooterHeight] = useState(0);
+  const { height } = useWindowDimensions();
 
-  // The heading, intro and ways in sit as one block a little above the middle of the space they leave, the footer not
-  // counted, so screens whose footers differ start their headings on the same line. The footer hangs under the block
-  // in the room below it, which grows to hold the footer on a phone too short to fit it there.
+  // The heading, intro and ways in sit the same distance down on every screen that uses this; the footer follows
+  // them, and a footer taller than the room left scrolls with the page.
   return (
     <View className="flex-1">
-      <View style={{ flex: 3 }} />
+      <View style={{ height: height * HEADING_TOP_OF_SCREEN }} />
       <Heading className="text-center">{title}</Heading>
       <BodyText className="mt-1 text-center" aria-hidden={intro === undefined}>
         {intro ?? NO_BREAK_SPACE}
       </BodyText>
       <View className="mt-8">{children}</View>
-      <View style={{ flex: 7, minHeight: footerHeight }}>
-        <View className="pt-10" onLayout={(event) => setFooterHeight(event.nativeEvent.layout.height)}>
-          {footer}
-        </View>
-      </View>
+      <View className="pb-8 pt-10">{footer}</View>
     </View>
   );
 }
