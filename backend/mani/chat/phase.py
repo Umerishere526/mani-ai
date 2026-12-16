@@ -73,7 +73,7 @@ def steps_refused(record: dict, now: str, signals: Signals, *, gathers: bool = F
 
 def after_turn(record: dict, *, now: str, signals: Signals, finished_set: bool, guarded: bool, gathers: bool = False,
                none_active: bool = False, stopping: bool = False, offers_or_starts: bool = False,
-               stays: bool = False) -> dict:
+               asks_feeling: bool = False) -> dict:
     """The record with the phase this reply moves the conversation to from `now`. A turn held for safety moves nothing.
     A barred framework is kept. A set this reply ended (`finished_set`) is followed by the practical options when they
     agreed to explore them or asked for help, by a step back when it was not helping, and otherwise by what helped,
@@ -102,7 +102,7 @@ def after_turn(record: dict, *, now: str, signals: Signals, finished_set: bool, 
         if signals.not_helped:
             return _stepped_back(record)
         if not (signals.ready_for_steps or signals.asks_for_help):
-            return _asked_what_helped(record, stopping)
+            return _asked_what_helped(record, stopping, set_ended=True)
         return {**record, rec.PHASE: PRACTICAL}
     if now == UNDERSTAND and help_begins(record, signals, none_active):
         # Help they ask for outright begins the practical possibilities once the offer is settled, or where this reply
@@ -130,9 +130,9 @@ def after_turn(record: dict, *, now: str, signals: Signals, finished_set: bool, 
     if now == TAKEAWAY and not_helped:
         return _stepped_back(record)
     if now == TAKEAWAY and not stopping:
-        # A reply that asks about something else they brought (`stays`) is not the one that asks how they feel: the
-        # conversation waits here for it.
-        return record if stays else {**record, rec.PHASE: EFFECTIVENESS}
+        # Only the reply that asks how they feel (`asks_feeling`) moves on, since her three buttons answer that
+        # question: one that asks about something else they brought, or asks nothing, waits here for it.
+        return {**record, rec.PHASE: EFFECTIVENESS} if asks_feeling else record
     if now == EFFECTIVENESS and not_helped:
         return _stepped_back(record)
     if now == EFFECTIVENESS and signals.ready_to_conclude:
@@ -144,13 +144,15 @@ def after_turn(record: dict, *, now: str, signals: Signals, finished_set: bool, 
     return record
 
 
-def _asked_what_helped(record: dict, stopping: bool) -> dict:
+def _asked_what_helped(record: dict, stopping: bool, *, set_ended: bool = False) -> dict:
     """Into takeaway, where code asks what feels most helpful (her email of 2026-12-02); once they were asked how they
-    feel and were not settled (`UNSETTLED`), it was already asked, so straight to effectiveness and her three buttons.
+    feel and were not settled (`UNSETTLED`), it was already asked, so straight to effectiveness and her three buttons,
+    which follow the reply that asks how they feel about the changed steps. A reply that ends a set (`set_ended`) asks
+    nothing, so it always enters takeaway.
     When they want to stop, the close goes out in their place (PR 65 review), so the plan waits for their next reply."""
     if stopping:
         return {**record, rec.PLAN_AGREED: True}
-    enters = EFFECTIVENESS if rec.unsettled(record) else TAKEAWAY
+    enters = EFFECTIVENESS if rec.unsettled(record) and not set_ended else TAKEAWAY
     return {**_cleared(record, rec.PLAN_AGREED, rec.UNSETTLED), rec.PHASE: enters}
 
 

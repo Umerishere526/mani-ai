@@ -210,7 +210,13 @@ def _resource_title(named: str | None, resources: dict[str, str]) -> str | None:
 def _asks_something_else(reply: TurnReply) -> bool:
     """Whether the reply asks a question that, by its own report, is not about how they feel: it is still with
     something they brought, so neither her three feelings buttons nor her question on what helped follows it."""
-    return bool(reply.question.ask.strip()) and reply.question.intent.strip() != "feeling"
+    return bool(reply.question.ask.strip()) and not _asks_how_they_feel(reply)
+
+
+def _asks_how_they_feel(reply: TurnReply) -> bool:
+    """Whether the reply asks a question that, by its own report in any case, is about how they feel: the one her
+    three feelings buttons follow."""
+    return bool(reply.question.ask.strip()) and reply.question.intent.strip().lower() == "feeling"
 
 
 def _refused(decision: Decision, what: str) -> Decision:
@@ -229,7 +235,7 @@ def _phased(decision: Decision, reply: TurnReply, record: dict, *, now: str, gua
     offer counts as barred."""
     after = phase.after_turn(record, now=now, signals=reply.signals, guarded=guarded, finished_set=decision.ended_set,
                              gathers=gathers, none_active=none_active, stopping=stopping,
-                             offers_or_starts=decision.technique is not None, stays=_asks_something_else(reply))
+                             offers_or_starts=decision.technique is not None, asks_feeling=_asks_how_they_feel(reply))
     phased = {key: value for key, value in after.items() if record.get(key) != value}
     refused = not guarded and phase.steps_refused(record, now, reply.signals, gathers=gathers, none_active=none_active)
     if refused:

@@ -479,10 +479,15 @@ def test_after_frustration_or_a_step_back_the_reply_asks_the_question_that_turns
 def test_the_closing_replies_are_told_they_may_stay_with_what_the_person_brings():
     """muhammad, 2026-12-15: the framework, the practical options and the closing cadence are all still a chat. A
     worry or something new in the answer to what helped is stayed with."""
-    answering = facts_for(ctx(), record={"phase": "takeaway", "finished": ["abcde"]})
+    asked = {"q": "Of everything we discussed today, what feels most helpful to you?", "intent": "unsaid"}
+    record = {"phase": "takeaway", "finished": ["abcde"], "replies": [asked]}
+    answering = facts_for(ctx(), record=record)
     assert ("When it brings a worry, something new or a question instead, stay with that first: answer it and ask "
             "the one question it leads to.") in answering
     assert "her three buttons follow only the reply that asks it" in answering
+    # A later turn in takeaway answers the question Mani asked about their worry, not what helped.
+    stayed = {**record, "replies": [asked, {"q": "What worries you about telling her?", "intent": "wants"}]}
+    assert "This message answers what feels most helpful to them." not in facts_for(ctx(), record=stayed)
 
 
 def test_practical_and_effectiveness_say_the_plan_once():

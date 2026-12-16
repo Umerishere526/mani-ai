@@ -7,7 +7,7 @@ from __future__ import annotations
 from mani.chat import phase, record as rec
 from mani.chat import danger, decide
 from mani.chat.decide import OFFER_FROM_MESSAGE
-from mani.chat.greeting import style_label
+from mani.chat.greeting import WHAT_HELPED, style_label
 from mani.chat.pause import ReturnCheck
 from mani.chat.safety import State
 from mani.chat.techniques import FIRST_STAGE_OPENING, STEPS, Registry, line_of, stages_of
@@ -375,7 +375,8 @@ def after_set_lines(record: dict, now: str, resources: dict[str, str]) -> list[s
             return [closing, resource_line(record, resources)] if resources else [closing]
         return ["Code asks what feels most helpful to them under the reply you mark with action gather."]
     if now == phase.TAKEAWAY:
-        return [ANSWERS_WHAT_HELPED]
+        asked = rec.replies(record)
+        return [ANSWERS_WHAT_HELPED] if asked and asked[-1].get("q") == WHAT_HELPED else []
     if now == phase.EFFECTIVENESS:
         if rec.concluded(record):
             return [CONCLUDED]

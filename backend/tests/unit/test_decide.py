@@ -314,7 +314,8 @@ def test_the_reply_that_agrees_the_plan_asks_what_helped_and_the_next_asks_how_t
     d = decided(reply(action="gather"), record={"phase": "practical", "finished": ["abcde"]})
     assert labels(d) == [] and d.asks_what_helped and d.phased == {"phase": "takeaway"}
     assert labels(decided(reply(), record={"phase": "practical"})) == []
-    answered = decided(reply(), record={"phase": "takeaway", "finished": ["abcde"]})
+    asking = reply(question=Question(ask="How do you feel now about the plan?", intent="feeling"))
+    answered = decided(asking, record={"phase": "takeaway", "finished": ["abcde"]})
     assert labels(answered) == FEELINGS and answered.phased == {"phase": "effectiveness"}
     assert not answered.asks_what_helped
 
@@ -540,6 +541,18 @@ def test_the_answer_to_what_helped_brings_the_feelings_buttons_only_under_the_qu
                      record=record)
     assert labels(asking) == ["Feel better", "Feel the same", "I'm not sure yet"]
     assert asking.phased == {"phase": "effectiveness"}
+    silent = decided(reply(), record=record)
+    assert labels(silent) == [] and silent.phased == {}, "a reply that asked nothing gets no buttons"
+
+
+def test_the_question_about_how_they_feel_is_recognised_in_any_case():
+    """The model writes the intent as "Feeling" as often as "feeling": the finish beside it still ends the set, and
+    in takeaway it still brings the buttons."""
+    asking = Question(ask="How do you feel now about telling her?", intent=" Feeling ")
+    ended = decided(reply(action="finish", stage="effective", question=asking), running=running("abcde", "effective"))
+    assert ended.refused == [] and ended.finished == ["abcde"] and ended.asks_what_helped
+    moved = decided(reply(question=asking), record={"phase": "takeaway", "finished": ["abcde"]})
+    assert moved.phased == {"phase": "effectiveness"}
 
 
 def test_help_asked_for_before_the_last_stage_keeps_where_the_framework_stopped_and_at_the_last_it_does_not():
