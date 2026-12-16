@@ -61,6 +61,18 @@ export function pairs<T>(items: T[]): T[][] {
   return rows;
 }
 
+/** The order a topic lists its exercises by type (Manasa, 2026-12-16), as the catalog names the types. */
+const TYPE_ORDER = ['breathing', 'meditation', 'visualization', 'story', 'insight', 'movement'];
+
+/** `exercises` by type in TYPE_ORDER, any other type after them; those of one type keep the order they came in. */
+export function inTypeOrder(exercises: Exercise[]): Exercise[] {
+  const rank = (exercise: Exercise) => {
+    const place = TYPE_ORDER.indexOf(exercise.type?.toLowerCase() ?? '');
+    return place === -1 ? TYPE_ORDER.length : place;
+  };
+  return [...exercises].sort((a, b) => rank(a) - rank(b));
+}
+
 export function groupBySubcategory(exercises: Exercise[]): ExerciseGroup[] {
   const groups = new Map<string | null, Exercise[]>();
   for (const exercise of exercises) {

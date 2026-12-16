@@ -1,5 +1,5 @@
 // ABOUTME: The conversation open in Chat, kept in the device's storage, so leaving Chat or closing the app and coming
-// ABOUTME: back resumes it; a new chat forgets it, and another person signed in never gets it (Manasa, 2026-12-15).
+// ABOUTME: back resumes it; a new chat or signing out forgets it, so signing back in opens a fresh chat (Manasa, 2026-12-16).
 
 export const OPEN_CONVERSATION_KEY = '@mani/open_conversation';
 
@@ -42,6 +42,11 @@ export function createOpenConversation(storage: ConversationStorage) {
       const saved = open === null ? storage.removeItem(OPEN_CONVERSATION_KEY) : storage.setItem(OPEN_CONVERSATION_KEY, JSON.stringify(open));
       // Chat still works if the device cannot keep it; only reopening the app would start fresh.
       saved.catch(() => undefined);
+    },
+    /** Forgets the open conversation whoever it was for, as signing out does. */
+    forget(): void {
+      open = null;
+      storage.removeItem(OPEN_CONVERSATION_KEY).catch(() => undefined);
     },
     /** The thread Chat reopens for `userId`, if one is open for them. */
     resumeFor(userId: string | null): string | undefined {

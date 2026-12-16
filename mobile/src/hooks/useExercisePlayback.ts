@@ -1,4 +1,4 @@
-// ABOUTME: Plays an exercise's recording from the signed audio URL, audible even on silent: play/pause, 15-second
+// ABOUTME: Plays an exercise's recording from the signed audio URL, audible on silent and with the screen locked: play/pause, 15-second
 // ABOUTME: skips, a chosen starting point, the place it was left, elapsed and total time, progress, completion, and replay.
 
 import { useEffect, useState } from 'react';
@@ -12,8 +12,9 @@ export function useExercisePlayback(exerciseId: string | null, audioUrl: string 
   const [hasStarted, setHasStarted] = useState(false);
   const [isComplete, setIsComplete] = useState(false);
 
+  // Keeps playing with the screen locked, as most exercises ask the person to close their eyes (Manasa, 2026-12-16).
   useEffect(() => {
-    setAudioModeAsync({ playsInSilentMode: true });
+    setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: true });
   }, []);
 
   useEventListener(player, 'playbackStatusUpdate', (update) => {

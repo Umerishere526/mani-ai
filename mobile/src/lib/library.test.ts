@@ -1,13 +1,22 @@
 // ABOUTME: Tests the library's layout: topics two to a row with each one's exercise count, the title search, a topic's
-// ABOUTME: own exercises first, then each subcategory's group in the backend's order, and each exercise's place in its type.
+// ABOUTME: own exercises first, then each subcategory's group, each listed by type, and each exercise's place in its type.
 
 import type { Exercise, Topic } from '@/types/exercise';
-import { groupBySubcategory, inHomeOrder, pairs, recordedOnly, searchLibrary, typeVariants } from './library';
+import { groupBySubcategory, inHomeOrder, inTypeOrder, pairs, recordedOnly, searchLibrary, typeVariants } from './library';
 
 function exercise(id: string, subcategory: string | null, category = 'Stress', recorded = true): Exercise {
   return { id, title: id, description: '', subtitle: null, type: 'Breathing', category, subcategory,
     durationMinutes: 3.5, recorded, audioUrl: null };
 }
+
+describe('inTypeOrder', () => {
+  it('lists breathing, then meditation, visualization, story, insight and movement, keeping the order within a type', () => {
+    const typed = (id: string, type: string | null): Exercise => ({ ...exercise(id, null), type });
+    const listed = [typed('walk', 'Movement'), typed('tale', 'Story'), typed('sit', 'Meditation'), typed('odd', null),
+      typed('breath-1', 'Breathing'), typed('see', 'Visualization'), typed('know', 'Insight'), typed('breath-2', 'Breathing')];
+    expect(inTypeOrder(listed).map((e) => e.id)).toEqual(['breath-1', 'breath-2', 'sit', 'see', 'tale', 'know', 'walk', 'odd']);
+  });
+});
 
 describe('groupBySubcategory', () => {
   it('keeps the topic’s own exercises first and gathers each subcategory under one heading', () => {

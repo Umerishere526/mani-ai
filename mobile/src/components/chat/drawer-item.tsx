@@ -1,5 +1,6 @@
 // ABOUTME: One line of the navigation drawer, in one of three tones: a main item (larger, ivory), a sub-item under its
-// ABOUTME: parent (smaller, sage) or a quieter link; a soft highlight shows while pressed, with room for a trailing control.
+// ABOUTME: parent (smaller, sage) or a quieter link; a soft highlight shows while pressed, with room for a leading icon
+// ABOUTME: before the label and a trailing control after it.
 
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
@@ -18,12 +19,14 @@ export interface DrawerItemProps {
   label: string;
   onPress?: () => void;
   level?: DrawerItemLevel;
+  /** Drawn before the label, such as a social network's logo. */
+  leading?: ReactNode;
   trailing?: ReactNode;
   accessibilityHint?: string;
   accessibilityState?: { expanded?: boolean };
 }
 
-export function DrawerItem({ label, onPress, level = 'main', trailing, accessibilityHint, accessibilityState }: DrawerItemProps) {
+export function DrawerItem({ label, onPress, level = 'main', leading, trailing, accessibilityHint, accessibilityState }: DrawerItemProps) {
   return (
     <View className="flex-row items-center">
       <Pressable
@@ -34,7 +37,14 @@ export function DrawerItem({ label, onPress, level = 'main', trailing, accessibi
         accessibilityState={accessibilityState}
         className={cn('flex-1 justify-center rounded-xl px-3 active:bg-pearl/10', level === 'sub' ? 'min-h-10' : 'min-h-11')}
       >
-        <Text className={LABEL[level]}>{label}</Text>
+        {leading ? (
+          <View className="flex-row items-center gap-3">
+            {leading}
+            <Text className={LABEL[level]}>{label}</Text>
+          </View>
+        ) : (
+          <Text className={LABEL[level]}>{label}</Text>
+        )}
       </Pressable>
       {trailing}
     </View>
