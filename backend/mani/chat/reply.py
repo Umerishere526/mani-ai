@@ -77,7 +77,7 @@ class Safety(BaseModel):
 
 
 class Question(BaseModel):
-    """The reply's one question and what it is for, decided before the words. Plain text, so an odd value never fails
+    """Whether the reply needs a question, the one it asks and what it is for, decided before the words. Plain text, so an odd value never fails
     the reply; code reads `latest`, sends `ask` after the text, keeps `intent` beside it and `answered` beside the one
     before."""
 
@@ -99,15 +99,18 @@ class Question(BaseModel):
     answered: str = Field(default="", description=(
         "When their latest message answers your last question: that answer in 8 words or fewer, in their words. Empty "
         "otherwise."))
+    answer_changes: str = Field(default="", description=(
+        "Decided before any question is written. What is still unclear to you, and what their answer would change in "
+        "how you help them, in one short line. Empty when their concern is already clear, when they asked you for "
+        "something specific and you can give it, or when you would help them the same way whatever they answered: "
+        "this reply then asks nothing. While a framework runs, the stage's own question is asked for the stage: "
+        "write the stage's name."))
     intent: str = Field(default="", description=(
         "What this reply's question is for: situation, feeling, belief, wants or step. none when it asks nothing."))
-    why_now: str = Field(default="", description=(
-        "One short line: why this question fits here, from what they just said and what you already know, or why "
-        "this reply asks nothing."))
     ask: str = Field(default="", description=(
         "The one question this reply asks, exactly as they will read it, with the short line that leads into it if you "
-        "use one. Asking them to tell or describe something is a question too. Code puts it after your text. Empty when "
-        "this reply asks nothing."))
+        "use one. Asking them to tell or describe something is a question too. Code puts it after your text. Empty "
+        "whenever answer_changes is empty."))
 
 
 class Person(BaseModel):
@@ -230,7 +233,7 @@ NO_GENDER = ' Call the person "they" unless they have said otherwise, and give n
 
 
 class TurnReply(BaseModel):
-    question: Question = Field(default_factory=Question, description="This reply's question and your plan for it, before you write.")
+    question: Question = Field(default_factory=Question, description="Whether this reply needs a question, and the question when it does, decided before you write.")
     people: list[Person] = Field(default_factory=list, description=(
         "Everyone they have spoken of in this conversation, rewritten whole each turn from the list in the facts and "
         "their latest message. Change an entry only when they add to it or correct it. At most 8." + NO_GENDER))
@@ -245,8 +248,9 @@ class TurnReply(BaseModel):
         "The word your acknowledgement uses for how their experience feels or is (\"painful\", \"hard\", "
         "\"exhausting\"), when it uses one. Empty when it names none, or uses their own word for it."))
     text: str = Field(description=(
-        "What you add or give, exactly as they will read it, before your question: an insight, a connection, "
-        "direction, or the help they asked for; empty when the question is enough by itself. It holds no "
+        "What you add or give, exactly as they will read it: an insight, a connection, direction, or the help they "
+        "asked for. When a question follows, code puts it after this; empty only when that question is enough by "
+        "itself. It holds no "
         "acknowledgement and never asks anything: your one question goes only in question.ask."))
     request_open: str = Field(default="", description=(
         "When they have asked you for something specific (an example, the words to say, help deciding, a tool, what to "

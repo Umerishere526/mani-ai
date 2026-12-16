@@ -160,8 +160,8 @@ def test_after_the_conclusion_three_replies_in_a_row_that_asked_tell_the_next_to
     after = {"phase": "after", "concluded": True}
     assert "Your last 3 replies each ended on a question" in facts_for(ctx(), record={**after, "replies": [asked] * 3})
     assert "ended on a question" not in facts_for(ctx(), record={**after, "replies": [asked, reply(), asked]})
-    # Directive always asks (muhammad, 2026-12-08), so a run of questions is never held against it.
-    assert "ended on a question" not in facts_for(ctx(), style="directive", record={**after, "replies": [asked] * 3})
+    # One question is a maximum in Directive too (Manasa, 2026-12-15).
+    assert "ended on a question" in facts_for(ctx(), style="directive", record={**after, "replies": [asked] * 3})
 
 
 def test_while_the_conversation_works_through_her_phases_a_run_of_questions_is_never_held_against_the_next():
@@ -400,8 +400,9 @@ def test_a_due_offer_is_told_what_mani_does_not_know_yet_to_consider_first():
     told = facts_for(ctx(), record={**belief, "areas_unknown": ["tried", "affects", "wants"]}, person_messages=2)
     assert (considers + "what they have tried or how they handled it before; how it is affecting them or how they "
             "are responding; what they want.") in told and introduce not in told
-    assert "When knowing it would add to your understanding of them, this reply asks for it" in told
-    assert "When it would not, or their latest message gives it, introduce the framework in this reply" in told
+    assert ("When knowing it could change your understanding of the belief or whether the framework fits, this "
+            "reply asks for it") in told
+    assert "When it could not, or their latest message gives it, introduce the framework in this reply" in told
     # The question is never taken from the list (three chats of 2026-12-11 passed over "it would mean I'm selfish").
     assert "in one question that starts from what they just said" in told and "never go down these as a list" in told
     assert "An observation of your own belongs in this reply when it helps them see something" in told
@@ -512,9 +513,11 @@ def test_understand_is_her_phase_one_with_nothing_to_tick_off_and_cost_never_a_t
     assert "When you ask, ask one question, and take it from what they just said." in understand
     # Manasa, 2026-12-15: one purposeful question is a maximum in all three styles, Directive included; a reply may
     # end on an acknowledgement, an observation, a direct answer or a practical next step, and Mani still guides.
-    assert ("A reply need not ask: it may end on an acknowledgement, an observation, a direct answer or a practical "
-            "next step when that serves them better, and then its last sentence still gives them somewhere to go, "
-            "never an invitation to say more.") in core
+    # Manasa, 2026-12-16: whether the reply needs a question is decided first.
+    assert ("Decide first whether this reply needs a question. Ask only when something is still unclear and their "
+            "answer would change how you help them: then one question, in `question.ask`, never in `text`. Otherwise "
+            "end on what you understood, an observation, a direct answer or a practical next step, and the last "
+            "sentence still gives them somewhere to go, never an invitation to say more.") in core
     assert "always ends with one" not in seeded().require("style_directive").content
     # A Reflective chat of 2026-12-14 answered "maybe I'm not good enough" and "not worth investing in" with the
     # other side of each, and went back to a doubt she had just set aside.

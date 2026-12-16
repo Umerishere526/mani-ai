@@ -51,9 +51,10 @@ AREA_NAMES = {
     "wants": "what they want",
 }
 OFFER_CONSIDERS = ("Their words show a belief or thought a framework can work on: \"{belief}\". Before you "
-                   "introduce the framework, consider what you do not yet know: {unknown}. When knowing it would "
-                   "add to your understanding of them, this reply asks for it, in one question that starts from "
-                   "what they just said. When it would not, or their latest message gives it, introduce the "
+                   "introduce the framework, consider what you do not yet know: {unknown}. When knowing it could "
+                   "change your understanding of the belief or whether the framework fits, this reply asks for it, "
+                   "in one question that starts from what they just said. When it could not, or their latest "
+                   "message gives it, introduce the "
                    "framework in this reply, as your phase says. Never ask for something they already told you, "
                    "and never go down these as a list. An observation of your own belongs in this reply when it "
                    "helps them see something they may have overlooked. Something new or painful, a correction, "
@@ -290,10 +291,10 @@ def facts(
         running = open_offer = None
     if running is not None and (framework := config.registry.get(running.framework_id)):
         lines.append(_running_line(framework, running.phase, held=holding))
-    # A run of questions counts only once the conclusion is behind them: in her phases every reply asks. Directive
-    # always asks (muhammad, 2026-12-08).
+    # A run of questions counts only once the conclusion is behind them: before it, a stage or something still to
+    # understand can need each one.
     lines += ledger_lines(rec.replies(record), open_chat=(
-        style != "directive" and running is None and not holding and phase.current(record, running, open_offer) in (phase.CONCLUSION, phase.AFTER)))
+        running is None and not holding and phase.current(record, running, open_offer) in (phase.CONCLUSION, phase.AFTER)))
     if open_offer is not None and not holding and (framework := config.registry.get(open_offer.framework_id)):
         lines.append(_offer_line(framework, open_offer.phase, kept=rec.offer_kept(record)))
     if declined := rec.declined(record):

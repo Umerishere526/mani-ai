@@ -218,7 +218,7 @@ def test_not_sure_inside_the_framework_is_met_with_judgment_and_never_the_same_q
     assert "never a feeling, consequence or evidence they did not give" in running
     assert "When the stage has what it can get, go on to the next stage with what you have" in running
     assert "At its first two stages, where there is nothing to go on with" in running
-    assert 'Outside the framework, "I don\'t know" or a short answer means ask a smaller question' in (
+    assert 'Outside the framework, "I don\'t know" or a short answer is never by itself a reason to ask nothing: ask a smaller question' in (
         PROMPTS_DIR / "mani.md").read_text()
 
 
