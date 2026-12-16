@@ -31,6 +31,11 @@ export function RootStack() {
     openConversation.load().then(() => setConversationRead(true));
   }, []);
 
+  // Signing out ends the open conversation, so signing back in opens a fresh chat (Manasa, 2026-12-16).
+  useEffect(() => {
+    if (status === 'signedOut') openConversation.forget();
+  }, [status]);
+
   // Home's exercises load during the splash and the launch breath, so their titles show with Home's first frame.
   useEffect(() => {
     if (!isSignedIn || !userId) return;

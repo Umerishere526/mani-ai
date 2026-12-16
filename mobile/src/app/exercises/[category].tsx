@@ -9,7 +9,7 @@ import { BottomNav, Text } from "@/components/shared";
 import { ExerciseCapsule, LibraryLoading } from "@/components/exercises";
 import { useLoad } from "@/hooks/useLoad";
 import { getTopicExercises } from "@/lib/api/exercises";
-import { groupBySubcategory, pairs, typeVariants } from "@/lib/library";
+import { groupBySubcategory, inTypeOrder, pairs, typeVariants } from "@/lib/library";
 import { LIBRARY_TEXT, topicPalette } from "@/lib/library-palette";
 import en from "@/dictionaries/en.json";
 
@@ -26,7 +26,8 @@ export default function ExerciseCategoryScreen() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const exercises = useLoad(category ?? null, () => getTopicExercises(category ?? ""));
-  const groups = groupBySubcategory(exercises.data ?? []);
+  // Each group lists its breathing exercises first, then meditations, visualizations, stories, insights and movements.
+  const groups = groupBySubcategory(exercises.data ?? []).map((group) => ({ ...group, exercises: inTypeOrder(group.exercises) }));
   const variants = typeVariants(groups.flatMap((group) => group.exercises));
   const palette = topicPalette(category ?? "");
   const capsuleSize = (width - SCREEN_PADDING * 2 - GAP) / 2;

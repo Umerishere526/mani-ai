@@ -1,5 +1,5 @@
 // ABOUTME: Chat reopens the conversation that was open for the same person, also after the app was closed, never one
-// ABOUTME: belonging to someone else, and nothing once a new chat was started.
+// ABOUTME: belonging to someone else, and nothing once a new chat was started or they signed out.
 
 import { createOpenConversation, type ConversationStorage } from './open-conversation';
 
@@ -40,6 +40,18 @@ describe('openConversation', () => {
     const open = createOpenConversation(storage);
     open.remember('alice', 'thread-1');
     open.remember('alice', null);
+    expect(open.resumeFor('alice')).toBeUndefined();
+    await Promise.resolve();
+    const relaunched = createOpenConversation(storage);
+    await relaunched.load();
+    expect(relaunched.resumeFor('alice')).toBeUndefined();
+  });
+
+  it('opens a fresh chat when they sign back in, after a relaunch too (Manasa, 2026-12-16)', async () => {
+    const storage = deviceStorage();
+    const open = createOpenConversation(storage);
+    open.remember('alice', 'thread-1');
+    open.forget();
     expect(open.resumeFor('alice')).toBeUndefined();
     await Promise.resolve();
     const relaunched = createOpenConversation(storage);
