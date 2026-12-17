@@ -75,7 +75,7 @@ export default function ExercisePlayerScreen() {
               type={type}
               variant={Number(variant ?? 0)}
               color={palette.dots[type]}
-              gradient={palette.gradient}
+              gradient={palette.gradients[type]}
               size={formationSize}
               enlarged={playback.hasStarted}
               run={playback.run}

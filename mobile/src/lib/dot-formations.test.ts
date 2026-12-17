@@ -110,7 +110,7 @@ describe('formationDots', () => {
     expect(changed.indexOf(false)).toBe(changed.lastIndexOf(true) + 1);
   });
 
-  it('fills each Stories dot from the darkest shade towards the lightest, one shade a pass (Manasa, 2026-12-16)', () => {
+  it('fills each Stories dot from the darkest shade to the lightest and back, one shade a pass, never jumping', () => {
     const toneAt = (seconds: number) => formationDots('stories', SIZE, seconds, FORMED_SECONDS)[0].tone ?? 0;
     // Drawn in the darkest shade; the fill begins 2 seconds after the spiral is drawn, with no jump.
     expect(toneAt(FORMED_SECONDS)).toBe(3);
@@ -118,9 +118,18 @@ describe('formationDots', () => {
     // Each pass moves through the spiral at the pace it formed, so the next reaches the first dot a spiral later.
     expect(toneAt(FORMED_SECONDS + 4)).toBeCloseTo(2);
     expect(toneAt(2 * FORMED_SECONDS + 4)).toBeCloseTo(1);
-    // After the lightest pass it holds the lightest rather than starting over from it.
     expect(toneAt(3 * FORMED_SECONDS + 4)).toBeCloseTo(0);
-    expect(toneAt(6 * FORMED_SECONDS + 4)).toBeCloseTo(0);
+    // Then back through the earlier shades to the darkest, one a pass, and on to the lightest again (Manasa, 2026-12-17).
+    expect(toneAt(4 * FORMED_SECONDS + 4)).toBeCloseTo(1);
+    expect(toneAt(5 * FORMED_SECONDS + 4)).toBeCloseTo(2);
+    expect(toneAt(6 * FORMED_SECONDS + 4)).toBeCloseTo(3);
+    expect(toneAt(7 * FORMED_SECONDS + 4)).toBeCloseTo(2);
+    // No dot changes shade by more than a step's worth between frames a tenth of a second apart.
+    const tones = (seconds: number) => formationDots('stories', SIZE, seconds, FORMED_SECONDS).map((dot) => dot.tone ?? 0);
+    for (let seconds = FORMED_SECONDS; seconds < 8 * FORMED_SECONDS; seconds += 0.1) {
+      const [before, after] = [tones(seconds), tones(seconds + 0.1)];
+      expect(Math.max(...after.map((tone, i) => Math.abs(tone - before[i])))).toBeLessThan(0.5);
+    }
   });
 
   it('brings exactly four Movement lines in one at a time, then holds them while a light travels left to right', () => {

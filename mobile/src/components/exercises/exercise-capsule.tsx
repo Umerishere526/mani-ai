@@ -46,7 +46,7 @@ export function ExerciseCapsule({ exercise, palette, size, variant }: ExerciseCa
         {exercise.type}
       </Text>
       <View importantForAccessibility="no-hide-descendants">
-        <DotFormation type={type} size={size * FORMATION_OF_WIDTH} color={palette.dots[type]} gradient={palette.gradient} variant={variant} />
+        <DotFormation type={type} size={size * FORMATION_OF_WIDTH} color={palette.dots[type]} gradient={palette.gradients[type]} variant={variant} />
       </View>
       <View className="items-center">
         <Text className="text-center font-serif text-[15px] leading-[21px]" style={{ color: LIBRARY_TEXT.title }} numberOfLines={2}>

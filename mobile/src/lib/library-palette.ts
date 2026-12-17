@@ -1,5 +1,5 @@
 // ABOUTME: The Library's colours per topic: its Library Home colour (the lookbook's palette B), and from that one colour
-// ABOUTME: the topic screen's background, each exercise type's capsule (also its player's background), dots and gradient.
+// ABOUTME: the topic screen's background, each exercise type's capsule (also its player's background), dots and four shades.
 
 import { FORMATION_TYPES, type FormationType } from './dot-formations';
 import { colors } from './tokens';
@@ -24,9 +24,9 @@ export interface TopicPalette {
   description: string;
   /** The play/pause button's background. */
   playButton: string;
-  /** The topic's gradient: four shades, lightest first, that the formations colour with while they play and settle
-   * into at the end of an exercise. */
-  gradient: Shades;
+  /** Each exercise type's four shades of the topic, lightest first, that its formation colours with while it plays and
+   * settles into at the end of an exercise. */
+  gradients: Record<FormationType, Shades>;
 }
 
 /** Colours every topic shares (lookbook, "Shared Screen Colors" and the topic screens' "Additional color specifications"). */
@@ -80,6 +80,10 @@ const DOT_SATURATION = 0.42;
 /** The gradient's four shades, lightest first: how far each sits from the topic's colour towards white. Far enough
  * apart to tell apart, as Manasa asked for the breathing rings (2026-12-12), and each still clear on every capsule. */
 const GRADIENT_STEPS = [0.9, 0.78, 0.66, 0.54];
+/** Stories' four shades, which its fills move through: further apart than the others' and stronger in colour towards
+ * the darkest, so each fill is plain to see on the phone (Manasa, 2026-12-17), each still at least 2:1 on its capsule. */
+const STORY_GRADIENT_STEPS = [0.97, 0.8, 0.64, 0.48];
+const STORY_GRADIENT_SATURATION = [0.3, 0.45, 0.6, 0.7];
 
 function same<T>(value: T): Record<FormationType, T> {
   return Object.fromEntries(FORMATION_TYPES.map((type) => [type, value])) as Record<FormationType, T>;
@@ -90,6 +94,8 @@ function same<T>(value: T): Record<FormationType, T> {
 function paletteOf(home: string, tint: { timer: string; description: string }): TopicPalette {
   const lightness = toHsl(home)[2];
   const dot = shade(home, DOT_LIGHTNESS, DOT_SATURATION);
+  const shades = (steps: number[], saturation: (at: number) => number) =>
+    steps.map((step, at) => shade(home, lightness + (1 - lightness) * step, saturation(at))) as Shades;
   const capsules = Object.fromEntries(FORMATION_TYPES.map((type, at) => [type, shade(home, lightness + CAPSULE_STEPS[at])]));
   return {
     home,
@@ -100,7 +106,10 @@ function paletteOf(home: string, tint: { timer: string; description: string }): 
     timer: tint.timer,
     description: tint.description,
     playButton: home,
-    gradient: GRADIENT_STEPS.map((step) => shade(home, lightness + (1 - lightness) * step, DOT_SATURATION)) as Shades,
+    gradients: {
+      ...same(shades(GRADIENT_STEPS, () => DOT_SATURATION)),
+      stories: shades(STORY_GRADIENT_STEPS, (at) => STORY_GRADIENT_SATURATION[at]),
+    },
   };
 }
 

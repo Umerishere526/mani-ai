@@ -239,8 +239,15 @@ const STORY_PAUSE_SECONDS = 2;
 /** Each colour fill moves through the spiral at the pace it formed (Manasa, 2026-12-16). */
 const STORY_RECOLOUR_SECONDS = STORY_DOT_SECONDS;
 /** Stories: the shades the spiral's dots take in turn, as indices into the topic's four, lightest 0: from the darkest
- * to the lightest (Manasa, 2026-12-16). */
-const STORY_TONES = [3, 2, 1, 0];
+ * to the lightest (Manasa, 2026-12-16), then back through the earlier shades to the darkest and on again, until the
+ * story ends (Manasa, 2026-12-17). */
+const STORY_TONES = [3, 2, 1, 0, 1, 2];
+
+/** The shade the spiral's dots are left in after `passes` fills. */
+function storyTone(passes: number): number {
+  'worklet';
+  return STORY_TONES[passes % STORY_TONES.length];
+}
 
 interface SpiralPoint {
   /** Along the spiral, from its centre. */
@@ -287,7 +294,7 @@ function spiralOffset(turn: number): [number, number] {
 export const FORMED_SECONDS = SPIRAL.length * STORY_DOT_SECONDS;
 
 /** A spiral drawn from its centre outward, one dot at a time at its final place; then held at that size and angle
- * while its dots change shade one by one in the same order, darkest to lightest, holding the lightest until it ends. */
+ * while its dots change shade one by one in the same order, darkest to lightest and back, until it ends. */
 function stories(c: number, R: number, seconds: number, built: number, v: Variation): Dot[] {
   'worklet';
   const pass = SPIRAL.length * STORY_RECOLOUR_SECONDS;
@@ -298,10 +305,9 @@ function stories(c: number, R: number, seconds: number, built: number, v: Variat
     const appeared = clamp01((built - i * STORY_DOT_SECONDS) / STORY_APPEAR_SECONDS);
     const age = seconds + v.lead - recolourFrom - i * STORY_RECOLOUR_SECONDS;
     const passes = age < 0 ? 0 : 1 + Math.floor(age / pass);
-    // Each pass fills the dot from the shade the last one left it in with the next, and the dot keeps it; after the
-    // lightest it holds there (repeating the earlier shades is for later, Manasa, 2026-12-16).
-    const from = STORY_TONES[Math.min(Math.max(0, passes - 1), STORY_TONES.length - 1)];
-    const to = STORY_TONES[Math.min(passes, STORY_TONES.length - 1)];
+    // Each pass fills the dot from the shade the last one left it in with the next, and the dot keeps it.
+    const from = storyTone(Math.max(0, passes - 1));
+    const to = storyTone(passes);
     const turning = passes === 0 ? 0 : ease(Math.min(1, (age % pass) / STORY_RECOLOUR_SECONDS));
     const a = angle + v.turn;
     return {
@@ -309,7 +315,7 @@ function stories(c: number, R: number, seconds: number, built: number, v: Variat
       y: c + R * (reach * Math.sin(a) - offsetY),
       shade: reach,
       scale: scale * appeared,
-      tone: passes === 0 ? STORY_TONES[0] : from + (to - from) * turning,
+      tone: passes === 0 ? storyTone(0) : from + (to - from) * turning,
     };
   });
 }
