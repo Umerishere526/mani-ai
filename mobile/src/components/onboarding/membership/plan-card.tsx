@@ -1,5 +1,5 @@
 // ABOUTME: One membership plan as a rounded card in one of the onboarding ombre's greens: name and price on one row,
-// ABOUTME: what it includes under, and for the annual plan its badge and monthly equivalent, drawn larger as the
+// ABOUTME: what it includes under, and for the annual plan its savings line and monthly equivalent, drawn larger as the
 // ABOUTME: featured plan. The chosen one gains the light green outline.
 
 import * as Haptics from 'expo-haptics';
@@ -44,7 +44,7 @@ export function PlanCard({ plan, shade, featured = false, selected, onPress }: P
       className={cn('rounded-2xl border px-5 py-5 active:opacity-80', selected ? 'border-sage' : 'border-transparent')}
       style={{ backgroundColor: shade }}
     >
-      {copy.badge ? <Text className="mb-2 text-center font-body text-[13px] tracking-wide text-pearl">{copy.badge}</Text> : null}
+      {copy.badge ? <Text className="mb-2 text-center font-body text-[12px] text-pearl">{copy.badge}</Text> : null}
       <View className="flex-row items-center justify-between gap-3">
         <Text className="shrink font-body text-[18px] text-pearl">{copy.name}</Text>
         <Text className={cn('font-body text-pearl', featured ? 'text-[30px] leading-[36px]' : 'text-[26px] leading-[32px]')}>{copy.price}</Text>

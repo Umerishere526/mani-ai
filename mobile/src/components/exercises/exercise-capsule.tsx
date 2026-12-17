@@ -16,6 +16,8 @@ import { DotFormation } from './dot-formation';
  * each have room under the formation. */
 const HEIGHT_OF_WIDTH = 1.22;
 const FORMATION_OF_WIDTH = 0.5;
+/** The capsule's corner radius: where its left edge turns straight, which the topic heading lines up with. */
+export const CAPSULE_RADIUS = 22;
 
 export interface ExerciseCapsuleProps {
   exercise: Exercise;
@@ -33,8 +35,8 @@ export function ExerciseCapsule({ exercise, palette, size, variant }: ExerciseCa
     <Pressable
       onPress={() => router.push(playerRoute(exercise, variant))}
       disabled={!exercise.recorded}
-      className="items-center justify-between rounded-[22px] px-4 py-4 active:opacity-85"
-      style={{ width: size, height: size * HEIGHT_OF_WIDTH, backgroundColor: palette.capsules[type], opacity: exercise.recorded ? 1 : 0.6 }}
+      className="items-center justify-between px-4 py-4 active:opacity-85"
+      style={{ width: size, height: size * HEIGHT_OF_WIDTH, borderRadius: CAPSULE_RADIUS, backgroundColor: palette.capsules[type], opacity: exercise.recorded ? 1 : 0.6 }}
       accessibilityRole="button"
       accessibilityLabel={exerciseAccessibilityLabel(exercise)}
       accessibilityHint={exercise.recorded ? en.home.exerciseCardHint : undefined}

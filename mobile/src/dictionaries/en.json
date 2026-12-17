@@ -98,7 +98,7 @@
       }
     },
     "focus": {
-      "title": "What would you like to focus on?",
+      "title": "What would you like to focus on?",
       "intro": "Choose as many areas as you like.",
       "areas": {
         "sleep": "Sleep",
@@ -242,6 +242,8 @@
         "label": "Employer-Sponsored Access",
         "description": "Access mani through your organization."
       },
+      "plansTitle": "Choose Your Membership",
+      "plansIntro": "Get full access with a membership, or try Chat free for 7 days.",
       "plans": {
         "monthly": {
           "name": "Monthly Membership",
@@ -254,7 +256,7 @@
           "price": "$139.99",
           "per": "per year",
           "detail": "Full access",
-          "badge": "MOST POPULAR",
+          "badge": "Save 10% compared with monthly",
           "equivalent": "Equivalent to $11.67 per month"
         },
         "trial": {

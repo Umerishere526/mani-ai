@@ -6,7 +6,7 @@ import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather } from "@react-native-vector-icons/feather";
 import { BottomNav, Text } from "@/components/shared";
-import { CAPSULE_GAP, ExerciseCapsulePairs, LibraryLoading } from "@/components/exercises";
+import { CAPSULE_GAP, CAPSULE_RADIUS, ExerciseCapsulePairs, LibraryLoading } from "@/components/exercises";
 import { useLoad } from "@/hooks/useLoad";
 import { getTopicExercises } from "@/lib/api/exercises";
 import { groupBySubcategory, inTypeOrder, typeVariants } from "@/lib/library";
@@ -37,7 +37,8 @@ export default function ExerciseCategoryScreen() {
         <Pressable onPress={() => router.back()} className="-ml-2 size-11 justify-center" hitSlop={8} accessibilityRole="button" accessibilityLabel={en.exercises.backToLibraryLabel}>
           <Feather name="chevron-left" size={26} color={LIBRARY_TEXT.title} />
         </Pressable>
-        <Text className="mb-5 mt-2 font-serif text-[24px] leading-[32px]" style={{ color: LIBRARY_TEXT.title }} accessibilityRole="header">
+        {/* In line with where the first card's edge turns straight (Manasa, 2026-12-16). */}
+        <Text className="mb-5 mt-2 font-serif text-[24px] leading-[32px]" style={{ color: LIBRARY_TEXT.title, paddingLeft: CAPSULE_RADIUS }} accessibilityRole="header">
           {title ?? spaced(category ?? "")}
         </Text>
       </View>
