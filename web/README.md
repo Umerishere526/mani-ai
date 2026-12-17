@@ -13,7 +13,7 @@ The portal needs the FastAPI backend and a Supabase project (local or hosted) ru
    ```bash
    MANI_API_URL=http://127.0.0.1:8000   # the FastAPI backend
    SUPABASE_URL=                        # the Supabase project's URL
-   SUPABASE_ANON_KEY=                   # its publishable (anon) key
+   SUPABASE_SECRET_KEY=                 # its secret key (sb_secret_…), never the anon key
    ```
 
 2. Install and start:

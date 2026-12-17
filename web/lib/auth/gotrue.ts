@@ -1,5 +1,5 @@
 // ABOUTME: Supabase Auth (GoTrue) over HTTP from the server: password sign-in, refresh, user lookup, sign-out.
-// ABOUTME: Server-only; the anon key and the tokens never reach the browser.
+// ABOUTME: Server-only; the secret key and the tokens never reach the browser.
 
 export interface AuthSession {
   accessToken: string;
@@ -32,21 +32,30 @@ function authUrl(path: string): string {
   return `${base.replace(/\/$/, "")}/auth/v1${path}`;
 }
 
-function authHeaders(accessToken?: string): HeadersInit {
-  const anonKey = process.env.SUPABASE_ANON_KEY;
-  if (!anonKey) throw new Error("SUPABASE_ANON_KEY is not set");
+// The auth server limits sign-ins and refreshes by address, and every call here comes from this server's. It counts
+// them against the visitor's own address only when that is sent with a secret key (Supabase's IP address forwarding).
+function authHeaders(credentials: { accessToken?: string; visitorIp?: string | null }): HeadersInit {
+  const secretKey = process.env.SUPABASE_SECRET_KEY;
+  if (!secretKey) throw new Error("SUPABASE_SECRET_KEY is not set");
   return {
-    apikey: anonKey,
-    Authorization: `Bearer ${accessToken ?? anonKey}`,
+    apikey: secretKey,
     "Content-Type": "application/json",
+    ...(credentials.accessToken ? { Authorization: `Bearer ${credentials.accessToken}` } : {}),
+    ...(credentials.visitorIp ? { "Sb-Forwarded-For": credentials.visitorIp } : {}),
   };
 }
 
+/** The visitor's address as the host reports it: Vercel sets x-forwarded-for itself and drops any the visitor sent.
+ * Null where no host sets it, as in development. */
+export function visitorIp(headers: Headers): string | null {
+  return headers.get("x-forwarded-for")?.split(",")[0]?.trim() || null;
+}
+
 /** A session, null when GoTrue refuses the credentials, or a thrown error when it cannot answer. */
-async function requestSession(grantType: string, body: object): Promise<AuthSession | null> {
+async function requestSession(grantType: string, body: object, ip: string | null): Promise<AuthSession | null> {
   const response = await fetch(authUrl(`/token?grant_type=${grantType}`), {
     method: "POST",
-    headers: authHeaders(),
+    headers: authHeaders({ visitorIp: ip }),
     body: JSON.stringify(body),
     cache: "no-store",
   });
@@ -57,17 +66,17 @@ async function requestSession(grantType: string, body: object): Promise<AuthSess
   return { accessToken: data.access_token, refreshToken: data.refresh_token };
 }
 
-export function signInWithPassword(email: string, password: string): Promise<AuthSession | null> {
-  return requestSession("password", { email, password });
+export function signInWithPassword(email: string, password: string, ip: string | null): Promise<AuthSession | null> {
+  return requestSession("password", { email, password }, ip);
 }
 
-export function refreshSession(refreshToken: string): Promise<AuthSession | null> {
-  return requestSession("refresh_token", { refresh_token: refreshToken });
+export function refreshSession(refreshToken: string, ip: string | null): Promise<AuthSession | null> {
+  return requestSession("refresh_token", { refresh_token: refreshToken }, ip);
 }
 
 /** The user a token belongs to, verified by the auth server, or null when the token is not valid. */
 export async function getUser(accessToken: string): Promise<AuthUser | null> {
-  const response = await fetch(authUrl("/user"), { headers: authHeaders(accessToken), cache: "no-store" });
+  const response = await fetch(authUrl("/user"), { headers: authHeaders({ accessToken }), cache: "no-store" });
   if (response.status === 401 || response.status === 403) return null;
   if (!response.ok) throw new Error(`auth server answered ${response.status}`);
   const data = (await response.json()) as UserResponse;
@@ -77,5 +86,5 @@ export async function getUser(accessToken: string): Promise<AuthUser | null> {
 
 /** Revokes the refresh tokens behind an access token. Signing out locally does not wait on it succeeding. */
 export async function signOut(accessToken: string): Promise<void> {
-  await fetch(authUrl("/logout"), { method: "POST", headers: authHeaders(accessToken), cache: "no-store" });
+  await fetch(authUrl("/logout"), { method: "POST", headers: authHeaders({ accessToken }), cache: "no-store" });
 }
