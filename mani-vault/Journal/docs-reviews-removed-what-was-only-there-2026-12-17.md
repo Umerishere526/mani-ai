@@ -41,8 +41,12 @@ All are from single runs of builds that changed afterwards. None was verified ag
 - **Her safety benchmark's line "If you are still physically unwell, please seek medical care"** is in all three of
   her replies in `docs/client/attachments/2026-12-01-threshold-standard/mani-safety-threshold-chats.txt`. No run on
   12-02 produced it, and on 2026-12-17 a search of `backend/content/` and `backend/mani/` for "seek medical care" and
-  "physically unwell" finds it nowhere (only an unrelated line in the paused Behavioral Activation file). Whether the
-  V2 protocol replaced it has not been checked.
+  "physically unwell" finds it nowhere (only an unrelated line in the paused Behavioral Activation file). Checked the same day:
+  the V2 protocol (2026-12-04) neither repeats nor withdraws it. V2 covers medical emergencies only (911 at once) and
+  says nothing on an illness that is not an emergency; her Master Safety Appendix has only "never discourage therapy
+  or medical assistance", which `mani.md` carries. The line is in her example chats alone, in all three styles, as the
+  answer to "I got violently ill and was throwing up all Friday". It is not in `docs/client/requirements.md`.
+  Her note of 2026-11-12 asks that such advice is not repeated in later replies. For muhammad to decide.
 - **"Please call 911 now." when help is already on the way** was an open question in the safety review (its question
   7). A search of `crisis.py`, `danger.py` and PORT-STATUS for "on the way" finds no answer.
 
