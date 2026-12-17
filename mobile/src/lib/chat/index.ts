@@ -2,10 +2,11 @@
 // ABOUTME: Import from "@/lib/chat" rather than reaching into individual files.
 
 export { chatReducer, hasStarted, initialChatState, type ChatAction, type ChatState, type PendingSend } from './chat-reducer';
-export { FALLBACK_RESOURCES, helpLines, siteName, type HelpLines } from './help-lines';
+export { FALLBACK_RESOURCES, helpLines, type HelpLines } from './help-lines';
 export {
   helpLead,
   isPauseActive,
+  isTestingPause,
   opensCrisisScreen,
   pauseFromError,
   pauseIn,
@@ -14,7 +15,7 @@ export {
   type HelpLead,
   type PauseUnit,
 } from './pause';
-export { openConversation } from './open-conversation-store';
+export { openConversation } from './open-conversation';
 export { openingMessages } from './opening';
 export { promptAction, type PromptAction } from './prompt-action';
 export { errorText, messageFromTurn, messageFromWire, messagesFromWire, threadFromWire } from './to-ui';

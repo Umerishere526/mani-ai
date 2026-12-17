@@ -3,6 +3,7 @@
 
 import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { View } from "react-native";
 import { AiDisclosure } from "@/components/shared";
 import { MenuPage } from "@/components/menu";
 import { CapsuleButton } from "@/components/onboarding";
@@ -21,33 +22,36 @@ export default function SettingsScreen() {
 
   return (
     <MenuPage title={en.settings.title}>
-      <SettingsSection title={en.settings.preferencesSection}>
-        <SettingsRow
-          icon="bell"
-          label={en.settings.notifications}
-          accessory="toggle"
-          toggleValue={notificationsEnabled}
-          onToggleChange={toggleNotifications}
+      {/* The sections start a little further under the title (Manasa, 2026-12-16). */}
+      <View className="mt-2">
+        <SettingsSection title={en.settings.preferencesSection}>
+          <SettingsRow
+            icon="bell"
+            label={en.settings.notifications}
+            accessory="toggle"
+            toggleValue={notificationsEnabled}
+            onToggleChange={toggleNotifications}
+          />
+        </SettingsSection>
+
+        <SettingsSection title={en.settings.accountSection}>
+          <SettingsRow
+            icon="trash-2"
+            label={en.settings.deleteAccount}
+            accessory="chevron"
+            onPress={() => router.push("/delete-account")}
+          />
+        </SettingsSection>
+
+        <AiDisclosure className="mt-10" />
+
+        <CapsuleButton
+          className="mt-6"
+          label={signOut.isRunning ? en.settings.loggingOut : en.settings.logOut}
+          onPress={() => signOut.run()}
+          disabled={signOut.isRunning}
         />
-      </SettingsSection>
-
-      <SettingsSection title={en.settings.accountSection}>
-        <SettingsRow
-          icon="trash-2"
-          label={en.settings.deleteAccount}
-          accessory="chevron"
-          onPress={() => router.push("/delete-account")}
-        />
-      </SettingsSection>
-
-      <AiDisclosure className="mt-10 font-body text-[12px] leading-[18px] text-sage" />
-
-      <CapsuleButton
-        className="mt-6"
-        label={signOut.isRunning ? en.settings.loggingOut : en.settings.logOut}
-        onPress={() => signOut.run()}
-        disabled={signOut.isRunning}
-      />
+      </View>
 
       <StatusBar style="light" />
     </MenuPage>

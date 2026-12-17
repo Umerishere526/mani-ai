@@ -14,3 +14,6 @@ export { AiDisclosure, type AiDisclosureProps } from './ai-disclosure';
 export { NoiseOverlay } from './noise-overlay';
 export { BottomNav, type BottomNavProps, type MainTab } from './bottom-nav';
 export { ProgressBar, type ProgressBarProps } from './progress-bar';
+export { TrademarkText, type TrademarkTextProps } from './trademark-text';
+export { Divider, type DividerProps } from './divider';
+export { LogoWords, type LogoWordsProps } from './logo-words';

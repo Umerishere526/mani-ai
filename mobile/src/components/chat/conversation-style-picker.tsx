@@ -13,11 +13,10 @@ import { CapsuleButton } from '@/components/onboarding';
 export interface ConversationStylePickerProps {
   greeting: string;
   options: StyleOption[];
-  defaultStyle?: ConversationStyle | null;
   onSelect: (style: ConversationStyle) => void;
 }
 
-export function ConversationStylePicker({ greeting, options, defaultStyle, onSelect }: ConversationStylePickerProps) {
+export function ConversationStylePicker({ greeting, options, onSelect }: ConversationStylePickerProps) {
   // Laid out like the conversation that follows, so choosing a style reads as answering mani and the greeting stays put;
   // the greeting a size larger and the capsules smaller (Manasa), set a little below the greeting (muhammad); the
   // greeting only a little larger than the messages, so the change of size is subtle (Manasa, 2026-12-16).
@@ -39,12 +38,11 @@ export function ConversationStylePicker({ greeting, options, defaultStyle, onSel
             className="py-2.5"
             labelClassName="text-[15px]"
             detailClassName="text-[12px]"
-            selected={option.style === defaultStyle}
             onPress={() => onSelect(option.style)}
           />
         ))}
       </View>
-      <AiDisclosure className="mt-7 self-center font-body text-[12px] text-sage" />
+      <AiDisclosure className="mt-7 self-center" />
     </ScrollView>
   );
 }

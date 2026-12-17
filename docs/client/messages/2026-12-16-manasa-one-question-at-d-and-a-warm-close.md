@@ -3,7 +3,9 @@
 - **From:** Manasa, to muhammad, given to Claude on 2026-12-16: two points on a Reflective chat she ran on hosted
   that day, with the conversation, and a line she sent over Slack. Her words are kept exactly as muhammad passed
   them on; the times they were sent are not recorded.
-- **Requirements drawn from it:** R514, R515 and R516 in [requirements.md](../requirements.md); R516 sharpens R493.
+- **Requirements drawn from it:** R548, R549 and R550 in [requirements.md](../requirements.md); R550 sharpens R493.
+  They carry out R514, R515 and R516 of [her call action items](2026-12-16-manasa-call-action-items.md), which state
+  the same three points and the Slack line below.
 - **What it overrides:** our Decision in force of 2026-12-14 that Reflective's D asks what makes them think it and
   whether anything points another way in one question. With muhammad's wording of the same day, Lolly's fixed
   question "Of everything we discussed today…" now begins "From everything". Both are in the Conflicts table.
@@ -30,9 +32,9 @@ These are muhammad's readings, not her words.
   follows it as "From everything we discussed today, what feels most helpful to you?" ("From", not "Of").
 - **The Slack line.** The first-reply restriction and the readiness standard stay as they are.
 
-Not yet confirmed with her: whether "I'd have it close warmly here" means the warm line and then the question, as
-muhammad reads it, or no question at that point; and whether a second question at D is wanted when the first
-answer leaves the other side unsaid, or only that her answer guides the next turn.
+Her call action items of the same day settle both readings: "Keep the feedback question from the threshold cadence.
+First acknowledge the decision, outcome, or next step the person reached, then transition naturally into asking
+what helped", and at D "Give the person room to answer one part before asking them to consider another."
 
 ## The conversation
 

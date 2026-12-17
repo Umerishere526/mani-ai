@@ -3,7 +3,7 @@
 
 import { ApiError } from '@/lib/api/api-error';
 import type { TurnOut } from '@/types/chat-api';
-import { helpLead, isPauseActive, opensCrisisScreen, pauseFromError, pauseIn, pauseLength } from './pause';
+import { helpLead, isPauseActive, isTestingPause, opensCrisisScreen, pauseFromError, pauseIn, pauseLength } from './pause';
 
 const FROM = '2026-11-25T20:02:35Z';
 const UNTIL = '2026-11-25T20:17:35Z';
@@ -51,6 +51,13 @@ describe('the pause', () => {
     expect(lasting(UNTIL)).toEqual({ count: 15, unit: 'minute' });
     expect(lasting('2026-11-26T20:02:35Z')).toEqual({ count: 24, unit: 'hour' });
     expect(lasting('2026-11-25T20:03:05Z')).toEqual({ count: 30, unit: 'second' });
+  });
+
+  it('is the testing length only when it lasts under a minute', () => {
+    const lasting = (until: string) => isTestingPause({ from: FROM, until, reason: null });
+    expect(lasting('2026-11-25T20:03:05Z')).toBe(true);
+    expect(lasting(UNTIL)).toBe(false);
+    expect(lasting('2026-11-26T20:02:35Z')).toBe(false);
   });
 });
 

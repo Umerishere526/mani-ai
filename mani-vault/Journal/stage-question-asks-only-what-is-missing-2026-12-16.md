@@ -13,7 +13,7 @@ failed:
 # A stage's question asks only for what is missing (2026-12-16)
 
 2026-12-16. Manasa ran a Reflective chat on hosted and sent two points
-([[2026-12-16-manasa-one-question-at-d-and-a-warm-close]] in `docs/client/messages/`, R514 to R516), with a line
+([[2026-12-16-manasa-one-question-at-d-and-a-warm-close]] in `docs/client/messages/`, R548 to R550, which carry out R514 to R516 of her call list), with a line
 over Slack: ask for missing context when it would change the next response, use what the person already shared.
 
 ## The causes

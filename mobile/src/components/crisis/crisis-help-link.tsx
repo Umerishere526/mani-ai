@@ -9,14 +9,13 @@ import { Text } from '@/components/shared';
 export interface CrisisHelpLinkProps {
   label: string;
   url: string;
-  prominent?: boolean;
   /** The Get Help screen's small filled capsule, sized to its word rather than filling the row. */
   compact?: boolean;
   /** What a screen reader says when the label alone (Call, Text) does not say whom. */
   accessibilityLabel?: string;
 }
 
-export function CrisisHelpLink({ label, url, prominent = false, compact = false, accessibilityLabel = label }: CrisisHelpLinkProps) {
+export function CrisisHelpLink({ label, url, compact = false, accessibilityLabel = label }: CrisisHelpLinkProps) {
   // A device that cannot call or text (a tablet, a simulator) rejects the link; the number stays on screen to dial.
   const open = () => Linking.openURL(url).catch(() => undefined);
 
@@ -25,8 +24,8 @@ export function CrisisHelpLink({ label, url, prominent = false, compact = false,
       onPress={open}
       className={cn(
         'items-center justify-center rounded-full active:opacity-80',
-        compact ? 'h-8 min-w-[72px] bg-tonal px-4' : 'min-h-11 flex-1 px-4 py-3',
-        !compact && (prominent ? 'bg-secondary-500' : 'border border-secondary-500/60'),
+        // The full-size capsules take the green of the Get help now and Library buttons beside them (Manasa, 2026-12-16).
+        compact ? 'h-8 min-w-[72px] bg-tonal px-4' : 'min-h-11 flex-1 bg-primary-400 px-4 py-3',
       )}
       accessibilityRole="link"
       accessibilityLabel={accessibilityLabel}
@@ -35,7 +34,7 @@ export function CrisisHelpLink({ label, url, prominent = false, compact = false,
       <Text
         className={cn(
           'text-center',
-          compact ? 'font-body text-[12px] text-pearl' : prominent ? 'font-body-semibold text-base text-primary-700' : 'font-body-semibold text-base text-secondary-500',
+          compact ? 'font-body text-[12px] text-pearl' : 'font-body-semibold text-base text-white',
         )}
       >
         {label}

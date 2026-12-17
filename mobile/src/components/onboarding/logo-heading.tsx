@@ -1,8 +1,7 @@
 // ABOUTME: A screen heading that names mani with Manasa's Roca Two logo and its trademark sign in place of the word, the
 // ABOUTME: words around it in the heading serif, wrapping word by word like text; read out as one heading.
 
-import { View } from 'react-native';
-import { ManiLogo } from '@/components/shared';
+import { LogoWords } from '@/components/shared';
 import { cn } from '@/lib/utils';
 import { Heading } from './heading';
 
@@ -24,26 +23,26 @@ export interface LogoHeadingProps {
   accessibilityLabel: string;
   /** A screen heading, a splash's larger hero line, or a subheading. */
   size?: keyof typeof SIZE;
+  /** The logo's height in place of its size's, for a screen where Manasa sized the logo apart from the others. */
+  logoHeight?: number;
   className?: string;
 }
 
-export function LogoHeading({ lead, tail, accessibilityLabel, size = 'title', className }: LogoHeadingProps) {
-  const { text, logo } = SIZE[size];
-  const word = (value: string, index: number) => (
-    <Heading key={`${value}-${index}`} accessibilityRole="text" className={text}>
-      {value}
-    </Heading>
-  );
+export function LogoHeading({ lead, tail, accessibilityLabel, size = 'title', logoHeight, className }: LogoHeadingProps) {
+  const { text } = SIZE[size];
 
   return (
-    <View className={cn('flex-row flex-wrap items-baseline gap-x-2.5', className)} accessible accessibilityRole="header" accessibilityLabel={accessibilityLabel}>
-      {wordsOf(lead).map(word)}
-      <ManiLogo height={logo} />
-      {wordsOf(tail).map(word)}
-    </View>
+    <LogoWords
+      lead={lead}
+      tail={tail}
+      logoHeight={logoHeight ?? SIZE[size].logo}
+      accessibilityLabel={accessibilityLabel}
+      className={cn('gap-x-2.5', className)}
+      renderWord={(word, key) => (
+        <Heading key={key} accessibilityRole="text" className={text}>
+          {word}
+        </Heading>
+      )}
+    />
   );
-}
-
-function wordsOf(text: string | undefined): string[] {
-  return text?.split(' ').filter((value) => value !== '') ?? [];
 }

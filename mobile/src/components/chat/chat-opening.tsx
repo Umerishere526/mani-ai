@@ -11,13 +11,12 @@ import { LoadFailed } from './load-failed';
 
 export interface ChatOpeningProps {
   opening: OpeningOut | null;
-  defaultStyle?: ConversationStyle | null;
   failed: boolean;
   onRetry: () => void;
   onSelect: (style: ConversationStyle) => void;
 }
 
-export function ChatOpening({ opening, defaultStyle, failed, onRetry, onSelect }: ChatOpeningProps) {
+export function ChatOpening({ opening, failed, onRetry, onSelect }: ChatOpeningProps) {
   if (failed) return <LoadFailed onRetry={onRetry} />;
   if (!opening) {
     return (
@@ -30,7 +29,6 @@ export function ChatOpening({ opening, defaultStyle, failed, onRetry, onSelect }
     <ConversationStylePicker
       greeting={opening.greeting}
       options={opening.style_options ?? []}
-      defaultStyle={defaultStyle}
       onSelect={onSelect}
     />
   );

@@ -41,7 +41,7 @@ approval, and no paid run starts without it. There are no evals.
 ## 2. Current state
 
 **The work after this handoff's branch, 2026-12-16 evening.** Branch `fix/dispute-one-question-and-warm-close`,
-from `main` at `90d19a1f`, uncommitted. It answers Manasa's two points of that day (R514 to R516): step D asks one
+from `main` at `90d19a1f`, uncommitted. It answers Manasa's two points of that day (R548 to R550, which carry out R514 to R516 of her call list): step D asks one
 side of the belief at a time and only a side not yet given, in all three styles, and the line before "what feels
 most helpful" answers the person; the question now begins "From everything". 856 backend tests pass. Three local
 chats ran, then one per style again after a sentence that let a stage's reply ask nothing was taken back. D held in

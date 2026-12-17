@@ -156,7 +156,7 @@ the same change as the work.**
   connection between things they told you or what matters to them in it, never the other side of the conclusion and
   never a step they did not ask for; a new feeling, or something of Mani's they set aside, is answered first. A
   question that doubts themselves asks Mani for nothing and is explored. In every style, D asks one thing in a reply and only for a side of the belief they have not given; in Reflective it
-  asks before another way to see it is offered (Manasa, 2026-12-16, R514: one purposeful question at a time), and another way to see it comes only from what they bring. In every
+  asks before another way to see it is offered (Manasa, 2026-12-16, R514 and R548: one purposeful question at a time), and another way to see it comes only from what they bring. In every
   style, D never puts Mani's own reading of what the other person thinks or intends in place of theirs. A belief they correct at B is said back and confirmed before C.**
   Because a Reflective chat gave the other side of her conclusion at her 2nd and 7th messages and at D, and went on
   from B on Mani's own rewording of her correction (2026-12-14). Reflective's D and the confirmation at B depart from
@@ -486,7 +486,7 @@ the same change as the work.**
 - **MANI decides first whether a reply needs a question: it asks one only when something is still unclear and the
   answer would change how it helps, in every style including Directive; otherwise the reply ends on what it
   understood, an observation, a direct answer or a practical next step that still gives them somewhere to go, never on
-  an invitation to say more. A framework stage's own question is asked for the stage, and asks only for what the stage still needs (2026-12-16, R516). "I don't know" or a short answer
+  an invitation to say more. A framework stage's own question is asked for the stage, and asks only for what the stage still needs (2026-12-16, R516 and R550). "I don't know" or a short answer
   is never by itself a reason to ask nothing: it means ask a smaller one**
   Because Manasa, 2026-12-16 (R493): the change she asks for is in how MANI decides whether a reply needs a question
   at all, and in the local chats of 2026-12-15 all 101 replies before the framework that were free to ask did (changed
@@ -1445,6 +1445,9 @@ the same change as the work.**
   in the menu** (muhammad, 2026-12-16). Because Change Password and Change Email reported success without changing
   anything, and Change name and Subscription management did nothing; Manasa asked for one page of working controls
   (R506). Each returns once it is connected. `mobile/src/app/settings.tsx`, `mobile/src/components/chat/drawer-menu.tsx`.
+- **The mobile app holds the active chat in memory only: it stays through tab switches and backgrounding, and a
+  force-close opens a fresh chat** (Manasa, 2026-12-16). Because she asked for a fresh chat after a force-close,
+  replacing R447's resume after reopening (R520). `mobile/src/lib/chat/open-conversation.ts` and its test.
 - **The mobile chat pause is account-wide, held in `ChatSafetyProvider` and read from the profile, every turn and
   every 423** (muhammad, 2026-11-25). Because a pause blocks all of a person's conversations (S18), and a screen that
   read it from one chat let a new chat get around it (UX-5). `mobile/src/providers/chat-safety-provider.tsx`,
@@ -1601,7 +1604,7 @@ the same change as the work.**
 - **Once Mani's reply gathers what was worked through with them (the chosen approach and how the other person may
   respond, or the last step tried, or their own conclusion once an option or step has been worked through), code asks "From everything we discussed today, what feels
   most helpful to you?" (muhammad, 2026-12-16: "From", where Lolly's text says "Of"), and the reply before it responds
-  to what they just said in one natural sentence, never a list of what they now have (Manasa, 2026-12-16, R515);
+  to what they just said in one natural sentence, never a list of what they now have (Manasa, 2026-12-16, R515 and R549);
   the reply to their answer says what they now have and asks how they feel, with her three buttons; after Feel the
   same or I'm not sure yet it is not asked again. A reply to "most helpful" that stays with a worry or something new asks about that, and the feelings buttons wait for the reply that asks how they feel. A framework that ends with no options wanted reaches this question the same way (2026-12-15)** (muhammad, 2026-12-02). Because Lolly's email after the threshold
   standard: "Before concluding, MANI should also ask: 'Of everything we discussed today, what feels most helpful to

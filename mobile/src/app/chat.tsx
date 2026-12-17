@@ -1,23 +1,19 @@
-// ABOUTME: Chat screen route: the conversation left open, after a relaunch too, or mani's greeting with its styles over
+// ABOUTME: Chat screen route: the conversation left open until the app is closed, or mani's greeting with its styles over
 // ABOUTME: the message box; the conversation, its composer and suggested replies over the bottom nav; the pause blocks sending.
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, StatusBar, View } from "react-native";
 import { useLocalSearchParams, router } from "expo-router";
 import { AppHeader, BottomNav } from "@/components/shared";
 import { ChatConversation, ChatInputBar, ChatOpening, LoadFailed, type ChatInputBarRef } from "@/components/chat";
 import { useChat } from "@/hooks/useChat";
 import { useChatSafety } from "@/providers";
-import { openConversation, promptAction } from "@/lib/chat";
-import { useSession } from "@/hooks/useSession";
+import { promptAction } from "@/lib/chat";
 import type { SmartPrompt } from "@/types/chat";
 import en from "@/dictionaries/en.json";
 
 export default function ChatScreen() {
   const params = useLocalSearchParams<{ threadId?: string; requestNewThread?: string; opener?: string }>();
-  const userId = useSession().session?.user?.id ?? null;
-  // Coming back to Chat without a thread named reopens the conversation left open there (Manasa, 2026-12-15).
-  const [resumed] = useState(() => (params.requestNewThread === "true" ? undefined : openConversation.resumeFor(userId)));
   const safety = useChatSafety();
   const chatInputRef = useRef<ChatInputBarRef>(null);
   const [inputValue, setInputValue] = useState("");
@@ -25,14 +21,11 @@ export default function ChatScreen() {
   const pendingOpener = useRef<string | null>(null);
   // The pause is account-wide: a new chat or another thread starts paused too.
   const paused = safety.pause !== null;
-  const chat = useChat(params.threadId ?? resumed, { onTurn: safety.noteTurn, onSendError: safety.noteSendError });
+  const chat = useChat(params.threadId, { onTurn: safety.noteTurn, onSendError: safety.noteSendError });
   const isWaitingForReply = chat.state.sending !== null;
 
-  useEffect(() => {
-    if (userId) openConversation.remember(userId, chat.state.threadId);
-  }, [userId, chat.state.threadId]);
-
-  useEffect(() => {
+  // Before the first paint, so a chat asked for from Home never shows the conversation left open for a frame.
+  useLayoutEffect(() => {
     if (params.requestNewThread === "true") {
       chat.startNewThread();
       pendingOpener.current = params.opener ?? null;
@@ -78,7 +71,6 @@ export default function ChatScreen() {
         <>
           <ChatOpening
             opening={chat.opening}
-            defaultStyle={chat.defaultStyle}
             failed={chat.loadFailed}
             onRetry={chat.reload}
             onSelect={chat.chooseStyle}

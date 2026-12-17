@@ -10,9 +10,15 @@ import { Text } from '@/components/shared';
 export type DrawerItemLevel = 'main' | 'sub' | 'link';
 
 const LABEL: Record<DrawerItemLevel, string> = {
-  main: 'font-body text-[16px] text-pearl',
+  main: 'font-body text-[18px] text-pearl',
   sub: 'font-body text-[14px] text-sage',
   link: 'font-body text-[14px] text-pearl/75',
+};
+
+const ROW_HEIGHT: Record<DrawerItemLevel, string> = {
+  main: 'min-h-12',
+  sub: 'min-h-10',
+  link: 'min-h-11',
 };
 
 export interface DrawerItemProps {
@@ -35,7 +41,7 @@ export function DrawerItem({ label, onPress, level = 'main', leading, trailing, 
         accessibilityLabel={label}
         accessibilityHint={accessibilityHint}
         accessibilityState={accessibilityState}
-        className={cn('flex-1 justify-center rounded-xl px-3 active:bg-pearl/10', level === 'sub' ? 'min-h-10' : 'min-h-11')}
+        className={cn('flex-1 justify-center rounded-xl px-3 active:bg-pearl/10', ROW_HEIGHT[level])}
       >
         {leading ? (
           <View className="flex-row items-center gap-3">

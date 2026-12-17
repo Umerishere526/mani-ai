@@ -2,7 +2,7 @@
 // ABOUTME: list still yields 988, 911 and the helpline directory.
 
 import type { CrisisResource } from '@/types/chat-api';
-import { helpLines, siteName } from './help-lines';
+import { helpLines } from './help-lines';
 
 describe('helpLines', () => {
   it('takes the first line of each kind that has the number or link it needs', () => {
@@ -15,7 +15,7 @@ describe('helpLines', () => {
     const lines = helpLines(resources);
     expect(lines.support?.phone).toBe('988');
     expect(lines.emergency?.phone).toBe('911');
-    expect(siteName(lines.directory?.url ?? '')).toBe('findahelpline.com');
+    expect(lines.directory?.url).toBe('https://findahelpline.com');
   });
 
   it('falls back to 988, 911 and findahelpline.com when the list could not be read', () => {

@@ -1,9 +1,9 @@
 // ABOUTME: The secondary lines under the crisis screen while chat is paused: that chat is unavailable, how long the
-// ABOUTME: pause runs and the time chat opens again. A fixed time, never a ticking countdown.
+// ABOUTME: pause runs, the time chat opens again (never a ticking countdown), and a note when it is the testing length.
 
 import { View } from 'react-native';
 import en from '@/dictionaries/en.json';
-import { pauseLength, type ChatPause } from '@/lib/chat';
+import { isTestingPause, pauseLength, type ChatPause } from '@/lib/chat';
 import { fillTemplate } from '@/lib/utils';
 import { Text } from '@/components/shared';
 
@@ -22,6 +22,9 @@ export function CrisisPauseNotice({ pause }: CrisisPauseNoticeProps) {
       <Text className="text-center text-sm text-secondary-500/80">{copy.title}</Text>
       <Text className="text-center text-sm text-secondary-500/80">{fillTemplate(copy.pausedFor, { length })}</Text>
       <Text className="text-center text-sm text-secondary-500/80">{fillTemplate(copy.opensAt, { time })}</Text>
+      {isTestingPause(pause) ? (
+        <Text className="mt-2 text-center text-sm text-secondary-500/80">{fillTemplate(copy.testingNote, { length })}</Text>
+      ) : null}
     </View>
   );
 }

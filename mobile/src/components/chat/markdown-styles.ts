@@ -3,14 +3,17 @@
 
 import { colors, fonts } from '@/lib/tokens';
 
+// The size of every message, the person's and mani's alike (Manasa, 2026-12-16).
+const MESSAGE_SIZE = 16;
+
 export const markdownStyles = {
   container: {
     backgroundColor: 'transparent',
   },
   text: {
     fontFamily: fonts.body,
-    fontSize: 15,
-    lineHeight: 22,
+    fontSize: MESSAGE_SIZE,
+    lineHeight: 24,
     color: colors.pearl,
     backgroundColor: 'transparent',
   },
@@ -22,12 +25,12 @@ export const markdownStyles = {
   strong: {
     fontFamily: fonts.body,
     fontWeight: '700' as const,
-    fontSize: 15,
+    fontSize: MESSAGE_SIZE,
     color: colors.pearl,
   },
   em: {
     fontFamily: fonts.body,
-    fontSize: 15,
+    fontSize: MESSAGE_SIZE,
     fontStyle: 'italic' as const,
     color: colors.pearl,
   },

@@ -28,8 +28,3 @@ export function helpLines(resources: CrisisResource[] | null | undefined): HelpL
     directory: first(list, 'directory', 'url'),
   };
 }
-
-/** The directory's address as people say it: findahelpline.com. */
-export function siteName(url: string): string {
-  return url.replace(/^https?:\/\//, '').replace(/\/$/, '');
-}
