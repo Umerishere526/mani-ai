@@ -12,7 +12,7 @@ source .venv/bin/activate
 supabase start             # local Supabase (Docker must be running); see the ports note below
 supabase db reset          # recreate and re-apply migrations
 python scripts/seed.py     # loads content/ into admin.frameworks and admin.prompts (re-run after ANY edit in content/)
-python scripts/grant_admin.py you@example.com [--revoke]  # an existing account reads every conversation read-only, and chats in none
+python scripts/grant_admin.py you@example.com [--revoke]  # an existing account with a confirmed email reads every conversation read-only, and chats in none
 python scripts/seed_exercises.py  # the client's 67-item library (31 recorded) in ten topics: uploads content/exercises/ audio to the private `exercises` bucket and upserts admin.exercises, admin.library_topics and admin.exercise_topic_links
 scripts/convert_audio.sh <recording.wav> <content/exercises/name.mp3>  # one of the client's WAVs to the library's MP3 (64 kbps mono); prints the durationMinutes for exercises.json
 fastapi dev main.py        # dev server with reload on :8000
