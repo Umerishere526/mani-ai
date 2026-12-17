@@ -48,11 +48,17 @@ OFFER_WHEN_IT_FITS = ("You decide when to introduce the framework. Introduce it,
 # so without this the latest belief replaced the one that carries the most (the father chat, 2026-12-13).
 BELIEF_KEPT = ("The belief you recorded from their words so far: \"{belief}\". Carry it forward in belief_shown: add "
                "what belongs with it, and replace it only with one that carries more for them.")
+# The sentence before her question on what helped (Manasa, 2026-12-16: a warm close on what they said, where a line
+# listing what they now have read as a summary).
+RESPONDS_NATURALLY = ("respond to what they just said in one natural sentence, as you would to a person, never a list "
+                      "of the steps or words they now have")
+# Said through the practical phase, for the reply that gathers the plan.
+GATHERS = (f"The reply you mark with action gather: {RESPONDS_NATURALLY}; code asks what feels most helpful to them "
+           "under it.")
 # What a reply does when it enters a phase from outside that phase's own section (phases.md): a gathered plan that
 # waited through a goodbye, and steps changed after an answer that did not settle them.
 JOBS = {
-    phase.TAKEAWAY: ("say the plan once, in one sentence, and ask nothing yourself: code asks what feels most helpful "
-                     "to them."),
+    phase.TAKEAWAY: (f"{RESPONDS_NATURALLY}, and ask nothing yourself: code asks what feels most helpful to them."),
     phase.EFFECTIVENESS: ("after any belief of their own they just stated, say in one sentence what they now have from "
                           "this conversation, building on what they found most helpful, then ask how they feel now "
                           "about handling the situation they came with, named in their words; the buttons Feel better, "
@@ -373,7 +379,7 @@ def after_set_lines(record: dict, now: str, resources: dict[str, str]) -> list[s
                        "said helped, recommends one Library resource by name, and asks nothing; never ask how they "
                        f"feel again.{'' if rec.close_shown(record) else CLOSE_FOLLOWS}")
             return [closing, resource_line(record, resources)] if resources else [closing]
-        return ["Code asks what feels most helpful to them under the reply you mark with action gather."]
+        return [GATHERS]
     if now == phase.TAKEAWAY:
         asked = rec.replies(record)
         return [ANSWERS_WHAT_HELPED] if asked and asked[-1].get("q") == WHAT_HELPED else []
@@ -476,9 +482,18 @@ LEAVING_FOR_HELP = ("They asked outright for practical help, so the framework en
 
 # How a reply ends the framework when no practical options follow it (muhammad, 2026-12-15: how they feel is asked
 # once, at the end, after her question on what helped).
-ENDS_WITH_NO_STEPS = ("say in one sentence what they now have from this, ask nothing, and set action to finish. Code "
-                      "then asks what feels most helpful to them. How they feel is asked later, once, so never ask it "
-                      "here.")
+ENDS_WITH_NO_STEPS = (f"{RESPONDS_NATURALLY}, ask nothing, and set action to finish. Code then asks what feels most "
+                      "helpful to them. How they feel is asked later, once, so never ask it here.")
+
+
+# What a stage's question may ask for (Manasa, 2026-12-16: D asked what made cancelling feel necessary and what
+# might point another way, two things to answer in one turn; her standard is to ask for missing context and use what
+# the person already shared).
+STAGE_ASKS_WHAT_IS_MISSING = (" A stage's question asks for one thing, and only for what the stage still needs: what "
+                              "they already told you for it is used, never asked for again. When the stage weighs "
+                              "what supports the belief against what goes against it, ask only for a side they have "
+                              "not given, one side in a reply; when they gave both, ask for neither and work with "
+                              "what they said.")
 
 
 def _running_line(framework, phase: str | None, *, held: bool) -> str:
@@ -505,7 +520,7 @@ def _running_line(framework, phase: str | None, *, held: bool) -> str:
                  "the one question it leads to, with action none, and nothing ends. Only when they want no options "
                  "and nothing they raised is open: " + ENDS_WITH_NO_STEPS)
     if not held:
-        after += ASKED_FOR_HELP
+        after += STAGE_ASKS_WHAT_IS_MISSING + ASKED_FOR_HELP
     return (f"{framework.name} is running. You are on stage `{stages[at]}` (its line, already said: "
             f"\"{line_of(framework, stages[at])}\"). Stay on it while anything about it is still unclear.{after}")
 

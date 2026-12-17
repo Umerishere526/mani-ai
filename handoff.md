@@ -1,6 +1,7 @@
-# Handoff: the sessions of 2026-12-14 to 2026-12-16, now on `fix/invitation-opens-on-the-belief`
+# Handoff: the sessions of 2026-12-14 to 2026-12-16; `fix/invitation-opens-on-the-belief` is merged and deployed
 
-Written 2026-12-16 for whoever picks this up next, and updated the same day after the work on how a reply ends.
+Written 2026-12-16 for whoever picks this up next, updated the same day after the work on how a reply ends, and
+checked against `main` at `90d19a1f` later that day.
 It covers the chat work answering Manasa's emails of 2026-12-14, 2026-12-15 and 2026-12-16, from the merge of
 PR #72 to the branch that follows it. It replaces the handoff written on
 2026-12-15 for `fix/goodbye-names-exercise-at-feelings-check`: that branch is merged, and its history is in the
@@ -39,10 +40,39 @@ approval, and no paid run starts without it. There are no evals.
 
 ## 2. Current state
 
+**The work after this handoff's branch, 2026-12-16 evening.** Branch `fix/dispute-one-question-and-warm-close`,
+from `main` at `90d19a1f`, uncommitted. It answers Manasa's two points of that day (R548 to R550, which carry out R514 to R516 of her call list): step D asks one
+side of the belief at a time and only a side not yet given, in all three styles, and the line before "what feels
+most helpful" answers the person; the question now begins "From everything". 856 backend tests pass. Three local
+chats ran, then one per style again after a sentence that let a stage's reply ask nothing was taken back. D held in
+all three styles. The closing line reads naturally in Reflective and Supportive; in Directive it says the person's
+message back, which is open. Also open: at Thought Reframe's last step, when the person already has the thought,
+the framework file finishes without a question and the options follow unasked. The journal note
+`stage-question-asks-only-what-is-missing-2026-12-16` has the wording, the chats and what failed. Not deployed, not
+seeded on hosted.
+
 **Branches.** PR #72 was merged into `main` as `fd03d6c0` on 2026-12-15. The work since is on
 `fix/invitation-opens-on-the-belief`: five commits, `3e02d4af`, `de9663e2`, `e64cc3fc`, `8a2a0961` and `207923df`,
-then the merge of `main` (`95b34246`, 2026-12-16, `main` at `1554926b`, PR #80). **Pushed, not merged, not
-deployed.** muhammad has a pull request open for it and merges it himself.
+then the merge of `main` (`95b34246`, 2026-12-16, `main` at `1554926b`, PR #80), this handoff (`159bcb1a`) and
+the fixes from talha's review (`d4053311`). **muhammad merged it into `main` as PR #81 (`a9710004`) on 2026-12-16,
+and it is deployed and seeded on hosted.** Nothing is left on the branch that is not on `main`.
+
+**`main` since PR #81.** It is at `90d19a1f`: PR #82 (Manasa's third Expo Go pass, which also filed her message of
+2026-12-16 in `docs/client/` and added rows to `docs/client/requirements.md` and `backend/PORT-STATUS.md`), PR #83
+(the sign-in headings) and PR #84 (pausing an exercise stops its formation). All three are mobile work and none
+touches chat code, prompts or backend tests. Uncommitted on `main`: the edits to this file made after the merge,
+and the journal note `expo-go-and-streamlit-make-the-same-chat-call-2026-12-16`.
+
+**talha's review of the branch (`d4053311`).** Five points, all real. Four are fixed with tests: the question about
+how they feel is recognised in any case (a finish beside "Feeling" was refused and the set stayed on E); a set that
+ends always enters takeaway, also after an answer that did not settle them; takeaway moves to effectiveness only
+when the reply's question is about how they feel (a reply that asked nothing used to bring the buttons); and
+`ANSWERS_WHAT_HELPED` is sent only on the turn right after "what feels most helpful". The fifth, conversations at
+the old `feelings_check` phase restarting their framework at deploy, needed nothing: hosted held 0 such rows
+before the deploy and after it. No compatibility code was written. Left for muhammad, because it is prompt
+wording: the takeaway section of `phases.md` still opens "you asked what feels most helpful to them, and this
+message answers it" on every takeaway turn. Four hosted rows sit on stage names that no longer exist (`activate`
+twice, `painful`, `feels_true`, last touched 2026-10-22 to 2026-11-23); they fall back to the first stage.
 
 **The merge of `main` (`95b34246`).** Two files conflicted, `docs/client/README.md` and
 `docs/client/requirements.md`: both branches had added rows at the end, and every row from both is kept. `main` had
@@ -53,13 +83,35 @@ the branch's chat work was changed by the merge. Not ours and left as it is: `ma
 `2026-12-15-manasa-slack-logout-audio-chat-library-order.md` and its R491 row cite "R444" for resuming a chat after
 relaunch; that requirement is R447.
 
-**Hosted runs PR #72 only.** It was seeded on 2026-12-15 about 12:00 PST (mani v9, phases v6, style_directive v4,
-style_reflective v4, style_supportive v3; database `aipgficduzufstilndbw`, API `mani-api-mymani.vercel.app`). A
-check chat on hosted after the seed passed. The local database is seeded with the branch (mani v79, phases v65,
-style_directive v15, style_reflective v17, style_supportive v12).
+**Hosted runs `main` at PR #81.** Database `aipgficduzufstilndbw`, API `mani-api-mymani.vercel.app`. Seeded on
+2026-12-16 at 18:21 UTC from content identical to `main` at `a9710004`: mani v10, phases v7, style_directive v5,
+style_reflective v5, style_supportive v4, summarization v1, with ABCDE and Thought Reframe the only active
+frameworks. Every prompt and framework row was read back and equals its file (for the frameworks: body, stages,
+activation and phases). `main`'s two migrations of 2026-12-15 were already there. `seed_exercises.py` was not run.
+The local database is seeded with the same content (mani v79, phases v69, style_directive v15, style_reflective
+v17, style_supportive v12).
 
-**Tests.** 851 backend tests pass on the merge, `95b34246` (850 on `207923df`, plus one from `main`). The chat-tester's trace-view tests pass (one fixture changed).
-Mobile tests were not run; nothing there changed.
+**The hosted check chat, 2026-12-16.** One Supportive chat, a manager who chose someone newer to lead the person's
+project, ending without practical options: 14 replies, no provider error, nothing repaired or refused, $0.43.
+ABCDE was offered at the person's fifth message, after what happened, how it affects them, what they believed,
+what they want and what is at stake; the invitation named the belief in one sentence. No buttons followed E. After
+"Not right now", "what feels most helpful" came with no buttons; the three feelings buttons came once, under the
+question about how they feel; "Feel better" brought the conclusion with one Library exercise and the two closing
+buttons. Seen and not faults of the deploy: all four replies before the offer ended on a question, each
+purposeful (the pattern her message of 2026-12-16 asks about); "painful" once. One chat is an impression, not a
+measurement. The first attempt that day stopped after one reply on `APIStatusError: 402` from OpenRouter (out of
+credit); muhammad topped it up. A 402 shows in the tester as "I'm having trouble responding right now", so read
+the trace before blaming the code.
+
+**Hosted test account.** `check-20261216@example.com`, nickname "Tester", created through the tester's Sign up
+with muhammad's approval; its password is the one the local driver scripts carry. The local test account's email
+is registered on hosted under another password. The hosted driver is
+`/private/tmp/claude-501/s/061582098691/scratchpad/session_hosted.py` with
+`/private/tmp/claude-501/s/061582098691/scratchpad/hsay.py`; a reboot clears them.
+
+**Tests.** 854 backend tests pass on `d4053311`, the state that is merged and deployed. The chat-tester's trace-view tests pass (one fixture changed).
+Neither was run again on `main` at `90d19a1f`; PRs #82 to #84 changed no backend code. Mobile tests were not run
+in these sessions.
 
 **Prompt sizes.** The limit is **31,300** characters (`test_facts.PROMPT_BUDGET`), plus 2,650 for the reply that
 ends the framework. Measured room in the largest prompt of each style (the framework phase) on `8a2a0961`:
@@ -100,6 +152,7 @@ $1.01 in all; every run is in the journal note `reply-decides-whether-to-ask-202
 | A direct request for wording, Directive (a text to a landlord) | Gave the wording three times and asked nothing; on 2026-12-15 all 7 such replies added a question |
 | The whole worry in two messages, Supportive (a mother's nightly calls), run three times | Her first example is not met: the reply to the explained worry still asks. In the first run the script's own line ("I'm not asking for a plan right now") set the framework aside and MANI went passive; without it MANI asked once and offered at the third message |
 | Missed deadline, Directive, after the understand wording changed | 3 of 3 before the offer still asked; one question became a fact that could change the reading of the belief |
+| Four chats after code stopped saying an offer is due (`207923df`; muhammad's two, Lolly's boss chat, missed deadline) | MANI offered on its own in three, on the first reply where it reported no area unknown (third, fourth and fourth message); the fourth chat's script ended at its third message with no offer and "at stake" unknown. The failure of 2026-12-13, no offer at all, did not appear |
 
 **Seen in a live chat and not fixed**
 
@@ -113,7 +166,7 @@ $1.01 in all; every run is in the journal note `reply-decides-whether-to-ask-202
   mother's-calls run): three replies of acknowledgement, one of them her message said back.
 
 - **"painful" in Supportive replies**, twice in the last chat. The reminder comes only after two uses. Our own
-  example word "painful" is still in the `feeling_named` description and in `OFFER_CONSIDERS`.
+  example word "painful" is still in the `feeling_named` description (`reply.py`).
 - **Most questions begin "What" or "How".** In her six threshold conversations 87% of MANI's replies ask a
   question and 81% of those are What or How questions. She answered on 2026-12-16 that the change she wants is in
   whether a reply asks at all (R493), and that a yes-or-no question or a brief lead-in is fine when it fits.
@@ -122,12 +175,9 @@ $1.01 in all; every run is in the journal note `reply-decides-whether-to-ask-202
 - **After Feel the same or I'm not sure yet at the end**, the conversation returns to practical, and if new steps
   are agreed the buttons show again. Decision of 2026-12-03 and 04, left as it was; muhammad was told and has not
   ruled on it.
-- **A conversation at the old feelings check when the branch deploys** reads as the framework's first stage. No
-  code handles it; hosted has test users only.
 
 **Not seen in a live chat**
 
-- `DUE_PACE` (the style line for an offer code says is due). Only `CONSIDERS_PACE` came up in three chats.
 - The colleague comparison at Dispute in Supportive, which Manasa wants preserved.
 - An answer like "everything" at "most helpful". Thought Reframe on this branch. A safety conversation on this
   build; safety code did not change.
@@ -153,7 +203,8 @@ $1.01 in all; every run is in the journal note `reply-decides-whether-to-ask-202
   no sentence MANI could read as declining the framework or asking for help.
 - **Test accounts.** muhammad gives them; they are not written here. A local account stops at 300 messages a day,
   and the tester then shows "429 rate_limited" on the page: read the page for an alert before blaming the provider.
-- **The run scripts are not in the repo.** On 2026-12-16 they were still on disk and were reused: the Playwright
+- **The run scripts are not in the repo.** On 2026-12-16 they were still on disk (checked again at the end of the
+  day) and were reused: the Playwright
   environment and the originals in `/private/tmp/claude-501/s/167152148343/scratchpad/` (`pw/`, `session.py`,
   `say.py`, `three.py`), copies in `/private/tmp/claude-501/s/061582098691/scratchpad/`. A reboot clears both.
   Start `session.py` once in the background, then `say.py new ""`, `say.py tap <style>`, `say.py send "<text>"`.
@@ -164,23 +215,26 @@ $1.01 in all; every run is in the journal note `reply-decides-whether-to-ask-202
   `automated-chat-run-in-visible-chrome-2026-12-09` says how to rebuild the driver.
 - **A full chat costs about $0.45 to $0.55**; a chat up to the offer about $0.12.
 - **Expo Go.** Which server Manasa's Expo Go build uses is not known from the repo; muhammad has to confirm it.
+  Why a reply appears later in Expo Go than in the tester is in the journal note
+  `expo-go-and-streamlit-make-the-same-chat-call-2026-12-16`.
 
 ## 3. Active files
 
-On `fix/invitation-opens-on-the-belief`, against `main`.
+What `fix/invitation-opens-on-the-belief` changed, now on `main` (PR #81). Each row gives the file as it is
+merged, after `207923df` removed the offer-due path.
 
 | File | What changed in it |
 |---|---|
 | `backend/content/prompts/mani.md` | "what they just said they want before an offer" removed from what goes in `text`; the question paragraph opens on whether the reply needs one |
-| `backend/content/prompts/phases.md` | The `## feelings` section removed; in understand, the six areas guide judgment and an area is asked about only when it could change the belief or the fit |
+| `backend/content/prompts/phases.md` | The `## feelings` section removed; in understand, the six areas are understood before the framework, MANI takes the replies it needs and stays with what they tell it, and the offer comes "once you understand these and can name the belief accurately" |
 | `backend/content/prompts/style_*.md` | "and one question" removed from the Length line; Reflective "understood before the framework" |
 | `backend/mani/chat/reply.py` | `question.answer_changes` replaces `why_now` |
 | `backend/content/frameworks/abcde.md`, `thought_reframe.md` | One line each on what follows the last stage |
-| `backend/mani/chat/decide.py` | A finish ends the set; a finish beside a question about something they brought is refused; `_asks_something_else` |
+| `backend/mani/chat/decide.py` | A finish ends the set; a finish beside a question about something they brought is refused; `_asks_something_else`; `offer_due` and `offer_considers` removed |
 | `backend/mani/chat/phase.py` | `FEELINGS` and `felt_better` removed; a set that ends with no options goes to takeaway; takeaway waits while a reply stays with a worry |
-| `backend/mani/chat/facts.py` | `ENDS_WITH_NO_STEPS`, `ANSWERS_WHAT_HELPED`; the last-stage line stays with an unsure answer; the feelings-check lines removed; `OFFER_CONSIDERS` carries her test; the run-of-questions line counts in Directive |
+| `backend/mani/chat/facts.py` | `ENDS_WITH_NO_STEPS`, `ANSWERS_WHAT_HELPED`; the last-stage line stays with an unsure answer; the feelings-check lines removed; `OFFER_DUE`, `OFFER_FIRM`, `OFFER_CONSIDERS` and both style pace lines removed, with one line in their place that leaves the offer to MANI; `STEPS_REFUSED` no longer says "First ask about them"; the run-of-questions line counts in Directive |
 | `backend/mani/chat/turn.py` | The reply that makes the offer asks nothing; `OWN_WORDS` line removed |
-| `backend/mani/chat/record.py`, `taps.py`, `techniques.py`, `greeting.py` | `FELT_BETTER`, `TapEvent.felt_better`, the `feelings_check` phase and `OWN_WORDS` removed |
+| `backend/mani/chat/record.py`, `taps.py`, `techniques.py`, `greeting.py` | `FELT_BETTER`, `TapEvent.felt_better`, the `feelings_check` phase and `OWN_WORDS` removed; from `record.py` also the counts of replies that held or considered an offer, and `unfit_last` |
 | `backend/tests/` | `unit/test_decide.py`, `test_phase.py`, `test_facts.py`, `test_composer.py`, `test_abcde_content.py`, `integration/test_turn.py` |
 | `chat-tester/test_trace_view.py` | One fixture names `answer_changes` |
 | `backend/PORT-STATUS.md` | The feelings-buttons entry, the "most helpful" entry, the framework entry, the goodbye entry, the acknowledgement entry, the one-question entry, the "Phase 1 follows her benchmarks" entry |
@@ -191,14 +245,14 @@ On `fix/invitation-opens-on-the-belief`, against `main`.
 
 By what MANI now does differently.
 
-**Merged in PR #72 and live on hosted**
+**Merged in PR #72**
 
-- **Each offer instruction has its own style line** (`CONSIDERS_PACE`, `DUE_PACE`), and no prompt line makes a
-  question before the framework mandatory (Talha's review, points 1 and 2).
-- **A reply told to offer that did not counts as holding the offer** (point 3).
+- **No prompt line makes a question before the framework mandatory** (Talha's review, point 2). The style lines
+  for each offer instruction (`CONSIDERS_PACE`, `DUE_PACE`, point 1) and the count of replies that held an offer
+  (point 3) were merged here and removed again in PR #81, with the offer-due path.
 - **Her emails of 2026-12-14 and 2026-12-15 are filed**, with R428 to R442 (point 4).
 
-**On the branch, not deployed**
+**Merged in PR #81 and live on hosted since 2026-12-16**
 
 - **The invitation opens on the belief** (`3e02d4af`), not on what the person just said they want.
 - **At a framework's last stage an unsure answer, a worry or something new is stayed with**, and nothing ends
@@ -212,9 +266,12 @@ By what MANI now does differently.
 - **The reply states what their answer would change before it writes a question** (`8a2a0961`,
   `question.answer_changes`), and the core prompt opens the question paragraph on that decision. Seen working only
   for a direct request.
-- **The six areas guide MANI's judgment and are no longer a condition of the offer** (`8a2a0961`). The offer needs
-  what happened and a belief MANI can name. An area is asked about only when knowing it could change the
-  understanding of the belief or whether the framework fits (her words, R429). No effect seen in two chats.
+- **MANI decides when to introduce the framework; code never tells it an offer is due** (`207923df`, muhammad's
+  ruling of 2026-12-16). The offer-due path is removed completely. The six areas are understood before the
+  framework again, which reverts the narrowing in `8a2a0961` (the areas only guiding judgment, and an area asked
+  about only when it could change the belief or the fit). Every understand reply from their second message reads
+  one line that leaves the moment to MANI. Code still refuses an offer in the reply to the first message, during
+  safety, and where the framework is barred or declined.
 - **A fear they name is taken up**, not necessarily asked about; Reflective understands what they want before the
   framework without having to ask it (`8a2a0961`).
 - **"I don't know" or a short answer is never by itself a reason to ask nothing** (reworded from "never stop
@@ -258,14 +315,16 @@ The journal notes hold the full story. The ones that will repeat if forgotten:
 
 In the order I would take them.
 
-0. **Test that MANI still offers, now that it decides when** (uncommitted when this was written). On 2026-12-16
-   muhammad ruled that code no longer tells MANI an offer is due: the whole offer-due path is removed, the six
-   areas are again understood before the framework, and one line leaves the moment to MANI. His two chats that day
-   were offered ABCDE at the third message; Lolly's threshold conversations reach it at the fifth and seventh. The
-   risk is the 2026-12-13 failure, no offer at all. Run his two chats, Lolly's boss chat and one Directive; look at
-   whether the offer comes and what MANI knows when it does. Two prompt points are still open: the understand
-   bullet "once you understand what happened and can name the belief accurately", and `STEPS_REFUSED` going out
-   beside the offer line. The journal note `reply-decides-whether-to-ask-2026-12-16` has the full account.
+0. **Keep watching that MANI still offers, now that it decides when.** Committed as `207923df` and merged in
+   PR #81. The four chats were run locally that day (the table in section 2, and "Fifth live run" in the journal
+   note `reply-decides-whether-to-ask-2026-12-16`): the offer came in three, and the 2026-12-13 failure, no offer
+   at all, did not appear. The two prompt points that were open are closed, with muhammad's approval: the
+   understand bullet reads "once you understand these and can name the belief accurately", and `STEPS_REFUSED`
+   says "Stay with them and understand…". Still not known: the offers came at the third or fourth message because
+   the scripted people give several areas per message, where Lolly's give one, so whether MANI leaves room to feel
+   heard beyond the areas being filled is not visible; the backup-friend chat was not a clean read; and on hosted
+   only the one Supportive check chat has run on this build. A chat with a person who gives one area per message
+   would show it; ask before the run.
 0. **The design review on why a reply before the framework always asks.** Its findings are in the journal note
    `reply-decides-whether-to-ask-2026-12-16`: understand is built as gathering until the offer, all nine of her
    example exchanges end on a question, and the reply has no place to end on an acknowledgement. It recommends a
@@ -282,14 +341,13 @@ In the order I would take them.
    transcripts so her marks land on current behaviour; the Supportive assessment; that an offer can come as early
    as the second message; the Expo Go line once muhammad has checked the build. Plain language: she is not
    technical.
-2. **Merge, deploy and seed hosted, together**, when muhammad says, showing the target first. The branch holds
-   `main` as of `1554926b`; merge `main` again if it has moved. Hosted needs `main`'s two migrations of 2026-12-15
-   if they are not there yet. Then one hosted check chat on the no-options ending; ask before the run.
-3. **Review finding 4**: the Reflective `DUE_PACE` line allows one question before the offer, and the offer reply
-   now asks nothing. They can both hold (the question comes in an earlier reply), but the line reads as if not.
-   Show wording first. Then check findings 1, 2, 8, 9, 10 and 13 and bring each with a recommendation.
-4. **"painful" and feeling words.** Remove our own example word from the `feeling_named` description and
-   `OFFER_CONSIDERS`, and consider the reminder after one use. Wording first.
+2. **Done 2026-12-16: merged (PR #81), deployed, seeded, and one hosted check chat on the no-options ending
+   passed** (see "Current state"). Start the next work on a branch from `main`. Open from talha's review: the
+   opening line of the takeaway section in `phases.md`; wording first.
+3. **Review findings 1, 2, 8, 9, 10 and 13**: check each against the merged code first, then bring it with a
+   recommendation. Finding 4 (the Reflective `DUE_PACE` line) is gone: the line was removed in `207923df`.
+4. **"painful" and feeling words.** Remove our own example word from the `feeling_named` description
+   (`OFFER_CONSIDERS`, which also held it, is removed), and consider the reminder after one use. Wording first.
 5. **The second showing of the buttons after Feel the same or I'm not sure yet.** muhammad has not ruled. I would
    keep it: the first answer was not "better" and something changed since.
 6. **A "Decisions in force" entry that her threshold documents govern and new rules go to her first** (R442).
