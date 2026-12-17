@@ -1,6 +1,7 @@
 // ABOUTME: Tests the session lifecycle against a scripted fake AuthService and an in-memory storage: restore, renewal
 // ABOUTME: before expiry, sign-out on a dead session, offline, and whether a signed-out person is returning to this device.
 
+import { ACCOUNT_DATA, accountKey } from './account-keys';
 import { AuthError, type AuthService, type Session } from './session';
 import { ACCOUNT_ON_DEVICE_KEY, createSessionManager, STORAGE_KEY, type KeyValueStorage } from './session-manager';
 
@@ -202,4 +203,20 @@ it('revokes with a renewed token when the stored one has expired, since the serv
 
   expect(manager.getState().status).toBe('signedOut');
   expect(auth.revokedTokens).toEqual(['renewed']);
+});
+
+it('keeps what the device holds for an account through a sign-out, and removes it when the account is deleted', async () => {
+  const { storage, manager } = setup(session('kept'));
+  const mine = ACCOUNT_DATA.map((name) => accountKey(name, 'u1'));
+  const someoneElses = accountKey(ACCOUNT_DATA[0], 'u2');
+  [...mine, someoneElses].forEach((key) => storage.items.set(key, '["exercise-1"]'));
+  await manager.load();
+
+  await manager.signOut();
+  expect(mine.every((key) => storage.items.has(key))).toBe(true);
+
+  await manager.signIn('a@b.co', 'password1');
+  await manager.signOut({ accountDeleted: true });
+  expect(mine.some((key) => storage.items.has(key))).toBe(false);
+  expect(storage.items.has(someoneElses)).toBe(true);
 });

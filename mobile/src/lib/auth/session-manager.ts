@@ -1,6 +1,7 @@
 // ABOUTME: Holds the signed-in session: restores it from storage, renews the access token before it expires (one refresh
 // ABOUTME: at a time), remembers whether an account has signed in on this device, and notifies subscribers on every change.
 
+import { ACCOUNT_DATA, accountKey } from './account-keys';
 import { AuthError, type AuthService, type Session } from './session';
 
 export const STORAGE_KEY = '@mani/session';
@@ -48,8 +49,13 @@ export function createSessionManager({
   }
 
   async function forget({ accountDeleted = false }: { accountDeleted?: boolean } = {}) {
+    const userId = state.session?.user?.id;
     await storage.removeItem(STORAGE_KEY);
-    if (accountDeleted) await storage.removeItem(ACCOUNT_ON_DEVICE_KEY);
+    if (accountDeleted) {
+      await storage.removeItem(ACCOUNT_ON_DEVICE_KEY);
+      // What the device kept for the account goes with it. A sign-out keeps it, under a key only that account reads.
+      if (userId) await Promise.all(ACCOUNT_DATA.map((name) => storage.removeItem(accountKey(name, userId))));
+    }
     setState({ status: 'signedOut', session: null, returning: !accountDeleted });
   }
 
