@@ -4,7 +4,7 @@
 import { FlatList, View } from 'react-native';
 import en from '@/dictionaries/en.json';
 import { BodyText } from '@/components/onboarding';
-import { ThemeChip } from './theme-chip';
+import { THEME_CHIP_END, ThemeChip } from './theme-chip';
 
 export interface HomeThemeRowProps {
   onThemePress: (theme: string) => void;
@@ -13,7 +13,10 @@ export interface HomeThemeRowProps {
 export function HomeThemeRow({ onThemePress }: HomeThemeRowProps) {
   return (
     <View>
-      <BodyText className="mb-3 text-[13px] font-bold">{en.home.prompt}</BodyText>
+      {/* Starts where the first chip's rounded end becomes straight, in line with the greeting (Manasa, 2026-12-16). */}
+      <BodyText className="mb-3 text-[13px] font-bold" style={{ paddingLeft: THEME_CHIP_END }}>
+        {en.home.prompt}
+      </BodyText>
       <FlatList
         horizontal
         data={en.home.themes}

@@ -57,7 +57,7 @@ export function MessageBubble({ message, animate = true }: MessageBubbleProps) {
           accessibilityRole="text"
           accessibilityLabel={fillTemplate(en.chat.userMessageLabel, { message: message.content })}
         >
-          <Text className="font-body text-[15px] leading-[22px] text-pearl">{message.content}</Text>
+          <Text className="font-body text-[16px] leading-[24px] text-pearl">{message.content}</Text>
         </Animated.View>
       </View>
     );

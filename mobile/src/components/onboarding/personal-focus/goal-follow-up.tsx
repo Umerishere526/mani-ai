@@ -22,6 +22,9 @@ export interface GoalFollowUpProps {
 
 /** The longest note the person can write here; it stays on the device. */
 const NOTE_MAX_LENGTH = 500;
+/** The question over the three ways to help starts where their labels do, past each capsule's padding and outline, and
+ * sits a little above them without moving them (Manasa, 2026-12-16). */
+const HELPFUL_TITLE = { paddingLeft: 25, transform: [{ translateY: -6 }] } as const;
 
 export function GoalFollowUp({ goal, note, onChangeNote, choice, onChoose, action }: GoalFollowUpProps) {
   const copy = en.onboarding.personalFocus.followUps[goal];
@@ -59,7 +62,9 @@ export function GoalFollowUp({ goal, note, onChangeNote, choice, onChoose, actio
       </View>
       <View className="min-h-5 flex-1" />
       <View className="gap-3">
-        <BodyText className="mb-1 text-pearl">{en.onboarding.personalFocus.helpfulTitle}</BodyText>
+        <BodyText className="mb-1 text-pearl" style={HELPFUL_TITLE}>
+          {en.onboarding.personalFocus.helpfulTitle}
+        </BodyText>
         {copy.options.map((label, index) => (
           <CapsuleButton
             key={label}

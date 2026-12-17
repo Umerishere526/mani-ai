@@ -32,6 +32,7 @@ export default function SignInScreen() {
       <AuthLayout
         title={en.auth.signInTitle}
         intro={en.auth.signInIntro}
+        headingAtTop={isEmailOpen}
         footer={<AuthSwitchLink prompt={en.auth.noAccount} linkLabel={en.auth.signUpLink} onPress={goToAccount} />}
       >
         <ProviderOptions providers={['apple', 'google', 'facebook']} isEmailOpen={isEmailOpen} onEmail={() => setIsEmailOpen(true)} />

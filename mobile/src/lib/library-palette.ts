@@ -69,8 +69,10 @@ function shade(home: string, lightness: number, saturation?: number): string {
 }
 
 /** How far each exercise type's capsule sits from the topic's colour in lightness, Breathing darkest and Movement
- * lightest: the steps between the lookbook's Boundaries capsules and its background. */
-const CAPSULE_STEPS = [-0.04, -0.026, 0.015, 0.033, 0.052, 0.074];
+ * lightest: the steps between the lookbook's Boundaries capsules and its background, spread so no capsule sits close
+ * to the background it is shown on (Manasa, 2026-12-16), and none lighter than the lookbook's lightest, so the dots
+ * and shades stay clear on every capsule. */
+const CAPSULE_STEPS = [-0.07, -0.045, 0.035, 0.05, 0.062, 0.074];
 /** The dots' lightness and strength of colour, which the gradient shares: a pale tint of the topic's hue, seen
  * clearly on its darkest and its lightest capsule alike. */
 const DOT_LIGHTNESS = 0.92;

@@ -1,4 +1,4 @@
-// ABOUTME: The lookbook's capsule: a thin outline in the tonal family's lightest green, turning the pressed green while held
+// ABOUTME: The lookbook's capsule: a thin outline in a faint green, turning the pressed green while held
 // ABOUTME: and when it marks a chosen option. The one button shape every onboarding screen uses.
 
 import * as Haptics from 'expo-haptics';
@@ -30,8 +30,9 @@ export interface CapsuleButtonProps extends Omit<PressableProps, 'style'> {
   serifLabel?: boolean | 'bold';
   /** Classes for the label, for a capsule whose label the lookbook draws at another size. */
   labelClassName?: string;
-  /** One of the onboarding ombre's greens to fill the option with, inside the faint outline; a chosen option's outline
-   * turns a thicker, brighter green (never white), as Manasa asked on the review call. */
+  /** One of the onboarding ombre's greens to fill the option with, inside a faint light green outline that shows the same
+   * on every green of the ombre (Manasa, 2026-12-16); a chosen option's outline turns a thicker, brighter green (never
+   * white), as Manasa asked on the review call. */
   shade?: string;
   className?: string;
   style?: StyleProp<ViewStyle>;
@@ -120,7 +121,7 @@ export function CapsuleButton({
         'items-center justify-center border px-6',
         isCard ? 'rounded-2xl py-5' : 'rounded-full py-3.5',
         isShaded
-          ? cn('active:opacity-80', selected ? 'border-2 border-primary-300' : 'border-outline')
+          ? cn('active:opacity-80', selected ? 'border-2 border-primary-300' : 'border-sage/30')
           : isCard
             ? cn('bg-support active:bg-tonal', selected ? 'border-sage bg-tonal' : 'border-outline')
             : cn('border-outline active:bg-pressed', selected ? 'bg-pressed' : 'bg-transparent'),

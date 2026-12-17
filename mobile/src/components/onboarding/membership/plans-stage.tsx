@@ -1,9 +1,9 @@
-// ABOUTME: The individual plans: monthly, annual (in the middle, the ombre's lightest green and larger) and the 7-day
-// ABOUTME: trial, none chosen until the person picks one. No payment yet: nothing is charged or subscribed.
+// ABOUTME: The individual plans under Choose Your Membership: monthly, annual (in the middle, the ombre's lightest green
+// ABOUTME: and larger) and the 7-day trial, none chosen until the person picks one. No payment yet: nothing is charged.
 
 import { useState } from 'react';
 import { View } from 'react-native';
-import { BodyText, CapsuleButton, OnboardingShell } from '@/components/onboarding';
+import { BodyText, CapsuleButton, Heading, OnboardingShell } from '@/components/onboarding';
 import { Text } from '@/components/shared';
 import en from '@/dictionaries/en.json';
 import { MEMBERSHIP_ROUTE } from '@/lib/onboarding/membership';
@@ -36,7 +36,10 @@ export function PlansStage({ onBack }: PlansStageProps) {
   return (
     <OnboardingShell route={MEMBERSHIP_ROUTE} onBack={onBack}>
       <View className="flex-1">
-        <View style={{ flex: 9 }} />
+        <View style={{ flex: 2 }} />
+        {/* The heading and its line sit close over the cards, on the cards' left edge (Manasa, 2026-12-16). */}
+        <Heading level={2}>{en.onboarding.membership.plansTitle}</Heading>
+        <BodyText className="mb-5 mt-1.5">{en.onboarding.membership.plansIntro}</BodyText>
         <View className="gap-3" accessibilityRole="radiogroup">
           {PLANS.map((option) => (
             <PlanCard key={option} plan={option} shade={SHADES[option]} featured={option === FEATURED} selected={plan === option} onPress={setPlan} />

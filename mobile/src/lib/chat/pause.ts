@@ -1,5 +1,5 @@
 // ABOUTME: The account-wide chat pause as the backend reports it (a turn, the profile, or a 423 refusal), how long
-// ABOUTME: it runs, what leads the crisis screen, and when a reply opens that screen by itself.
+// ABOUTME: it runs and whether it is the testing length, what leads the crisis screen, and when a reply opens it.
 
 import { ApiError } from '@/lib/api/api-error';
 import type { TurnOut } from '@/types/chat-api';
@@ -58,6 +58,12 @@ export function pauseLength(pause: ChatPause): { count: number; unit: PauseUnit 
   if (seconds % 3600 === 0) return { count: seconds / 3600, unit: 'hour' };
   if (seconds % 60 === 0) return { count: seconds / 60, unit: 'minute' };
   return { count: seconds, unit: 'second' };
+}
+
+/** A pause under a minute is the testing build's (production pauses for 24 hours), which the crisis screen says so
+ * testers don't take it for the length people will see (Manasa, 2026-12-16). */
+export function isTestingPause(pause: ChatPause): boolean {
+  return pauseLength(pause).unit === 'second';
 }
 
 /** A reply opens the crisis screen when it starts a pause, or when it is the first to find a crisis; later replies

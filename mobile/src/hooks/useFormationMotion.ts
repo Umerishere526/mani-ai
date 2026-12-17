@@ -1,5 +1,5 @@
 // ABOUTME: Advances a dot formation's motion on the UI thread: at full pace during playback, a gentle idle before it,
-// ABOUTME: easing to a stop when paused or at rest, building itself again once told to, still under reduced motion.
+// ABOUTME: easing to a stop when paused or at rest, building itself again on each run, still under reduced motion.
 
 import { useEffect } from 'react';
 import { useFrameCallback, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -10,18 +10,18 @@ const MAX_FRAME_SECONDS = 0.05;
 const SETTLE_MS = 1500;
 
 /**
- * `building` restarts the formation's build and its motion (the Stories spiral drawing itself, the Movement lines
- * coming in one by one) each time it turns true; otherwise the formation shows fully formed.
+ * Each change of `run` from 1 on restarts the formation's build and its motion (the Stories spiral drawing itself, the
+ * Movement lines coming in one by one); at 0 the formation shows fully formed.
  */
-export function useFormationMotion(playing: boolean, resting: boolean, building: boolean) {
+export function useFormationMotion(playing: boolean, resting: boolean, run: number) {
   const calm = useReducedMotion();
   const seconds = useSharedValue(0);
   const built = useSharedValue(FORMED_SECONDS);
   const pace = useSharedValue(0);
   const rest = useSharedValue(resting ? 1 : 0);
-  // Paused once playback has begun (`building`), it eases to a stop and holds, as the recording does (Manasa,
+  // Paused once playback has begun (a run), it eases to a stop and holds, as the recording does (Manasa,
   // 2026-12-16); before playback, and on the Library's capsules, it idles gently.
-  const paused = building && !playing;
+  const paused = run > 0 && !playing;
   const target = calm || resting || paused ? 0 : playing ? 1 : IDLE_PACE;
 
   useEffect(() => {
@@ -35,10 +35,10 @@ export function useFormationMotion(playing: boolean, resting: boolean, building:
   // Its motion starts again with the build, so what follows the build (the Stories recolouring, the light along the
   // Movement lines) starts after it.
   useEffect(() => {
-    if (!building || calm) return;
+    if (run === 0 || calm) return;
     built.set(0);
     seconds.set(0);
-  }, [built, seconds, building, calm]);
+  }, [built, seconds, run, calm]);
 
   useFrameCallback((frame) => {
     const step = Math.min(MAX_FRAME_SECONDS, (frame.timeSincePreviousFrame ?? 0) / 1000) * pace.get();

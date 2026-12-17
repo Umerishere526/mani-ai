@@ -1,4 +1,4 @@
-// ABOUTME: The crisis pop-up that opens by itself on a crisis or a pause (R99): the crisis lines first, then the
+// ABOUTME: The Safety Support pop-up that opens by itself on a crisis or a pause (R99): the crisis lines first, then the
 // ABOUTME: library and Get help now; while paused, that chat is unavailable, its length and end as secondary text.
 
 import { Modal, Pressable, ScrollView, View } from 'react-native';
@@ -42,11 +42,9 @@ export function CrisisScreen() {
           </View>
 
           <ScrollView contentContainerClassName="items-center gap-5 px-6 pb-8 pt-2" bounces={false}>
-            {pause ? null : (
-              <Text className="text-center font-body-semibold text-2xl" accessibilityRole="header">
-                {en.crisis.title}
-              </Text>
-            )}
+            <Text className="text-center font-body-semibold text-2xl" accessibilityRole="header">
+              {en.crisis.title}
+            </Text>
 
             <CrisisHelpLines lead={lead} />
 

@@ -1444,6 +1444,9 @@ the same change as the work.**
   in the menu** (muhammad, 2026-12-16). Because Change Password and Change Email reported success without changing
   anything, and Change name and Subscription management did nothing; Manasa asked for one page of working controls
   (R506). Each returns once it is connected. `mobile/src/app/settings.tsx`, `mobile/src/components/chat/drawer-menu.tsx`.
+- **The mobile app holds the active chat in memory only: it stays through tab switches and backgrounding, and a
+  force-close opens a fresh chat** (Manasa, 2026-12-16). Because she asked for a fresh chat after a force-close,
+  replacing R447's resume after reopening (R520). `mobile/src/lib/chat/open-conversation.ts` and its test.
 - **The mobile chat pause is account-wide, held in `ChatSafetyProvider` and read from the profile, every turn and
   every 423** (muhammad, 2026-11-25). Because a pause blocks all of a person's conversations (S18), and a screen that
   read it from one chat let a new chat get around it (UX-5). `mobile/src/providers/chat-safety-provider.tsx`,

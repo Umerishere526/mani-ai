@@ -1,4 +1,4 @@
-// ABOUTME: The app's top bar — hamburger, a back button or both and the "mani" wordmark on the left, Get Help and the
+// ABOUTME: The app's top bar — hamburger or a back button and the "mani" wordmark on the left, Get Help and the
 // ABOUTME: new-chat action (or custom right content) on the right. Get Help opens the Get Help screen.
 
 import type { ReactNode } from 'react';
@@ -29,8 +29,6 @@ export interface AppHeaderProps {
   showWordmark?: boolean;
   /** Show a back button instead of hamburger menu */
   showBack?: boolean;
-  /** Keep the hamburger beside the back button, on the pages the menu opens (default: false) */
-  showMenuWithBack?: boolean;
   /** Icon to use for back button (default: chevron-left) */
   backIcon?: 'chevron-left' | 'x';
   /** Called when the back button is pressed. No-ops if omitted. */
@@ -59,7 +57,6 @@ export function AppHeader({
   title,
   showWordmark = true,
   showBack = false,
-  showMenuWithBack = false,
   backIcon = 'chevron-left',
   onBack,
   showNewChat = true,
@@ -93,8 +90,7 @@ export function AppHeader({
             <Pressable onPress={onBack} className="p-2" accessibilityLabel={en.chat.goBackLabel} accessibilityRole="button" hitSlop={8}>
               <Feather name={backIcon} size={backIcon === 'x' ? 24 : 28} color={iconColor} />
             </Pressable>
-          ) : null}
-          {showBack && !showMenuWithBack ? null : (
+          ) : (
             <Pressable onPress={openDrawer} className="p-2" accessibilityLabel={en.chat.openMenuLabel} accessibilityRole="button" hitSlop={8}>
               <Feather name="menu" size={24} color={iconColor} />
             </Pressable>

@@ -15,6 +15,8 @@ const STYLES: ConversationStyle[] = ['directive', 'supportive', 'reflective'];
 // Each capsule holds its label and two lines of description with the content centred in that height, so a description
 // on one line sits mid-capsule instead of leaving its spare line at the foot (Manasa, 2026-12-16).
 const CAPSULE_HEIGHT = { minHeight: 88 } as const;
+// The logo in the title a little smaller than other titles' (Manasa, 2026-12-16).
+const TITLE_LOGO_HEIGHT = 22;
 
 export default function StyleScreen() {
   const { answers, update } = useOnboardingAnswers();
@@ -25,8 +27,9 @@ export default function StyleScreen() {
     <OnboardingShell route={ROUTE}>
       <View className="flex-1">
         <HeadingLine />
-        <LogoHeading lead={copy.titleLead} tail={copy.titleTail} accessibilityLabel={copy.title} />
-        <BodyText className="mt-3 text-[17px] leading-[24px]">{copy.intro}</BodyText>
+        <LogoHeading lead={copy.titleLead} tail={copy.titleTail} accessibilityLabel={copy.title} logoHeight={TITLE_LOGO_HEIGHT} />
+        {/* The line under the title set a little lower (Manasa, 2026-12-16). */}
+        <BodyText className="mt-4.5 text-[17px] leading-[24px]">{copy.intro}</BodyText>
         <View className="mt-10 gap-5">
           {STYLES.map((option, index) => (
             <CapsuleButton

@@ -41,7 +41,7 @@ export default function SignUpScreen() {
 
   return (
     <OnboardingShell route={ROUTE}>
-      <AuthLayout title={en.onboarding.account.title} footer={toSignIn}>
+      <AuthLayout title={en.onboarding.account.title} intro={en.onboarding.account.intro} footer={toSignIn}>
         <View className="w-5/6 self-center">
           <CredentialsForm
             submitLabel={en.auth.signUp}

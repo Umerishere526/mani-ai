@@ -8,34 +8,32 @@ import { BodyText, Heading } from '@/components/onboarding';
 /** Where the heading starts: a share of the screen's height alone, so nothing below it (a taller footer on Create an
  * account, a phone too short for it) can move it (Manasa, 2026-12-16). */
 const HEADING_TOP_OF_SCREEN = 0.14;
-// An empty line still takes a line's height, which a screen without an intro keeps so its heading lines up.
-const NO_BREAK_SPACE = ' ';
 
 export interface AuthLayoutProps {
   title: string;
-  /** The line under the heading. A screen without one keeps the line empty, so its heading and the ways in sit where
-   * they do on the screens that have one. */
-  intro?: string;
+  /** The line under the heading. */
+  intro: string;
   /** The ways in: the providers, the email form, or both. */
   children: ReactNode;
   /** Under the ways in: what offers the other screen. */
   footer: ReactNode;
+  /** The heading at the top of the space instead of its share of the screen, for a block too tall to start lower:
+   * Welcome back with its email form open. */
+  headingAtTop?: boolean;
 }
 
-export function AuthLayout({ title, intro, children, footer }: AuthLayoutProps) {
+export function AuthLayout({ title, intro, children, footer, headingAtTop = false }: AuthLayoutProps) {
   const { height } = useWindowDimensions();
 
   // The heading, intro and ways in sit the same distance down on every screen that uses this; the footer follows
-  // them, and a footer taller than the room left scrolls with the page.
+  // them, and a footer taller than the room left scrolls with the page. The shell keeps the room under the footer.
   return (
     <View className="flex-1">
-      <View style={{ height: height * HEADING_TOP_OF_SCREEN }} />
+      <View style={{ height: headingAtTop ? 0 : height * HEADING_TOP_OF_SCREEN }} />
       <Heading className="text-center">{title}</Heading>
-      <BodyText className="mt-1 text-center" aria-hidden={intro === undefined}>
-        {intro ?? NO_BREAK_SPACE}
-      </BodyText>
+      <BodyText className="mt-1 text-center">{intro}</BodyText>
       <View className="mt-8">{children}</View>
-      <View className="pb-8 pt-10">{footer}</View>
+      <View className="pt-10">{footer}</View>
     </View>
   );
 }

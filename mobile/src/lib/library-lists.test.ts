@@ -1,7 +1,8 @@
 // ABOUTME: Tests the device-side lists: the latest opened exercise leads and is never listed twice, the list stays
-// ABOUTME: within its limit, a favourite toggles on and off, and ids resolve to exercises in list order.
+// ABOUTME: within its limit, a favourite toggles on and off, ids resolve in list order, and Favorites group by type.
 
-import { inOrder, parseIds, toggled, withRecent } from './library-lists';
+import type { Exercise } from '@/types/exercise';
+import { inOrder, parseIds, shownList, toggled, withRecent } from './library-lists';
 
 describe('withRecent', () => {
   it('puts the opened exercise first and drops its earlier place', () => {
@@ -24,6 +25,23 @@ describe('inOrder', () => {
   it('resolves ids in list order and skips ones no longer in the catalog', () => {
     const items = [{ id: 'x' }, { id: 'y' }];
     expect(inOrder(['y', 'gone', 'x'], items)).toEqual([{ id: 'y' }, { id: 'x' }]);
+  });
+});
+
+describe('shownList', () => {
+  const typed = (id: string, type: string): Exercise => ({ id, title: id, description: '', subtitle: null, type,
+    category: 'Stress', subcategory: null, durationMinutes: 3, recorded: true, audioUrl: null });
+  const catalog = [typed('walk', 'Movement'), typed('tale', 'Story'), typed('breath-1', 'Breathing'),
+    typed('see', 'Visualization'), typed('breath-2', 'Breathing'), typed('know', 'Insight'), typed('sit', 'Meditation')];
+  const marked = ['walk', 'breath-2', 'know', 'tale', 'sit', 'breath-1', 'see'];
+
+  it('groups Favorites by type from Breathing to Movement, each type in the order it was marked', () => {
+    expect(shownList('favorites', marked, catalog).map((e) => e.id))
+      .toEqual(['breath-2', 'breath-1', 'sit', 'see', 'tale', 'know', 'walk']);
+  });
+
+  it('keeps Recently Used latest first, whatever the types', () => {
+    expect(shownList('recent', marked, catalog).map((e) => e.id)).toEqual(marked);
   });
 });
 

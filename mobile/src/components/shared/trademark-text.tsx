@@ -3,7 +3,7 @@
 
 import { Fragment } from 'react';
 import { View } from 'react-native';
-import { Text, type TextProps } from '@/components/shared';
+import { Text, type TextProps } from './text';
 
 const MARK = '™';
 // A face's glyphs fill about 1.2 of its size, its ascent reaches about 0.95 of it above the baseline and its capitals

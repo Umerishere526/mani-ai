@@ -29,14 +29,14 @@ export function FocusStage<T extends string>({ title, intro, options, selected, 
     <View className="flex-1">
       <HeadingLine />
       {/* The intro sits a little apart from the title (Manasa, 2026-12-16). */}
-      <View className={cn('gap-4', raised && '-mt-2')}>
+      <View className={cn('gap-4', raised && '-mt-3.5')}>
         <Heading className="self-center text-center" style={{ maxWidth: 300 }}>
           {title}
         </Heading>
         {intro ? <BodyText className="text-center">{intro}</BodyText> : null}
       </View>
       {/* The grid centres its rows in this space, so a tall phone's spare room sits evenly above and below them. */}
-      <View className={cn('min-h-0 flex-1', raised ? 'pb-8 pt-4' : 'py-6')}>
+      <View className={cn('min-h-0 flex-1', raised ? 'pb-9.5 pt-4' : 'py-6')}>
         <SelectionGrid options={options} selected={selected} onPress={onPress} shape="tile" columns={COLUMNS} shading="ladder" tileAspect={tileAspect} />
       </View>
       {/* The closing note a little above Continue (Manasa, 2026-12-16). */}

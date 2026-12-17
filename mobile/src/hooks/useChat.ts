@@ -1,21 +1,26 @@
-// ABOUTME: One conversation against the backend: an existing thread's messages, or the opening (greeting and styles)
-// ABOUTME: for a new one, then sending. Reports each reply and failure so the app can react to a crisis or a pause.
+// ABOUTME: The conversation open in Chat against the backend: a thread named by the route, or the one left open, or the
+// ABOUTME: opening (greeting and styles) for a new one, then sending. Reports each reply and failure for a crisis or a pause.
 
-import { useEffect, useReducer } from 'react';
+import { useLayoutEffect, useSyncExternalStore } from 'react';
 import { randomUUID } from 'expo-crypto';
-import { getProfile } from '@/lib/api/profile';
 import { getMessages, getOpening } from '@/lib/api/threads';
-import { chatReducer, hasStarted, initialChatState, messagesFromWire, openingMessages } from '@/lib/chat';
+import { hasStarted, messagesFromWire, openConversation, openingMessages } from '@/lib/chat';
 import type { ConversationStyle } from '@/types/chat';
 import { useChatSend, type ChatSendEvents } from './useChatSend';
 import { useLoad } from './useLoad';
 
+const { dispatch } = openConversation;
+
+/** `initialThreadId` opens that thread; without one, Chat shows the conversation left open, which outlives the screen. */
 export function useChat(initialThreadId: string | undefined, events: ChatSendEvents) {
-  const [state, dispatch] = useReducer(chatReducer, initialThreadId ?? null, initialChatState);
+  const state = useSyncExternalStore(openConversation.subscribe, openConversation.get, openConversation.get);
   const started = hasStarted(state);
 
-  useEffect(() => {
-    dispatch({ type: 'reset', threadId: initialThreadId ?? null });
+  // Before the first paint, so a thread opened from the menu never shows the previous conversation for a frame.
+  useLayoutEffect(() => {
+    if (initialThreadId !== undefined && initialThreadId !== openConversation.get().threadId) {
+      dispatch({ type: 'reset', threadId: initialThreadId });
+    }
   }, [initialThreadId]);
 
   const thread = useLoad(
@@ -24,7 +29,6 @@ export function useChat(initialThreadId: string | undefined, events: ChatSendEve
     (page) => initialThreadId && dispatch({ type: 'loaded', threadId: initialThreadId, messages: messagesFromWire(page.messages) }),
   );
   const opening = useLoad(started ? null : 'opening', getOpening);
-  const profile = useLoad(started ? null : 'opening', getProfile);
   const { send, retry } = useChatSend(state, dispatch, events);
 
   const chooseStyle = (style: ConversationStyle) => {
@@ -38,7 +42,6 @@ export function useChat(initialThreadId: string | undefined, events: ChatSendEve
     state,
     started,
     opening: opening.data,
-    defaultStyle: profile.data?.support_style ?? null,
     loadFailed: thread.failed || opening.failed,
     reload: thread.failed ? thread.retry : opening.retry,
     chooseStyle,
