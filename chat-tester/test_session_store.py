@@ -31,3 +31,21 @@ def test_a_stored_session_is_found_by_its_key_and_gone_once_forgotten(tmp_path, 
     assert session_store.recall(key).refresh_token == "r2"
     session_store.forget(key)
     assert session_store.recall(key) is None
+
+
+def test_a_stored_session_is_readable_by_its_owner_only(tmp_path, monkeypatch):
+    store = tmp_path / "sessions"
+    store.mkdir(mode=0o755)
+    monkeypatch.setattr(session_store, "STORE", store)
+
+    key = session_store.remember(session_store.mani.Session("u1", access_token="a", refresh_token="r"), "a@test.dev")
+
+    assert (store.stat().st_mode & 0o777, (store / f"{key}.json").stat().st_mode & 0o777) == (0o700, 0o600)
+
+
+def test_nothing_is_stored_in_a_directory_somebody_else_made(tmp_path, monkeypatch):
+    monkeypatch.setattr(session_store, "STORE", tmp_path)
+    monkeypatch.setattr(session_store.os, "getuid", lambda: tmp_path.stat().st_uid + 1)
+
+    assert session_store.remember(session_store.mani.Session("u1", access_token="a", refresh_token="r"), "a@test.dev") is None
+    assert list(tmp_path.iterdir()) == []

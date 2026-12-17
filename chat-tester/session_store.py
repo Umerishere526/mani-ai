@@ -7,6 +7,7 @@ import json
 import os
 import pathlib
 import secrets
+import stat
 import tempfile
 import time
 from dataclasses import dataclass
@@ -58,6 +59,17 @@ def _path(key: str) -> pathlib.Path:
     return STORE / f"{key}.json"
 
 
+def _private_store() -> None:
+    """Make sure the directory is this user's alone before a token goes into it. The default is in the temp
+    directory every local user shares, where somebody else can create it first and then read, swap or delete
+    what is stored; one that is not ours is refused."""
+    STORE.mkdir(mode=0o700, parents=True, exist_ok=True)
+    found = STORE.lstat()
+    if not stat.S_ISDIR(found.st_mode) or found.st_uid != os.getuid():
+        raise PermissionError(f"{STORE} belongs to somebody else")
+    os.chmod(STORE, 0o700)
+
+
 def remember(session: mani.Session, email: str, key: str | None = None) -> str | None:
     """Store the session and return the key that reopens it, or None if it cannot be stored. With `key`, the
     session already stored under it is replaced, so every tab of one sign-in goes on holding the same key.
@@ -74,10 +86,11 @@ def remember(session: mani.Session, email: str, key: str | None = None) -> str |
         "at": time.time(),
     }
     try:
-        STORE.mkdir(parents=True, exist_ok=True)
-        path = _path(key)
-        path.write_text(json.dumps(payload))
-        os.chmod(path, 0o600)
+        _private_store()
+        # Created readable by its owner only: a mode set after writing leaves a moment when others can read it.
+        opened = os.open(_path(key), os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
+        with os.fdopen(opened, "w") as file:
+            file.write(json.dumps(payload))
     except OSError:
         return None
     return key
