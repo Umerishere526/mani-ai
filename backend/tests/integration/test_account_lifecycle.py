@@ -5,17 +5,22 @@
 from __future__ import annotations
 
 import asyncio
+import os
 import uuid
+from pathlib import Path
 
 import asyncpg
 import httpx
 import pytest
+from dotenv import dotenv_values
 from fastapi.testclient import TestClient
 
 from main import create_app
 from mani.config import get_settings
 from mani.llm import client
 from tests.integration.fixtures import said
+
+ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
 
 # Deliberately a sync test, not async. TestClient runs the ASGI app on its own internal
 # event loop via a background portal - an async test calling into the same shared
@@ -36,12 +41,12 @@ def _gotrue_reachable() -> bool:
 
 @pytest.fixture
 def gotrue() -> str:
-    """supabase_anon_key isn't used by this backend at runtime - only this test, to call
-    GoTrue's public signup/signin endpoints the way a real client would. `supabase status`
-    prints it; it's not a secret for local dev."""
+    """The project's anon key, which the backend itself never holds: only this test needs it, to call GoTrue's
+    public signup/signin endpoints the way a real client would. Read from the environment or backend/.env;
+    `supabase status` prints it, and it's not a secret for local dev."""
     if not _gotrue_reachable():
         pytest.skip("no local Supabase Auth reachable; run `supabase start`")
-    anon_key = get_settings().supabase_anon_key
+    anon_key = os.environ.get("SUPABASE_ANON_KEY") or dotenv_values(ENV_FILE).get("SUPABASE_ANON_KEY")
     if not anon_key:
         pytest.skip("SUPABASE_ANON_KEY not set; run `supabase status` and add it to .env")
     return anon_key
