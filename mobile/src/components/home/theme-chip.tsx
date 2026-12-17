@@ -6,12 +6,6 @@ import { Pressable } from 'react-native';
 import en from '@/dictionaries/en.json';
 import { Text } from '@/components/shared';
 
-/** A chip's height, set in points so the phone and the web preview agree (NativeWind's rem differs between them). */
-const CHIP_HEIGHT = 38;
-/** How far in from a chip's left its straight edge starts: its rounded end's radius, half its height. */
-export const THEME_CHIP_END = CHIP_HEIGHT / 2;
-const CHIP_SIZE = { minHeight: CHIP_HEIGHT } as const;
-
 export interface ThemeChipProps {
   theme: string;
   onPress: (theme: string) => void;
@@ -27,8 +21,7 @@ export function ThemeChip({ theme, onPress }: ThemeChipProps) {
       accessibilityRole="button"
       accessibilityLabel={theme}
       accessibilityHint={en.home.themeHint}
-      className="justify-center rounded-full border border-outline bg-pearl/10 px-3.5 active:bg-pressed"
-      style={CHIP_SIZE}
+      className="min-h-11 justify-center rounded-full border border-outline bg-pearl/10 px-3.5 active:bg-pressed"
     >
       <Text className="font-body text-[12px] font-bold text-pearl">{theme}</Text>
     </Pressable>
