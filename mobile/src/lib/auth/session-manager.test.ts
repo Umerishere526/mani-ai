@@ -3,7 +3,13 @@
 
 import { ACCOUNT_DATA, accountKey } from './account-keys';
 import { AuthError, type AuthService, type Session } from './session';
-import { ACCOUNT_ON_DEVICE_KEY, createSessionManager, STORAGE_KEY, type KeyValueStorage } from './session-manager';
+import {
+  ACCOUNT_ON_DEVICE_KEY,
+  createSessionManager,
+  PLAIN_STORAGE_SESSION_KEY,
+  STORAGE_KEY,
+  type KeyValueStorage,
+} from './session-manager';
 
 const NOW_MS = 1_800_000_000_000;
 const NOW_S = NOW_MS / 1000;
@@ -52,9 +58,13 @@ class FakeAuth implements AuthService {
 function setup(stored?: Session | string) {
   const auth = new FakeAuth();
   const storage = new MemoryStorage();
-  if (stored) storage.items.set(STORAGE_KEY, typeof stored === 'string' ? stored : JSON.stringify(stored));
-  const manager = createSessionManager({ auth, storage, now: () => NOW_MS });
-  return { auth, storage, manager };
+  const secrets = new MemoryStorage();
+  if (stored) {
+    secrets.items.set(STORAGE_KEY, typeof stored === 'string' ? stored : JSON.stringify(stored));
+    storage.items.set(ACCOUNT_ON_DEVICE_KEY, '1');
+  }
+  const manager = createSessionManager({ auth, secrets, storage, now: () => NOW_MS });
+  return { auth, secrets, storage, manager };
 }
 
 it('restores a stored session, and treats an unreadable one as signed out', async () => {
@@ -68,18 +78,18 @@ it('restores a stored session, and treats an unreadable one as signed out', asyn
 });
 
 it('renews a token about to expire once for concurrent callers, and stores the renewal', async () => {
-  const { auth, storage, manager } = setup(session('old', NOW_S + 30));
+  const { secrets, auth, manager } = setup(session('old', NOW_S + 30));
   await manager.load();
 
   const tokens = await Promise.all([manager.getAccessToken(), manager.getAccessToken()]);
 
   expect(tokens).toEqual(['renewed', 'renewed']);
   expect(auth.refreshCalls).toBe(1);
-  expect(JSON.parse(storage.items.get(STORAGE_KEY) ?? '{}').accessToken).toBe('renewed');
+  expect(JSON.parse(secrets.items.get(STORAGE_KEY) ?? '{}').accessToken).toBe('renewed');
 });
 
 it('signs out when the auth service rejects the refresh token', async () => {
-  const { auth, storage, manager } = setup(session('old', NOW_S - 10));
+  const { secrets, auth, manager } = setup(session('old', NOW_S - 10));
   auth.refreshResult = async () => {
     throw new AuthError('session_expired');
   };
@@ -87,7 +97,7 @@ it('signs out when the auth service rejects the refresh token', async () => {
 
   expect(await manager.refreshAccessToken()).toBeNull();
   expect(manager.getState().status).toBe('signedOut');
-  expect(storage.items.has(STORAGE_KEY)).toBe(false);
+  expect(secrets.items.has(STORAGE_KEY)).toBe(false);
 });
 
 it('keeps the session when a refresh fails because the device is offline', async () => {
@@ -110,13 +120,13 @@ it('stays signed out after a sign-up that must confirm its email first', async (
 });
 
 it('forgets the session on sign-out even when revoking it fails', async () => {
-  const { storage, manager } = setup(session('kept'));
+  const { secrets, manager } = setup(session('kept'));
   await manager.load();
 
   await manager.signOut();
 
   expect(manager.getState().status).toBe('signedOut');
-  expect(storage.items.has(STORAGE_KEY)).toBe(false);
+  expect(secrets.items.has(STORAGE_KEY)).toBe(false);
 });
 
 it('signs out at once without waiting for the server to revoke the session', async () => {
@@ -139,18 +149,45 @@ it('treats someone signed out as returning once an account has signed in on this
   await fresh.manager.signOut();
   expect(fresh.manager.getState()).toMatchObject({ status: 'signedOut', returning: true });
 
-  const relaunched = createSessionManager({ auth: new FakeAuth(), storage: fresh.storage, now: () => NOW_MS });
+  const relaunched = createSessionManager({
+    auth: new FakeAuth(),
+    secrets: fresh.secrets,
+    storage: fresh.storage,
+    now: () => NOW_MS,
+  });
   await relaunched.load();
   expect(relaunched.getState()).toMatchObject({ status: 'signedOut', returning: true });
 });
 
-it('marks the device for a session restored from storage, so signing out later still finds the account', async () => {
-  const { storage, manager } = setup(session('kept'));
-  await manager.load();
-  await manager.signOut();
+it('moves a session found in plain storage to the protected store, and they stay signed in', async () => {
+  const { secrets, storage, manager } = setup();
+  storage.items.set(PLAIN_STORAGE_SESSION_KEY, JSON.stringify(session('in-a-backup')));
 
-  expect(storage.items.has(ACCOUNT_ON_DEVICE_KEY)).toBe(true);
-  expect(manager.getState()).toMatchObject({ status: 'signedOut', returning: true });
+  await manager.load();
+
+  expect(manager.getState()).toMatchObject({ status: 'signedIn', session: { accessToken: 'in-a-backup' } });
+  expect(JSON.parse(secrets.items.get(STORAGE_KEY) ?? '{}').accessToken).toBe('in-a-backup');
+  expect(storage.items.has(PLAIN_STORAGE_SESSION_KEY)).toBe(false);
+});
+
+it('keeps a new session in the protected store only', async () => {
+  const { secrets, storage, manager } = setup();
+  await manager.load();
+
+  await manager.signIn('a@b.co', 'password1');
+
+  expect(JSON.parse(secrets.items.get(STORAGE_KEY) ?? '{}').accessToken).toBe('signed-in');
+  expect([...storage.items.values()].some((value) => value.includes('signed-in'))).toBe(false);
+});
+
+it('signs out a session the protected store kept through a reinstall of the app', async () => {
+  const { secrets, storage, manager } = setup(session('kept'));
+  storage.items.clear();
+
+  await manager.load();
+
+  expect(manager.getState()).toMatchObject({ status: 'signedOut', returning: false });
+  expect(secrets.items.has(STORAGE_KEY)).toBe(false);
 });
 
 it('forgets the account on this device when it is deleted, so the next person starts as someone new', async () => {
@@ -164,7 +201,7 @@ it('forgets the account on this device when it is deleted, so the next person st
 });
 
 it('stays signed out when a refresh begun before sign-out finishes after it', async () => {
-  const { auth, storage, manager } = setup(session('old'));
+  const { secrets, auth, manager } = setup(session('old'));
   let finishRefresh: (renewed: Session) => void = () => undefined;
   auth.refreshResult = () => new Promise((resolve) => (finishRefresh = resolve));
   await manager.load();
@@ -175,7 +212,7 @@ it('stays signed out when a refresh begun before sign-out finishes after it', as
 
   expect(await token).toBeNull();
   expect(manager.getState().status).toBe('signedOut');
-  expect(storage.items.has(STORAGE_KEY)).toBe(false);
+  expect(secrets.items.has(STORAGE_KEY)).toBe(false);
 });
 
 it('leaves a new sign-in alone when a refresh for the account before it is refused', async () => {

@@ -1460,10 +1460,11 @@ the same change as the work.**
   OpenRouter's response cache, and its prompt-cache key is that chat's own. Migration `041`;
   `test_a_new_chat_carries_nothing_from_an_earlier_one_not_even_its_pause` in `tests/integration/test_queries.py`,
   `test_a_chat_call_never_opts_into_openrouters_response_cache` in `tests/unit/test_client.py`.
-- **Mobile auth talks to GoTrue over REST and keeps the session in AsyncStorage until expo-secure-store is installed**
-  (muhammad, 2026-11-25). Because the wave installed no packages, and the app needed sign-in to call the API (UX-3).
-  `mobile/src/lib/auth/gotrue.ts`, `session-manager.ts`, `mobile/src/lib/api/index.ts`. Move the session to
-  expo-secure-store once it is installed.
+- **Mobile auth talks to GoTrue over REST and keeps the session in expo-secure-store** (muhammad, 2026-12-17).
+  Because the token must not be copied into a device or cloud backup (security audit finding 29).
+  `mobile/src/lib/auth/gotrue.ts`, `session-manager.ts`, `secure-storage.ts`, `mobile/src/lib/api/index.ts`. On the
+  web build the session stays in AsyncStorage. A stored session with no `@mani/account-on-device` mark is one a
+  reinstall left and is removed. A session an earlier build left in AsyncStorage is moved across on first launch.
 - **Mobile onboarding is complete when the profile has a `support_style`** (muhammad, 2026-11-25). Because the
   profile is the one record of onboarding the backend keeps. `mobile/src/providers/onboarding-provider.tsx`.
 - **Mobile Settings shows only controls that work: Notifications, Delete Account and Log Out, from one Settings item

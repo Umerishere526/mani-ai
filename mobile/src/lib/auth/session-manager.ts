@@ -1,10 +1,13 @@
-// ABOUTME: Holds the signed-in session: restores it from storage, renews the access token before it expires (one refresh
+// ABOUTME: Holds the signed-in session: restores it from the device's protected store, renews the access token before it expires (one refresh
 // ABOUTME: at a time), remembers whether an account has signed in on this device, and notifies subscribers on every change.
 
 import { ACCOUNT_DATA, accountKey } from './account-keys';
 import { AuthError, type AuthService, type Session } from './session';
 
-export const STORAGE_KEY = '@mani/session';
+export const STORAGE_KEY = 'mani.session';
+/** Where plain storage may still hold a session. Plain storage is copied into backups, so one found there is moved
+ * to the protected store. */
+export const PLAIN_STORAGE_SESSION_KEY = '@mani/session';
 /** Set once an account has signed in on this device, so a signed-out person returning to it is offered Log in first. */
 export const ACCOUNT_ON_DEVICE_KEY = '@mani/account-on-device';
 // Renew this long before expiry, so a token never expires mid-request.
@@ -25,10 +28,13 @@ export type SignUpResult = 'signedIn' | 'confirmEmail';
 
 export function createSessionManager({
   auth,
+  secrets,
   storage,
   now = () => Date.now(),
 }: {
   auth: AuthService;
+  /** Holds the session and nothing else. */
+  secrets: KeyValueStorage;
   storage: KeyValueStorage;
   now?: () => number;
 }) {
@@ -43,14 +49,15 @@ export function createSessionManager({
   }
 
   async function keep(session: Session) {
-    await storage.setItem(STORAGE_KEY, JSON.stringify(session));
+    // The mark first: a session with no mark is taken for one a reinstall left behind (see load).
     await storage.setItem(ACCOUNT_ON_DEVICE_KEY, '1');
+    await secrets.setItem(STORAGE_KEY, JSON.stringify(session));
     setState({ status: 'signedIn', session });
   }
 
   async function forget({ accountDeleted = false }: { accountDeleted?: boolean } = {}) {
     const userId = state.session?.user?.id;
-    await storage.removeItem(STORAGE_KEY);
+    await secrets.removeItem(STORAGE_KEY);
     if (accountDeleted) {
       await storage.removeItem(ACCOUNT_ON_DEVICE_KEY);
       // What the device kept for the account goes with it. A sign-out keeps it, under a key only that account reads.
@@ -89,6 +96,14 @@ export function createSessionManager({
     return refreshing;
   }
 
+  /** A session plain storage holds goes to the protected store, marked as this device's, so the person stays signed in. */
+  async function moveFromPlainStorage() {
+    const plain = await storage.getItem(PLAIN_STORAGE_SESSION_KEY);
+    if (!plain) return;
+    await storage.setItem(ACCOUNT_ON_DEVICE_KEY, '1');
+    await secrets.setItem(STORAGE_KEY, plain);
+  }
+
   function parseStored(stored: string | null): Session | null {
     if (!stored) return null;
     try {
@@ -106,15 +121,17 @@ export function createSessionManager({
     },
     load(): Promise<void> {
       loading ??= (async () => {
-        const stored = await storage.getItem(STORAGE_KEY).catch(() => null);
-        const session = parseStored(stored);
-        if (session) {
-          // A session kept before this device was marked still means an account has signed in here.
-          await storage.setItem(ACCOUNT_ON_DEVICE_KEY, '1').catch(() => undefined);
+        await moveFromPlainStorage().catch(() => undefined);
+        await storage.removeItem(PLAIN_STORAGE_SESSION_KEY).catch(() => undefined);
+        const returning = (await storage.getItem(ACCOUNT_ON_DEVICE_KEY).catch(() => null)) !== null;
+        const session = parseStored(await secrets.getItem(STORAGE_KEY).catch(() => null));
+        if (session && returning) {
           setState({ status: 'signedIn', session });
           return;
         }
-        const returning = (await storage.getItem(ACCOUNT_ON_DEVICE_KEY).catch(() => null)) !== null;
+        // iOS keeps the protected store when the app is deleted, and plain storage goes with it. A session with no
+        // mark beside it is from before a reinstall: deleting the app signs the account out.
+        if (session) await secrets.removeItem(STORAGE_KEY).catch(() => undefined);
         setState({ status: 'signedOut', session: null, returning });
       })();
       return loading;
