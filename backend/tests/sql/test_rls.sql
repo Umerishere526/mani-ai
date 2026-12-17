@@ -101,6 +101,14 @@ begin
   end;
 
   begin
+    update public.threads set title = repeat('x', 101) where id = '11111111-0000-4000-8000-000000000001';
+    raise exception 'FAIL: a user gave their thread a title longer than 100 characters';
+  exception
+    when check_violation then
+      raise notice 'PASS: a thread title is held to 100 characters';
+  end;
+
+  begin
     insert into public.thread_technique_state
       (thread_id, user_id, framework_id, outcome, phase, at_message_count)
     values ('11111111-0000-4000-8000-000000000001',
