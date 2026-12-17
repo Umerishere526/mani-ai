@@ -13,6 +13,7 @@ import trace_view
 from admin_library_feedback import render_library_feedback
 from copy_button import copy_button
 from login import render_account
+from shown_text import plain, shown
 
 
 def gap(seconds: float) -> str:
@@ -41,14 +42,14 @@ def _stamp(value: str) -> str:
 
 def _title(thread: dict[str, Any]) -> str:
     """The conversation's title with the style Mani spoke in, e.g. "Feeling stuck (Directive)"."""
-    title = thread.get("title") or "Untitled"
+    title = plain(thread.get("title") or "Untitled")
     style = thread.get("conversation_style")
     return f"{title} ({style.capitalize()})" if style else title
 
 
 def _owner(thread: dict[str, Any]) -> str:
-    who = thread.get("user_email") or thread["user_id"]
-    return f"{thread['user_nickname']} · {who}" if thread.get("user_nickname") else who
+    who = plain(thread.get("user_email") or thread["user_id"])
+    return f"{plain(thread['user_nickname'])} · {who}" if thread.get("user_nickname") else who
 
 
 def by_person(threads: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:
@@ -128,7 +129,7 @@ def _render_transcript(client: mani.ManiClient, thread_id: str) -> None:
     for message in messages:
         is_mani = message["role"] == "mani"
         with st.chat_message("assistant" if is_mani else "user", avatar="🧠" if is_mani else "🧑"):
-            st.write(message["content"])
+            st.write(shown(message))
             copy_button(message["content"])
             timing = _stamp(message["created_at"])
             if previous is not None:

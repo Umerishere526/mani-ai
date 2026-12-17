@@ -8,6 +8,8 @@ from typing import Any
 
 import streamlit as st
 
+from shown_text import plain
+
 # Each decision the turn writes, in the order a review asks them.
 _ORDER = (
     ("phase", "Phase"), ("phased", "Code moved to"), ("signals", "Signals"), ("action", "Action"), ("framework", "Framework"), ("stage", "Stage"), ("acknowledgement", "Acknowledgement"), ("safety", "Safety"),
@@ -22,7 +24,7 @@ def _line(label: str, value: Any) -> str:
         value = ", ".join(f"{k} {v}" for k, v in value.items())
     elif isinstance(value, list):
         value = " | ".join(json.dumps(v) if isinstance(v, dict) else str(v) for v in value)
-    return f"**{label}:** {value}"
+    return f"**{label}:** {plain(str(value))}"
 
 
 def lines(trace: dict[str, Any]) -> list[str]:

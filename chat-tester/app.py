@@ -19,6 +19,7 @@ import trace_view
 import understanding_view
 from copy_button import copy_button
 from login import render_account, render_login, render_nickname
+from shown_text import plain, shown
 
 # Off wherever this flag is unset - a deployed, client-facing instance - so there is no
 # control on screen that could show a framework id, a stage name, or a database read.
@@ -372,7 +373,7 @@ for index, message in enumerate(messages):
             if editing_here:
                 render_editor(message["content"])
             else:
-                st.write(message["content"])
+                st.write(shown(message))
                 if index >= opening:
                     # Copy and edit side by side on one row, as under a message in ChatGPT.
                     with st.container(horizontal=True, gap="small", vertical_alignment="center", key=f"actions_{index}"):
@@ -409,7 +410,7 @@ if last_turn:
 pending = st.session_state.get("pending")
 if pending:
     with st.chat_message("user", avatar="🧑"):
-        st.write(pending)
+        st.write(plain(pending))
     with st.chat_message("assistant", avatar="🧠"):
         st.markdown(THINKING_PILL, unsafe_allow_html=True)
 
