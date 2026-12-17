@@ -5,7 +5,7 @@ Three apps and a test tool in one directory. Each has its own dependencies and i
 | Path           | Stack                                                                                                          | Dev command                                                          |
 | -------------- | -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
 | `web/`         | Next.js 16 (App Router), React 19, Tailwind v4                                                                 | `cd web && npm run dev`                                              |
-| `mobile/`      | Expo SDK 57, expo-router, RN 0.86, NativeWind v5                                                               | `cd mobile && npx expo start`                                        |
+| `mobile/`      | Expo SDK 58, expo-router, RN 0.88, NativeWind v5                                                               | `cd mobile && npx expo start`                                        |
 | `backend/`     | FastAPI on Python 3.14, venv at `backend/.venv`                                                                | `cd backend && source .venv/bin/activate && fastapi dev main.py`     |
 | `chat-tester/` | Streamlit page for real conversations against the running backend; not part of the other three, see its README | `cd chat-tester && source .venv/bin/activate && streamlit run app.py` |
 
@@ -94,9 +94,9 @@ Use these exact Context7 library IDs directly with `query-docs` (skip `resolve-l
 - **Next.js 16**: `/vercel/next.js` (specify `v16` in queries)
 - **React 19**: `/reactjs/react.dev`
 - **Tailwind CSS v4**: `/tailwindlabs/tailwindcss.com`
-- **Expo SDK 57**: `/websites/expo_dev_versions/v57.0.0` (SDK package API reference)
-- **Expo Router**: `/expo/expo` (no SDK 57 version exists — specify `SDK 57` in queries and check the answer is not for SDK 58)
-- **React Native 0.86**: `/react/react-native-website` (unversioned and leans on 0.88 docs — specify `0.86` in queries and check the source path)
+- **Expo SDK 58**: `/websites/expo_dev_versions/v58.0.0` (SDK package API reference)
+- **Expo Router**: `/expo/expo` (unversioned — specify `SDK 58` in queries and check the answer is for SDK 58)
+- **React Native 0.88**: `/react/react-native-website` (unversioned — specify `0.88` in queries and check the source path)
 - **NativeWind v5**: `/websites/nativewind_dev/v5`
 - **FastAPI**: `/websites/fastapi_tiangolo`
 - **Supabase**: `/supabase/supabase`
