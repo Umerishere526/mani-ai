@@ -49,7 +49,7 @@ class ScriptedModel:
         self.kwargs = kwargs
         reply = self._replies[min(self.calls - 1, len(self._replies) - 1)]
         return client.Call(
-            value=schema.model_validate(reply.model_dump()), model="test/model",
+            value=schema.model_validate(reply.model_dump()),
             usage=llm_calls.Usage(input_tokens=100, output_tokens=20), latency_ms=1, call_id=uuid.uuid4(),
             first_token_ms=1,
         )

@@ -8,7 +8,7 @@ import pytest
 from mani.chat import crisis, runner
 from mani.chat.greeting import WHAT_HELPED
 from mani.config import get_settings
-from mani.chat.reply import Event, Person, Question, Safety, Said, Signals, Understood
+from mani.chat.reply import Event, Person, Question, Safety, Said, Signals
 from mani.chat.safety import Urgency
 from mani.db import threads
 from mani.errors import ErrorCategory, ServiceError

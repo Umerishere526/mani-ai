@@ -41,7 +41,6 @@ class Call[T: BaseModel]:
     """A completed model call: what came back, and what it cost."""
 
     value: T
-    model: str
     usage: llm_calls.Usage
     latency_ms: int
     call_id: uuid.UUID | None
@@ -404,7 +403,7 @@ async def complete[T: BaseModel](
                             reply=attempt.parsed.model_dump(mode="json") if request is not None else None,
                         )
                         return Call(
-                            value=attempt.parsed, model=model, usage=attempt.usage, latency_ms=attempt.latency_ms(),
+                            value=attempt.parsed, usage=attempt.usage, latency_ms=attempt.latency_ms(),
                             call_id=call_id, first_token_ms=attempt.first_token_ms(),
                         )
                     retrying = started == 1 and attempt.worth_retrying()

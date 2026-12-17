@@ -41,7 +41,7 @@ def summary_due(monkeypatch):
                 asked.append(messages)
                 if fails and len(asked) == 1:
                     raise TimeoutError("provider timed out")
-                return client.Call(value=Extraction(summary="Work has been hard."), model="test/model",
+                return client.Call(value=Extraction(summary="Work has been hard."),
                                    usage=llm_calls.Usage(), latency_ms=1, call_id=uuid.uuid4())
             return await scripted(messages, schema, **kwargs)
 

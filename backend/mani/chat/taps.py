@@ -35,7 +35,7 @@ class TapEvent:
 
 def find_tapped_prompt(history: list[Message], content: str, registry: Registry) -> SmartPrompt | None:
     """The button this message taps: one under Mani's most recent message that carried any, matched whole, else one of
-    her offer labels typed whole (typed_label), whatever buttons that message carried."""
+    her offer labels typed whole, whatever buttons that message carried."""
     typed = content.strip().lower()
     if not typed:
         return None
@@ -46,15 +46,10 @@ def find_tapped_prompt(history: list[Message], content: str, registry: Registry)
     return _her_button(content, registry)
 
 
-def typed_label(content: str, registry: Registry) -> str | None:
-    """Her offer label this message is, typed whole: Try it, Tell me more, Keep chatting or an active framework's Start,
-    in any case and with spaces and end punctuation trimmed. A label inside a longer message is None."""
-    button = _her_button(content, registry)
-    return button.label if button is not None else None
-
-
 def _her_button(content: str, registry: Registry) -> SmartPrompt | None:
-    """Her offer button, as code sets it, whose label this whole message is."""
+    """Her offer button, as code sets it, whose label this whole message is: Try it, Tell me more, Keep chatting or an
+    active framework's Start, in any case and with spaces and end punctuation trimmed. A label inside a longer message
+    is None."""
     buttons = [*offer_buttons(), *(button for fid in registry.ids for button in start_buttons(registry.get(fid)))]
     typed = content.strip().rstrip(END_PUNCTUATION).lower()
     return next((button for button in buttons if button.label.lower() == typed), None)

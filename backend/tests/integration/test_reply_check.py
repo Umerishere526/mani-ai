@@ -27,7 +27,7 @@ class CheckingModel(ScriptedModel):
         if schema is check.Repaired:
             self.checks += 1
             text, ask = self.checked
-            return client.Call(value=check.Repaired(text=text, ask=ask), model="test/model",
+            return client.Call(value=check.Repaired(text=text, ask=ask),
                                usage=llm_calls.Usage(), latency_ms=1, call_id=uuid.uuid4())
         return await super().__call__(messages, schema, **kwargs)
 

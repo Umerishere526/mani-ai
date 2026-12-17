@@ -64,7 +64,6 @@ def model(monkeypatch):
         return client_module.Call(
             # In the shape the turn asked for, as the real call parses it.
             value=schema.model_validate(said("How can I support you with that today?").model_dump()),
-            model="test/model",
             usage=llm_calls.Usage(input_tokens=100, output_tokens=20),
             latency_ms=1,
             call_id=uuid.uuid4(),

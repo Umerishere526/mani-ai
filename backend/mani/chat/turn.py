@@ -562,7 +562,7 @@ async def _apply(
     fixed_period = judgment.pausing and danger.timed(
         judgment.pause, danger.until_resolved_rows(settings.crisis_until_resolved))
     lead = _lead(text, response) if judgment.pausing or judgment.surfaces else None
-    paused = await _pause_writes(conn, ctx, judgment, reply, check=check, answering=answering, pair=pair,
+    paused = await _pause_writes(conn, ctx, judgment, check=check, answering=answering, pair=pair,
                                  seconds=settings.crisis_pause_seconds if fixed_period else 0,
                                  emergency=lead == "911")
     if paused is not None:
@@ -728,7 +728,7 @@ async def _record_alert(conn, ctx, stood, judgment, pair, paused, lead: str | No
                               resource_shown=lead, pause_id=paused.id)
 
 
-async def _pause_writes(conn, ctx, judgment, reply: TurnReply, *, check, answering, pair, seconds, emergency: bool):
+async def _pause_writes(conn, ctx, judgment, *, check, answering, pair, seconds, emergency: bool):
     """A reassessment that is done marks its pause checked, so no conversation welcomes them back for it again; a
     pausing turn starts a pause, which keeps the danger it rests on and whether 911 led when it began."""
     if pair.was_duplicate:
