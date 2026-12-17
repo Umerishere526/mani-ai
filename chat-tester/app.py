@@ -150,8 +150,11 @@ if "email" not in st.session_state:
     # have already been through - losing a conversation to a stray refresh is the worst
     # moment for it, because the reason people refresh is that a reply is taking too long.
     if not session_store.restore():
+        session_store.sync_cookie()
         render_login()
         st.stop()
+
+session_store.sync_cookie()
 
 # A browser tab keeps its session across edits to client.py, so it can hold an instance of the
 # class as it was before the edit, without the methods added since. Same sign-in, current class.

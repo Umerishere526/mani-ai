@@ -61,6 +61,10 @@ is every reload. Behind more than one replica a reload that lands elsewhere fall
 screen, which is no worse than not having this at all and never an error. `CHAT_TESTER_SESSION_DIR`
 points it at a mounted volume so sessions survive a restart.
 
+The browser holds only the key to that file, in a cookie (`mani_tester_session`) the page sets itself. The key
+is never in the URL, so a link, a bookmark or a screenshot of the page signs nobody in. Whoever holds the cookie
+is signed in as that account until sign-out or seven days pass, so serve the page over HTTPS.
+
 Leave `CHAT_TESTER_DEV_MODE` unset on anything a client sees, and remember sign-up is open to
 anyone who can reach the page: every new account can spend model credit.
 

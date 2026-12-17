@@ -1,0 +1,33 @@
+# ABOUTME: Tests for what the tester hands the browser to stay signed in across a reload: a cookie
+# ABOUTME: holding the stored session's key, taken away again at sign-out, and never anything else.
+
+import pytest
+
+import session_store
+
+
+def test_a_signed_in_page_gives_the_browser_its_key_as_a_cookie_for_as_long_as_the_session_is_kept():
+    script = session_store.cookie_script("abc123")
+    assert f"{session_store.COOKIE}=abc123; path=/; max-age={session_store.TTL_SECONDS}; samesite=strict" in script
+
+
+def test_a_signed_out_page_takes_the_cookie_away():
+    assert f"{session_store.COOKIE}=; path=/; max-age=0;" in session_store.cookie_script(None)
+
+
+def test_a_key_that_could_end_the_cookie_or_the_script_is_refused():
+    with pytest.raises(ValueError):
+        session_store.cookie_script('x"; alert(1); "')
+
+
+def test_a_stored_session_is_found_by_its_key_and_gone_once_forgotten(tmp_path, monkeypatch):
+    monkeypatch.setattr(session_store, "STORE", tmp_path)
+    session = session_store.mani.Session("user-1", access_token="a", refresh_token="r")
+    key = session_store.remember(session, "t@example.test")
+    assert session_store.recall(key) == session_store.Stored(key, "user-1", "t@example.test", "r")
+    # A reload keeps the key and stores the token Supabase gave in exchange for the spent one.
+    renewed = session_store.mani.Session("user-1", access_token="a2", refresh_token="r2")
+    assert session_store.remember(renewed, "t@example.test", key) == key
+    assert session_store.recall(key).refresh_token == "r2"
+    session_store.forget(key)
+    assert session_store.recall(key) is None
