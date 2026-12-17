@@ -48,7 +48,8 @@ To make an account an admin, sign it up here first, then from `backend/`:
 source .venv/bin/activate && python scripts/grant_admin.py admin@example.com
 ```
 
-It takes effect at the account's next sign-in (or a reload, which refreshes the token). `--revoke` undoes it.
+It takes effect at the account's next sign-in (or a reload, which refreshes the token). `--revoke` undoes it, and
+the backend refuses the account's admin requests from the next one, whatever its token still says.
 Several admins are fine; each is granted the same way.
 
 ## Deploying this

@@ -58,14 +58,22 @@ export function createSessionManager({
     if (!current) return null;
     try {
       const renewed = await auth.refresh(current.refreshToken);
+      // A sign-out, or another sign-in, while the request was away: the answer is for a session no longer held.
+      if (state.session !== current) return null;
       await keep(renewed);
       return renewed.accessToken;
     } catch (error) {
       // Offline is not a verdict on the session: keep it and let the next call try again.
       if (error instanceof AuthError && error.code === 'network') return null;
-      await forget();
+      if (state.session === current) await forget();
       return null;
     }
+  }
+
+  /** Ends the session on the server. It refuses an expired access token, so one past its time is renewed first. */
+  async function revoke(session: Session) {
+    const expired = session.expiresAt - now() / 1000 <= REFRESH_MARGIN_SECONDS;
+    await auth.signOut(expired ? (await auth.refresh(session.refreshToken)).accessToken : session.accessToken);
   }
 
   function refreshAccessToken(): Promise<string | null> {
@@ -116,11 +124,11 @@ export function createSessionManager({
     },
     /** `accountDeleted` forgets that the account was ever here, so the next person starts as someone new. */
     async signOut({ accountDeleted = false }: { accountDeleted?: boolean } = {}) {
-      const token = state.session?.accessToken;
+      const session = state.session;
       await forget({ accountDeleted });
       // Revoking the refresh token is best effort and goes on after this device has forgotten the session, so signing
       // out never waits on the network.
-      if (token) auth.signOut(token).catch(() => undefined);
+      if (session) revoke(session).catch(() => undefined);
     },
     refreshAccessToken,
     async getAccessToken(): Promise<string | null> {

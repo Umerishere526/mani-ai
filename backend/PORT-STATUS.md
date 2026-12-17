@@ -150,6 +150,13 @@ the same change as the work.**
 
 ## Decisions in force
 
+- **An admin route asks the database on every request whether the caller's session still exists and the account is
+  still an admin; every other route trusts the verified token until it expires.** Because a token outlives a
+  sign-out, a deleted account and a removed grant by up to its lifetime, and an admin's token reads every person's
+  conversations, while an ordinary token reaches only its owner's data and a check on every request would add a
+  database round trip to each chat turn (2026-12-17). `deps.require_admin`, `db/sessions.py`;
+  `test_a_token_that_says_admin_stops_working_once_the_grant_or_the_session_is_gone`. The backend reads Supabase
+  Auth's `auth.sessions` and `auth.users` for this.
 - **When someone tells Mani of a physical illness that may not be over, Mani says once, in her words, "If you are
   still physically unwell, please seek medical care.", and never repeats it in a later reply** (muhammad, 2026-12-17).
   Because all three of Lolly's safety threshold chats (2026-12-01) say it, her V2 protocol covers only medical

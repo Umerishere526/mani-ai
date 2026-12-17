@@ -53,8 +53,10 @@ async def main() -> int:
         await auth_admin.set_admin(str(user_id), granted=not args.revoke)
     finally:
         await supabase_service.close()
-    state = "is no longer an admin" if args.revoke else "is now an admin"
-    print(f"{args.email} {state}. It takes effect the next time they sign in.")
+    if args.revoke:
+        print(f"{args.email} is no longer an admin. The backend refuses them from their next request.")
+    else:
+        print(f"{args.email} is now an admin. It takes effect the next time they sign in.")
     return 0
 
 

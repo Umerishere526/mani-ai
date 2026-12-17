@@ -11,6 +11,7 @@ from pathlib import Path
 
 import asyncpg
 import httpx
+import jwt
 import pytest
 from dotenv import dotenv_values
 from fastapi.testclient import TestClient
@@ -150,6 +151,11 @@ def test_signup_through_deletion_is_one_working_system(gotrue, model):
             )
             signin.raise_for_status()
             token = signin.json()["access_token"]
+
+        # The admin routes look a token's session up by this claim (deps.require_admin): a real token carries it,
+        # and Supabase Auth keeps the row it names where the backend can read it.
+        assert jwt.decode(token, options={"verify_signature": False}).get("session_id")
+        assert _row_count(database_url, "auth.sessions", uuid.UUID(user_id)) == 1
 
         # The signup trigger, proven against a real signup rather than a SQL fixture.
         assert _row_count(database_url, "public.profiles", uuid.UUID(user_id)) == 1, (

@@ -15,7 +15,8 @@ def _user_url(user_id: str) -> str:
 
 async def set_admin(user_id: str, granted: bool) -> None:
     """Grants or removes the admin claim. It lives in app_metadata, which only the service role
-    can write, and reaches the person's token when they next sign in or refresh."""
+    can write, and reaches the person's token when they next sign in or refresh. The admin routes read the account
+    itself on every request (deps.require_admin), so a removal holds from the next one."""
     try:
         response = await supabase_service.http().put(
             _user_url(user_id),

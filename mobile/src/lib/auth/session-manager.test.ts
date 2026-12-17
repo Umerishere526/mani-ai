@@ -161,3 +161,45 @@ it('forgets the account on this device when it is deleted, so the next person st
   expect(manager.getState()).toMatchObject({ status: 'signedOut', returning: false });
   expect(storage.items.has(ACCOUNT_ON_DEVICE_KEY)).toBe(false);
 });
+
+it('stays signed out when a refresh begun before sign-out finishes after it', async () => {
+  const { auth, storage, manager } = setup(session('old'));
+  let finishRefresh: (renewed: Session) => void = () => undefined;
+  auth.refreshResult = () => new Promise((resolve) => (finishRefresh = resolve));
+  await manager.load();
+
+  const token = manager.refreshAccessToken();
+  await manager.signOut();
+  finishRefresh(session('renewed'));
+
+  expect(await token).toBeNull();
+  expect(manager.getState().status).toBe('signedOut');
+  expect(storage.items.has(STORAGE_KEY)).toBe(false);
+});
+
+it('leaves a new sign-in alone when a refresh for the account before it is refused', async () => {
+  const { auth, manager } = setup(session('old'));
+  let refuseRefresh: (error: Error) => void = () => undefined;
+  auth.refreshResult = () => new Promise((_, reject) => (refuseRefresh = reject));
+  await manager.load();
+
+  const token = manager.refreshAccessToken();
+  await manager.signOut();
+  await manager.signIn('a@b.co', 'password1');
+  refuseRefresh(new AuthError('session_expired'));
+
+  expect(await token).toBeNull();
+  expect(manager.getState()).toMatchObject({ status: 'signedIn', session: { accessToken: 'signed-in' } });
+});
+
+it('revokes with a renewed token when the stored one has expired, since the server refuses an expired one', async () => {
+  const { auth, manager } = setup(session('old', NOW_S - 10));
+  auth.signOutResult = async () => undefined;
+  await manager.load();
+
+  await manager.signOut();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+
+  expect(manager.getState().status).toBe('signedOut');
+  expect(auth.revokedTokens).toEqual(['renewed']);
+});
