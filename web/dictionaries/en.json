@@ -1,8 +1,7 @@
 {
   "common": {
     "loading": "Loading",
-    "error": "Something went wrong",
-    "retry": "Try again"
+    "error": "Something went wrong"
   },
   "admin": {
     "meta": {
