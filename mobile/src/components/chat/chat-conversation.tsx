@@ -72,7 +72,7 @@ export function ChatConversation({
           value={inputValue}
           onChangeText={onChangeInput}
           onSend={onSend}
-          disabled={isWaitingForReply}
+          sendDisabled={isWaitingForReply}
         />
       )}
     </View>

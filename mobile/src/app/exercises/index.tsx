@@ -31,12 +31,7 @@ export default function LibraryHomeScreen() {
           catalog.data === null ? (
             <LibraryLoading failed={catalog.failed} onRetry={catalog.retry} />
           ) : (
-            <LibraryList
-              title={list === "recent" ? en.exercises.recentlyUsed : en.exercises.favorites}
-              ids={list === "recent" ? recent.ids : favorites.ids}
-              catalog={catalog.data}
-              emptyText={list === "recent" ? en.exercises.recentEmpty : en.exercises.favoritesEmpty}
-            />
+            <LibraryList list={list} ids={list === "recent" ? recent.ids : favorites.ids} catalog={catalog.data} />
           )
         ) : (
           <>
@@ -55,7 +50,7 @@ export default function LibraryHomeScreen() {
               )
             ) : (
               <>
-                <View className="my-3">
+                <View className="mb-3 mt-5">
                   <QuickAccess />
                 </View>
                 {topics.data === null ? (

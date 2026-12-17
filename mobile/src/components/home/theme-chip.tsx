@@ -6,6 +6,9 @@ import { Pressable } from 'react-native';
 import en from '@/dictionaries/en.json';
 import { Text } from '@/components/shared';
 
+/** How far in from a chip's left its straight edge starts: its rounded end's radius, half of its min-h-11 (44pt). */
+export const THEME_CHIP_END = 22;
+
 export interface ThemeChipProps {
   theme: string;
   onPress: (theme: string) => void;

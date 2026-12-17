@@ -50,11 +50,12 @@ export default function ExercisePlayerScreen() {
       />
       {exercise ? (
         <View className="flex-1 items-center px-6 pb-10">
-          {/* Title and heart centred as one group; once it plays the title moves closer to the formation, only after
-              the description has faded, so the two never overlap (Manasa, 2026-12-16). */}
+          {/* Title and heart as one group, padded on the left by the heart's width and gap so the title sits over the
+              formation's centre (Manasa, 2026-12-16); once it plays the title moves closer to the formation, only
+              after the description has faded, so the two never overlap. */}
           <Animated.View
             layout={LinearTransition.delay(DESCRIPTION_FADE_MS).duration(TITLE_MOVE_MS)}
-            className={cn("flex-row items-center justify-center gap-1", playback.hasStarted ? "mt-16" : "mt-8")}
+            className={cn("flex-row items-center justify-center gap-1 pl-12", playback.hasStarted ? "mt-16" : "mt-10")}
           >
             <Heading level={2} className="shrink text-center text-[25px] leading-[32px]" style={{ color: LIBRARY_TEXT.title }}>
               {titleLines(exercise.title)}
@@ -77,6 +78,7 @@ export default function ExercisePlayerScreen() {
               gradient={palette.gradient}
               size={formationSize}
               enlarged={playback.hasStarted}
+              run={playback.run}
               playing={playback.isPlaying}
               resting={playback.isComplete}
             />

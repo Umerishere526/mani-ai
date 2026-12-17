@@ -1,5 +1,8 @@
 // ABOUTME: The person's own lists on the device — the exercises opened most recently and the ones marked favourite —
-// ABOUTME: as pure operations on an ordered list of exercise ids.
+// ABOUTME: as pure operations on an ordered list of exercise ids, and each list in the order the Library shows it.
+
+import type { Exercise } from '@/types/exercise';
+import { inTypeOrder } from './library';
 
 export const RECENT_LIMIT = 20;
 
@@ -20,6 +23,15 @@ export function inOrder<T extends { id: string }>(ids: string[], items: T[]): T[
     const item = byId.get(id);
     return item ? [item] : [];
   });
+}
+
+export type PersonalList = 'recent' | 'favorites';
+
+/** A list's exercises as the Library shows them: Recently Used latest first; Favorites by exercise type in a topic's
+ * order, Breathing first and Movement last, each type in the order marked (Manasa, 2026-12-16). */
+export function shownList(list: PersonalList, ids: string[], catalog: Exercise[]): Exercise[] {
+  const exercises = inOrder(ids, catalog);
+  return list === 'favorites' ? inTypeOrder(exercises) : exercises;
 }
 
 /** The ids as stored (a JSON array of strings); anything else reads as an empty list. */

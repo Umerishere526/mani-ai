@@ -21,7 +21,7 @@ export function LibrarySearch({ query, onChange }: LibrarySearchProps) {
         onChangeText={onChange}
         placeholder={en.exercises.searchPlaceholder}
         placeholderTextColor={colors.sage}
-        className="ml-2 flex-1 py-0 font-body text-[12px] leading-4 text-pearl"
+        className="ml-2 flex-1 py-0 font-body text-[14px] text-pearl"
         autoCorrect={false}
         returnKeyType="search"
         accessibilityLabel={en.exercises.searchLabel}

@@ -21,17 +21,17 @@ export interface DotFormationProps {
   playing?: boolean;
   /** The completion state: four monochromatic shades, no motion. */
   resting?: boolean;
-  /** Builds the formation again from its start each time this turns true (the player's playback); otherwise it
-   * shows fully formed. */
-  building?: boolean;
+  /** The player's count of its first start, replays and seeks: each one from 1 on builds the formation again from its start;
+   * at 0 it shows fully formed. */
+  run?: number;
   /** Its place among the exercises of its type in a topic, so no two of them look alike. */
   variant?: number;
   /** Read out instead of the drawing; without one the formation is decorative. */
   accessibilityLabel?: string;
 }
 
-function DotFormationCanvas({ type, size, color, gradient, playing = false, resting = false, building = false, variant = 0, accessibilityLabel }: DotFormationProps) {
-  const { seconds, built, rest } = useFormationMotion(playing, resting, building);
+function DotFormationCanvas({ type, size, color, gradient, playing = false, resting = false, run = 0, variant = 0, accessibilityLabel }: DotFormationProps) {
+  const { seconds, built, rest } = useFormationMotion(playing, resting, run);
   const moving = parseHex(color);
   const shades = gradient.map(parseHex);
 

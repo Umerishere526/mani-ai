@@ -123,7 +123,7 @@
         "relationships": "Strengthen my relationships",
         "challenges": "Handle challenges effectively"
       },
-      "controlTitle": "What Is Within Your Control?",
+      "controlTitle": "What Is Within Your Control?",
       "controlIntro": "Focus on what you can influence right now.",
       "controls": {
         "thoughts": "My thoughts",
@@ -276,6 +276,7 @@
     },
     "account": {
       "title": "Create an account",
+      "intro": "Sign up below.",
       "apple": "Continue with Apple",
       "google": "Continue with Google",
       "facebook": "Continue with Facebook",
@@ -361,14 +362,14 @@
     "faq": {
       "title": "FAQ",
       "items": [
-        { "question": "What can I use MANI™ for?", "answer": "MANI™ offers emotional support for everyday life. You can talk through something that’s on your mind, reflect on a situation, or try a guided exercise. You can use it for things like stress, relationships, sleep, and workplace challenges, or simply when you want a moment to check in with yourself." },
+        { "question": "What can I use mani for?", "answer": "mani offers emotional support for everyday life. You can talk through something that’s on your mind, reflect on a situation, or try a guided exercise. You can use it for things like stress, relationships, sleep, and workplace challenges, or simply when you want a moment to check in with yourself." },
         { "question": "Where should I start?", "answer": "If there’s something you’d like to talk through, tap Chat. If you’d prefer a guided exercise, try Daily Practice on Home or explore a topic in the Library." },
         { "question": "How do I choose an exercise in the Library?", "answer": "Start with a topic that feels relevant to you. Each exercise shows its type and duration so you can choose what fits the time you have and what you feel like doing." },
-        { "question": "Who can use MANI™?", "answer": "The MANI™ app is designed for adults ages 18 and older." },
-        { "question": "Can I use MANI™ alongside therapy or coaching?", "answer": "Yes. You can use MANI™ for everyday reflection and guided practice alongside the support you already receive. MANI™ is not a substitute for therapy, counseling, medical care, or crisis support." },
+        { "question": "Who can use mani?", "answer": "The mani app is designed for adults ages 18 and older." },
+        { "question": "Can I use mani alongside therapy or coaching?", "answer": "Yes. You can use mani for everyday reflection and guided practice alongside the support you already receive. mani is not a substitute for therapy, counseling, medical care, or crisis support." },
         { "question": "Where can I find urgent support?", "answer": "Tap Get Help in the app to find crisis support resources and see the available call and text options." },
-        { "question": "Who creates the Library exercises?", "answer": "MANI™ develops its guided exercises with contributions from experienced professionals and subject matter experts. The exercises are informed by research, professional expertise, and practical experience." },
-        { "question": "Why is it called MANI™?", "answer": "The name was inspired by the Sanskrit word manas, meaning “mind.” It reflects our commitment to helping people better understand themselves, navigate life’s challenges, and create meaningful change." }
+        { "question": "Who creates the Library exercises?", "answer": "mani develops its guided exercises with contributions from experienced professionals and subject matter experts. The exercises are informed by research, professional expertise, and practical experience." },
+        { "question": "Why is it called mani?", "answer": "The name was inspired by the Sanskrit word manas, meaning “mind.” It reflects our commitment to helping people better understand themselves, navigate life’s challenges, and create meaningful change." }
       ]
     },
     "privacy": {
@@ -495,7 +496,7 @@
       },
       "reflective": {
         "label": "Reflective",
-        "description": "mani reflects back what you share to help you explore it more deeply"
+        "description": "mani reflects back what you share to help you\nexplore it more deeply"
       }
     },
     "messagesListLabel": "Chat messages",
@@ -537,7 +538,7 @@
       "callNow": "Call {number} now.",
       "call": "Call {number}",
       "text": "Text {number}",
-      "directory": "Outside the US: {site}",
+      "directory": "Immediate help outside the United States",
       "linkHint": "Opens your phone or browser"
     },
     "pause": {
@@ -548,6 +549,7 @@
       "closeLabel": "Close safety screen",
       "pausedFor": "For your safety, chat is paused for {length}.",
       "opensAt": "Chat opens again at {time}.",
+      "testingNote": "{length} is the testing length. In the released app, chat pauses for 24 hours.",
       "units": {
         "hour": {
           "one": "{count} hour",
@@ -565,7 +567,7 @@
     }
   },
   "disclosure": {
-    "aiCompanion": "mani is an AI companion, not a therapist."
+    "aiCompanion": "mani™ is an AI companion, not a therapist."
   },
   "nav": {
     "home": "Home",

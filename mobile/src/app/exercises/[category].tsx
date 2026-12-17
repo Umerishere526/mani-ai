@@ -37,7 +37,7 @@ export default function ExerciseCategoryScreen() {
         <Pressable onPress={() => router.back()} className="-ml-2 size-11 justify-center" hitSlop={8} accessibilityRole="button" accessibilityLabel={en.exercises.backToLibraryLabel}>
           <Feather name="chevron-left" size={26} color={LIBRARY_TEXT.title} />
         </Pressable>
-        <Text className="mb-4 font-serif text-[20px] leading-[28px]" style={{ color: LIBRARY_TEXT.title }} accessibilityRole="header">
+        <Text className="mb-5 mt-2 font-serif text-[24px] leading-[32px]" style={{ color: LIBRARY_TEXT.title }} accessibilityRole="header">
           {title ?? spaced(category ?? "")}
         </Text>
       </View>

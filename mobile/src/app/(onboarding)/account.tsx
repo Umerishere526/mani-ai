@@ -37,6 +37,7 @@ export default function AccountScreen() {
     <OnboardingShell route={ROUTE}>
       <AuthLayout
         title={en.onboarding.account.title}
+        intro={en.onboarding.account.intro}
         footer={
           <>
             <View className="items-center gap-3">

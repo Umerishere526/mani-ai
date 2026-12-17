@@ -118,6 +118,9 @@ describe('formationDots', () => {
     // Each pass moves through the spiral at the pace it formed, so the next reaches the first dot a spiral later.
     expect(toneAt(FORMED_SECONDS + 4)).toBeCloseTo(2);
     expect(toneAt(2 * FORMED_SECONDS + 4)).toBeCloseTo(1);
+    // After the lightest pass it holds the lightest rather than starting over from it.
+    expect(toneAt(3 * FORMED_SECONDS + 4)).toBeCloseTo(0);
+    expect(toneAt(6 * FORMED_SECONDS + 4)).toBeCloseTo(0);
   });
 
   it('brings exactly four Movement lines in one at a time, then holds them while a light travels left to right', () => {
