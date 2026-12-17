@@ -1,5 +1,5 @@
-// ABOUTME: react-native-marked renderer that caps font scaling on every text node it produces,
-// ABOUTME: since the library renders via RN's own Text and so bypasses our Text wrapper's cap.
+// ABOUTME: react-native-marked renderer that caps font scaling on every text node it produces, since the library renders
+// ABOUTME: via RN's own Text and so bypasses our Text wrapper's cap; an image shows as its description and is never loaded.
 
 import { Linking, Text as RNText, View, type TextStyle, type ViewStyle } from 'react-native';
 import { Renderer } from 'react-native-marked';
@@ -71,6 +71,15 @@ export class ScaledTextRenderer extends Renderer {
         {children}
       </RNText>
     );
+  }
+
+  // Loading an image calls its address with no tap, and a reply's text can be steered by what the person was sent.
+  image(_uri: string, alt?: string): ReactNode {
+    return alt ? this.createTextNode(alt) : null;
+  }
+
+  linkImage(href: string, _imageUrl: string, alt?: string): ReactNode {
+    return alt ? this.link(alt, href) : null;
   }
 
   paragraph(children: ReactNode[], styles?: ViewStyle): ReactNode {
