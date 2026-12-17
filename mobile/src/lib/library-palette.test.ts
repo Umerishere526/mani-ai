@@ -44,14 +44,21 @@ describe('topicPalette', () => {
     }
   });
 
-  it.each(topics)('%s has four shades, lightest first, each clear on every capsule', (topic) => {
+  it.each(topics)('%s gives each type four shades, lightest first, each clear on its capsule', (topic) => {
     const palette = topicPalette(topic);
-    const shades = palette.gradient.map(brightness);
-    expect(shades).toEqual([...shades].sort((a, b) => b - a));
-    expect(new Set(shades).size).toBe(4);
     for (const type of FORMATION_TYPES) {
-      for (const shade of palette.gradient) expect(contrast(shade, palette.capsules[type])).toBeGreaterThanOrEqual(2);
+      const shades = palette.gradients[type].map(brightness);
+      expect(shades).toEqual([...shades].sort((a, b) => b - a));
+      expect(new Set(shades).size).toBe(4);
+      for (const shade of palette.gradients[type]) expect(contrast(shade, palette.capsules[type])).toBeGreaterThanOrEqual(2);
     }
+  });
+
+  it.each(topics)('%s spreads the Stories shades further apart than the others, so each fill shows', (topic) => {
+    const { gradients } = topicPalette(topic);
+    const distance = (a: string, b: string) => Math.hypot(...channels(a).map((value, at) => value - channels(b)[at]));
+    const gaps = (shades: string[]) => shades.slice(1).map((shade, at) => distance(shades[at], shade));
+    expect(Math.min(...gaps(gradients.stories))).toBeGreaterThan(Math.max(...gaps(gradients.breathing)));
   });
 
   it('lightens the Library Home capsules row by row down the green column and the blue one', () => {

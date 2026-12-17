@@ -54,7 +54,7 @@ Deploy the backend and the web admin.
 
 1. Run `20261217185300_drop_unused_tables_and_columns.sql` (`supabase db push` now applies only this one, if the four
    from step 1 were recorded in the history).
-2. Run `scripts/seed.py` against hosted. The `mani` prompt gained the seek-medical-care line (R551), and prompts live
+2. Run `scripts/seed.py` against hosted. The `mani` prompt gained the seek-medical-care line (R553), and prompts live
    in the database.
 3. Do not run `scripts/seed_exercises.py`. Nothing in the library changed, and it would replace production's audio.
 4. Remove `SUPABASE_ANON_KEY` from the web admin's Vercel project. The web admin no longer reads it.
