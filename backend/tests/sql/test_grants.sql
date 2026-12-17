@@ -33,7 +33,8 @@ declare
   p text;
 begin
   foreach t in array array['threads', 'messages', 'thread_summaries',
-                           'thread_technique_state', 'exercise_feedback', 'chat_pauses']
+                           'thread_technique_state', 'exercise_feedback', 'chat_pauses',
+                           'message_edits']
   loop
     foreach p in array array['SELECT', 'INSERT', 'UPDATE', 'DELETE']
     loop
@@ -519,6 +520,23 @@ select pg_temp.want('a user reads the kind of danger their pause rested on',
 select pg_temp.want('the backend starts and ends pauses',
   has_table_privilege('mani_service', 'public.chat_pauses', 'INSERT')
   and has_table_privilege('mani_service', 'public.chat_pauses', 'UPDATE'), true);
+
+-- The count of edits is the backend's: a person who could remove their own rows could clear their own limit.
+select pg_temp.want('a user cannot read or write their own edit count',
+  has_table_privilege('authenticated', 'public.message_edits', 'SELECT')
+  or has_table_privilege('authenticated', 'public.message_edits', 'INSERT')
+  or has_table_privilege('authenticated', 'public.message_edits', 'UPDATE')
+  or has_table_privilege('authenticated', 'public.message_edits', 'DELETE'), false);
+
+select pg_temp.want('the backend records and counts edits',
+  has_table_privilege('mani_service', 'public.message_edits', 'SELECT')
+  and has_table_privilege('mani_service', 'public.message_edits', 'INSERT')
+  and has_table_privilege('mani_service', 'public.message_edits', 'DELETE'), true);
+
+select pg_temp.want('account deletion can clear a person''s edit count',
+  has_table_privilege('supabase_auth_admin', 'public.message_edits', 'DELETE')
+  and exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'message_edits'
+                 and policyname = 'auth_admin_cascade_delete'), true);
 
 -- When a crisis happened is the backend's record: only the backend's role reads it.
 select pg_temp.want('a user cannot read when their thread''s crisis happened',

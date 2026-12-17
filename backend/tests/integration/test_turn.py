@@ -1243,6 +1243,26 @@ async def test_a_failure_in_an_ordinary_conversation_names_no_emergency_number(a
     assert "911" not in turn.content and "988" not in turn.content
 
 
+async def test_an_edit_counts_toward_the_limits_as_a_message_does(alice, model, monkeypatch):
+    """An edit replaces the message it changes, so the messages alone never show it; each one is a paid reply."""
+    settings = get_settings()
+    model(said("One."), said("Two."), said("Three."))
+    thread = await start(alice)
+    await send(alice, thread.id, "work was long today")
+    # The style they chose and the message: two sent, so one more paid reply fits.
+    monkeypatch.setattr(settings, "minute_message_limit", 3)
+    await runner.edit(alice, thread.id, await last_user_message_id(thread.id), "work was hard today")
+    with pytest.raises(ServiceError) as refused:
+        await runner.edit(alice, thread.id, await last_user_message_id(thread.id), "work was awful today")
+    assert refused.value.category is ErrorCategory.RATE_LIMITED
+    assert refused.value.user_message == crisis.TOO_FAST[Urgency.ORDINARY]
+    monkeypatch.setattr(settings, "minute_message_limit", 0)
+    monkeypatch.setattr(settings, "daily_message_limit", 3)
+    with pytest.raises(ServiceError) as refused:
+        await send(alice, thread.id, "and tomorrow will be the same")
+    assert refused.value.user_message == crisis.DAILY_LIMIT
+
+
 async def test_the_limits_never_name_a_number_in_an_ordinary_chat_and_the_days_limit_never_stops_a_disclosure(
         alice, model, monkeypatch):
     """V2, Part Two 12 and 13 and Part Three 15: the day's limit does not apply to safety, and the ordinary refusals

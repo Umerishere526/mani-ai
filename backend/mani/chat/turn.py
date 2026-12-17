@@ -860,7 +860,7 @@ async def _copied_back(conn, ctx, content: str, client_message_id) -> Turn:
 async def within_limits(conn: asyncpg.Connection, user_id: str, settings, *, urgency: safety.Urgency,
                         daily: bool = True) -> None:
     """Refuse a paid reply past the day's (unless `daily` is False) or the minute's limit, counted from the messages
-    they sent. No model judges the message before the refusal, so the minute's refusal names the help `urgency` calls
+    they sent and the edits they made. No model judges the message before the refusal, so the minute's refusal names the help `urgency` calls
     for; the day's is only ever met in an ordinary conversation and names none."""
     for limit, window, user_message in (
         (settings.daily_message_limit if daily else 0, dt.timedelta(hours=24), crisis.DAILY_LIMIT),
