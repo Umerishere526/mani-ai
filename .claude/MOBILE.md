@@ -28,10 +28,6 @@ The app talks to the FastAPI backend through `@/lib/api` (`src/lib/api/`: the cl
 
 The session is kept in `expo-secure-store` (`src/lib/auth/secure-storage.ts`): the iOS Keychain or the Android Keystore, bound to the device so no backup carries it. Everything else the device keeps is in AsyncStorage. On the web there is no protected store, so the session stays in AsyncStorage there. The key-value mark `@mani/account-on-device` in AsyncStorage must sit beside a stored session: iOS keeps the Keychain when the app is deleted, so a session with no mark is one a reinstall left and is removed.
 
-Installs pending muhammad's approval (none were added during the fix wave of 2026-11-25):
-
-- `expo-audio` — the exercise player runs a timer with no audio until it is installed; the API already sends each recorded exercise's signed `audio_url`.
-
 ## Layout
 
 - Routes live in `src/app/` (expo-router, file-based). Root layout: `src/app/_layout.tsx`.
