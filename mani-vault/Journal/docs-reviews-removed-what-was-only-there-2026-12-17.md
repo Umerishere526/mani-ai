@@ -49,7 +49,14 @@ All are from single runs of builds that changed afterwards. None was verified ag
   Her note of 2026-11-12 asks that such advice is not repeated in later replies. muhammad added it the same
   day: one line in `mani.md` "Professional boundaries", said once, with the prompt limit raised to 31,500.
 - **"Please call 911 now." when help is already on the way** was an open question in the safety review (its question
-  7). A search of `crisis.py`, `danger.py` and PORT-STATUS for "on the way" finds no answer.
+  7). A search of `crisis.py`, `danger.py` and PORT-STATUS for "on the way" finds no answer. Looked into the same day: the client
+  never answered it, and V2 gives no wording for it. The sentence the review found odd ("I'm glad the ambulance is on
+  the way. Please call 911 now.") cannot be sent any more, because an emergency reply holds none of the model's words.
+  With the scripted model: an act told with "the ambulance is on the way" gets her act text and the pause; a medical
+  emergency followed by "I called 911, the ambulance is on the way", still read as danger, gets her medical text
+  again, so they are told a second time to call 911; read as safe (`says_safe`, level none), the worry clears and
+  ordinary chatting resumes before the ambulance has come. Which of the two happens is the model's reading. No test
+  holds either. A question for Lolly, not built.
 
 ## Left pointing at the removed folder
 
