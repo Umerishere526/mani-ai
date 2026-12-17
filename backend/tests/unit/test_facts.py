@@ -429,6 +429,12 @@ def test_the_sentence_before_what_helped_responds_to_them_in_every_style():
     assert facts_module.GATHERS in facts_for(ctx(), record={"phase": "practical", "finished": ["abcde"]})
     assert "never a list of the steps or words they now have" in facts_module.RESPONDS_NATURALLY
     assert WHAT_HELPED == "From everything we discussed today, what feels most helpful to you?"
+    # Two Directive chats of 2026-12-16 said the person's message back there: the shared line gave Directive, which
+    # moves on from feelings, nothing of its own to say. Her Directive threshold chat confirms the plan.
+    directive = system_prompt(seeded(), ctx(), summary_due=False, style="directive", phase=phase.PRACTICAL,
+                              may_offer=False)
+    assert ("name the decision or next step they reached in one plain sentence and what it gives them, in your own "
+            "words, never their message said back") in directive
 
 
 def test_the_core_keeps_none_of_the_retired_rules():

@@ -85,5 +85,22 @@ did. Whether the options should be asked about first on that path is open and wa
 Open: Directive's line before "most helpful" says the person's message back. Not reworded; to be put to Manasa
 with the three closings.
 
+## Directive's own line before "most helpful" (muhammad approved)
+
+Cause of the echo: the shared line says "respond to what they just said", and Directive's style file had nothing
+for that moment while telling it to move on from feelings. Lolly's Directive threshold chat confirms the plan there
+("Use these three steps whenever you catch yourself comparing"), and Manasa's call list asks for an acknowledgement
+of the decision, outcome or next step, with Directive concise. Added to `style_directive.md`: "Before 'what feels
+most helpful': name the decision or next step they reached in one plain sentence and what it gives them, in your
+own words, never their message said back."
+
+One Directive chat, the same person: "You're welcome, and you know how you want to approach your lead. From
+everything…". Short, answers the thanks and names the decision; it does not say what the decision gives her, and
+"you know how you want to" is still close to her words. Better than the echo, not all the line asks for.
+
+In the same chat step 4 said its line and asked nothing after she had given the other reading already, with the
+field's sentence back in place. So a stage's reply can still end without a question when the stage is already
+answered; in the recheck chat the same step asked one new thing. Not traced further.
+
 The standard before the framework is still the open fault of [[reply-decides-whether-to-ask-2026-12-16]]: nothing
 here touches it.
