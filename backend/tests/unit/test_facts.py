@@ -8,6 +8,9 @@ import time
 import uuid
 
 from mani.chat import facts as facts_module, phase, record as rec
+from mani.chat.greeting import WHAT_HELPED
+from mani.chat.reply import Question
+from mani.chat.techniques import stages_of
 from mani.chat.facts import (
     BELIEF_AFTER_KEEP_CHATTING, BELIEF_RETURNS, ON_ASK, PLAN_WAITING, SAFETY, SAFETY_TRACK_LINE, STAY_WITH_ANSWER, STEPPED_BACK, facts, framework_guide, offerable,
     prompt_phase, system_prompt,
@@ -402,16 +405,30 @@ def test_a_framework_that_stopped_for_practical_help_is_named_by_how_its_stage_l
 def test_a_belief_they_state_is_said_back_first_in_every_phase():
     """Run 3 (2026-12-09): "maybe its more about her job than about me" came with a yes to a step, outside stage E,
     where the rule then lived, and the reply that gathered the plan never said it. The core says it once, so it
-    reaches every phase, and the replies told to say what they now have in one sentence leave room for it."""
+    reaches every phase, and the replies that come before her questions at the end leave room for it."""
     said_back = "say it back in their words before anything else, and add no feeling they did not name"
     for style in STYLES:
         for now in EVERY_PHASE:
             prompt = system_prompt(seeded(), ctx(), summary_due=False, style=style, phase=now, may_offer=False)
             assert prompt.count(said_back) == 1, (style, now)
-    gathers = "after any belief of their own they just stated, say"
-    assert gathers in system_prompt(seeded(), ctx(), summary_due=False, style="supportive", phase=phase.PRACTICAL,
-                                    may_offer=False)
-    assert gathers in facts_module.JOBS[phase.EFFECTIVENESS]
+    assert "after any belief of their own they just stated, respond" in system_prompt(
+        seeded(), ctx(), summary_due=False, style="supportive", phase=phase.PRACTICAL, may_offer=False)
+    assert "after any belief of their own they just stated, say" in facts_module.JOBS[phase.EFFECTIVENESS]
+
+
+def test_the_sentence_before_what_helped_responds_to_them_in_every_style():
+    """Manasa, 2026-12-16: after "I think I know what I want to do now. Thanks for helping me talk it through", a
+    line listing the response and the plan she now had read as a summary. The reply that gathers the plan, the one
+    that enters takeaway after a goodbye and the one that ends a framework with no steps wanted all respond to
+    what they just said, and her question follows in the words muhammad set that day."""
+    natural = "respond to what they just said in one natural sentence"
+    for style in STYLES:
+        assert natural in system_prompt(seeded(), ctx(), summary_due=False, style=style, phase=phase.PRACTICAL,
+                                        may_offer=False), style
+    assert natural in facts_module.JOBS[phase.TAKEAWAY] and natural in facts_module.ENDS_WITH_NO_STEPS
+    assert facts_module.GATHERS in facts_for(ctx(), record={"phase": "practical", "finished": ["abcde"]})
+    assert "never a list of the steps or words they now have" in facts_module.RESPONDS_NATURALLY
+    assert WHAT_HELPED == "From everything we discussed today, what feels most helpful to you?"
 
 
 def test_the_core_keeps_none_of_the_retired_rules():
@@ -479,7 +496,7 @@ def test_after_frustration_or_a_step_back_the_reply_asks_the_question_that_turns
 def test_the_closing_replies_are_told_they_may_stay_with_what_the_person_brings():
     """muhammad, 2026-12-15: the framework, the practical options and the closing cadence are all still a chat. A
     worry or something new in the answer to what helped is stayed with."""
-    asked = {"q": "Of everything we discussed today, what feels most helpful to you?", "intent": "unsaid"}
+    asked = {"q": WHAT_HELPED, "intent": "unsaid"}
     record = {"phase": "takeaway", "finished": ["abcde"], "replies": [asked]}
     answering = facts_for(ctx(), record=record)
     assert ("When it brings a worry, something new or a question instead, stay with that first: answer it and ask "
@@ -799,6 +816,21 @@ def test_a_running_stage_is_stayed_on_until_it_is_clear_and_the_next_line_waits_
     assert "say it only in the reply that moves there, once this stage's purpose is met" in told
     section = composer.section(seeded().require(cache.PHASES_PROMPT).content, "framework")
     assert "never a questionnaire" in section and "A reply that stays says no stage line." in section
+
+
+def test_a_stage_question_asks_only_for_what_is_missing():
+    """Manasa, 2026-12-16: at D a Reflective reply asked what made cancelling feel necessary and what might point
+    another way, after she had said what made it feel necessary. Her standard: ask for missing context, use what
+    they already shared. Every stage of every framework is told so, in every style, and a reply about their safety
+    is not. The stage's own question is still asked: told to ask nothing where a stage was already answered, a
+    Directive reply entered Thought Reframe's last stage, asked nothing and finished it (the same day)."""
+    for framework in REGISTRY.ids:
+        for stage in stages_of(REGISTRY.get(framework)):
+            told = facts_for(ctx(), running=running(framework, stage))
+            assert "ask only for a side they have not given, one side in a reply" in told, (framework, stage)
+            assert "what they already told you for it is used, never asked for again" in told, (framework, stage)
+    assert "one side in a reply" not in facts_module._running_line(REGISTRY.get("abcde"), "dispute", held=True)
+    assert "the stage's own question is asked for the stage" in Question.model_fields["answer_changes"].description
 
 
 def test_a_bare_choice_between_options_is_not_a_reason_to_gather_the_plan():

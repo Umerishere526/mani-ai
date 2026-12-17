@@ -52,7 +52,7 @@ OFFER_LABELS = (TRY_IT_LABEL, TELL_ME_MORE_LABEL, KEEP_CHATTING_LABEL)
 FEELINGS_LABELS = ("Feel better", "Feel the same", "I'm not sure yet")
 # Asked once the practical steps are agreed, before how they feel about them; their answer comes before the Library
 # recommendation and the close (Lolly's email of 2026-12-02 and her Personal conversations).
-WHAT_HELPED = "Of everything we discussed today, what feels most helpful to you?"
+WHAT_HELPED = "From everything we discussed today, what feels most helpful to you?"
 # The close.
 CONTINUE_CHATTING_LABEL = "Continue chatting"
 GO_TO_LIBRARY_LABEL = "Go to Library"

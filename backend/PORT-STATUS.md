@@ -155,14 +155,15 @@ the same change as the work.**
 - **Before the framework, a reply to a conclusion they just stated about themselves or about someone adds a
   connection between things they told you or what matters to them in it, never the other side of the conclusion and
   never a step they did not ask for; a new feeling, or something of Mani's they set aside, is answered first. A
-  question that doubts themselves asks Mani for nothing and is explored. In Reflective, D asks first what makes them
-  think it and whether anything points another way, and another way to see it comes only from what they bring. In every
+  question that doubts themselves asks Mani for nothing and is explored. In every style, D asks one thing in a reply and only for a side of the belief they have not given; in Reflective it
+  asks before another way to see it is offered (Manasa, 2026-12-16, R514: one purposeful question at a time), and another way to see it comes only from what they bring. In every
   style, D never puts Mani's own reading of what the other person thinks or intends in place of theirs. A belief they correct at B is said back and confirmed before C.**
   Because a Reflective chat gave the other side of her conclusion at her 2nd and 7th messages and at D, and went on
   from B on Mani's own rewording of her correction (2026-12-14). Reflective's D and the confirmation at B depart from
   her example chats, which are one scenario each (muhammad, 2026-12-14); to be flagged to Lolly and Manasa.
   `## understand` in `content/prompts/phases.md`, `style_reflective.md`, stage B in `content/frameworks/abcde.md`,
-  `reply.Signals.asks_for`; `test_abcde_content.py`, `test_facts.py`. Not yet seen live.
+  `reply.Signals.asks_for`; `facts.STAGE_ASKS_WHAT_IS_MISSING`, `test_a_stage_question_asks_only_for_what_is_missing`;
+  `test_abcde_content.py`, `test_facts.py`. Not yet seen live.
 - **When they choose Keep chatting, say the same in their own words, or say no to the offer, the framework is skipped
   and the conversation moves to the practical possibilities; the framework comes back only if they ask for it. When
   the belief the offer named comes back in their own words, Mani takes it up in ordinary conversation, as it does
@@ -485,7 +486,7 @@ the same change as the work.**
 - **MANI decides first whether a reply needs a question: it asks one only when something is still unclear and the
   answer would change how it helps, in every style including Directive; otherwise the reply ends on what it
   understood, an observation, a direct answer or a practical next step that still gives them somewhere to go, never on
-  an invitation to say more. A framework stage's own question is asked for the stage. "I don't know" or a short answer
+  an invitation to say more. A framework stage's own question is asked for the stage, and asks only for what the stage still needs (2026-12-16, R516). "I don't know" or a short answer
   is never by itself a reason to ask nothing: it means ask a smaller one**
   Because Manasa, 2026-12-16 (R493): the change she asks for is in how MANI decides whether a reply needs a question
   at all, and in the local chats of 2026-12-15 all 101 replies before the framework that were free to ask did (changed
@@ -1598,8 +1599,9 @@ the same change as the work.**
   `test_help_already_given_is_carried_into_the_options_after_the_last_stage`; the ending allowance is 2,650
   (`test_facts.ENDING_REPLY_BUDGET`).
 - **Once Mani's reply gathers what was worked through with them (the chosen approach and how the other person may
-  respond, or the last step tried, or their own conclusion once an option or step has been worked through), code asks "Of everything we discussed today, what feels
-  most helpful to you?";
+  respond, or the last step tried, or their own conclusion once an option or step has been worked through), code asks "From everything we discussed today, what feels
+  most helpful to you?" (muhammad, 2026-12-16: "From", where Lolly's text says "Of"), and the reply before it responds
+  to what they just said in one natural sentence, never a list of what they now have (Manasa, 2026-12-16, R515);
   the reply to their answer says what they now have and asks how they feel, with her three buttons; after Feel the
   same or I'm not sure yet it is not asked again. A reply to "most helpful" that stays with a worry or something new asks about that, and the feelings buttons wait for the reply that asks how they feel. A framework that ends with no options wanted reaches this question the same way (2026-12-15)** (muhammad, 2026-12-02). Because Lolly's email after the threshold
   standard: "Before concluding, MANI should also ask: 'Of everything we discussed today, what feels most helpful to
@@ -1608,7 +1610,8 @@ the same change as the work.**
   the person (`signals.plan_agreed`) that could not tell a choice from a plan worked through, and failed four times in
   two days; it now reads Mani's own act (`action: gather`), and a choice alone never leaves practical (R225).
   `test_practical_is_left_by_the_reply_that_gathers_the_plan_never_by_what_their_words_show_alone`.
-  `greeting.WHAT_HELPED`, `phase.TAKEAWAY`,
+  `greeting.WHAT_HELPED`, `facts.RESPONDS_NATURALLY`,
+  `test_the_sentence_before_what_helped_responds_to_them_in_every_style`, `phase.TAKEAWAY`,
   `decide.Decision.asks_what_helped`; `test_an_agreed_plan_asks_what_helped_and_their_answer_brings_how_they_feel` in
   `test_phase.py`, `test_an_offer_answered_in_prose_still_reaches_practical_what_helped_effectiveness_and_one_conclusion`
   in `test_turn.py`. After Feel the same or I'm not sure yet, when they add no step and nothing they raised is open, the next reply is the conclusion: it names the steps or words they chose and what they said helped, and how they feel is not asked again (manasa's test, 2026-12-04). `phase.after_turn` (unsettled practical with `ready_to_conclude`), `facts.after_set_lines`;

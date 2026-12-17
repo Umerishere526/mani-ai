@@ -305,7 +305,9 @@ def test_d_keeps_what_they_found_against_the_belief_and_asks_what_they_have_seen
     reflective = (PROMPTS_DIR / "style_reflective.md").read_text()
     # A Reflective chat of 2026-12-14: D gave the manager's side ("may value your dependability without having
     # decided to keep you in your current role") before she had weighed anything. The evidence is asked for first.
-    assert "ask first what makes them think it and whether anything points another way" in reflective
+    # Manasa, 2026-12-16: both asked in one question gave her two things to answer in one turn. It asks for one, and
+    # which one is held by test_a_stage_question_asks_only_for_what_is_missing.
+    assert "ask first what makes them think it or whether anything points another way" in reflective
     assert "comes only from what they bring" in reflective
     # In every style: their reading of the other person may be questioned, never replaced with Mani's own.
     assert "Never put your own reading of what the other person thinks or intends in its place." in dispute["purpose"]
