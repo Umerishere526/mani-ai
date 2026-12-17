@@ -204,7 +204,7 @@ export function UserCard({ name, avatarUrl, className }: UserCardProps) {
 - **Never** render a long list by `.map()`-ing inside a `<ScrollView>` — it mounts every row at once. Use `<FlatList>` (or `<SectionList>` for grouped data), which virtualizes.
 - Always give `keyExtractor` a stable unique id. Array index as key breaks reordering and item identity.
 - Keep `renderItem` components small and defined outside the parent render where practical.
-- Use `expo-image` rather than RN's `Image` — it handles caching and transitions properly, and supports `writeToCacheAsync`/`readFromCacheAsync` on Android and iOS.
+- For remote images, or any image that needs caching or transitions, add `expo-image` (`npx expo install expo-image`) and use it rather than RN's `Image` — it handles caching and transitions properly, and supports `writeToCacheAsync`/`readFromCacheAsync` on Android and iOS.
 - Run animations through `react-native-reanimated` (v4 installed) so they execute on the UI thread rather than the JS thread. `react-native-worklets` is its required peer — do not remove it.
 - Avoid heavy synchronous work in render; it blocks the JS thread and drops frames in a way web apps don't exhibit.
 
@@ -237,7 +237,7 @@ The mobile counterpart to web's SEO rules — different mechanism, same obligati
 
 ## Prefer installed modules
 
-Before adding a dependency, check whether an installed Expo module already covers it: `expo-asset`, `expo-audio`, `expo-constants`, `expo-crypto`, `expo-font`, `expo-haptics`, `expo-image`, `expo-linear-gradient`, `expo-linking`, `expo-notifications`, `expo-splash-screen`, `expo-status-bar`, `expo-system-ui`, `expo-updates`. Not in `package.json`, so add them when needed: `expo-device`, `expo-file-system`, `expo-glass-effect`, `expo-keep-awake`, `expo-symbols`, `expo-video`, `expo-web-browser`.
+Before adding a dependency, check whether an installed Expo module already covers it: `expo-asset`, `expo-audio`, `expo-constants`, `expo-crypto`, `expo-font`, `expo-haptics`, `expo-linear-gradient`, `expo-linking`, `expo-notifications`, `expo-splash-screen`, `expo-status-bar`, `expo-system-ui`, `expo-updates`. Not in `package.json`, so add them when needed: `expo-device`, `expo-file-system`, `expo-glass-effect`, `expo-image`, `expo-keep-awake`, `expo-symbols`, `expo-video`, `expo-web-browser`.
 
 Adding a native dependency is an architectural decision — discuss it with muhammad first, per the root CLAUDE.md. Many require a config plugin entry in `app.json` and a rebuild, not just an install.
 

@@ -74,5 +74,5 @@ There is no `tailwind.config.js` — NativeWind v5 discovers sources itself and 
 
 ## Conventions
 
-- Prefer Expo modules already installed (`expo-image`, `expo-font`, `expo-symbols`, `expo-glass-effect`, `expo-web-browser`) over adding new third-party equivalents.
+- Prefer Expo modules already installed (`expo-audio`, `expo-font`, `expo-haptics`, `expo-linear-gradient`, `expo-notifications`) over adding new third-party equivalents.
 - Use `expo-router`'s `<Link>` and typed route helpers rather than imperative navigation where possible — `typedRoutes` gives compile-time route checking.
