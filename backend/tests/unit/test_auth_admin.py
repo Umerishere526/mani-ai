@@ -6,7 +6,7 @@ from __future__ import annotations
 import httpx
 import pytest
 
-from mani import auth_admin
+from mani import auth_admin, supabase_service
 from mani.config import Settings
 from mani.errors import ErrorCategory, ServiceError
 
@@ -52,8 +52,8 @@ class FakeClient:
 
 
 def install(monkeypatch, fake: FakeClient) -> None:
-    monkeypatch.setattr(auth_admin, "_http", lambda: fake)
-    monkeypatch.setattr(auth_admin, "get_settings", settings)
+    monkeypatch.setattr(supabase_service, "http", lambda: fake)
+    monkeypatch.setattr(supabase_service, "get_settings", settings)
 
 
 async def test_delete_user_sends_the_service_role_key_as_both_headers(monkeypatch):

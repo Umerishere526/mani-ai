@@ -10,7 +10,7 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 
-from mani import auth_admin  # noqa: E402
+from mani import auth_admin, supabase_service  # noqa: E402
 from mani.db import pool  # noqa: E402
 
 
@@ -35,7 +35,7 @@ async def main() -> int:
     try:
         await auth_admin.set_admin(str(user_id), granted=not args.revoke)
     finally:
-        await auth_admin.close()
+        await supabase_service.close()
     state = "is no longer an admin" if args.revoke else "is now an admin"
     print(f"{args.email} {state}. It takes effect the next time they sign in.")
     return 0

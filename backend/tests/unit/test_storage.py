@@ -6,7 +6,7 @@ import logging
 
 import httpx
 
-from mani import storage
+from mani import storage, supabase_service
 from mani.config import Settings
 
 
@@ -29,12 +29,12 @@ async def test_every_path_is_signed_in_one_request_and_an_unsigned_one_is_left_o
             {"error": "Either the object does not exist", "path": "gone.mp3", "signedURL": None},
         ])
 
-    monkeypatch.setattr(storage, "get_settings", _settings)
-    monkeypatch.setattr(storage, "_client", httpx.AsyncClient(transport=httpx.MockTransport(storage_api)))
+    monkeypatch.setattr(supabase_service, "get_settings", _settings)
+    monkeypatch.setattr(supabase_service, "_client", httpx.AsyncClient(transport=httpx.MockTransport(storage_api)))
 
     with caplog.at_level(logging.WARNING, logger="mani.storage"):
         links = await storage.signed_audio_urls(["bee.mp3", "gone.mp3"])
-    await storage.close()
+    await supabase_service.close()
 
     assert links == {"bee.mp3": "http://storage.test/storage/v1/object/sign/exercises/bee.mp3?token=t1"}
     assert len(requests) == 1 and str(requests[0].url) == "http://storage.test/storage/v1/object/sign/exercises"
@@ -47,10 +47,10 @@ async def test_every_path_is_signed_in_one_request_and_an_unsigned_one_is_left_o
 async def test_a_malformed_storage_url_signs_nothing_instead_of_raising(monkeypatch, caplog):
     """A control character inside the configured URL survives trimming; httpx refuses to
     build that request. The catalog must still be served, with its links missing."""
-    monkeypatch.setattr(storage, "get_settings", lambda: _settings("https://heqenombgkihfeggrxqc\x07.supabase.co"))
+    monkeypatch.setattr(supabase_service, "get_settings", lambda: _settings("https://heqenombgkihfeggrxqc\x07.supabase.co"))
 
     with caplog.at_level(logging.ERROR, logger="mani.storage"):
         assert await storage.signed_audio_urls(["home-ground.mp3"]) == {}
-    await storage.close()
+    await supabase_service.close()
 
     assert [r.getMessage() for r in caplog.records] == ["failed to sign 1 storage paths"]
