@@ -451,7 +451,7 @@ the same change as the work.**
   framework, 2026-12-08; a belief that returns, 2026-12-09; read by kind, 2026-12-12; waits before the offer, 2026-12-12). Because Lolly, 2026-12-12: asking for help "should
   not disqualify them from being offered a framework", and the capsules give the person the choice
   (`phase.help_begins`, `phase.before_offer`, `facts._request_line`;
-  `test_help_asked_for_before_the_offer_waits_and_the_framework_stays_ahead`). Read by kind: because in ten chats of
+  `test_help_asked_for_before_the_offer_is_given_and_the_framework_stays_ahead`). Read by kind: because in ten chats of
   2026-12-12 an outright ask was read 8 times and was right twice: a question asked to make a point and a wish to
   understand were read as asks for practical help, and explanations were checked as early advice (2026-12-12)
   (`reply.Signals.asks_for`, `Said.move`, `check._advises_too_early`;
@@ -550,7 +550,7 @@ the same change as the work.**
   Safety Appendix), and her Supportive and Reflective replies run about 15 to 60 words. To build: plan Task 7; list D18.
 - **A reply at the offer never begins a stage; code takes out a stage line or stage question there** (muhammad,
   2026-11-25). Because Step 1 came before the steps and again after her yes (manasa, chat 2, 2026-11-25).
-  `enforce.without_stage`, `STAGE_LINE`, trace `stage_in_offer`; `test_the_reply_the_steps_follow_begins_no_stage`.
+  `enforce.without_stage`, `STAGE_LINE`, trace `stage_in_offer`; `test_the_reply_that_offers_begins_no_stage`.
 - **A belief Mani inferred is never said as theirs, and a correction drops that reading** (muhammad, 2026-11-25).
   Because Mani offered sets on its own readings and challenged a belief it had made up (manasa, chats 1 and 2,
   2026-11-25; local tests). `mani.md` ("Offering the set of questions"). Not yet eval-gated. Reworded 2026-12-01 ("an
@@ -593,7 +593,7 @@ the same change as the work.**
   state, the notes and the framework do not move (`turn._unanswered`). A first message no host answers returns 201
   with that reply and keeps its conversation. `runner.run(answer_failure=...)`: true for send and start, false for
   edit. A reply that does not parse is tried once more (`client.MAX_SCHEMA_ATTEMPTS`).
-  `test_every_host_failing_on_a_first_danger_message_still_answers`,
+  `test_a_message_no_model_read_is_answered_from_what_the_conversation_established_never_from_its_words`,
   `test_a_fallback_reply_keeps_the_notes_and_moves_no_state` in `test_turn.py`,
   `test_a_first_turn_no_host_answers_still_gets_the_fixed_reply` in `test_threads_api.py`,
   `test_a_failed_edit_leaves_the_original_exchange_in_place` in `test_read_think_write.py`.
@@ -653,7 +653,7 @@ the same change as the work.**
   out as a lead-in with no buttons. An offer still refused after the call is treated as open chat. Each switch of
   schema may cost one turn of prompt cache (unchecked: read `cached_input_tokens`). `facts.offerable`,
   `reply.shaped`,
-  `test_an_offer_on_the_persons_second_message_is_refused_and_the_next_may_offer`.
+  `test_an_offer_on_the_persons_first_message_is_refused_and_the_second_may_offer`.
 - **Retired 2026-11-17: what is explored stays explored, and a message's length decides nothing** (muhammad,
   2026-11-10). Because the code that kept the explored areas and pressed toward the framework is gone; the model
   reads the whole conversation and keeps its own notes (2026-11-17).
@@ -868,7 +868,7 @@ the same change as the work.**
   the question that fits (`danger.timed`, `test_a_medical_emergency_suspends_chat_only_until_they_say_they_got_care`).
   The free-text `reason` column is dropped (migration `20261204090000_chat_pause_concern`).
   `chat/pause.py`, `db/pauses.py`, `auth/deps.py`; `tests/unit/test_pause.py`,
-  `test_every_chat_route_refuses_while_paused`, `tests/sql/test_grants.sql`.
+  `test_while_paused_a_message_is_answered_with_the_restriction_and_an_edit_or_follow_up_is_refused`, `tests/sql/test_grants.sql`.
 - **A message sent during a restriction is read by the model and answered by code: a danger more serious than the one
   the restriction rests on, or of another kind, gets its emergency words, the pop-up and one alert; a genuine
   misreading they explain may lift the restriction; anything else gets the client's fixed words with the one number
@@ -1076,7 +1076,7 @@ the same change as the work.**
   phrase screen reads a message before the limit, so a crisis in a message past it is not recognised, and the refusal
   names the help the conversation had already called for and none in an ordinary one (`crisis.TOO_FAST`).
   `test_a_call_that_finds_every_slot_taken_is_refused_quickly_as_busy`,
-  `test_past_the_minute_limit_a_turn_is_refused_with_where_to_get_help`.
+  `test_past_the_minute_limit_a_turn_is_refused_unread_and_its_words_pick_no_number`.
 - **Every wait on a turn adds up under 90 s** (muhammad, 2026-11-05). Because the chat-tester gives up at 90 s and a
   person sooner; Vercel Hobby allows 300 s. Worst case, each wait at its limit: JWKS fetch on a key-cache miss 5
   (`JWKS_TIMEOUT_SECONDS`; PyJWT's default was 30), pool acquire for the read 5, the read's statements about 0.5, a
@@ -1385,8 +1385,7 @@ the same change as the work.**
   (`reply.Signals.framework_unfit`,
   `test_the_framework_is_unfit_only_for_a_reason_the_reply_names`). `facts.OFFER_WHEN_IT_FITS`,
   `phase._offer_settled`; `test_the_understand_lines_name_the_phase_then_an_offer_only_when_it_fits` in
-  `test_facts.py`, `test_a_framework_that_would_not_help_lets_understand_move_on_and_is_not_kept` in
-  `test_phase.py`. Earlier: because counts of
+  `test_facts.py`. Earlier: because counts of
   messages, a check before the offer and pushes from code made offers come too early, too late or never (on 2026-11-16
   muhammad's Directive chat had to type "framework?" at its 23rd message), while the spike's live tests showed sensible
   timing with the rule in the prompt (2026-11-17); and because manasa's tests of 2026-11-16 had ABCDE offered again two
@@ -1405,7 +1404,7 @@ the same change as the work.**
   `test_an_offer_of_a_declined_framework_is_refused`, `test_an_offer_of_an_unknown_framework_is_refused`,
   `test_an_offer_while_a_safety_worry_is_open_is_refused` in `test_decide.py`,
   `test_no_offer_is_allowed_while_one_is_open_or_after_a_framework_was_finished` in `test_facts.py`,
-  `test_a_declined_framework_is_never_offered_again` in `test_turn.py`. Reworded 2026-12-01 (when to offer is code's
+  `test_a_declined_framework_comes_back_only_when_they_ask_for_it` in `test_turn.py`. Reworded 2026-12-01 (when to offer is code's
   phase, not the model's judgment). Because Lolly's threshold standard is binding (muhammad's ruling, 2026-12-01): her
   Phase 2 follows Phase 1, the situation, its emotional impact and the underlying problem (Master Threshold Appendix).
   "Unless they ask for it": design, section 9. To build: plan Task 4; list D32.
@@ -1746,9 +1745,10 @@ the same change as the work.**
   (`taps.tap_event`), and a typed yes starts it after the steps when the reply moves to its first stage
   (`decide.decide`). A lapsed offer (its row retired, phase null) is no longer open: an old button starts nothing and a
   new offer may come (the final review, 2026-11-18,
-  `test_an_offer_they_moved_past_is_no_longer_open_and_its_old_button_starts_nothing`).
+  `test_an_offer_they_moved_past_is_no_longer_open_and_comes_back_when_they_ask`).
   `test_start_starts_only_the_framework_on_the_offer_that_is_still_open` in `test_taps.py`,
-  `test_a_typed_reply_to_the_lead_in_gets_the_five_steps_and_the_start_buttons` in `test_decide.py`. Reworded 2026-12-01
+  `test_a_typed_answer_to_an_open_offer_is_decided_by_the_reply` and
+  `test_prose_under_an_open_offer_keeps_it_open_once_with_the_same_buttons` in `test_decide.py`. Reworded 2026-12-01
   (her invitation and Tell me more replace the lead-in and the five steps). Because Lolly's threshold standard is
   binding (muhammad's ruling, 2026-12-01): her capsule specification. To build: plan Task 3; list D43.
 - **Retired 2026-11-17: "It hit me so hard" is not violence** (2026-10-08). Because the phrase screen it corrected
