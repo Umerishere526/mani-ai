@@ -10,6 +10,7 @@ import openai
 from mani.config import Settings, get_settings
 from mani.errors import ErrorCategory, ServiceError
 from mani.llm import chain
+from mani.llm.client import described
 
 logger = logging.getLogger(__name__)
 
@@ -120,21 +121,21 @@ async def transcribe(
         )
     except openai.RateLimitError as exc:
         raise ServiceError(
-            f"transcription provider rate limited: {exc}",
+            f"transcription provider rate limited: {described(exc)}",
             ErrorCategory.RATE_LIMITED,
             retryable=True,
             user_message="Voice input is busy right now. Please try again in a moment.",
         ) from exc
     except openai.APITimeoutError as exc:
         raise ServiceError(
-            f"transcription provider timed out: {exc}",
+            f"transcription provider timed out: {described(exc)}",
             ErrorCategory.LLM_TIMEOUT,
             retryable=True,
             user_message="That took too long to transcribe. Please try again.",
         ) from exc
     except Exception as exc:
         raise ServiceError(
-            f"transcription call failed: {exc}",
+            f"transcription call failed: {described(exc)}",
             ErrorCategory.LLM_UNAVAILABLE,
             retryable=True,
             user_message="Could not transcribe that. Please try again or type instead.",

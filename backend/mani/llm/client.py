@@ -75,7 +75,7 @@ _QUOTES_THE_REPLY = (ValidationError, OutputParserException)
 _QUOTES_THEIR_WORDS = (openai.APIStatusError,)
 
 
-def _described(failure: BaseException | None) -> str:
+def described(failure: BaseException | None) -> str:
     """A failure as it may be stored and logged: what went wrong and where, never what the reply or they said."""
     if failure is None:
         return "empty"
@@ -191,7 +191,7 @@ def _as_service_error(exc: Exception) -> tuple[ServiceError, llm_calls.Outcome]:
     if isinstance(exc, openai.RateLimitError):
         return (
             ServiceError(
-                f"provider rate limited: {exc}",
+                f"provider rate limited: {described(exc)}",
                 ErrorCategory.RATE_LIMITED,
                 retryable=True,
                 user_message="Mani is busy right now. Please try again in a moment.",
@@ -211,7 +211,7 @@ def _as_service_error(exc: Exception) -> tuple[ServiceError, llm_calls.Outcome]:
     if isinstance(exc, ValidationError):
         return (
             ServiceError(
-                f"model returned a reply that does not fit the schema: {_described(exc)}",
+                f"model returned a reply that does not fit the schema: {described(exc)}",
                 ErrorCategory.LLM_UNAVAILABLE,
                 retryable=True,
                 user_message=TROUBLE_RESPONDING,
@@ -220,7 +220,7 @@ def _as_service_error(exc: Exception) -> tuple[ServiceError, llm_calls.Outcome]:
         )
     return (
         ServiceError(
-            f"provider call failed: {_described(exc)}",
+            f"provider call failed: {described(exc)}",
             ErrorCategory.LLM_UNAVAILABLE,
             retryable=True,
             user_message=TROUBLE_RESPONDING,
@@ -517,7 +517,7 @@ async def _record_failed(row, attempt: _Attempt, *, retrying: bool) -> None:
     await row(
         outcome=outcome, usage=attempt.usage, latency_ms=attempt.latency_ms(), generation_id=attempt.generation_id,
         error_message=(f"attempt {attempt.number}/{MAX_SCHEMA_ATTEMPTS}{', retrying' if retrying else ''}: "
-                       f"{_described(attempt.failure)}"),
+                       f"{described(attempt.failure)}"),
     )
 
 
@@ -543,7 +543,7 @@ def _final_error(last: _Attempt, attempts: int) -> ServiceError:
     """What the caller is told when no request answered: the last one to fail decides."""
     if last.unparsed:
         return ServiceError(
-            f"model returned no parseable reply after {attempts} attempts: {_described(last.failure)}",
+            f"model returned no parseable reply after {attempts} attempts: {described(last.failure)}",
             ErrorCategory.LLM_UNAVAILABLE,
             retryable=True,
             user_message=TROUBLE_RESPONDING,

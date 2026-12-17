@@ -83,6 +83,29 @@ async def test_the_translation_says_how_hard_to_think(monkeypatch):
     assert "temperature" not in request
 
 
+async def test_a_transcription_the_provider_refuses_is_logged_without_the_body_it_sent(monkeypatch):
+    import httpx
+    import openai
+
+    words = "I told my manager no"
+    response = httpx.Response(400, request=httpx.Request("POST", "https://openrouter.ai/api/v1/audio/transcriptions"))
+    refused = openai.BadRequestError(
+        f"Error code: 400 - raw: {words}", response=response,
+        body={"error": {"code": 400, "message": "Provider returned error", "metadata": {"raw": words}}},
+    )
+
+    async def create(**_):
+        raise refused
+
+    monkeypatch.setattr(stt, "_http", lambda _: SimpleNamespace(
+        audio=SimpleNamespace(transcriptions=SimpleNamespace(create=create))
+    ))
+    with pytest.raises(ServiceError) as raised:
+        await stt.transcribe(b"audio", "a.m4a", settings=settings())
+
+    assert str(raised.value) == "transcription call failed: BadRequestError: 400"
+
+
 async def test_a_recording_vercel_would_refuse_is_refused_in_our_own_shape_before_the_provider(monkeypatch):
     """Vercel turns away a request body past 4.5 MB with a 413 of its own; the backend's ceiling sits below that, so
     the client gets the one error shape it branches on, and nothing reaches the provider."""

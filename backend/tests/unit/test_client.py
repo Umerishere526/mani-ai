@@ -712,7 +712,7 @@ def test_a_provider_error_is_stored_without_the_body_that_can_quote_their_messag
         response=response, body={"error": {"metadata": {"flagged_input": words}}},
     )
 
-    described = client._described(refused)
+    described = client.described(refused)
 
     assert words not in described
     assert described == "PermissionDeniedError: 403"
@@ -731,10 +731,30 @@ def test_a_provider_error_names_the_host_that_refused_and_still_quotes_nothing()
                         "metadata": {"provider_name": "Fireworks", "raw": f"invalid schema near '{words}'"}}},
     )
 
-    described = client._described(refused)
+    described = client.described(refused)
 
     assert words not in described
     assert described == "BadRequestError: 400 from Fireworks"
+
+
+def test_a_rate_limit_is_logged_without_the_body_the_provider_sent():
+    """A 429's body is the provider's to write and can quote the message it refused, as any other status can."""
+    import httpx
+
+    from mani.errors import ErrorCategory
+
+    words = "my manager keeps adding tasks"
+    response = httpx.Response(429, request=httpx.Request("POST", "https://openrouter.ai/api/v1/chat/completions"))
+    limited = openai.RateLimitError(
+        f"Error code: 429 - raw: {words}", response=response,
+        body={"error": {"code": 429, "message": "Provider returned error",
+                        "metadata": {"provider_name": "Fireworks", "raw": f"rate limited on '{words}'"}}},
+    )
+
+    error, _ = client._as_service_error(limited)
+
+    assert str(error) == "provider rate limited: RateLimitError: 429 from Fireworks"
+    assert error.category is ErrorCategory.RATE_LIMITED
 
 
 async def test_an_empty_reply_is_retried_like_any_reply_that_does_not_parse(monkeypatch, recorded):
