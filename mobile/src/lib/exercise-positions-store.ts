@@ -4,14 +4,14 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { signedInKey } from './account-storage';
 import { EXERCISE_POSITIONS } from './auth/account-keys';
-import { parsePositions, withPosition } from './exercise-position';
+import { parsePositions, positionOf, withPosition } from './exercise-position';
 
 /** Where exercise `id` was left, or null. */
 export async function readPosition(id: string): Promise<number | null> {
   const key = signedInKey(EXERCISE_POSITIONS);
   if (key === null) return null;
   try {
-    return parsePositions(await AsyncStorage.getItem(key))[id] ?? null;
+    return positionOf(parsePositions(await AsyncStorage.getItem(key)), id);
   } catch {
     return null;
   }

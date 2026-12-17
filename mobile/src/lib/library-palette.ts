@@ -123,5 +123,5 @@ export const TOPIC_PALETTES: Record<string, TopicPalette> = {
 
 /** A topic's palette; an unknown topic gets Boundaries', the first in the client's order. */
 export function topicPalette(topicId: string): TopicPalette {
-  return TOPIC_PALETTES[topicId] ?? TOPIC_PALETTES.Boundaries;
+  return Object.hasOwn(TOPIC_PALETTES, topicId) ? TOPIC_PALETTES[topicId] : TOPIC_PALETTES.Boundaries;
 }

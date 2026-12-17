@@ -25,6 +25,11 @@ export function parsePositions(stored: string | null): Positions {
   }
 }
 
+/** Where exercise `id` was left, or null. The id can come from a link into the app, so only a kept one counts. */
+export function positionOf(positions: Positions, id: string): number | null {
+  return Object.hasOwn(positions, id) ? positions[id] : null;
+}
+
 /** `positions` with exercise `id` left at `seconds`, or forgotten when `seconds` is null (it was finished). */
 export function withPosition(positions: Positions, id: string, seconds: number | null): Positions {
   const { [id]: _previous, ...others } = positions;
