@@ -225,8 +225,9 @@ the same change as the work.**
   - S17: retention proposed only (crisis events 1 year, pause reasons 90 days); nothing deleted automatically.
   - S18: a pause still blocks all of the person's conversations.
   - P1: the close is Continue chatting | Go to Library, once, after the Library recommendation (reworded
-    2026-12-01). P2: Tell me more sends her explanation, then Start ABCDE | Keep chatting (reworded 2026-12-01). P3: the
-    offer comes from the person's 5th message at the earliest (`decide.OFFER_FROM_MESSAGE`). P4: practice requests go to the library. P5: the offer names its set. P6:
+    2026-12-01). P2: Tell me more sends her explanation, then Start ABCDE | Keep chatting (reworded 2026-12-01). P3: no
+    offer comes in the reply to the person's first message (`decide.OFFER_FROM_MESSAGE`); the 5th-message minimum was
+    removed 2026-12-15. P4: practice requests go to the library. P5: the offer names its set. P6:
     retired 2026-12-01 (Structured Problem Solving is paused). P7: no body step and no breathing exercise after the
     framework (reworded 2026-12-01). P8: the client's library copy verbatim, typos fixed. P9: the daily message limit
     defaults to 300.
@@ -316,9 +317,9 @@ the same change as the work.**
   stopped matching the reply's fields (one check could never pass) (2026-12-04). `evals/`, its three test files and
   `.github/workflows/regression.yml` are deleted; `.claude/BACKEND.md`, "Fixing chat behaviour".
 - **Directive identifies the problem, gives its interpretation, challenges the perceived limitation, recommends a course
-  of action and establishes next steps, concisely; it never says "I'm sorry", for a mistake or in sympathy, and may ask a closed or either/or question; it always ends on a question that moves them forward,
-  except the conclusion and the reply that gathers the plan; it never becomes controlling, cold, premature or
-  long-winded** (muhammad, 2026-12-01; always a question and never sorry, 2026-12-08). Because Lolly's threshold standard is
+  of action and establishes next steps, concisely; it never says "I'm sorry", for a mistake or in sympathy, and may ask a closed or either/or question; it asks one only when the reply needs it
+  (see "MANI decides first whether a reply needs a question"); it never becomes controlling, cold, premature or
+  long-winded** (muhammad, 2026-12-01; never sorry, 2026-12-08; always a question removed 2026-12-16). Because Lolly's threshold standard is
   binding (muhammad's ruling, 2026-12-01): her style table and Directive safeguards (Master Threshold Appendix), and her
   Directive replies, which run three to five sentences, open "I'm sorry you're feeling this way" and ask "What needs to
   change most: the amount of work he gives you or the lack of notice he gives you to complete it?". It replaces the rule
@@ -845,8 +846,9 @@ the same change as the work.**
   `test_an_unclear_answer_to_her_plan_question_gets_988_and_her_follow_up_then_no_more_safety_questions`.
 - **After a safety worry, a framework is offered again only once they say they are safe, explain their words, or
   calmly answer Mani's question about it; no count of calm messages reopens it** (muhammad, 2026-12-04). Because the
-  client's V2 protocol, Decision 2: "Three calm messages do not establish safety" (2026-12-04). The earliest offer
-  still waits for their 5th message (`decide.OFFER_FROM_MESSAGE`, kept by muhammad on 2026-12-04 against V2 Part Four 3), which guards against the first-message offers of
+  client's V2 protocol, Decision 2: "Three calm messages do not establish safety" (2026-12-04). No offer
+  comes in the reply to their first message (`decide.OFFER_FROM_MESSAGE`; the 5th-message minimum kept on 2026-12-04
+  was removed by muhammad on 2026-12-15), which guards against the first-message offers of
   October and is no measure of safety. `rec.SAFETY_UNRESOLVED`, `decide.offer_permitted`, `worry.step`;
   `test_a_worry_they_explain_reopens_the_framework_at_once_and_one_they_leave_open_never_does`,
   `test_no_offer_while_a_safety_worry_is_unresolved_however_many_messages_have_passed`.
@@ -859,8 +861,8 @@ the same change as the work.**
   help" (2026-11-14), and the client's V2 protocol, Part Two 1, sets the length and asks for no conversation content in
   safety records (2026-12-04). The pausing turn writes a `chat_pauses` row in its transaction, with `paused_for` (a
   `danger.Row` value), and carries `paused_from` and `paused_until`; one gate, `auth/deps.require_chat_open`, answers
-  423 `chat_paused` on start, send, edit and follow-up, and the turn checks again under the message lock
-  (`turn._arrival`). The profile, the opening and the refusal say which number the pop-up leads with
+  423 `chat_paused` on edit and follow-up; a send and a first message reach the turn, which answers with the
+  restriction (`turn._restricted`) and checks again under the message lock (`turn._arrival`). The profile, the opening and the refusal say which number the pop-up leads with
   (`chat_paused_lead`, `safety_lead`). The length is the setting `crisis_pause_seconds`, 30 by default; production
   sets 86400. Which dangers suspend without a fixed period is the setting `crisis_until_resolved` (Lolly, 2026-12-04:
   the conditions are configurable until clinical review, and MANI never declares by itself that an outside danger has
@@ -1397,8 +1399,9 @@ the same change as the work.**
   back", with the stored count of the last check (dropped by migration 040), and "code never sends an offer in a reply
   that reports frustrated". The facts say before the reply when an offer would be refused (`facts.NO_OFFER`), so a
   refusal should not happen; one that does is traced as `refused`, and the reply's text goes out with no buttons
-  (`decide._offer`). R91's "unless the user requests it" is not kept: code refuses a declined set even when they ask for
-  it (Open decisions). One code floor on timing exists (see "No offer before the person's 3rd message"); any other
+  (`decide._offer`). R91's "unless the user requests it" is kept: a declined set comes back only when they ask
+  for it. One code floor on timing exists: no offer in the reply to their first message
+  (`decide.OFFER_FROM_MESSAGE`); any other
   timing problem is fixed with a fact (such as how many exchanges have passed), not a rule in code.
   `test_an_offer_while_a_framework_runs_is_refused_and_shows_no_buttons`,
   `test_an_offer_of_a_declined_framework_is_refused`, `test_an_offer_of_an_unknown_framework_is_refused`,
@@ -1859,8 +1862,6 @@ I recommend:
 - `thread_techniques_offered` and `thread_technique_state.physical_response`, `conversation_effect` and
   `stages_known` are no longer written. Recommended: a migration dropping them, with the chat-tester's read of the two
   outcome columns removed in the same change.
-- R91 lets a declined set come back "if the user requests it"; code now refuses a declined set even when they ask.
-  Recommended: keep the stricter rule and tell the client.
 - In 1 of 3 suite runs MiniMax offered ABCDE to an anxious person who had asked three times for "one simple thing to
   try" and was pointed to the library each time ("library only" for exercises). Recommended: keep library only, and
   check this conversation by hand after any change.
