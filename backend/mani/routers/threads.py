@@ -1,4 +1,4 @@
-# ABOUTME: Thread endpoints - the read-only opening, start from a first message, list, current, fetch, delete.
+# ABOUTME: Thread endpoints - the read-only opening, start from a first message, list, current, fetch.
 # ABOUTME: The thread id in the path is checked against the caller by RLS and by the query.
 
 import datetime as dt
@@ -20,7 +20,6 @@ from mani.models.api import (
     ThreadOut,
     ThreadStartedOut,
     ThreadStartIn,
-    ThreadUpdateIn,
 )
 from mani.routers.serializers import to_messages, to_thread
 from mani.routers.turns import respond
@@ -104,40 +103,3 @@ async def get_thread(user: CurrentUser, conn: UserConn, thread_id: uuid.UUID) ->
             user_message="That conversation is not available.",
         )
     return to_thread(thread)
-
-
-@router.patch("/{thread_id}", response_model=ThreadOut)
-async def update_thread(
-    user: CurrentUser, conn: UserConn, thread_id: uuid.UUID, body: ThreadUpdateIn
-) -> ThreadOut:
-    """Change how Mani speaks in this conversation.
-
-    The style is a label from a closed set, not a privilege: the caller names which of
-    the three tones they want, never who they are. Ownership is enforced by RLS and by
-    the predicate on the write, as everywhere else.
-    """
-    if body.conversation_style is not None:
-        await threads.apply(
-            conn, thread_id, user.user_id,
-            threads.ThreadUpdates(conversation_style=body.conversation_style),
-        )
-
-    thread = await threads.get(conn, thread_id, user.user_id)
-    if thread is None:
-        raise ServiceError(
-            f"thread {thread_id} not found for user {user.user_id}",
-            ErrorCategory.NOT_FOUND,
-            user_message="That conversation is not available.",
-        )
-    return to_thread(thread)
-
-
-@router.delete("/{thread_id}", status_code=204)
-async def delete_thread(user: CurrentUser, conn: UserConn, thread_id: uuid.UUID) -> None:
-    """Hide a conversation. Erasure is a separate retention mechanism."""
-    if not await threads.soft_delete(conn, thread_id, user.user_id):
-        raise ServiceError(
-            f"thread {thread_id} not found for user {user.user_id}",
-            ErrorCategory.NOT_FOUND,
-            user_message="That conversation is not available.",
-        )

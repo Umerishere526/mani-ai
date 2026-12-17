@@ -115,7 +115,7 @@ the same change as the work.**
   client's script stays in `docs/client/`.
 - **Memory**: none across chats. Each chat stands alone; only the "go gently" line after a recent crisis elsewhere
   crosses chats (Decisions in force).
-- **Exercises**: catalog, completions and signed URLs (`mani/storage.py`). Nothing picks an exercise for a person:
+- **Exercises**: catalog and signed URLs (`mani/storage.py`). Nothing picks an exercise for a person:
   the pick by a second model call was deleted with the 2026-10-02 flow. `GET /v1/exercises` is the whole catalog, and responses never carry the storage path.
 - **Admin**: prompt CRUD with versioning, exercise CRUD, crisis event review, and every
   person's conversations read-only (each full read logged in `admin.thread_reads`). An admin cannot send a chat
@@ -131,18 +131,16 @@ the same change as the work.**
 | GET POST | `/v1/threads` | list (only conversations they have written in), **start from the first message** (creates the thread with its greeting, the chosen style and the first turn) |
 | GET | `/v1/threads/opening` | the greeting, the style options, each style's opener, `chat_paused_from` and `chat_paused_until`; writes nothing |
 | GET | `/v1/threads/current` | the conversation to show on opening the app, or none; writes nothing |
-| GET PATCH DELETE | `/v1/threads/{id}` | fetch, set `conversation_style`, soft delete |
+| GET | `/v1/threads/{id}` | fetch |
 | GET POST | `/v1/threads/{id}/messages` | history (paged), **send a turn** |
 | POST | `/v1/threads/{id}/messages/{message_id}/follow-up` | the summary a turn left, asked for once its reply is shown (`follow_up_pending`); `read` is always false; a summary that fails stays waiting (`pending`) |
 | GET | `/v1/exercises`, `/home`, `/topics`, `/{id}` | catalog with signed audio (lengths rounded to 30 s), the topics with their blurbs |
-| GET POST | `/v1/exercises/completions` | a user's completions |
 | PUT DELETE | `/v1/exercises/{id}/feedback` | the person's 👍/👎 on an exercise, with an optional reason; replaces any earlier one |
 | GET | `/v1/crisis/resources` | three US reference numbers (911, 988, Crisis Text Line) and the Find A Helpline directory, each with its `kind` (`emergency`, `support`, `directory`), until the client supplies her list; the directory is listed for every country |
 | DELETE | `/v1/account` | delete the account and its data |
 | GET POST | `/v1/admin/prompts` | portal |
 | GET PATCH | `/v1/admin/prompts/{id}` | patch snapshots the old version first |
 | GET | `/v1/admin/prompts/{id}/versions` | history |
-| POST | `/v1/admin/prompts/cache/invalidate` | publish now |
 | GET POST, PATCH DELETE | `/v1/admin/exercises`, `/{id}` | catalog CRUD |
 | GET, POST | `/v1/admin/crisis-events`, `/{id}/resolve` | review queue; resolve with a note |
 | GET | `/v1/admin/threads` | every person's conversations they have written in, newest activity first; `search` by email or user id |

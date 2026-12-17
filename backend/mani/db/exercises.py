@@ -1,5 +1,5 @@
-# ABOUTME: The exercise catalog, its topics, and a user's completions.
-# ABOUTME: The catalog and topics are shared config; completions are the user's own rows under RLS.
+# ABOUTME: The exercise catalog and its topics: what a person's library lists, and the admin's edits to it.
+# ABOUTME: The catalog and topics are shared config, the same for every person.
 
 from __future__ import annotations
 
@@ -19,13 +19,6 @@ _EXERCISE_COLUMNS = (
 )
 COLUMNS = ", ".join(_EXERCISE_COLUMNS)
 ADMIN_COLUMNS = COLUMNS + ", is_active, created_at, updated_at"
-
-
-class Completion(Row):
-    id: uuid.UUID
-    exercise_id: uuid.UUID
-    helpful: bool | None = None
-    completed_at: dt.datetime
 
 
 class ListedExercise(Exercise):
@@ -138,31 +131,6 @@ async def get(conn: asyncpg.Connection, exercise_id: uuid.UUID | str) -> Exercis
         f"select {COLUMNS} from admin.exercises where id = $1 and is_active", exercise_id
     )
     return Exercise.from_record(row)
-
-
-async def list_completions(
-    conn: asyncpg.Connection, user_id: uuid.UUID | str
-) -> list[Completion]:
-    rows = await conn.fetch(
-        "select id, exercise_id, helpful, completed_at from public.exercise_completions "
-        "where user_id = $1 order by completed_at desc",
-        user_id,
-    )
-    return Completion.from_records(rows)
-
-
-async def record_completion(
-    conn: asyncpg.Connection,
-    user_id: uuid.UUID | str,
-    exercise_id: uuid.UUID | str,
-    helpful: bool | None = None,
-) -> Completion:
-    row = await conn.fetchrow(
-        "insert into public.exercise_completions (user_id, exercise_id, helpful) "
-        "values ($1, $2, $3) returning id, exercise_id, helpful, completed_at",
-        user_id, exercise_id, helpful,
-    )
-    return Completion.model_validate(dict(row))
 
 
 # ---------------------------------------------------------------------------

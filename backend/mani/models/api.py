@@ -31,14 +31,6 @@ class ThreadListOut(BaseModel):
     next_cursor: str | None = None
 
 
-class ThreadUpdateIn(BaseModel):
-    """What a client may change about a conversation. Identity is never in here."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    conversation_style: SupportStyle | None = None
-
-
 class MessageOut(BaseModel):
     id: uuid.UUID
     thread_id: uuid.UUID
@@ -272,20 +264,6 @@ class UploadUrlOut(BaseModel):
 
     path: str
     upload_url: str
-
-
-class CompletionIn(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    exercise_id: uuid.UUID
-    helpful: bool | None = None
-
-
-class CompletionOut(BaseModel):
-    id: uuid.UUID
-    exercise_id: uuid.UUID
-    helpful: bool | None = None
-    completed_at: dt.datetime
 
 
 class PromptOut(BaseModel):
