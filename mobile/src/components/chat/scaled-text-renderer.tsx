@@ -1,5 +1,5 @@
 // ABOUTME: react-native-marked renderer that caps font scaling on every text node it produces, since the library renders
-// ABOUTME: via RN's own Text and so bypasses our Text wrapper's cap; an image shows as its description and is never loaded.
+// ABOUTME: via RN's own Text and so bypasses our Text wrapper's cap; an image is never loaded and a link opens only a web page.
 
 import { Linking, Text as RNText, View, type TextStyle, type ViewStyle } from 'react-native';
 import { Renderer } from 'react-native-marked';
@@ -58,7 +58,10 @@ export class ScaledTextRenderer extends Renderer {
     return this.createTextNode('\n', {});
   }
 
+  // A reply's text can be steered by what the person was sent, so a link in it opens a web page and nothing else:
+  // never the dialler, messages or another app. The numbers to call are the app's own buttons.
   link(children: string | ReactNode[], href: string, styles?: TextStyle): ReactNode {
+    if (!/^https:\/\//i.test(href)) return this.createTextNode(children, styles);
     return (
       <RNText
         key={`scaled-link-${this.textKeyCounter++}`}
@@ -66,7 +69,7 @@ export class ScaledTextRenderer extends Renderer {
         maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
         accessibilityRole="link"
         style={styles}
-        onPress={() => Linking.openURL(href)}
+        onPress={() => Linking.openURL(href).catch(() => undefined)}
       >
         {children}
       </RNText>

@@ -1,5 +1,5 @@
-// ABOUTME: Tests that a message's Markdown never loads a remote image: an image shows as its
-// ABOUTME: description only, so nothing in a reply can make the app call an address unasked.
+// ABOUTME: Tests that a message's Markdown never loads a remote image and that a link in it opens only a
+// ABOUTME: web page, so nothing in a reply can call an address unasked or open the dialler or another app.
 
 import { isValidElement, type ReactNode } from 'react';
 import { Text as RNText } from 'react-native';
@@ -25,4 +25,22 @@ describe('ScaledTextRenderer images', () => {
     expect(textOf(renderer.linkImage('https://example.com', 'https://example.com/a.png', 'a calm lake'))).toBe('a calm lake');
     expect(renderer.linkImage('https://example.com', 'https://example.com/a.png', '')).toBeNull();
   });
+});
+
+describe('ScaledTextRenderer links', () => {
+  const renderer = new ScaledTextRenderer();
+  const opens = (node: ReactNode) => isValidElement<{ onPress?: unknown }>(node) && typeof node.props.onPress === 'function';
+
+  it('opens a web page', () => {
+    expect(opens(renderer.link('Find a helpline', 'https://findahelpline.com'))).toBe(true);
+  });
+
+  it.each(['tel:+19005550100', 'sms:+19005550100', 'otherapp://pay', 'http://example.com', 'javascript:alert(1)'])(
+    'shows %s as its text, with nothing to tap',
+    (href) => {
+      const shown = renderer.link('Call the crisis line', href);
+      expect(opens(shown)).toBe(false);
+      expect(textOf(shown)).toBe('Call the crisis line');
+    },
+  );
 });
