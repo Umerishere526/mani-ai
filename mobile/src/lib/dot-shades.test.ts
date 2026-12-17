@@ -6,7 +6,7 @@ import { topicPalette } from './library-palette';
 
 const palette = topicPalette('Boundaries');
 const MOVING = parseHex(palette.dots.breathing);
-const GRADIENT = palette.gradient.map(parseHex);
+const GRADIENT = palette.gradients.breathing.map(parseHex);
 
 describe('dotColour', () => {
   it('draws every moving dot in the type’s dot colour', () => {

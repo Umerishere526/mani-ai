@@ -120,3 +120,4 @@ conflict under "Conflicts" in [requirements.md](requirements.md) and update the 
 | 2026-12-16 (given to Claude) | manasa | [Call action items: chat behaviour and interface, Safety Support, onboarding and sign-in spacing, Home, the menu, FAQ, the Library and the player](messages/2026-12-16-manasa-call-action-items.md) |
 | 2026-12-16 (given to Claude) | manasa | [Focus heading wrap, Choose Your Membership with its line and the annual savings line, and the Coming Soon topics held for a focus group](messages/2026-12-16-manasa-focus-wrap-and-membership.md) |
 | 2026-12-16 (given to Claude) | manasa | [Slack: Home's alignment with the chip's curve taken back; the topic page title's size and alignment kept](messages/2026-12-16-manasa-alignment-taken-back.md) |
+| 2026-12-17 (given to Claude) | manasa | [Slack: Stories' final pass through the earlier shades, and the second fill hard to see](messages/2026-12-17-manasa-stories-fills.md) |
