@@ -226,28 +226,3 @@ async def create_greeting(
     return await conn.fetchval(
         "select public.create_greeting($1, $2, $3::jsonb)", thread_id, content, prompt_options
     )
-
-
-async def count_from_user_since(
-    conn: asyncpg.Connection, user_id: uuid.UUID | str, window: dt.timedelta
-) -> int:
-    """How many messages this person has sent in the last `window`, across every conversation, and how many times
-    they edited one: an edit replaces the message it changes, so the messages alone never show it.
-
-    Served by idx_messages_user (user_id, created_at desc) and idx_message_edits_user (user_id, edited_at desc).
-    """
-    return await conn.fetchval(
-        "select (select count(*) from public.messages "
-        "         where user_id = $1 and role = 'user' and created_at > now() - $2::interval) "
-        "     + (select count(*) from public.message_edits "
-        "         where user_id = $1 and edited_at > now() - $2::interval)",
-        user_id, window,
-    )
-
-
-async def record_edit(conn: asyncpg.Connection, user_id: uuid.UUID | str) -> None:
-    """Note that this person edited a message now, for the limits. Their edits from before the longest window the
-    limits count go with it, since nothing reads them again."""
-    await conn.execute(
-        "delete from public.message_edits where user_id = $1 and edited_at < now() - interval '24 hours'", user_id)
-    await conn.execute("insert into public.message_edits (user_id) values ($1)", user_id)

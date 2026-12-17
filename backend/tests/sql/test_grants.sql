@@ -34,7 +34,7 @@ declare
 begin
   foreach t in array array['threads', 'messages', 'thread_summaries',
                            'thread_technique_state', 'exercise_feedback', 'chat_pauses',
-                           'message_edits']
+                           'paid_attempts']
   loop
     foreach p in array array['SELECT', 'INSERT', 'UPDATE', 'DELETE']
     loop
@@ -527,21 +527,21 @@ select pg_temp.want('account deletion keeps an admin''s read log, clearing only 
   and (select confdeltype = 'n' from pg_constraint
         where conrelid = 'admin.thread_reads'::regclass and conname = 'thread_reads_admin_id_fkey'), true);
 
--- The count of edits is the backend's: a person who could remove their own rows could clear their own limit.
-select pg_temp.want('a user cannot read or write their own edit count',
-  has_table_privilege('authenticated', 'public.message_edits', 'SELECT')
-  or has_table_privilege('authenticated', 'public.message_edits', 'INSERT')
-  or has_table_privilege('authenticated', 'public.message_edits', 'UPDATE')
-  or has_table_privilege('authenticated', 'public.message_edits', 'DELETE'), false);
+-- The count of paid requests is the backend's: a person who could remove their own rows could clear their own limit.
+select pg_temp.want('a user cannot read or write their own count of paid requests',
+  has_table_privilege('authenticated', 'public.paid_attempts', 'SELECT')
+  or has_table_privilege('authenticated', 'public.paid_attempts', 'INSERT')
+  or has_table_privilege('authenticated', 'public.paid_attempts', 'UPDATE')
+  or has_table_privilege('authenticated', 'public.paid_attempts', 'DELETE'), false);
 
-select pg_temp.want('the backend records and counts edits',
-  has_table_privilege('mani_service', 'public.message_edits', 'SELECT')
-  and has_table_privilege('mani_service', 'public.message_edits', 'INSERT')
-  and has_table_privilege('mani_service', 'public.message_edits', 'DELETE'), true);
+select pg_temp.want('the backend records and counts paid requests',
+  has_table_privilege('mani_service', 'public.paid_attempts', 'SELECT')
+  and has_table_privilege('mani_service', 'public.paid_attempts', 'INSERT')
+  and has_table_privilege('mani_service', 'public.paid_attempts', 'DELETE'), true);
 
-select pg_temp.want('account deletion can clear a person''s edit count',
-  has_table_privilege('supabase_auth_admin', 'public.message_edits', 'DELETE')
-  and exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'message_edits'
+select pg_temp.want('account deletion can clear a person''s count of paid requests',
+  has_table_privilege('supabase_auth_admin', 'public.paid_attempts', 'DELETE')
+  and exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'paid_attempts'
                  and policyname = 'auth_admin_cascade_delete'), true);
 
 -- When a crisis happened is the backend's record: only the backend's role reads it.

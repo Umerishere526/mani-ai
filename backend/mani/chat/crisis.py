@@ -44,6 +44,9 @@ TOO_FAST = {
 }
 # What the refusal says at the day's limit, which never applies to a safety turn. Wording is ours.
 DAILY_LIMIT = "You've reached today's message limit. Please come back tomorrow."
+# What voice input says at its own limits; typing is never refused by them. Wording is ours.
+VOICE_TOO_FAST = "Voice input needs a moment. Please wait a little, or type your message."
+VOICE_DAILY_LIMIT = "You've reached today's limit for voice input. You can still type your message."
 
 # The fixed words that stand in for a reply the model never gave. A retry of a message answered with one runs the turn
 # again, so a message nobody read gets read (turn._arrival).

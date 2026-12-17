@@ -1090,8 +1090,14 @@ the same change as the work.**
   2026-11-05). Because nothing bounded either: a burst queued behind the provider until every turn timed out, and one
   client could send as fast as it liked. `client.complete` takes one of `MODEL_CALLS_IN_FLIGHT` slots (chat and
   background calls alike) or, after `MODEL_SLOT_WAIT_SECONDS` 2, refuses with `RATE_LIMITED` 429, retryable.
-  `MINUTE_MESSAGE_LIMIT` 10 is counted from the messages they sent and the edits they made (`public.message_edits`, 2026-12-17: an edit replaces the message it changes, so the messages alone let edits run without limit; `test_an_edit_counts_toward_the_limits_as_a_message_does`), beside `DAILY_MESSAGE_LIMIT`, 300 by default and
-  0 to turn it off (muhammad, 2026-11-25, provisional P9; `test_config.py`) (`turn.within_limits`); neither applies while a safety worry is open or a return check is owed. Since 2026-11-17 no
+  `MINUTE_MESSAGE_LIMIT` 10 and `DAILY_MESSAGE_LIMIT`, 300 by default and 0 to turn it off (muhammad, 2026-11-25,
+  provisional P9; `test_config.py`), count paid requests, not stored messages: a row in `public.paid_attempts` is
+  reserved under a per-person lock before the provider is asked, so a send, an edit, a retry, a reply thrown away at
+  the write and requests sent at once are each counted (2026-12-17: counting stored messages let all of these run
+  without limit; `attempts.reserve`, `turn.within_limits`, `test_attempts.py`). A reply the model failed to give
+  counts; a turn answered by fixed text does not. Voice transcription is counted apart from chat against the same two
+  numbers. While a safety worry is open or a return check is owed, the day's limit does not apply and the minute's
+  does, its refusal naming the help that fits. Since 2026-11-17 no
   phrase screen reads a message before the limit, so a crisis in a message past it is not recognised, and the refusal
   names the help the conversation had already called for and none in an ordinary one (`crisis.TOO_FAST`).
   `test_a_call_that_finds_every_slot_taken_is_refused_quickly_as_busy`,

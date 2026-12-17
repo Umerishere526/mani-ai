@@ -2,12 +2,14 @@
 # ABOUTME: A transcript is what the person said, so it must reach only the providers chat may.
 
 import io
+from contextlib import asynccontextmanager
 from types import SimpleNamespace
 
 import pytest
 from starlette.datastructures import UploadFile
 
 from mani import stt
+from mani.auth.jwt import Claims
 from mani.config import Settings
 from mani.errors import ErrorCategory, ServiceError
 from mani.routers import transcribe as route
@@ -102,7 +104,16 @@ async def test_an_upload_past_the_ceiling_is_never_read_whole_into_memory(monkey
         taken.append(len(audio_bytes))
         return ""
 
+    @asynccontextmanager
+    async def no_database(_claims):
+        yield None
+
+    async def within_limits(*_, **__):
+        return None
+
     monkeypatch.setattr(stt, "transcribe", too_long)
+    monkeypatch.setattr(route.pool, "as_user", no_database)
+    monkeypatch.setattr(route.attempts, "reserve", within_limits)
     upload = UploadFile(io.BytesIO(b"a" * (stt.MAX_AUDIO_BYTES * 2)), filename="clip.m4a")
-    await route.transcribe(user=None, file=upload)
+    await route.transcribe(user=Claims.acting_as("a0000000-0000-4000-8000-0000000000d1"), file=upload)
     assert taken == [stt.MAX_AUDIO_BYTES + 1]
