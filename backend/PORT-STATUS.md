@@ -150,6 +150,11 @@ the same change as the work.**
 
 ## Decisions in force
 
+- **When someone tells Mani of a physical illness that may not be over, Mani says once, in her words, "If you are
+  still physically unwell, please seek medical care.", and never repeats it in a later reply** (muhammad, 2026-12-17).
+  Because all three of Lolly's safety threshold chats (2026-12-01) say it, her V2 protocol covers only medical
+  emergencies and neither repeats nor withdraws it, and her note of 2026-11-12 asks that medical advice is not
+  repeated (2026-12-17). `mani.md` "Professional boundaries". No test holds it, and it has not been tried in a chat.
 - **Before the framework, a reply to a conclusion they just stated about themselves or about someone adds a
   connection between things they told you or what matters to them in it, never the other side of the conclusion and
   never a step they did not ask for; a new feeling, or something of Mani's they set aside, is answered first. A
@@ -923,7 +928,7 @@ the same change as the work.**
   `test_not_sure_inside_the_framework_is_met_with_judgment_and_never_the_same_question`,
   `test_the_closing_replies_never_say_their_answer_or_the_last_reply_again` in `test_abcde_content.py`; stage
   `effective` in `content/frameworks/abcde.md`, `## framework`, `## takeaway` and `## effectiveness` in
-  `content/prompts/phases.md`. The prompt size limit is 31,300 characters (`test_facts.PROMPT_BUDGET`, raised from 31,250 on 2026-12-15 for Supportive's line on warmth without naming the feeling again, from 31,050 the same day for the sentence that says what an observation is, from 31,000 the same day for the conversational Library line of a goodbye, from 30,750 the same day for the sentence that lets a reply end without a question, from 29,750 on 2026-12-11, from 30,050 on 2026-12-12 for the clause that lets a phase hold back an outright ask, from 30,100 the same day for the wording that serves two frameworks, from 30,150 on 2026-12-14 for Reflective's D and the corrected belief at B, from 30,250 the same day for the rule on what they do not accept, from 30,500 the same day for the Library exercise at a goodbye, from 30,600 the same day for the link at the move to D never reading as blame, and from 30,700 the same day for `resource` being set in a goodbye), and the reply that ends the framework may be 2,450 longer (`ENDING_REPLY_BUDGET`, raised from 2,300 on 2026-12-11), and a style's
+  `content/prompts/phases.md`. The prompt size limit is 31,500 characters (`test_facts.PROMPT_BUDGET`, raised from 31,300 on 2026-12-17 for the line on seeking medical care, from 31,250 on 2026-12-15 for Supportive's line on warmth without naming the feeling again, from 31,050 the same day for the sentence that says what an observation is, from 31,000 the same day for the conversational Library line of a goodbye, from 30,750 the same day for the sentence that lets a reply end without a question, from 29,750 on 2026-12-11, from 30,050 on 2026-12-12 for the clause that lets a phase hold back an outright ask, from 30,100 the same day for the wording that serves two frameworks, from 30,150 on 2026-12-14 for Reflective's D and the corrected belief at B, from 30,250 the same day for the rule on what they do not accept, from 30,500 the same day for the Library exercise at a goodbye, from 30,600 the same day for the link at the move to D never reading as blame, and from 30,700 the same day for `resource` being set in a goodbye), and the reply that ends the framework may be 2,450 longer (`ENDING_REPLY_BUDGET`, raised from 2,300 on 2026-12-11), and a style's
   `## abcde` section may hold four of her exchanges. Seen live on 2026-12-10: E and "not sure" in one chat, the
   conclusion in two (a step chosen, none chosen). Seen live on 2026-12-11 for an accepted belief with the feeling
   remaining; the other cases not yet. Seen live on 2026-12-11 in one Directive chat: the conclusion said what they

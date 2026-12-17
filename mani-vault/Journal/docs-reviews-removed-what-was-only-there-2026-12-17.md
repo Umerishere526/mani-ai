@@ -46,7 +46,8 @@ All are from single runs of builds that changed afterwards. None was verified ag
   says nothing on an illness that is not an emergency; her Master Safety Appendix has only "never discourage therapy
   or medical assistance", which `mani.md` carries. The line is in her example chats alone, in all three styles, as the
   answer to "I got violently ill and was throwing up all Friday". It is not in `docs/client/requirements.md`.
-  Her note of 2026-11-12 asks that such advice is not repeated in later replies. For muhammad to decide.
+  Her note of 2026-11-12 asks that such advice is not repeated in later replies. muhammad added it the same
+  day: one line in `mani.md` "Professional boundaries", said once, with the prompt limit raised to 31,500.
 - **"Please call 911 now." when help is already on the way** was an open question in the safety review (its question
   7). A search of `crisis.py`, `danger.py` and PORT-STATUS for "on the way" finds no answer.
 
