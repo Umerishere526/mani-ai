@@ -521,6 +521,12 @@ select pg_temp.want('the backend starts and ends pauses',
   has_table_privilege('mani_service', 'public.chat_pauses', 'INSERT')
   and has_table_privilege('mani_service', 'public.chat_pauses', 'UPDATE'), true);
 
+-- The log of transcript reads stays when its admin's account goes, so Auth must be able to clear the reader's id.
+select pg_temp.want('account deletion keeps an admin''s read log, clearing only who it points to',
+  has_column_privilege('supabase_auth_admin', 'admin.thread_reads', 'admin_id', 'UPDATE')
+  and (select confdeltype = 'n' from pg_constraint
+        where conrelid = 'admin.thread_reads'::regclass and conname = 'thread_reads_admin_id_fkey'), true);
+
 -- The count of edits is the backend's: a person who could remove their own rows could clear their own limit.
 select pg_temp.want('a user cannot read or write their own edit count',
   has_table_privilege('authenticated', 'public.message_edits', 'SELECT')

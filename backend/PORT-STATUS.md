@@ -150,6 +150,12 @@ the same change as the work.**
 
 ## Decisions in force
 
+- **The log of an admin's transcript reads outlives the admin's account: deleting the admin clears the link to the
+  account and keeps the row with the email that read it; a row still goes with the conversation it is about, and so
+  with that person's account.** Because the row went with the reader's account, and an admin can delete their own
+  account, so the people the log holds to account could erase it (2026-12-17). `admin.thread_reads.admin_email`,
+  migration `20261217200000`; `test_the_read_log_outlives_the_admins_account_and_still_says_who_read`. An admin's
+  email is therefore kept after their account is deleted.
 - **An admin route asks the database on every request whether the caller's session still exists and the account is
   still an admin; every other route trusts the verified token until it expires.** Because a token outlives a
   sign-out, a deleted account and a removed grant by up to its lifetime, and an admin's token reads every person's

@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import datetime as dt
 
-from mani.db import llm_call_contents, llm_calls, pool
+from mani import catch_up
+from mani.db import llm_call_contents, llm_calls, pool, turn_traces
 from mani.llm import client
 from tests.integration.fixtures import ALICE, start
 
@@ -45,6 +46,28 @@ async def test_a_prompt_past_its_time_is_cleared_by_the_next_call_and_its_cost_r
         calls = await llm_call_contents.calls_for_thread(conn, thread.id)
 
     assert ["request" in c for c in calls] == [False, True]
+
+
+async def test_words_past_their_time_are_never_read_and_the_schedule_removes_them_with_no_call_to_wait_for(alice):
+    """With debug off no call is recorded, so nothing else would ever remove them."""
+    thread = await start(alice, style=None)
+    call_id = await _recorded(thread.id)
+    past = dt.datetime.now(dt.timezone.utc) - dt.timedelta(minutes=1)
+    async with pool.as_admin() as conn:
+        message_id = await conn.fetchval("select id from public.messages where thread_id = $1 limit 1", thread.id)
+        await turn_traces.record(conn, thread_id=thread.id, message_id=message_id, llm_call_id=call_id,
+                                 trace={"phase": "understand"}, raw_reply={"text": "I'm sorry you're feeling sad."})
+        await conn.execute("update admin.llm_call_contents set expires_at = $2 where thread_id = $1", thread.id, past)
+        await conn.execute("update admin.turn_traces set raw_expires_at = $2 where thread_id = $1", thread.id, past)
+
+        assert ["request" in c for c in await llm_call_contents.calls_for_thread(conn, thread.id)] == [False]
+        assert (await turn_traces.for_thread(conn, thread.id))[str(message_id)] == {"trace": {"phase": "understand"}}
+
+    assert await catch_up.expired_words() >= 2
+    async with pool.as_admin() as conn:
+        assert await conn.fetchval("select count(*) from admin.llm_call_contents where thread_id = $1", thread.id) == 0
+        assert await conn.fetchval(
+            "select count(*) from admin.turn_traces where thread_id = $1 and raw_reply is not null", thread.id) == 0
 
 
 async def test_deleting_the_conversation_removes_its_prompts_and_keeps_what_the_calls_cost(alice):

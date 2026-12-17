@@ -300,6 +300,7 @@ class CatchUpOut(BaseModel):
 
     summaries: int | None
     follow_ups: int | None
+    expired: int | None
 
 
 class PromptVersionOut(BaseModel):
