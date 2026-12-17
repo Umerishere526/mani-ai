@@ -104,6 +104,28 @@ async def test_a_transcription_the_provider_refuses_is_logged_without_the_body_i
         await stt.transcribe(b"audio", "a.m4a", settings=settings())
 
     assert str(raised.value) == "transcription call failed: BadRequestError: 400"
+    # The log and the error report print the cause with the error, body and all.
+    assert raised.value.__cause__ is None and raised.value.__suppress_context__
+
+
+async def test_a_translation_the_provider_refuses_is_logged_without_what_they_said(monkeypatch, caplog):
+    import httpx
+    import openai
+
+    words = "Hola, estoy cansado."
+    response = httpx.Response(400, request=httpx.Request("POST", "https://openrouter.ai/api/v1/chat/completions"))
+
+    async def create(**_):
+        raise openai.BadRequestError(f"Error code: 400 - raw: {words}", response=response, body={"raw": words})
+
+    monkeypatch.setattr(stt, "_http", lambda _: SimpleNamespace(
+        chat=SimpleNamespace(completions=SimpleNamespace(create=create))
+    ))
+    with caplog.at_level("WARNING"):
+        assert await stt._translate_to_english(words, settings()) == words
+
+    assert "BadRequestError: 400" in caplog.text
+    assert words not in caplog.text and "Traceback" not in caplog.text
 
 
 async def test_a_recording_vercel_would_refuse_is_refused_in_our_own_shape_before_the_provider(monkeypatch):

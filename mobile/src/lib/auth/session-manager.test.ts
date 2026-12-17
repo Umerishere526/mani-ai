@@ -170,6 +170,34 @@ it('moves a session found in plain storage to the protected store, and they stay
   expect(storage.items.has(PLAIN_STORAGE_SESSION_KEY)).toBe(false);
 });
 
+it('keeps the session in plain storage when the protected store cannot take it, and moves it on a later launch', async () => {
+  const { secrets, storage } = setup();
+  storage.items.set(PLAIN_STORAGE_SESSION_KEY, JSON.stringify(session('in-a-backup')));
+  const locked: KeyValueStorage = {
+    getItem: () => Promise.reject(new Error('locked')),
+    setItem: () => Promise.reject(new Error('locked')),
+    removeItem: () => Promise.reject(new Error('locked')),
+  };
+  await createSessionManager({ auth: new FakeAuth(), secrets: locked, storage, now: () => NOW_MS }).load();
+  expect(storage.items.has(PLAIN_STORAGE_SESSION_KEY)).toBe(true);
+
+  const relaunched = createSessionManager({ auth: new FakeAuth(), secrets, storage, now: () => NOW_MS });
+  await relaunched.load();
+
+  expect(relaunched.getState()).toMatchObject({ status: 'signedIn', session: { accessToken: 'in-a-backup' } });
+  expect(storage.items.has(PLAIN_STORAGE_SESSION_KEY)).toBe(false);
+});
+
+it('keeps the later session when plain storage still holds an earlier one', async () => {
+  const { storage, manager } = setup(session('signed-in-since'));
+  storage.items.set(PLAIN_STORAGE_SESSION_KEY, JSON.stringify(session('in-a-backup')));
+
+  await manager.load();
+
+  expect(manager.getState()).toMatchObject({ status: 'signedIn', session: { accessToken: 'signed-in-since' } });
+  expect(storage.items.has(PLAIN_STORAGE_SESSION_KEY)).toBe(false);
+});
+
 it('keeps a new session in the protected store only', async () => {
   const { secrets, storage, manager } = setup();
   await manager.load();

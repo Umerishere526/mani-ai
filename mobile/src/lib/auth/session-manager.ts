@@ -96,12 +96,18 @@ export function createSessionManager({
     return refreshing;
   }
 
-  /** A session plain storage holds goes to the protected store, marked as this device's, so the person stays signed in. */
+  /** A session plain storage holds goes to the protected store, marked as this device's, so the person stays signed
+   * in. The plain copy goes only once the protected store holds a session, so a store that cannot be written on this
+   * launch (a phone not yet unlocked since it started) costs nobody their session: the next launch moves it. */
   async function moveFromPlainStorage() {
     const plain = await storage.getItem(PLAIN_STORAGE_SESSION_KEY);
     if (!plain) return;
-    await storage.setItem(ACCOUNT_ON_DEVICE_KEY, '1');
-    await secrets.setItem(STORAGE_KEY, plain);
+    // A session already in the protected store is the later one: they signed in after a launch that could not move it.
+    if ((await secrets.getItem(STORAGE_KEY)) === null) {
+      await storage.setItem(ACCOUNT_ON_DEVICE_KEY, '1');
+      await secrets.setItem(STORAGE_KEY, plain);
+    }
+    await storage.removeItem(PLAIN_STORAGE_SESSION_KEY);
   }
 
   function parseStored(stored: string | null): Session | null {
@@ -122,7 +128,6 @@ export function createSessionManager({
     load(): Promise<void> {
       loading ??= (async () => {
         await moveFromPlainStorage().catch(() => undefined);
-        await storage.removeItem(PLAIN_STORAGE_SESSION_KEY).catch(() => undefined);
         const returning = (await storage.getItem(ACCOUNT_ON_DEVICE_KEY).catch(() => null)) !== null;
         const session = parseStored(await secrets.getItem(STORAGE_KEY).catch(() => null));
         if (session && returning) {

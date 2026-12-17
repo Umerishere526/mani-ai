@@ -71,7 +71,14 @@ Deploy the backend and the web admin.
 ## Mobile
 
 A new build is needed, not an over-the-air update: `expo-secure-store` is a native module, and Android backup is a
-build setting. None of the mobile changes on this branch has run on a device. Check on a real build:
+build setting. None of the mobile changes on this branch has run on a device.
+
+**Never publish this branch with `eas update` to builds made before it.** The published build has no
+`expo-secure-store` inside it, and the app would fail as it starts. `runtimeVersion` follows the app version, so
+`version` in `mobile/app.json` is raised from `1.0.0` to `1.0.1` on this branch: an update made from this code reaches
+only builds made at `1.0.1`. Do not lower it.
+
+Check on a real build:
 
 - Sign in, close the app and reopen it: still signed in.
 - Update over an older build while signed in: still signed in (the session moves to the protected store).

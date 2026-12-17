@@ -81,8 +81,9 @@ async def _translate_to_english(text: str, settings: Settings) -> str:
         )
         translated = response.choices[0].message.content
         return translated.strip() if translated else text
-    except Exception:
-        logger.warning("translation to English failed, returning original transcript", exc_info=True)
+    except Exception as exc:
+        # No traceback: this call sent what they said, and a provider's refusal can quote it back.
+        logger.warning("translation to English failed, returning original transcript: %s", described(exc))
         return text
 
 
@@ -125,7 +126,7 @@ async def transcribe(
             ErrorCategory.RATE_LIMITED,
             retryable=True,
             user_message="Voice input is busy right now. Please try again in a moment.",
-        ) from exc
+        ) from None
     except openai.APITimeoutError as exc:
         raise ServiceError(
             f"transcription provider timed out: {described(exc)}",
@@ -139,7 +140,8 @@ async def transcribe(
             ErrorCategory.LLM_UNAVAILABLE,
             retryable=True,
             user_message="Could not transcribe that. Please try again or type instead.",
-        ) from exc
+        # The cause rides along on the log and the error report, so one that carries the provider's body is dropped.
+        ) from (None if isinstance(exc, openai.APIStatusError) else exc)
 
     transcript = result.text.strip()
     return await _translate_to_english(transcript, settings)
