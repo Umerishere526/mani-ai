@@ -76,7 +76,8 @@ build setting. None of the mobile changes on this branch has run on a device. Ch
 - Sign in, close the app and reopen it: still signed in.
 - Update over an older build while signed in: still signed in (the session moves to the protected store).
 - On iPhone, delete the app and reinstall it: signed out.
-- A link in a reply opens only when it is an `https://` link.
+- A link in a reply opens only when it is an `https://` link, and a labelled link shows its address in brackets
+  after the label, with only the address tappable. Check how a long address reads in the chat bubble.
 - Sign in as a second account on the same device: the first account's favourites, recent exercises, exercise
   positions and conversation list are not shown.
 
@@ -87,6 +88,5 @@ build setting. None of the mobile changes on this branch has run on a device. Ch
 
 ## Not part of this release
 
-- A web link in a reply whose label says something other than where it goes still opens on one tap.
 - Two-step sign-in for admins, the only real defence against patient guessing of a weak admin password.
 - The audit's variant search, second cross-unit round, history lens and dependency-parser step were not run.

@@ -1,10 +1,17 @@
 // ABOUTME: react-native-marked renderer that caps font scaling on every text node it produces, since the library renders
-// ABOUTME: via RN's own Text and so bypasses our Text wrapper's cap; an image is never loaded and a link opens only a web page.
+// ABOUTME: via RN's own Text and so bypasses our Text wrapper's cap; an image is never loaded, and a link opens only the web address it shows.
 
 import { Linking, Text as RNText, View, type TextStyle, type ViewStyle } from 'react-native';
 import { Renderer } from 'react-native-marked';
-import type { ReactNode } from 'react';
+import { isValidElement, type ReactNode } from 'react';
 import { MAX_FONT_SIZE_MULTIPLIER } from '@/lib/font-scaling';
+
+/** The words a rendered node shows, whatever elements they are wrapped in. */
+function plainText(node: ReactNode): string {
+  if (typeof node === 'string' || typeof node === 'number') return String(node);
+  if (Array.isArray(node)) return node.map(plainText).join('');
+  return isValidElement<{ children?: ReactNode }>(node) ? plainText(node.props.children) : '';
+}
 
 export class ScaledTextRenderer extends Renderer {
   private textKeyCounter = 0;
@@ -60,9 +67,11 @@ export class ScaledTextRenderer extends Renderer {
 
   // A reply's text can be steered by what the person was sent, so a link in it opens a web page and nothing else:
   // never the dialler, messages or another app. The numbers to call are the app's own buttons.
+  // What is tapped is always the address itself, so a link cannot be labelled as something it is not: a label that
+  // differs from its address is shown as text, with the address after it.
   link(children: string | ReactNode[], href: string, styles?: TextStyle): ReactNode {
     if (!/^https:\/\//i.test(href)) return this.createTextNode(children, styles);
-    return (
+    const address = (
       <RNText
         key={`scaled-link-${this.textKeyCounter++}`}
         selectable
@@ -71,9 +80,12 @@ export class ScaledTextRenderer extends Renderer {
         style={styles}
         onPress={() => Linking.openURL(href).catch(() => undefined)}
       >
-        {children}
+        {href}
       </RNText>
     );
+    const label = plainText(children).trim();
+    if (label === href || `${label}/` === href) return address;
+    return this.createTextNode([...(typeof children === 'string' ? [children] : children), ' (', address, ')']);
   }
 
   // Loading an image calls its address with no tap, and a reply's text can be steered by what the person was sent.
