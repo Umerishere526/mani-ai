@@ -109,6 +109,14 @@ begin
   end;
 
   begin
+    update public.profiles set age_bracket = repeat('x', 5000) where user_id = 'a0000000-0000-4000-8000-00000000000a';
+    raise exception 'FAIL: a user stored an age that onboarding does not offer';
+  exception
+    when check_violation then
+      raise notice 'PASS: a profile age is one of the ages onboarding offers';
+  end;
+
+  begin
     insert into public.thread_technique_state
       (thread_id, user_id, framework_id, outcome, phase, at_message_count)
     values ('11111111-0000-4000-8000-000000000001',

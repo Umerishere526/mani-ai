@@ -156,6 +156,8 @@ class CurrentOut(BaseModel):
 # comes to MANI. The database holds the same lists (profiles_feeling_known, profiles_membership_access_known).
 Feeling = Literal["calm", "hopeful", "stressed", "worried", "overwhelmed", "frustrated", "drained", "unsure"]
 MembershipAccess = Literal["individual", "employer"]
+# The ages onboarding offers; profiles_age_bracket_known holds the database to the same set.
+AgeBracket = Literal["under18", "18-24", "25-34", "35-44", "45-54", "55-64", "65+"]
 
 
 class ProfileIn(BaseModel):
@@ -168,7 +170,7 @@ class ProfileIn(BaseModel):
         default=None, max_length=10
     )
     support_style: SupportStyle | None = None
-    age_bracket: str | None = None
+    age_bracket: AgeBracket | None = None
     feeling: Feeling | None = None
     membership_access: MembershipAccess | None = None
 
