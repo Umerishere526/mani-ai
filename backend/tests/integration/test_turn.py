@@ -2047,8 +2047,8 @@ async def test_a_running_row_of_a_framework_no_longer_active_is_retired_and_the_
     thread = await start(alice)
     async with pool.as_admin() as conn:
         await conn.execute(
-            "insert into admin.frameworks (id, name, summary, body, activation_conditions, phases, is_active) "
-            "values ($1, 'Paused', '', '', '', array['offering', 'stop'], false)", PAUSED_FRAMEWORK)
+            "insert into admin.frameworks (id, name, summary, body, phases, is_active) "
+            "values ($1, 'Paused', '', '', array['offering', 'stop'], false)", PAUSED_FRAMEWORK)
     try:
         await put_technique(thread.id, PAUSED_FRAMEWORK, TechniqueOutcome.ACCEPTED, "stop")
         await send(alice, thread.id, "work has been hard")

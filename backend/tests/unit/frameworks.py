@@ -15,7 +15,7 @@ THREAD = uuid.UUID("00000000-0000-4000-8000-0000000000a1")
 def framework(file_id: str) -> Framework:
     parsed = parse_framework(FRAMEWORKS_DIR / f"{file_id}.md")
     return Framework(**{key: parsed[key] for key in (
-        "id", "name", "summary", "body", "activation_conditions", "phases", "display_order", "activation", "stages",
+        "id", "name", "summary", "body", "phases", "display_order", "activation", "stages",
     )})
 
 

@@ -618,9 +618,10 @@ the same change as the work.**
   `test_an_edit_that_explains_words_misread_as_thoughts_leaves_the_safety_track`.
 - **Columns nothing reads are dropped: a framework's confirm phrases and the thread's message count at Mani's last
   check** (muhammad, 2026-11-18). Because the model writes its own words and no check is made any more, so both were
-  dead data (2026-11-18). `supabase/migrations/040_drop_unread_columns.sql`; `scripts/test_db.sh` passes. Still kept
-  though nothing writes them: `thread_techniques_offered` and `thread_technique_state.physical_response`,
-  `conversation_effect` and `stages_known` (Open decisions).
+  dead data (2026-11-18). `supabase/migrations/040_drop_unread_columns.sql`; `scripts/test_db.sh` passes.
+  `thread_techniques_offered` and `thread_technique_state.physical_response`, `conversation_effect` and `stages_known`,
+  with `thread_response_styles`, `exercise_completions` and `admin.frameworks.activation_conditions`, are dropped by
+  `supabase/migrations/20261217185300_drop_unused_tables_and_columns.sql` (2026-12-17).
 - **A reply asks a question only when it helps, and never more than one: the model's `question.ask`, sent after
   `text`; every question has a job chosen before the words; after a message frustrated with Mani the reply asks one question
   from a new angle on what is still unresolved, never the one that frustrated them, and after a wish to stop it asks
@@ -1857,9 +1858,6 @@ I recommend:
 - The framework files' stage fields no turn reads (`explore`, `reach`, `listen_for`, `question_bank`, `if_unclear`,
   `picture`, `new_view`, `first_gap`, `title`, `carries_case`, `confirm`, `missing`). Recommended: delete them from the
   files; the client's documents in `docs/client/` stay the source.
-- `thread_techniques_offered` and `thread_technique_state.physical_response`, `conversation_effect` and
-  `stages_known` are no longer written. Recommended: a migration dropping them, with the chat-tester's read of the two
-  outcome columns removed in the same change.
 - In 1 of 3 suite runs MiniMax offered ABCDE to an anxious person who had asked three times for "one simple thing to
   try" and was pointed to the library each time ("library only" for exercises). Recommended: keep library only, and
   check this conversation by hand after any change.

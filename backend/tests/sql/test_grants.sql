@@ -33,8 +33,7 @@ declare
   p text;
 begin
   foreach t in array array['threads', 'messages', 'thread_summaries',
-                           'thread_technique_state', 'thread_techniques_offered',
-                           'thread_response_styles', 'exercise_completions', 'exercise_feedback', 'chat_pauses']
+                           'thread_technique_state', 'exercise_feedback', 'chat_pauses']
   loop
     foreach p in array array['SELECT', 'INSERT', 'UPDATE', 'DELETE']
     loop
@@ -117,23 +116,11 @@ select pg_temp.want('nothing created in public is granted to the API roles by de
            where n.nspname = 'public' and pg_get_userbyid(d.defaclrole) = 'postgres'
              and d.defaclacl::text ~ '(anon|authenticated|service_role)='), false);
 
-select pg_temp.want('a user cannot record an offered framework',
-  has_table_privilege('authenticated', 'public.thread_techniques_offered', 'INSERT'), false);
-
-select pg_temp.want('a user cannot write a response style',
-  has_table_privilege('authenticated', 'public.thread_response_styles', 'INSERT'), false);
-
 select pg_temp.want('the backend starts threads',
   has_table_privilege('mani_service', 'public.threads', 'INSERT'), true);
 
 select pg_temp.want('the backend never deletes a thread outright',
   has_table_privilege('mani_service', 'public.threads', 'DELETE'), false);
-
-select pg_temp.want('the backend records an offered framework',
-  has_table_privilege('mani_service', 'public.thread_techniques_offered', 'INSERT'), true);
-
-select pg_temp.want('the backend writes no response styles',
-  has_table_privilege('mani_service', 'public.thread_response_styles', 'INSERT'), false);
 
 select pg_temp.want('a signed-in user can read their messages',
   has_table_privilege('authenticated', 'public.messages', 'SELECT'), true);

@@ -359,7 +359,7 @@ async def framework_debug_state(thread_id: str) -> dict[str, Any] | None:
     conn = await asyncpg.connect(DATABASE_URL)
     try:
         row = await conn.fetchrow(
-            "select framework_id, outcome, phase, at_message_count, physical_response, conversation_effect "
+            "select framework_id, outcome, phase, at_message_count "
             "from public.thread_technique_state where thread_id = $1",
             uuid.UUID(thread_id),
         )
