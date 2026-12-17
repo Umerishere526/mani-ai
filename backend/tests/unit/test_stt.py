@@ -1,13 +1,16 @@
 # ABOUTME: Checks the voice translation call is routed and configured like every chat call.
 # ABOUTME: A transcript is what the person said, so it must reach only the providers chat may.
 
+import io
 from types import SimpleNamespace
 
 import pytest
+from starlette.datastructures import UploadFile
 
 from mani import stt
 from mani.config import Settings
 from mani.errors import ErrorCategory, ServiceError
+from mani.routers import transcribe as route
 
 
 def settings() -> Settings:
@@ -88,3 +91,18 @@ async def test_a_recording_vercel_would_refuse_is_refused_in_our_own_shape_befor
     with pytest.raises(ServiceError) as refused:
         await stt.transcribe(b"a" * (stt.MAX_AUDIO_BYTES + 1), "clip.m4a", settings=settings())
     assert refused.value.category is ErrorCategory.INVALID_REQUEST and transcriptions.sent == []
+
+
+async def test_an_upload_past_the_ceiling_is_never_read_whole_into_memory(monkeypatch):
+    """The ceiling is checked on the bytes in hand, so the route takes one byte past it and no more: enough for the
+    refusal, however large the upload."""
+    taken: list[int] = []
+
+    async def too_long(audio_bytes: bytes, filename: str) -> str:
+        taken.append(len(audio_bytes))
+        return ""
+
+    monkeypatch.setattr(stt, "transcribe", too_long)
+    upload = UploadFile(io.BytesIO(b"a" * (stt.MAX_AUDIO_BYTES * 2)), filename="clip.m4a")
+    await route.transcribe(user=None, file=upload)
+    assert taken == [stt.MAX_AUDIO_BYTES + 1]

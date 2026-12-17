@@ -15,6 +15,7 @@ async def transcribe(user: CurrentUser, file: UploadFile) -> TranscriptionOut:
     """Transcribe one recording. Authenticated like every other endpoint, but writes
     nothing - the caller still sends the resulting text as an ordinary chat message."""
     del user  # auth only; transcription itself is not scoped to a user or thread
-    audio_bytes = await file.read()
+    # One byte past the ceiling is enough for stt to refuse it; an upload of any size is never held in memory whole.
+    audio_bytes = await file.read(stt.MAX_AUDIO_BYTES + 1)
     text = await stt.transcribe(audio_bytes, file.filename or "audio.webm")
     return TranscriptionOut(text=text)
