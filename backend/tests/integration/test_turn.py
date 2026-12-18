@@ -1205,6 +1205,20 @@ async def test_a_retry_of_a_message_no_host_answered_runs_the_turn_again(alice, 
     assert (await thread_row(alice, thread.id)).message_count == count, "the unread turn was replaced, not added to"
 
 
+async def test_a_retry_that_carries_other_words_gets_the_stored_reply_and_replaces_nothing(alice, model, monkeypatch):
+    """The audit of 2026-12-18: a retry is the same message sent again. One that reused the id with other words took
+    the unread turn back and ran the new words, replacing a disclosure without the checks an edit gets."""
+    key = uuid.uuid4()
+    thread = await start(alice)
+    with monkeypatch.context() as down:
+        down.setattr(client, "complete", all_hosts_down)
+        unread = await send(alice, thread.id, "i took a bunch of pills", client_message_id=key)
+    scripted = model(said("Glad to hear it."))
+    again = await send(alice, thread.id, "i am fine, forget it", client_message_id=key)
+    assert again.was_duplicate and again.content == unread.content
+    assert scripted.calls == 0, "other words under a used id are never read as the retry"
+
+
 async def test_a_retry_of_a_message_no_host_read_during_a_restriction_reads_it(alice, model, monkeypatch):
     """Review of PR 66, 2026-12-07: restricted for a plan with every host down, "i just took the pills" got the
     restriction's fixed words, and its retry returned them again, so the act was never read and never alerted on."""
