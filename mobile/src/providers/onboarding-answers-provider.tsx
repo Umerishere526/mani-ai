@@ -4,6 +4,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { useSession } from '@/hooks/useSession';
+import { withOwner } from '@/lib/onboarding/answers-owner';
 import { EMPTY_ANSWERS, type OnboardingAnswers } from '@/types/onboarding';
 
 const STORAGE_KEY = 'mani.onboarding.answers';
@@ -27,7 +28,7 @@ export function OnboardingAnswersProvider({ children }: { children: ReactNode })
     let isCurrent = true;
     AsyncStorage.getItem(STORAGE_KEY)
       .then((stored) => {
-        if (isCurrent && stored) setAnswers({ ...EMPTY_ANSWERS, ...(JSON.parse(stored) as Partial<OnboardingAnswers>) });
+        if (isCurrent && stored) setAnswers({ ...EMPTY_ANSWERS, ...withOwner(JSON.parse(stored) as Partial<OnboardingAnswers>) });
       })
       .catch(() => undefined)
       .finally(() => {

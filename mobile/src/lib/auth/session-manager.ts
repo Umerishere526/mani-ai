@@ -48,7 +48,21 @@ export function createSessionManager({
     listeners.forEach((listener) => listener());
   }
 
+  /** What the device holds under a name alone, kept before anything was kept per account, goes to the account now
+   * signed in. The copy under the name alone is then removed, so only the first account to sign in receives it. */
+  async function claimDeviceData(userId: string) {
+    const claim = async (name: string) => {
+      const kept = await storage.getItem(name);
+      if (kept === null) return;
+      const own = accountKey(name, userId);
+      if ((await storage.getItem(own)) === null) await storage.setItem(own, kept);
+      await storage.removeItem(name);
+    };
+    await Promise.all(ACCOUNT_DATA.map(claim)).catch(() => undefined);
+  }
+
   async function keep(session: Session) {
+    await claimDeviceData(session.user.id);
     // The mark first: a session with no mark is taken for one a reinstall left behind (see load).
     await storage.setItem(ACCOUNT_ON_DEVICE_KEY, '1');
     await secrets.setItem(STORAGE_KEY, JSON.stringify(session));
@@ -131,6 +145,7 @@ export function createSessionManager({
         const returning = (await storage.getItem(ACCOUNT_ON_DEVICE_KEY).catch(() => null)) !== null;
         const session = parseStored(await secrets.getItem(STORAGE_KEY).catch(() => null));
         if (session && returning) {
+          await claimDeviceData(session.user.id);
           setState({ status: 'signedIn', session });
           return;
         }

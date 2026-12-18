@@ -1,7 +1,7 @@
 // ABOUTME: Tests the session lifecycle against a scripted fake AuthService and an in-memory storage: restore, renewal
 // ABOUTME: before expiry, sign-out on a dead session, offline, and whether a signed-out person is returning to this device.
 
-import { ACCOUNT_DATA, accountKey } from './account-keys';
+import { ACCOUNT_DATA, accountKey, FAVORITE_EXERCISES } from './account-keys';
 import { AuthError, type AuthService, type Session } from './session';
 import {
   ACCOUNT_ON_DEVICE_KEY,
@@ -196,6 +196,27 @@ it('keeps the later session when plain storage still holds an earlier one', asyn
 
   expect(manager.getState()).toMatchObject({ status: 'signedIn', session: { accessToken: 'signed-in-since' } });
   expect(storage.items.has(PLAIN_STORAGE_SESSION_KEY)).toBe(false);
+});
+
+it('gives what the device kept under no account to the first account signed in, and to no later one', async () => {
+  const { storage, manager } = setup(session('kept'));
+  storage.items.set(FAVORITE_EXERCISES, '["e1"]');
+
+  await manager.load();
+
+  expect(storage.items.get(accountKey(FAVORITE_EXERCISES, 'u1'))).toBe('["e1"]');
+  expect(storage.items.has(FAVORITE_EXERCISES)).toBe(false);
+});
+
+it('leaves what an account already keeps when the device also holds a copy under no account', async () => {
+  const { storage, manager } = setup(session('kept'));
+  storage.items.set(FAVORITE_EXERCISES, '["old"]');
+  storage.items.set(accountKey(FAVORITE_EXERCISES, 'u1'), '["mine"]');
+
+  await manager.load();
+
+  expect(storage.items.get(accountKey(FAVORITE_EXERCISES, 'u1'))).toBe('["mine"]');
+  expect(storage.items.has(FAVORITE_EXERCISES)).toBe(false);
 });
 
 it('keeps a new session in the protected store only', async () => {

@@ -70,18 +70,22 @@ Deploy the backend and the web admin.
 
 ## Mobile
 
-A new build is needed, not an over-the-air update: `expo-secure-store` is a native module, and Android backup is a
-build setting. None of the mobile changes on this branch has run on a device.
+There is no standalone build yet (`eas build:list` is empty): the app is used in Expo Go, through the link pinned to
+runtime version `1.0.0`. Expo Go has `expo-secure-store` inside it, so this branch reaches that link as an ordinary
+update, and `version` in `mobile/app.json` stays `1.0.0` so the link goes on receiving updates. Android backup is a
+build setting and does nothing in Expo Go. None of the mobile changes on this branch has run on a device.
 
-**Never publish this branch with `eas update` to builds made before it.** The published build has no
-`expo-secure-store` inside it, and the app would fail as it starts. `runtimeVersion` follows the app version, so
-`version` in `mobile/app.json` is raised from `1.0.0` to `1.0.1` on this branch: an update made from this code reaches
-only builds made at `1.0.1`. Do not lower it.
+**Before the first standalone build, raise `version` in `mobile/app.json`.** `runtimeVersion` follows it, and a
+build keeps only the native modules it was made with: an update that needs a module a build lacks fails as the app
+starts, so each build that adds one needs its own runtime version.
 
-Check on a real build:
+Check in Expo Go after the update:
 
 - Sign in, close the app and reopen it: still signed in.
-- Update over an older build while signed in: still signed in (the session moves to the protected store).
+- Take the update while signed in: still signed in (the session moves to the protected store), and Favorites,
+  Recently Used and where each exercise was left are still there.
+- Take the update part-way through sign-up (answers given, email not yet confirmed), then sign in: the answers
+  reach the profile and onboarding is not asked again.
 - On iPhone, delete the app and reinstall it: signed out.
 - A link in a reply opens only when it is an `https://` link, and a labelled link shows its address in brackets
   after the label, with only the address tappable. Check how a long address reads in the chat bubble.

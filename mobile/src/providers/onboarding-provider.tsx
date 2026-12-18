@@ -3,7 +3,7 @@
 
 import { createContext, useContext, useEffect, useEffectEvent, useState, type ReactNode } from 'react';
 import { getProfile, updateProfile } from '@/lib/api/profile';
-import { answersAreFor } from '@/lib/onboarding/answers-owner';
+import { answersAreFor, FIRST_ACCOUNT } from '@/lib/onboarding/answers-owner';
 import { profileFromAnswers } from '@/lib/onboarding/profile-from-answers';
 import { useSession } from '@/hooks/useSession';
 import { useOnboardingAnswers } from './onboarding-answers-provider';
@@ -36,7 +36,7 @@ const OnboardingContext = createContext<OnboardingContextValue | null>(null);
 
 export function OnboardingProvider({ children }: { children: ReactNode }) {
   const { session } = useSession();
-  const { answers, isLoaded, clear } = useOnboardingAnswers();
+  const { answers, isLoaded, clear, update } = useOnboardingAnswers();
   const userId = session?.user?.id ?? null;
   const [checked, setChecked] = useState<Checked | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -58,6 +58,8 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
   const check = useEffectEvent(async (forUser: string): Promise<Checked> => {
     const mine = answersAreFor(answers, session?.user?.email);
     if (!mine) clear();
+    // Answers marked for the first account are this account's from here on, so no later account receives them.
+    else if (answers?.accountEmail === FIRST_ACCOUNT) update({});
     try {
       const profile = await getProfile();
       if (profile?.support_style) return { userId: forUser, status: 'done', nickname: profile?.nickname ?? null, hasChatted: profile?.has_chatted ?? false, justOnboarded: false };
