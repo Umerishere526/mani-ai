@@ -91,12 +91,6 @@ _CRISIS_EVENT_COLUMNS = """
 """
 
 
-@router.post("/prompts/cache/invalidate", status_code=204)
-def invalidate_cache(_: AdminUser) -> None:
-    """Make an edit take effect now instead of when the TTL expires."""
-    cache.invalidate()
-
-
 @router.get("/prompts", response_model=list[PromptOut])
 async def list_prompts(conn: AdminConn) -> list[PromptOut]:
     return [to_prompt(p) for p in await config_tables.list_all_prompts(conn)]

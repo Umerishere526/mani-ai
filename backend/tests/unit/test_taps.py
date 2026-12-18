@@ -1,7 +1,7 @@
 # ABOUTME: What a tapped button or one of her labels typed whole means for the turn: which framework starts, when her
 # ABOUTME: explanation is due, when an offer is set aside, and what the reply is told; a stale button means nothing.
 
-from mani.chat.taps import find_tapped_prompt, tap_event, typed_label
+from mani.chat.taps import find_tapped_prompt, tap_event
 from mani.chat.techniques import stages_of
 from mani.llm.schema import SmartPrompt
 from mani.models.rows import Message, MessageRole
@@ -42,9 +42,9 @@ def test_her_labels_typed_whole_are_read_in_any_case_and_with_end_punctuation():
     """Spec 5.3 and 8: the whole message, trimmed of spaces and end punctuation, equal to one of her labels."""
     for typed, label in (("try it.", "Try it"), ("  TELL ME MORE!! ", "Tell me more"),
                          ("keep chatting", "Keep chatting"), ("start abcde?", "Start ABCDE"), ("Try it", "Try it")):
-        assert typed_label(typed, REGISTRY) == label, typed
+        assert find_tapped_prompt([], typed, REGISTRY).label == label, typed
     for other in ("let's try it now", "try", "", "Start DBT STOP", "Feel better"):
-        assert typed_label(other, REGISTRY) is None, other
+        assert find_tapped_prompt([], other, REGISTRY) is None, other
 
 
 def message(role: MessageRole, content: str, prompt_options: list[dict] | None = None) -> Message:

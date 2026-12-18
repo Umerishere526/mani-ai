@@ -9,6 +9,7 @@ import { BodyText, Heading, OnboardingShell } from '@/components/onboarding';
 import en from '@/dictionaries/en.json';
 import { useAsyncAction } from '@/hooks/useAsyncAction';
 import { sessionManager } from '@/lib/api';
+import { useOnboardingAnswers } from '@/providers';
 import { errorMessage } from '@/lib/utils';
 
 const ROUTE = '/sign-up';
@@ -16,7 +17,10 @@ const MIN_PASSWORD_LENGTH = 8;
 
 export default function SignUpScreen() {
   const [confirmationSentTo, setConfirmationSentTo] = useState<string | null>(null);
+  const { update } = useOnboardingAnswers();
   const signUp = useAsyncAction(async (email: string, password: string) => {
+    // Before the account exists, so the answers reach this account's profile and no other that signs in here.
+    update({ accountEmail: email });
     const result = await sessionManager.signUp(email, password);
     if (result === 'confirmEmail') setConfirmationSentTo(email);
   });

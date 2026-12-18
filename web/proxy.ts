@@ -3,7 +3,7 @@
 
 import { NextResponse, type NextRequest } from "next/server";
 import { needsRefresh } from "@/lib/auth/access-token";
-import { refreshSession } from "@/lib/auth/gotrue";
+import { refreshSession, visitorIp } from "@/lib/auth/gotrue";
 import { ACCESS_COOKIE, REFRESH_COOKIE, clearSession, writeSession } from "@/lib/auth/session-cookies";
 
 function toSignIn(request: NextRequest): NextResponse {
@@ -19,7 +19,7 @@ export async function proxy(request: NextRequest) {
   const refreshToken = request.cookies.get(REFRESH_COOKIE)?.value;
   if (!refreshToken) return toSignIn(request);
 
-  const session = await refreshSession(refreshToken).catch(() => null);
+  const session = await refreshSession(refreshToken, visitorIp(request.headers)).catch(() => null);
   if (!session) return toSignIn(request);
 
   // The page rendering this request reads the fresh token; the browser keeps it for the next one.

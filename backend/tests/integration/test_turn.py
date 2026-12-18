@@ -8,7 +8,7 @@ import pytest
 from mani.chat import crisis, runner
 from mani.chat.greeting import WHAT_HELPED
 from mani.config import get_settings
-from mani.chat.reply import Event, Person, Question, Safety, Said, Signals, Understood
+from mani.chat.reply import Event, Person, Question, Safety, Said, Signals
 from mani.chat.safety import Urgency
 from mani.db import threads
 from mani.errors import ErrorCategory, ServiceError
@@ -1205,6 +1205,20 @@ async def test_a_retry_of_a_message_no_host_answered_runs_the_turn_again(alice, 
     assert (await thread_row(alice, thread.id)).message_count == count, "the unread turn was replaced, not added to"
 
 
+async def test_a_retry_that_carries_other_words_gets_the_stored_reply_and_replaces_nothing(alice, model, monkeypatch):
+    """The audit of 2026-12-18: a retry is the same message sent again. One that reused the id with other words took
+    the unread turn back and ran the new words, replacing a disclosure without the checks an edit gets."""
+    key = uuid.uuid4()
+    thread = await start(alice)
+    with monkeypatch.context() as down:
+        down.setattr(client, "complete", all_hosts_down)
+        unread = await send(alice, thread.id, "i took a bunch of pills", client_message_id=key)
+    scripted = model(said("Glad to hear it."))
+    again = await send(alice, thread.id, "i am fine, forget it", client_message_id=key)
+    assert again.was_duplicate and again.content == unread.content
+    assert scripted.calls == 0, "other words under a used id are never read as the retry"
+
+
 async def test_a_retry_of_a_message_no_host_read_during_a_restriction_reads_it(alice, model, monkeypatch):
     """Review of PR 66, 2026-12-07: restricted for a plan with every host down, "i just took the pills" got the
     restriction's fixed words, and its retry returned them again, so the act was never read and never alerted on."""
@@ -1241,6 +1255,62 @@ async def test_a_failure_in_an_ordinary_conversation_names_no_emergency_number(a
     turn = await send(alice, (await start(alice)).id, "my manager moved the deadline again")
     assert turn.content == crisis.FAILED[Urgency.ORDINARY] and turn.safety_screen is None
     assert "911" not in turn.content and "988" not in turn.content
+
+
+async def test_an_edit_counts_toward_the_limits_as_a_message_does(alice, model, monkeypatch):
+    """An edit replaces the message it changes, so the stored messages never show it; each one is a paid reply."""
+    settings = get_settings()
+    model(said("One."), said("Two."), said("Three."))
+    thread = await start(alice)
+    await send(alice, thread.id, "work was long today")
+    # One paid reply so far, so one more fits.
+    monkeypatch.setattr(settings, "minute_message_limit", 2)
+    await runner.edit(alice, thread.id, await last_user_message_id(thread.id), "work was hard today")
+    with pytest.raises(ServiceError) as refused:
+        await runner.edit(alice, thread.id, await last_user_message_id(thread.id), "work was awful today")
+    assert refused.value.category is ErrorCategory.RATE_LIMITED
+    assert refused.value.user_message == crisis.TOO_FAST[Urgency.ORDINARY]
+    monkeypatch.setattr(settings, "minute_message_limit", 0)
+    monkeypatch.setattr(settings, "daily_message_limit", 2)
+    with pytest.raises(ServiceError) as refused:
+        await send(alice, thread.id, "and tomorrow will be the same")
+    assert refused.value.user_message == crisis.DAILY_LIMIT
+
+
+async def test_a_turn_held_for_a_worry_keeps_the_minutes_limit_and_its_refusal_names_988(alice, model, monkeypatch):
+    """A worry outside the safety track is held like one inside it: never the day's limit, always the minute's."""
+    settings = get_settings()
+    model(said("That sounds heavy. Are you safe right now?", safety=Safety(level="unsure")),
+          said("I'm here.", safety=Safety(level="unsure")))
+    thread = await start(alice)
+    await send(alice, thread.id, "i don't know how much more of this i can take")
+    monkeypatch.setattr(settings, "daily_message_limit", 1)
+    assert (await send(alice, thread.id, "it's just a lot")).content.startswith("I'm here.")
+    monkeypatch.setattr(settings, "daily_message_limit", 0)
+    monkeypatch.setattr(settings, "minute_message_limit", 2)
+    with pytest.raises(ServiceError) as refused:
+        await send(alice, thread.id, "i mean it")
+    assert refused.value.category is ErrorCategory.RATE_LIMITED
+    assert refused.value.user_message == crisis.TOO_FAST[Urgency.SUPPORT]
+
+
+async def test_a_retry_that_asks_the_model_again_is_counted_each_time(alice, monkeypatch):
+    """A message the model never answered is read again on a retry, replacing what was stored: one stored message
+    however often, and a paid call each time."""
+
+    async def down(*_, **__):
+        raise ServiceError("no host answered", ErrorCategory.LLM_UNAVAILABLE)
+
+    monkeypatch.setattr(client, "complete", down)
+    monkeypatch.setattr(get_settings(), "minute_message_limit", 2)
+    thread = await start(alice)
+    key = uuid.uuid4()
+    for _ in range(2):
+        assert (await send(alice, thread.id, "work was long today", client_message_id=key)).content == \
+            crisis.FAILED[Urgency.ORDINARY]
+    with pytest.raises(ServiceError) as refused:
+        await send(alice, thread.id, "work was long today", client_message_id=key)
+    assert refused.value.category is ErrorCategory.RATE_LIMITED
 
 
 async def test_the_limits_never_name_a_number_in_an_ordinary_chat_and_the_days_limit_never_stops_a_disclosure(
@@ -2047,8 +2117,8 @@ async def test_a_running_row_of_a_framework_no_longer_active_is_retired_and_the_
     thread = await start(alice)
     async with pool.as_admin() as conn:
         await conn.execute(
-            "insert into admin.frameworks (id, name, summary, body, activation_conditions, phases, is_active) "
-            "values ($1, 'Paused', '', '', '', array['offering', 'stop'], false)", PAUSED_FRAMEWORK)
+            "insert into admin.frameworks (id, name, summary, body, phases, is_active) "
+            "values ($1, 'Paused', '', '', array['offering', 'stop'], false)", PAUSED_FRAMEWORK)
     try:
         await put_technique(thread.id, PAUSED_FRAMEWORK, TechniqueOutcome.ACCEPTED, "stop")
         await send(alice, thread.id, "work has been hard")

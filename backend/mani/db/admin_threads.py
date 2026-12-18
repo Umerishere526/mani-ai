@@ -89,7 +89,7 @@ async def read_transcript(
     """One conversation and every message in it, oldest first, logged as read by `admin_id`.
 
     The log row is written in the same transaction as the read, so a transcript is never
-    returned without its record.
+    returned without its record. It keeps the admin's email, which stays when their account is deleted.
     """
     row = await conn.fetchrow(
         f"{_SELECT} where t.id = $1 and t.deleted_at is null", thread_id
@@ -101,8 +101,11 @@ async def read_transcript(
         "where thread_id = $1 order by created_at",
         thread_id,
     )
-    await conn.execute(
-        "insert into admin.thread_reads (admin_id, thread_id) values ($1, $2)",
+    logged = await conn.fetchval(
+        "insert into admin.thread_reads (admin_id, admin_email, thread_id) "
+        "select u.id, u.email, $2 from auth.users u where u.id = $1 returning id",
         admin_id, thread_id,
     )
+    if logged is None:
+        raise RuntimeError(f"no account {admin_id} to log as the reader of thread {thread_id}")
     return AdminThread.model_validate(dict(row)), Message.from_records(messages)

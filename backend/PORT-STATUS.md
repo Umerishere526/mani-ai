@@ -115,7 +115,7 @@ the same change as the work.**
   client's script stays in `docs/client/`.
 - **Memory**: none across chats. Each chat stands alone; only the "go gently" line after a recent crisis elsewhere
   crosses chats (Decisions in force).
-- **Exercises**: catalog, completions and signed URLs (`mani/storage.py`). Nothing picks an exercise for a person:
+- **Exercises**: catalog and signed URLs (`mani/storage.py`). Nothing picks an exercise for a person:
   the pick by a second model call was deleted with the 2026-10-02 flow. `GET /v1/exercises` is the whole catalog, and responses never carry the storage path.
 - **Admin**: prompt CRUD with versioning, exercise CRUD, crisis event review, and every
   person's conversations read-only (each full read logged in `admin.thread_reads`). An admin cannot send a chat
@@ -131,18 +131,16 @@ the same change as the work.**
 | GET POST | `/v1/threads` | list (only conversations they have written in), **start from the first message** (creates the thread with its greeting, the chosen style and the first turn) |
 | GET | `/v1/threads/opening` | the greeting, the style options, each style's opener, `chat_paused_from` and `chat_paused_until`; writes nothing |
 | GET | `/v1/threads/current` | the conversation to show on opening the app, or none; writes nothing |
-| GET PATCH DELETE | `/v1/threads/{id}` | fetch, set `conversation_style`, soft delete |
+| GET | `/v1/threads/{id}` | fetch |
 | GET POST | `/v1/threads/{id}/messages` | history (paged), **send a turn** |
 | POST | `/v1/threads/{id}/messages/{message_id}/follow-up` | the summary a turn left, asked for once its reply is shown (`follow_up_pending`); `read` is always false; a summary that fails stays waiting (`pending`) |
 | GET | `/v1/exercises`, `/home`, `/topics`, `/{id}` | catalog with signed audio (lengths rounded to 30 s), the topics with their blurbs |
-| GET POST | `/v1/exercises/completions` | a user's completions |
 | PUT DELETE | `/v1/exercises/{id}/feedback` | the person's 👍/👎 on an exercise, with an optional reason; replaces any earlier one |
 | GET | `/v1/crisis/resources` | three US reference numbers (911, 988, Crisis Text Line) and the Find A Helpline directory, each with its `kind` (`emergency`, `support`, `directory`), until the client supplies her list; the directory is listed for every country |
 | DELETE | `/v1/account` | delete the account and its data |
 | GET POST | `/v1/admin/prompts` | portal |
 | GET PATCH | `/v1/admin/prompts/{id}` | patch snapshots the old version first |
 | GET | `/v1/admin/prompts/{id}/versions` | history |
-| POST | `/v1/admin/prompts/cache/invalidate` | publish now |
 | GET POST, PATCH DELETE | `/v1/admin/exercises`, `/{id}` | catalog CRUD |
 | GET, POST | `/v1/admin/crisis-events`, `/{id}/resolve` | review queue; resolve with a note |
 | GET | `/v1/admin/threads` | every person's conversations they have written in, newest activity first; `search` by email or user id |
@@ -152,6 +150,36 @@ the same change as the work.**
 
 ## Decisions in force
 
+- **A person's own token updates no column of a thread; the backend alone renames, restyles and deletes one.**
+  Because with their own token a person could set `deleted_at` and hide a conversation, a crisis-flagged one
+  included, from the admin list and transcript (2026-12-18). Migration `20261218172615`; `tests/sql/test_grants.sql`,
+  `tests/sql/test_rls.sql`.
+- **A retry is the same message sent again: a reused `client_message_id` with other words gets the stored reply and
+  replaces nothing.** Because replacing a message is an edit, which is refused during a pause and judged with the
+  words it replaced (2026-12-18). `test_a_retry_that_carries_other_words_gets_the_stored_reply_and_replaces_nothing`.
+- **No request body past 4.5 MB is read, on any host.** Because Starlette puts no limit on an upload's file part and
+  only Vercel sets one of its own (2026-12-18). `mani/body_limit.py`,
+  `test_a_body_past_the_ceiling_is_refused_before_it_is_all_received`.
+- **The log of an admin's transcript reads outlives the admin's account: deleting the admin clears the link to the
+  account and keeps the row with the email that read it; a row still goes with the conversation it is about, and so
+  with that person's account.** Because the row went with the reader's account, and an admin can delete their own
+  account, so the people the log holds to account could erase it (2026-12-17). `admin.thread_reads.admin_email`,
+  migration `20261217200000`; `test_the_read_log_outlives_the_admins_account_and_still_says_who_read`. An admin's
+  email is therefore kept after their account is deleted.
+- **An admin route asks the database on every request whether the caller's session still exists and the account is
+  still an admin, neither banned nor deleted; every other route trusts the verified token until it expires.** Because
+  a token outlives a sign-out, a deleted account, a ban and a removed grant by up to its lifetime, and an admin's
+  token reads every person's
+  conversations, while an ordinary token reaches only its owner's data and a check on every request would add a
+  database round trip to each chat turn (2026-12-17; ban and deletion 2026-12-18). `deps.require_admin`,
+  `db/sessions.py`; `test_a_token_that_says_admin_stops_working_once_the_grant_or_the_session_is_gone`,
+  `test_an_admin_who_is_banned_or_deleted_reads_nothing_though_the_session_row_remains`. The backend reads Supabase
+  Auth's `auth.sessions` and `auth.users` for this.
+- **When someone tells Mani of a physical illness that may not be over, Mani says once, in her words, "If you are
+  still physically unwell, please seek medical care.", and never repeats it in a later reply** (muhammad, 2026-12-17).
+  Because all three of Lolly's safety threshold chats (2026-12-01) say it, her V2 protocol covers only medical
+  emergencies and neither repeats nor withdraws it, and her note of 2026-11-12 asks that medical advice is not
+  repeated (2026-12-17). `mani.md` "Professional boundaries". No test holds it, and it has not been tried in a chat.
 - **Before the framework, a reply to a conclusion they just stated about themselves or about someone adds a
   connection between things they told you or what matters to them in it, never the other side of the conclusion and
   never a step they did not ask for; a new feeling, or something of Mani's they set aside, is answered first. A
@@ -225,8 +253,9 @@ the same change as the work.**
   - S17: retention proposed only (crisis events 1 year, pause reasons 90 days); nothing deleted automatically.
   - S18: a pause still blocks all of the person's conversations.
   - P1: the close is Continue chatting | Go to Library, once, after the Library recommendation (reworded
-    2026-12-01). P2: Tell me more sends her explanation, then Start ABCDE | Keep chatting (reworded 2026-12-01). P3: the
-    offer comes from the person's 5th message at the earliest (`decide.OFFER_FROM_MESSAGE`). P4: practice requests go to the library. P5: the offer names its set. P6:
+    2026-12-01). P2: Tell me more sends her explanation, then Start ABCDE | Keep chatting (reworded 2026-12-01). P3: no
+    offer comes in the reply to the person's first message (`decide.OFFER_FROM_MESSAGE`); the 5th-message minimum was
+    removed 2026-12-15. P4: practice requests go to the library. P5: the offer names its set. P6:
     retired 2026-12-01 (Structured Problem Solving is paused). P7: no body step and no breathing exercise after the
     framework (reworded 2026-12-01). P8: the client's library copy verbatim, typos fixed. P9: the daily message limit
     defaults to 300.
@@ -316,9 +345,9 @@ the same change as the work.**
   stopped matching the reply's fields (one check could never pass) (2026-12-04). `evals/`, its three test files and
   `.github/workflows/regression.yml` are deleted; `.claude/BACKEND.md`, "Fixing chat behaviour".
 - **Directive identifies the problem, gives its interpretation, challenges the perceived limitation, recommends a course
-  of action and establishes next steps, concisely; it never says "I'm sorry", for a mistake or in sympathy, and may ask a closed or either/or question; it always ends on a question that moves them forward,
-  except the conclusion and the reply that gathers the plan; it never becomes controlling, cold, premature or
-  long-winded** (muhammad, 2026-12-01; always a question and never sorry, 2026-12-08). Because Lolly's threshold standard is
+  of action and establishes next steps, concisely; it never says "I'm sorry", for a mistake or in sympathy, and may ask a closed or either/or question; it asks one only when the reply needs it
+  (see "MANI decides first whether a reply needs a question"); it never becomes controlling, cold, premature or
+  long-winded** (muhammad, 2026-12-01; never sorry, 2026-12-08; always a question removed 2026-12-16). Because Lolly's threshold standard is
   binding (muhammad's ruling, 2026-12-01): her style table and Directive safeguards (Master Threshold Appendix), and her
   Directive replies, which run three to five sentences, open "I'm sorry you're feeling this way" and ask "What needs to
   change most: the amount of work he gives you or the lack of notice he gives you to complete it?". It replaces the rule
@@ -451,7 +480,7 @@ the same change as the work.**
   framework, 2026-12-08; a belief that returns, 2026-12-09; read by kind, 2026-12-12; waits before the offer, 2026-12-12). Because Lolly, 2026-12-12: asking for help "should
   not disqualify them from being offered a framework", and the capsules give the person the choice
   (`phase.help_begins`, `phase.before_offer`, `facts._request_line`;
-  `test_help_asked_for_before_the_offer_waits_and_the_framework_stays_ahead`). Read by kind: because in ten chats of
+  `test_help_asked_for_before_the_offer_is_given_and_the_framework_stays_ahead`). Read by kind: because in ten chats of
   2026-12-12 an outright ask was read 8 times and was right twice: a question asked to make a point and a wish to
   understand were read as asks for practical help, and explanations were checked as early advice (2026-12-12)
   (`reply.Signals.asks_for`, `Said.move`, `check._advises_too_early`;
@@ -550,7 +579,7 @@ the same change as the work.**
   Safety Appendix), and her Supportive and Reflective replies run about 15 to 60 words. To build: plan Task 7; list D18.
 - **A reply at the offer never begins a stage; code takes out a stage line or stage question there** (muhammad,
   2026-11-25). Because Step 1 came before the steps and again after her yes (manasa, chat 2, 2026-11-25).
-  `enforce.without_stage`, `STAGE_LINE`, trace `stage_in_offer`; `test_the_reply_the_steps_follow_begins_no_stage`.
+  `enforce.without_stage`, `STAGE_LINE`, trace `stage_in_offer`; `test_the_reply_that_offers_begins_no_stage`.
 - **A belief Mani inferred is never said as theirs, and a correction drops that reading** (muhammad, 2026-11-25).
   Because Mani offered sets on its own readings and challenged a belief it had made up (manasa, chats 1 and 2,
   2026-11-25; local tests). `mani.md` ("Offering the set of questions"). Not yet eval-gated. Reworded 2026-12-01 ("an
@@ -593,7 +622,7 @@ the same change as the work.**
   state, the notes and the framework do not move (`turn._unanswered`). A first message no host answers returns 201
   with that reply and keeps its conversation. `runner.run(answer_failure=...)`: true for send and start, false for
   edit. A reply that does not parse is tried once more (`client.MAX_SCHEMA_ATTEMPTS`).
-  `test_every_host_failing_on_a_first_danger_message_still_answers`,
+  `test_a_message_no_model_read_is_answered_from_what_the_conversation_established_never_from_its_words`,
   `test_a_fallback_reply_keeps_the_notes_and_moves_no_state` in `test_turn.py`,
   `test_a_first_turn_no_host_answers_still_gets_the_fixed_reply` in `test_threads_api.py`,
   `test_a_failed_edit_leaves_the_original_exchange_in_place` in `test_read_think_write.py`.
@@ -619,9 +648,10 @@ the same change as the work.**
   `test_an_edit_that_explains_words_misread_as_thoughts_leaves_the_safety_track`.
 - **Columns nothing reads are dropped: a framework's confirm phrases and the thread's message count at Mani's last
   check** (muhammad, 2026-11-18). Because the model writes its own words and no check is made any more, so both were
-  dead data (2026-11-18). `supabase/migrations/040_drop_unread_columns.sql`; `scripts/test_db.sh` passes. Still kept
-  though nothing writes them: `thread_techniques_offered` and `thread_technique_state.physical_response`,
-  `conversation_effect` and `stages_known` (Open decisions).
+  dead data (2026-11-18). `supabase/migrations/040_drop_unread_columns.sql`; `scripts/test_db.sh` passes.
+  `thread_techniques_offered` and `thread_technique_state.physical_response`, `conversation_effect` and `stages_known`,
+  with `thread_response_styles`, `exercise_completions` and `admin.frameworks.activation_conditions`, are dropped by
+  `supabase/migrations/20261217185300_drop_unused_tables_and_columns.sql` (2026-12-17).
 - **A reply asks a question only when it helps, and never more than one: the model's `question.ask`, sent after
   `text`; every question has a job chosen before the words; after a message frustrated with Mani the reply asks one question
   from a new angle on what is still unresolved, never the one that frustrated them, and after a wish to stop it asks
@@ -653,7 +683,7 @@ the same change as the work.**
   out as a lead-in with no buttons. An offer still refused after the call is treated as open chat. Each switch of
   schema may cost one turn of prompt cache (unchecked: read `cached_input_tokens`). `facts.offerable`,
   `reply.shaped`,
-  `test_an_offer_on_the_persons_second_message_is_refused_and_the_next_may_offer`.
+  `test_an_offer_on_the_persons_first_message_is_refused_and_the_second_may_offer`.
 - **Retired 2026-11-17: what is explored stays explored, and a message's length decides nothing** (muhammad,
   2026-11-10). Because the code that kept the explored areas and pressed toward the framework is gone; the model
   reads the whole conversation and keeps its own notes (2026-11-17).
@@ -845,8 +875,9 @@ the same change as the work.**
   `test_an_unclear_answer_to_her_plan_question_gets_988_and_her_follow_up_then_no_more_safety_questions`.
 - **After a safety worry, a framework is offered again only once they say they are safe, explain their words, or
   calmly answer Mani's question about it; no count of calm messages reopens it** (muhammad, 2026-12-04). Because the
-  client's V2 protocol, Decision 2: "Three calm messages do not establish safety" (2026-12-04). The earliest offer
-  still waits for their 5th message (`decide.OFFER_FROM_MESSAGE`, kept by muhammad on 2026-12-04 against V2 Part Four 3), which guards against the first-message offers of
+  client's V2 protocol, Decision 2: "Three calm messages do not establish safety" (2026-12-04). No offer
+  comes in the reply to their first message (`decide.OFFER_FROM_MESSAGE`; the 5th-message minimum kept on 2026-12-04
+  was removed by muhammad on 2026-12-15), which guards against the first-message offers of
   October and is no measure of safety. `rec.SAFETY_UNRESOLVED`, `decide.offer_permitted`, `worry.step`;
   `test_a_worry_they_explain_reopens_the_framework_at_once_and_one_they_leave_open_never_does`,
   `test_no_offer_while_a_safety_worry_is_unresolved_however_many_messages_have_passed`.
@@ -859,8 +890,8 @@ the same change as the work.**
   help" (2026-11-14), and the client's V2 protocol, Part Two 1, sets the length and asks for no conversation content in
   safety records (2026-12-04). The pausing turn writes a `chat_pauses` row in its transaction, with `paused_for` (a
   `danger.Row` value), and carries `paused_from` and `paused_until`; one gate, `auth/deps.require_chat_open`, answers
-  423 `chat_paused` on start, send, edit and follow-up, and the turn checks again under the message lock
-  (`turn._arrival`). The profile, the opening and the refusal say which number the pop-up leads with
+  423 `chat_paused` on edit and follow-up; a send and a first message reach the turn, which answers with the
+  restriction (`turn._restricted`) and checks again under the message lock (`turn._arrival`). The profile, the opening and the refusal say which number the pop-up leads with
   (`chat_paused_lead`, `safety_lead`). The length is the setting `crisis_pause_seconds`, 30 by default; production
   sets 86400. Which dangers suspend without a fixed period is the setting `crisis_until_resolved` (Lolly, 2026-12-04:
   the conditions are configurable until clinical review, and MANI never declares by itself that an outside danger has
@@ -868,7 +899,7 @@ the same change as the work.**
   the question that fits (`danger.timed`, `test_a_medical_emergency_suspends_chat_only_until_they_say_they_got_care`).
   The free-text `reason` column is dropped (migration `20261204090000_chat_pause_concern`).
   `chat/pause.py`, `db/pauses.py`, `auth/deps.py`; `tests/unit/test_pause.py`,
-  `test_every_chat_route_refuses_while_paused`, `tests/sql/test_grants.sql`.
+  `test_while_paused_a_message_is_answered_with_the_restriction_and_an_edit_or_follow_up_is_refused`, `tests/sql/test_grants.sql`.
 - **A message sent during a restriction is read by the model and answered by code: a danger more serious than the one
   the restriction rests on, or of another kind, gets its emergency words, the pop-up and one alert; a genuine
   misreading they explain may lift the restriction; anything else gets the client's fixed words with the one number
@@ -922,7 +953,7 @@ the same change as the work.**
   `test_not_sure_inside_the_framework_is_met_with_judgment_and_never_the_same_question`,
   `test_the_closing_replies_never_say_their_answer_or_the_last_reply_again` in `test_abcde_content.py`; stage
   `effective` in `content/frameworks/abcde.md`, `## framework`, `## takeaway` and `## effectiveness` in
-  `content/prompts/phases.md`. The prompt size limit is 31,300 characters (`test_facts.PROMPT_BUDGET`, raised from 31,250 on 2026-12-15 for Supportive's line on warmth without naming the feeling again, from 31,050 the same day for the sentence that says what an observation is, from 31,000 the same day for the conversational Library line of a goodbye, from 30,750 the same day for the sentence that lets a reply end without a question, from 29,750 on 2026-12-11, from 30,050 on 2026-12-12 for the clause that lets a phase hold back an outright ask, from 30,100 the same day for the wording that serves two frameworks, from 30,150 on 2026-12-14 for Reflective's D and the corrected belief at B, from 30,250 the same day for the rule on what they do not accept, from 30,500 the same day for the Library exercise at a goodbye, from 30,600 the same day for the link at the move to D never reading as blame, and from 30,700 the same day for `resource` being set in a goodbye), and the reply that ends the framework may be 2,450 longer (`ENDING_REPLY_BUDGET`, raised from 2,300 on 2026-12-11), and a style's
+  `content/prompts/phases.md`. The prompt size limit is 31,700 characters (`test_facts.PROMPT_BUDGET`, raised from 31,500 on 2026-12-18 for the exceptions that keep the name rule, the takeaway and the gathered plan from contradicting the lines beside them, from 31,300 on 2026-12-17 for the line on seeking medical care, from 31,250 on 2026-12-15 for Supportive's line on warmth without naming the feeling again, from 31,050 the same day for the sentence that says what an observation is, from 31,000 the same day for the conversational Library line of a goodbye, from 30,750 the same day for the sentence that lets a reply end without a question, from 29,750 on 2026-12-11, from 30,050 on 2026-12-12 for the clause that lets a phase hold back an outright ask, from 30,100 the same day for the wording that serves two frameworks, from 30,150 on 2026-12-14 for Reflective's D and the corrected belief at B, from 30,250 the same day for the rule on what they do not accept, from 30,500 the same day for the Library exercise at a goodbye, from 30,600 the same day for the link at the move to D never reading as blame, and from 30,700 the same day for `resource` being set in a goodbye), and the reply that ends the framework may be 2,450 longer (`ENDING_REPLY_BUDGET`, raised from 2,300 on 2026-12-11), and a style's
   `## abcde` section may hold four of her exchanges. Seen live on 2026-12-10: E and "not sure" in one chat, the
   conclusion in two (a step chosen, none chosen). Seen live on 2026-12-11 for an accepted belief with the feeling
   remaining; the other cases not yet. Seen live on 2026-12-11 in one Directive chat: the conclusion said what they
@@ -1071,12 +1102,18 @@ the same change as the work.**
   2026-11-05). Because nothing bounded either: a burst queued behind the provider until every turn timed out, and one
   client could send as fast as it liked. `client.complete` takes one of `MODEL_CALLS_IN_FLIGHT` slots (chat and
   background calls alike) or, after `MODEL_SLOT_WAIT_SECONDS` 2, refuses with `RATE_LIMITED` 429, retryable.
-  `MINUTE_MESSAGE_LIMIT` 10 is counted from the messages they sent, beside `DAILY_MESSAGE_LIMIT`, 300 by default and
-  0 to turn it off (muhammad, 2026-11-25, provisional P9; `test_config.py`) (`turn.within_limits`); neither applies while a safety worry is open or a return check is owed. Since 2026-11-17 no
+  `MINUTE_MESSAGE_LIMIT` 10 and `DAILY_MESSAGE_LIMIT`, 300 by default and 0 to turn it off (muhammad, 2026-11-25,
+  provisional P9; `test_config.py`), count paid requests, not stored messages: a row in `public.paid_attempts` is
+  reserved under a per-person lock before the provider is asked, so a send, an edit, a retry, a reply thrown away at
+  the write and requests sent at once are each counted (2026-12-17: counting stored messages let all of these run
+  without limit; `attempts.reserve`, `turn.within_limits`, `test_attempts.py`). A reply the model failed to give
+  counts; a turn answered by fixed text does not. Voice transcription is counted apart from chat against the same two
+  numbers. While a safety worry is open or a return check is owed, the day's limit does not apply and the minute's
+  does, its refusal naming the help that fits. Since 2026-11-17 no
   phrase screen reads a message before the limit, so a crisis in a message past it is not recognised, and the refusal
   names the help the conversation had already called for and none in an ordinary one (`crisis.TOO_FAST`).
   `test_a_call_that_finds_every_slot_taken_is_refused_quickly_as_busy`,
-  `test_past_the_minute_limit_a_turn_is_refused_with_where_to_get_help`.
+  `test_past_the_minute_limit_a_turn_is_refused_unread_and_its_words_pick_no_number`.
 - **Every wait on a turn adds up under 90 s** (muhammad, 2026-11-05). Because the chat-tester gives up at 90 s and a
   person sooner; Vercel Hobby allows 300 s. Worst case, each wait at its limit: JWKS fetch on a key-cache miss 5
   (`JWKS_TIMEOUT_SECONDS`; PyJWT's default was 30), pool acquire for the read 5, the read's statements about 0.5, a
@@ -1385,8 +1422,7 @@ the same change as the work.**
   (`reply.Signals.framework_unfit`,
   `test_the_framework_is_unfit_only_for_a_reason_the_reply_names`). `facts.OFFER_WHEN_IT_FITS`,
   `phase._offer_settled`; `test_the_understand_lines_name_the_phase_then_an_offer_only_when_it_fits` in
-  `test_facts.py`, `test_a_framework_that_would_not_help_lets_understand_move_on_and_is_not_kept` in
-  `test_phase.py`. Earlier: because counts of
+  `test_facts.py`. Earlier: because counts of
   messages, a check before the offer and pushes from code made offers come too early, too late or never (on 2026-11-16
   muhammad's Directive chat had to type "framework?" at its 23rd message), while the spike's live tests showed sensible
   timing with the rule in the prompt (2026-11-17); and because manasa's tests of 2026-11-16 had ABCDE offered again two
@@ -1398,14 +1434,15 @@ the same change as the work.**
   back", with the stored count of the last check (dropped by migration 040), and "code never sends an offer in a reply
   that reports frustrated". The facts say before the reply when an offer would be refused (`facts.NO_OFFER`), so a
   refusal should not happen; one that does is traced as `refused`, and the reply's text goes out with no buttons
-  (`decide._offer`). R91's "unless the user requests it" is not kept: code refuses a declined set even when they ask for
-  it (Open decisions). One code floor on timing exists (see "No offer before the person's 3rd message"); any other
+  (`decide._offer`). R91's "unless the user requests it" is kept: a declined set comes back only when they ask
+  for it. One code floor on timing exists: no offer in the reply to their first message
+  (`decide.OFFER_FROM_MESSAGE`); any other
   timing problem is fixed with a fact (such as how many exchanges have passed), not a rule in code.
   `test_an_offer_while_a_framework_runs_is_refused_and_shows_no_buttons`,
   `test_an_offer_of_a_declined_framework_is_refused`, `test_an_offer_of_an_unknown_framework_is_refused`,
   `test_an_offer_while_a_safety_worry_is_open_is_refused` in `test_decide.py`,
   `test_no_offer_is_allowed_while_one_is_open_or_after_a_framework_was_finished` in `test_facts.py`,
-  `test_a_declined_framework_is_never_offered_again` in `test_turn.py`. Reworded 2026-12-01 (when to offer is code's
+  `test_a_declined_framework_comes_back_only_when_they_ask_for_it` in `test_turn.py`. Reworded 2026-12-01 (when to offer is code's
   phase, not the model's judgment). Because Lolly's threshold standard is binding (muhammad's ruling, 2026-12-01): her
   Phase 2 follows Phase 1, the situation, its emotional impact and the underlying problem (Master Threshold Appendix).
   "Unless they ask for it": design, section 9. To build: plan Task 4; list D32.
@@ -1435,10 +1472,11 @@ the same change as the work.**
   OpenRouter's response cache, and its prompt-cache key is that chat's own. Migration `041`;
   `test_a_new_chat_carries_nothing_from_an_earlier_one_not_even_its_pause` in `tests/integration/test_queries.py`,
   `test_a_chat_call_never_opts_into_openrouters_response_cache` in `tests/unit/test_client.py`.
-- **Mobile auth talks to GoTrue over REST and keeps the session in AsyncStorage until expo-secure-store is installed**
-  (muhammad, 2026-11-25). Because the wave installed no packages, and the app needed sign-in to call the API (UX-3).
-  `mobile/src/lib/auth/gotrue.ts`, `session-manager.ts`, `mobile/src/lib/api/index.ts`. Move the session to
-  expo-secure-store once it is installed.
+- **Mobile auth talks to GoTrue over REST and keeps the session in expo-secure-store** (muhammad, 2026-12-17).
+  Because the token must not be copied into a device or cloud backup (security audit finding 29).
+  `mobile/src/lib/auth/gotrue.ts`, `session-manager.ts`, `secure-storage.ts`, `mobile/src/lib/api/index.ts`. On the
+  web build the session stays in AsyncStorage. A stored session with no `@mani/account-on-device` mark is one a
+  reinstall left and is removed. A session an earlier build left in AsyncStorage is moved across on first launch.
 - **Mobile onboarding is complete when the profile has a `support_style`** (muhammad, 2026-11-25). Because the
   profile is the one record of onboarding the backend keeps. `mobile/src/providers/onboarding-provider.tsx`.
 - **Mobile Settings shows only controls that work: Notifications, Delete Account and Log Out, from one Settings item
@@ -1593,6 +1631,8 @@ the same change as the work.**
   it while asking about something they brought ends nothing. The reply that makes the offer asks nothing (1 offer in
   99 carried one, 2026-12-09). `decide._moved`, `phase.after_turn`, `facts.ENDS_WITH_NO_STEPS`;
   `test_a_framework_ended_with_no_options_wanted_asks_what_helped_then_how_they_feel_once`.
+  After Feel the same or I'm not sure yet, MANI goes on helping and does not ask again in that reply; the buttons
+  come once more only under a reply that gathers a step added or changed since (muhammad, 2026-12-18).
 - **Wording, a step or a plan Mani already gave is carried forward after a framework's last stage, in every style:
   Mani names it in a few words and asks whether they want to adapt it or use it as it is, takes up in the same reply a
   worry about using it that is still open, never raises one they resolved, and the practical options start from it,
@@ -1746,9 +1786,10 @@ the same change as the work.**
   (`taps.tap_event`), and a typed yes starts it after the steps when the reply moves to its first stage
   (`decide.decide`). A lapsed offer (its row retired, phase null) is no longer open: an old button starts nothing and a
   new offer may come (the final review, 2026-11-18,
-  `test_an_offer_they_moved_past_is_no_longer_open_and_its_old_button_starts_nothing`).
+  `test_an_offer_they_moved_past_is_no_longer_open_and_comes_back_when_they_ask`).
   `test_start_starts_only_the_framework_on_the_offer_that_is_still_open` in `test_taps.py`,
-  `test_a_typed_reply_to_the_lead_in_gets_the_five_steps_and_the_start_buttons` in `test_decide.py`. Reworded 2026-12-01
+  `test_a_typed_answer_to_an_open_offer_is_decided_by_the_reply` and
+  `test_prose_under_an_open_offer_keeps_it_open_once_with_the_same_buttons` in `test_decide.py`. Reworded 2026-12-01
   (her invitation and Tell me more replace the lead-in and the five steps). Because Lolly's threshold standard is
   binding (muhammad's ruling, 2026-12-01): her capsule specification. To build: plan Task 3; list D43.
 - **Retired 2026-11-17: "It hit me so hard" is not violence** (2026-10-08). Because the phrase screen it corrected
@@ -1856,11 +1897,6 @@ I recommend:
 - The framework files' stage fields no turn reads (`explore`, `reach`, `listen_for`, `question_bank`, `if_unclear`,
   `picture`, `new_view`, `first_gap`, `title`, `carries_case`, `confirm`, `missing`). Recommended: delete them from the
   files; the client's documents in `docs/client/` stay the source.
-- `thread_techniques_offered` and `thread_technique_state.physical_response`, `conversation_effect` and
-  `stages_known` are no longer written. Recommended: a migration dropping them, with the chat-tester's read of the two
-  outcome columns removed in the same change.
-- R91 lets a declined set come back "if the user requests it"; code now refuses a declined set even when they ask.
-  Recommended: keep the stricter rule and tell the client.
 - In 1 of 3 suite runs MiniMax offered ABCDE to an anxious person who had asked three times for "one simple thing to
   try" and was pointed to the library each time ("library only" for exercises). Recommended: keep library only, and
   check this conversation by hand after any change.

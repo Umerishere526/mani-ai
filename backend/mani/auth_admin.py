@@ -6,43 +6,22 @@ from __future__ import annotations
 import httpx
 
 from mani.auth.jwt import ADMIN_ROLE
-from mani.config import get_settings
+from mani import supabase_service
 from mani.errors import ErrorCategory, ServiceError
 
-_client: httpx.AsyncClient | None = None
-
-
-def _http() -> httpx.AsyncClient:
-    global _client
-    if _client is None:
-        _client = httpx.AsyncClient(timeout=10.0)
-    return _client
-
-
-async def close() -> None:
-    global _client
-    if _client is not None:
-        await _client.aclose()
-        _client = None
-
-
-def _service_headers() -> dict[str, str]:
-    key = get_settings().supabase_service_role_key
-    return {"Authorization": f"Bearer {key}", "apikey": key}
-
-
 def _user_url(user_id: str) -> str:
-    return f"{get_settings().supabase_url.rstrip('/')}/auth/v1/admin/users/{user_id}"
+    return f"{supabase_service.base_url()}/auth/v1/admin/users/{user_id}"
 
 
 async def set_admin(user_id: str, granted: bool) -> None:
     """Grants or removes the admin claim. It lives in app_metadata, which only the service role
-    can write, and reaches the person's token when they next sign in or refresh."""
+    can write, and reaches the person's token when they next sign in or refresh. The admin routes read the account
+    itself on every request (deps.require_admin), so a removal holds from the next one."""
     try:
-        response = await _http().put(
+        response = await supabase_service.http().put(
             _user_url(user_id),
             json={"app_metadata": {"admin_role": ADMIN_ROLE if granted else None}},
-            headers=_service_headers(),
+            headers=supabase_service.headers(),
         )
         response.raise_for_status()
     except httpx.HTTPError as exc:
@@ -61,7 +40,7 @@ async def delete_user(user_id: str) -> None:
     means the account still exists, so it raises rather than swallowing the error.
     """
     try:
-        response = await _http().delete(_user_url(user_id), headers=_service_headers())
+        response = await supabase_service.http().delete(_user_url(user_id), headers=supabase_service.headers())
         response.raise_for_status()
     except httpx.HTTPError as exc:
         raise ServiceError(

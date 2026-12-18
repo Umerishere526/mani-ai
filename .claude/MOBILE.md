@@ -1,10 +1,10 @@
 # mobile — Expo
 
-Expo SDK 57, expo-router, React Native 0.86.3, React 19.2.3, NativeWind v5 (preview), TypeScript 6.
+Expo SDK 58, expo-router, React Native 0.88.1, React 19.3.0, NativeWind v5 (release candidate), TypeScript 6.
 
-**Expo has changed substantially in SDK 57.** Read the exact versioned docs at https://docs.expo.dev/versions/v57.0.0/ before writing code against an Expo API. Do not rely on remembered patterns from older SDKs, and do not copy snippets that haven't been checked against v57.
+**Expo changes substantially between SDKs.** Read the exact versioned docs at https://docs.expo.dev/versions/v58.0.0/ before writing code against an Expo API. Do not rely on remembered patterns from older SDKs, and do not copy snippets that haven't been checked against v58.
 
-Coding standards for this app live in the `expo-react-native` skill (`.claude/skills/expo-react-native/`) — navigation, styling, lists, platform differences, and the SDK 57 APIs that replaced older ones.
+Coding standards for this app live in the `expo-react-native` skill (`.claude/skills/expo-react-native/`) — navigation, styling, lists, platform differences, and the APIs that replaced older ones.
 
 Version control is the repo-root git repository, shared with `web/` and `backend/`. Run `git` from the root, not from `mobile/`.
 
@@ -26,10 +26,7 @@ The app talks to the FastAPI backend through `@/lib/api` (`src/lib/api/`: the cl
 - `EXPO_PUBLIC_API_URL` — the FastAPI backend's base URL.
 - `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` — the project's Auth, with the publishable key only.
 
-Installs pending muhammad's approval (none were added during the fix wave of 2026-11-25):
-
-- `expo-secure-store` — the session is kept in AsyncStorage until it is installed; move it there then (PORT-STATUS, "Mobile auth talks to GoTrue over REST").
-- `expo-audio` — the exercise player runs a timer with no audio until it is installed; the API already sends each recorded exercise's signed `audio_url`.
+The session is kept in `expo-secure-store` (`src/lib/auth/secure-storage.ts`): the iOS Keychain or the Android Keystore, bound to the device so no backup carries it. Everything else the device keeps is in AsyncStorage. On the web there is no protected store, so the session stays in AsyncStorage there. The key-value mark `@mani/account-on-device` in AsyncStorage must sit beside a stored session: iOS keeps the Keychain when the app is deleted, so a session with no mark is one a reinstall left and is removed.
 
 ## Layout
 
@@ -67,12 +64,12 @@ There is no `tailwind.config.js` — NativeWind v5 discovers sources itself and 
 
 ### Version pins that matter
 
-- `nativewind` is on `^5.0.0-preview.4` — a **preview** release. v5 docs and v4 docs differ; make sure you are reading v5 material, and expect occasional breakage on upgrade.
+- `nativewind` is on `5.0.0-rc.2` — a **release candidate**. v5 docs and v4 docs differ; make sure you are reading v5 material, and expect occasional breakage on upgrade.
 - `react-native-worklets` is a required peer of Reanimated 4 — do not remove it.
 - `overrides.lightningcss` is pinned to `1.30.1`; `allowScripts` permits postinstall for nativewind, react-native-css, reanimated, and safe-area-context. Both exist to make the install work — don't strip them.
 - TypeScript is `~6.0.3`, ahead of web's v5.
 
 ## Conventions
 
-- Prefer Expo modules already installed (`expo-image`, `expo-font`, `expo-symbols`, `expo-glass-effect`, `expo-web-browser`) over adding new third-party equivalents.
+- Prefer Expo modules already installed (`expo-audio`, `expo-font`, `expo-haptics`, `expo-linear-gradient`, `expo-notifications`) over adding new third-party equivalents.
 - Use `expo-router`'s `<Link>` and typed route helpers rather than imperative navigation where possible — `typedRoutes` gives compile-time route checking.

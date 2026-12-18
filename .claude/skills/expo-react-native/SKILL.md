@@ -1,21 +1,21 @@
 ---
 name: expo-react-native
-description: React Native and Expo SDK 57 standards for the mobile/ app — expo-router navigation, NativeWind v5 styling, component patterns, lists and performance, platform differences, Reanimated, and the SDK 57 APIs that replaced older ones. Use when writing or reviewing anything under mobile/, adding a screen or route, styling a component, building lists, handling navigation or gestures, or when the user mentions React Native, Expo, expo-router, NativeWind, Reanimated, iOS, or Android.
+description: React Native and Expo SDK 58 standards for the mobile/ app — expo-router navigation, NativeWind v5 styling, component patterns, lists and performance, platform differences, Reanimated, and the APIs that replaced older ones. Use when writing or reviewing anything under mobile/, adding a screen or route, styling a component, building lists, handling navigation or gestures, or when the user mentions React Native, Expo, expo-router, NativeWind, Reanimated, iOS, or Android.
 ---
 
-# React Native & Expo SDK 57
+# React Native & Expo SDK 58
 
-Scope: the `mobile/` app — Expo SDK 57, React Native 0.86.3, React 19.2.3, expo-router, NativeWind v5, TypeScript 6.
+Scope: the `mobile/` app — Expo SDK 58, React Native 0.88.1, React 19.3.0, expo-router, NativeWind v5, TypeScript 6.
 
 ## Read the versioned docs first
 
 **Expo changes substantially between SDKs.** Before writing code against any Expo API, read the exact versioned page at:
 
-**https://docs.expo.dev/versions/v57.0.0/**
+**https://docs.expo.dev/versions/v58.0.0/**
 
-Do not rely on remembered patterns from older SDKs, and do not copy snippets from blog posts or Stack Overflow answers without checking them against v57 — module APIs, import paths, and config plugin options all shift between releases. If you cannot verify an API against the v57 docs, say so rather than guessing.
+Do not rely on remembered patterns from older SDKs, and do not copy snippets from blog posts or Stack Overflow answers without checking them against v58 — module APIs, import paths, and config plugin options all shift between releases. If you cannot verify an API against the v58 docs, say so rather than guessing.
 
-Requires Node 22.13+ (this machine runs v24).
+Requires Node 22.13+ (this machine runs v26).
 
 ## Project layout
 
@@ -113,7 +113,7 @@ Applies to accessibility strings too — `accessibilityLabel`, `accessibilityHin
 
 ## APIs that replaced older ones
 
-Reaching for the old name is the most common SDK 57 mistake:
+Reaching for the old name is the most common mistake:
 
 | Use | Not |
 |-----|-----|
@@ -123,7 +123,7 @@ Reaching for the old name is the most common SDK 57 mistake:
 | `expo-image` | React Native's `Image` |
 | `expo-router` navigation | bare React Navigation setup |
 
-`expo-file-system` ships both the current API (`from "expo-file-system"`) and the old one (`from "expo-file-system/legacy"`). Use the current one in new code; the legacy path exists only for migration.
+`expo-file-system` ships both the current API (`from "expo-file-system"`) and the old one (`from "expo-file-system/legacy"`). Use the current one in new code; the legacy path exists only for migration. `expo-av` has no page in the SDK 58 reference.
 
 ## Navigation — expo-router
 
@@ -147,7 +147,7 @@ Use `className` with Tailwind utilities. Do not write `StyleSheet.create` for ne
 </View>
 ```
 
-- NativeWind is on a **preview** release (`^5.0.0-preview.4`). Read v5 documentation specifically — v4 material is wrong in places, and expect occasional churn on upgrade.
+- NativeWind is on a **release candidate** (`5.0.0-rc.2`). Read v5 documentation specifically — v4 material is wrong in places, and expect occasional churn on upgrade.
 - Styling is wired through `metro.config.js` (`withNativewind`) and `src/global.css`, which `src/app/_layout.tsx` imports. That import is load-bearing — keep it.
 - `nativewind-env.d.ts` is generated. Never edit it by hand.
 - Not every web utility maps to native. Layout, spacing, color, and typography work; anything web-specific (grid, float, most pseudo-selectors) does not. Check before assuming.
@@ -204,7 +204,7 @@ export function UserCard({ name, avatarUrl, className }: UserCardProps) {
 - **Never** render a long list by `.map()`-ing inside a `<ScrollView>` — it mounts every row at once. Use `<FlatList>` (or `<SectionList>` for grouped data), which virtualizes.
 - Always give `keyExtractor` a stable unique id. Array index as key breaks reordering and item identity.
 - Keep `renderItem` components small and defined outside the parent render where practical.
-- Use `expo-image` rather than RN's `Image` — it handles caching and transitions properly, and supports `writeToCacheAsync`/`readFromCacheAsync` in SDK 57.
+- For remote images, or any image that needs caching or transitions, add `expo-image` (`npx expo install expo-image`) and use it rather than RN's `Image` — it handles caching and transitions properly, and supports `writeToCacheAsync`/`readFromCacheAsync` on Android and iOS.
 - Run animations through `react-native-reanimated` (v4 installed) so they execute on the UI thread rather than the JS thread. `react-native-worklets` is its required peer — do not remove it.
 - Avoid heavy synchronous work in render; it blocks the JS thread and drops frames in a way web apps don't exhibit.
 
@@ -232,18 +232,18 @@ The mobile counterpart to web's SEO rules — different mechanism, same obligati
 - Branch with `Platform.OS === "ios"` / `"android"`, or `Platform.select({ ios: ..., android: ... })`.
 - Platform-specific files work by extension: `button.ios.tsx`, `button.android.tsx`, `button.web.tsx`. Metro picks the right one.
 - `app.json` targets all three — `web.output` is `"static"`, so anything native-only must be guarded or given a `.web` variant.
-- `expo-glass-effect` is iOS-only. Guard its use or provide an Android fallback.
+- `expo-glass-effect` draws glass only on iOS 26 and above; elsewhere `GlassView` falls back to a plain `View`. Design the Android and web look on purpose.
 - Test both simulators before calling a UI change done. Shadows, fonts, and safe areas diverge noticeably.
 
 ## Prefer installed modules
 
-Before adding a dependency, check whether an installed Expo module already covers it: `expo-image`, `expo-font`, `expo-symbols`, `expo-glass-effect`, `expo-web-browser`, `expo-linking`, `expo-constants`, `expo-device`, `expo-splash-screen`, `expo-status-bar`, `expo-system-ui`. Not installed yet, so add them when needed: `expo-file-system`, `expo-asset`, `expo-keep-awake`, `expo-audio`, `expo-video`.
+Before adding a dependency, check whether an installed Expo module already covers it: `expo-asset`, `expo-audio`, `expo-constants`, `expo-crypto`, `expo-font`, `expo-haptics`, `expo-linear-gradient`, `expo-linking`, `expo-notifications`, `expo-splash-screen`, `expo-status-bar`, `expo-system-ui`, `expo-updates`. Not in `package.json`, so add them when needed: `expo-device`, `expo-file-system`, `expo-glass-effect`, `expo-image`, `expo-keep-awake`, `expo-symbols`, `expo-video`, `expo-web-browser`.
 
 Adding a native dependency is an architectural decision — discuss it with muhammad first, per the root CLAUDE.md. Many require a config plugin entry in `app.json` and a rebuild, not just an install.
 
 ## Gotchas
 
-- `npm run reset-project` is listed in `package.json` but broken — `scripts/reset-project.js` does not exist. Don't run it expecting it to work.
+- Typed routes are generated into `.expo/types/` when the dev server starts. After adding a route, `npx tsc --noEmit` reports its path as not assignable until `npx expo start` has run once.
 - `overrides.lightningcss` (pinned `1.30.1`) and the `allowScripts` block in `package.json` exist to make installs succeed. Don't strip them.
 - After changing `app.json` plugins or adding a native module, a JS reload is not enough — the native project needs rebuilding.
 - TypeScript is `~6.0.3` here, ahead of web's v5.

@@ -101,6 +101,30 @@ begin
   end;
 
   begin
+    update public.threads set deleted_at = now() where id = '11111111-0000-4000-8000-000000000001';
+    raise exception 'FAIL: a user hid their own thread from review with their own token';
+  exception
+    when insufficient_privilege then
+      raise notice 'PASS: a thread is deleted by the backend, not the user';
+  end;
+
+  begin
+    update public.threads set title = 'renamed' where id = '11111111-0000-4000-8000-000000000001';
+    raise exception 'FAIL: a user renamed their thread with their own token';
+  exception
+    when insufficient_privilege then
+      raise notice 'PASS: a thread is renamed by the backend, not the user';
+  end;
+
+  begin
+    update public.profiles set age_bracket = repeat('x', 5000) where user_id = 'a0000000-0000-4000-8000-00000000000a';
+    raise exception 'FAIL: a user stored an age that onboarding does not offer';
+  exception
+    when check_violation then
+      raise notice 'PASS: a profile age is one of the ages onboarding offers';
+  end;
+
+  begin
     insert into public.thread_technique_state
       (thread_id, user_id, framework_id, outcome, phase, at_message_count)
     values ('11111111-0000-4000-8000-000000000001',
@@ -144,6 +168,18 @@ begin
   exception
     when insufficient_privilege then
       raise notice 'PASS: a thread cannot be created in someone else''s name';
+  end;
+
+  update public.threads set title = 'renamed', conversation_style = 'directive', deleted_at = now()
+   where id = '11111111-0000-4000-8000-000000000001';
+  raise notice 'PASS: the backend renames, restyles and deletes a thread of the user it acts as';
+
+  begin
+    update public.threads set title = repeat('x', 101) where id = '11111111-0000-4000-8000-000000000001';
+    raise exception 'FAIL: a thread was given a title longer than 100 characters';
+  exception
+    when check_violation then
+      raise notice 'PASS: a thread title is held to 100 characters';
   end;
 end
 $$;
@@ -453,48 +489,6 @@ begin
   exception
     when insufficient_privilege then
       raise notice 'PASS: summaries require owning the thread';
-  end;
-
-  begin
-    insert into public.thread_techniques_offered (thread_id, framework_id, user_id)
-    values ('11111111-0000-4000-8000-000000000001', 'thought_reframing',
-            'a0000000-0000-4000-8000-00000000000b');
-    raise exception 'FAIL: Bob blocked a framework from ever being offered to Alice';
-  exception
-    when insufficient_privilege then
-      raise notice 'PASS: offered-technique rows require owning the thread';
-  end;
-end
-$$;
-rollback;
-
--- ---------------------------------------------------------------------------
--- The closed sets the application validates are also stated in the database
--- ---------------------------------------------------------------------------
-
--- No role in the application inserts response styles (migration 031), so the constraints are checked as the owner.
-begin;
-
-do $$
-begin
-  begin
-    insert into public.thread_response_styles (thread_id, user_id, shape)
-    values ('11111111-0000-4000-8000-000000000001',
-            'a0000000-0000-4000-8000-00000000000a', 'vibes');
-    raise exception 'FAIL: an off-list response shape was stored';
-  exception
-    when check_violation then
-      raise notice 'PASS: response shape is pinned to the set the code validates';
-  end;
-
-  begin
-    insert into public.thread_response_styles (thread_id, user_id, shape, voice)
-    values ('11111111-0000-4000-8000-000000000001',
-            'a0000000-0000-4000-8000-00000000000a', 'mirror and ask', 'shouting');
-    raise exception 'FAIL: an off-list mirroring voice was stored';
-  exception
-    when check_violation then
-      raise notice 'PASS: mirroring voice is pinned to the set the code validates';
   end;
 end
 $$;

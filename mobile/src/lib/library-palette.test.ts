@@ -72,5 +72,7 @@ describe('topicPalette', () => {
 
   it('falls back to the first topic for one it does not know', () => {
     expect(topicPalette('NotATopic')).toBe(TOPIC_PALETTES.Boundaries);
+    // A topic can come from a link into the app, and every object answers to these names.
+    for (const name of ['constructor', '__proto__', 'toString']) expect(topicPalette(name)).toBe(TOPIC_PALETTES.Boundaries);
   });
 });

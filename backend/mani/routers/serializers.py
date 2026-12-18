@@ -9,10 +9,8 @@ from typing import TYPE_CHECKING
 
 from mani.chat import pause as pause_mod
 from mani.config import get_settings
-from mani.db.exercises import Completion
 from mani.llm.schema import SmartPrompt
 from mani.models.api import (
-    CompletionOut,
     ExerciseOut,
     FeedbackOut,
     MessageOut,
@@ -139,15 +137,6 @@ def to_exercise(exercise: Exercise, audio_url: str | None, feedback: FeedbackOut
         recorded=exercise.audio_path is not None,
         audio_url=audio_url,
         feedback=feedback,
-    )
-
-
-def to_completion(completion: Completion) -> CompletionOut:
-    return CompletionOut(
-        id=completion.id,
-        exercise_id=completion.exercise_id,
-        helpful=completion.helpful,
-        completed_at=completion.completed_at,
     )
 
 

@@ -55,6 +55,6 @@ The FastAPI backend is a separate process (see [BACKEND.md](BACKEND.md)) at `htt
 Server-only environment variables (no `NEXT_PUBLIC_` prefix, so they never reach the browser bundle), in `web/.env.local` for development:
 
 - `MANI_API_URL` — the FastAPI backend's base URL (`lib/api/admin-fetch.ts`).
-- `SUPABASE_URL` and `SUPABASE_ANON_KEY` — the project's Auth, for the password sign-in and token refresh (`lib/auth/gotrue.ts`).
+- `SUPABASE_URL` and `SUPABASE_SECRET_KEY` — the project's Auth, for the password sign-in and token refresh (`lib/auth/gotrue.ts`). The key is a secret key (`sb_secret_…`), not the anon key: Supabase counts sign-ins and refreshes against the visitor's address, sent as `Sb-Forwarded-For`, only for a secret key, and only once "Enable IP address forwarding" is on in the project (Authentication > Rate Limits). Without that setting every visitor shares the web server's one limit.
 
 Auth: sign-in posts to a server action that exchanges email and password with Supabase Auth over fetch and keeps the tokens in httpOnly cookies (`lib/auth/session-cookies.ts`). `proxy.ts` (Next.js 16's middleware, matcher `/admin/:path*`) is the optimistic check: it sends a visitor with no session to sign-in and refreshes an expiring access token. `lib/auth/require-admin.ts` is the real check, on every read: it verifies the token with the auth server and requires `app_metadata.admin_role` to be `"admin"`, the claim the backend checks.

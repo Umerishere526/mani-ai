@@ -18,4 +18,5 @@ export {
 export { openConversation } from './open-conversation';
 export { openingMessages } from './opening';
 export { promptAction, type PromptAction } from './prompt-action';
+export { themeOpener } from './theme-opener';
 export { errorText, messageFromTurn, messageFromWire, messagesFromWire, threadFromWire } from './to-ui';

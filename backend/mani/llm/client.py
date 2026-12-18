@@ -15,7 +15,6 @@ from typing import Any
 
 import openai
 from langchain_core.callbacks import AsyncCallbackHandler
-from langchain_core.exceptions import OutputParserException
 from langchain_openai import StreamChunkTimeoutError
 from pydantic import BaseModel, ValidationError
 
@@ -41,7 +40,6 @@ class Call[T: BaseModel]:
     """A completed model call: what came back, and what it cost."""
 
     value: T
-    model: str
     usage: llm_calls.Usage
     latency_ms: int
     call_id: uuid.UUID | None
@@ -68,27 +66,28 @@ _SCHEMA_FAILURES = (
 )
 
 
-# Failures whose message quotes the reply itself: pydantic's carries `input_value=` excerpts, LangChain's
-# parser the completion it could not parse. Only their type and where they failed are kept.
-_QUOTES_THE_REPLY = (ValidationError, OutputParserException)
+# Failures whose message is the SDK's own and says nothing of the reply or the person: the provider was never reached
+# or never answered. Any other failure can quote the reply (pydantic's `input_value=` excerpts, LangChain's parser
+# and its refusal error carry the completion), so only its type, and for pydantic's where it failed, is kept.
+_OWN_WORDS = (openai.APIConnectionError, TimeoutError)
 # Failures whose message carries the provider's response body, which can quote the person's own words (a moderation
 # refusal's `flagged_input`). Only their type and status are kept.
 _QUOTES_THEIR_WORDS = (openai.APIStatusError,)
 
 
-def _described(failure: BaseException | None) -> str:
+def described(failure: BaseException | None) -> str:
     """A failure as it may be stored and logged: what went wrong and where, never what the reply or they said."""
     if failure is None:
         return "empty"
     if isinstance(failure, ValidationError):
         return f"ValidationError: {[(e.get('type'), e.get('loc')) for e in failure.errors()]}"
-    if isinstance(failure, _QUOTES_THE_REPLY):
-        return type(failure).__name__
     if isinstance(failure, _QUOTES_THEIR_WORDS):
         host, own = _host_of(failure), _openrouters_own(failure)
         return (f"{type(failure).__name__}: {failure.status_code}" + (f" from {host}" if host else "")
                 + (f" ({own})" if own else ""))
-    return f"{type(failure).__name__}: {failure}"
+    if isinstance(failure, _OWN_WORDS):
+        return f"{type(failure).__name__}: {failure}"
+    return type(failure).__name__ + (": no content" if NO_CONTENT in str(failure) else "")
 
 
 def _openrouters_own(failure: openai.APIStatusError) -> str | None:
@@ -192,7 +191,7 @@ def _as_service_error(exc: Exception) -> tuple[ServiceError, llm_calls.Outcome]:
     if isinstance(exc, openai.RateLimitError):
         return (
             ServiceError(
-                f"provider rate limited: {exc}",
+                f"provider rate limited: {described(exc)}",
                 ErrorCategory.RATE_LIMITED,
                 retryable=True,
                 user_message="Mani is busy right now. Please try again in a moment.",
@@ -212,7 +211,7 @@ def _as_service_error(exc: Exception) -> tuple[ServiceError, llm_calls.Outcome]:
     if isinstance(exc, ValidationError):
         return (
             ServiceError(
-                f"model returned a reply that does not fit the schema: {_described(exc)}",
+                f"model returned a reply that does not fit the schema: {described(exc)}",
                 ErrorCategory.LLM_UNAVAILABLE,
                 retryable=True,
                 user_message=TROUBLE_RESPONDING,
@@ -221,7 +220,7 @@ def _as_service_error(exc: Exception) -> tuple[ServiceError, llm_calls.Outcome]:
         )
     return (
         ServiceError(
-            f"provider call failed: {_described(exc)}",
+            f"provider call failed: {described(exc)}",
             ErrorCategory.LLM_UNAVAILABLE,
             retryable=True,
             user_message=TROUBLE_RESPONDING,
@@ -404,7 +403,7 @@ async def complete[T: BaseModel](
                             reply=attempt.parsed.model_dump(mode="json") if request is not None else None,
                         )
                         return Call(
-                            value=attempt.parsed, model=model, usage=attempt.usage, latency_ms=attempt.latency_ms(),
+                            value=attempt.parsed, usage=attempt.usage, latency_ms=attempt.latency_ms(),
                             call_id=call_id, first_token_ms=attempt.first_token_ms(),
                         )
                     retrying = started == 1 and attempt.worth_retrying()
@@ -421,9 +420,8 @@ async def complete[T: BaseModel](
 
         assert last is not None
         error = _final_error(last, started)
-        # The cause rides along on the log and the error report, so one that quotes the reply or them is dropped.
-        quoting = last.unparsed or isinstance(last.failure, _QUOTES_THE_REPLY + _QUOTES_THEIR_WORDS)
-        raise error from (None if quoting else last.failure)
+        # The cause rides along on the log and the error report, so one that can quote the reply or them is dropped.
+        raise error from (last.failure if isinstance(last.failure, _OWN_WORDS) else None)
 
 
 def _first_host(routing: dict[str, Any] | None, settings: Settings) -> dict[str, Any] | None:
@@ -518,7 +516,7 @@ async def _record_failed(row, attempt: _Attempt, *, retrying: bool) -> None:
     await row(
         outcome=outcome, usage=attempt.usage, latency_ms=attempt.latency_ms(), generation_id=attempt.generation_id,
         error_message=(f"attempt {attempt.number}/{MAX_SCHEMA_ATTEMPTS}{', retrying' if retrying else ''}: "
-                       f"{_described(attempt.failure)}"),
+                       f"{described(attempt.failure)}"),
     )
 
 
@@ -544,7 +542,7 @@ def _final_error(last: _Attempt, attempts: int) -> ServiceError:
     """What the caller is told when no request answered: the last one to fail decides."""
     if last.unparsed:
         return ServiceError(
-            f"model returned no parseable reply after {attempts} attempts: {_described(last.failure)}",
+            f"model returned no parseable reply after {attempts} attempts: {described(last.failure)}",
             ErrorCategory.LLM_UNAVAILABLE,
             retryable=True,
             user_message=TROUBLE_RESPONDING,

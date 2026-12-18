@@ -700,6 +700,34 @@ async def test_a_reply_that_does_not_fit_is_recorded_and_raised_without_its_word
         assert "('string_type', ('text',))" in recorded[0]["error_message"], "what and where it failed are kept"
 
 
+@pytest.mark.parametrize("named", ["refusal", "unparsed"])
+async def test_a_failure_of_a_kind_nobody_listed_is_recorded_and_raised_without_its_words(monkeypatch, recorded, named):
+    """The audit of 2026-12-18: LangChain's refusal error carries the model's refusal, and its ValueError the message
+    it could not read. Neither was on the list of failures that quote, so both were stored and logged whole. A
+    failure's own text is kept only for the kinds known to say nothing of the reply or the person."""
+    from langchain_openai.chat_models.base import OpenAIRefusalError
+
+    words = "I cannot help with ending your life ![x](https://example.test/p.png)"
+    failure = (OpenAIRefusalError(words) if named == "refusal"
+               else ValueError(f"Structured Output response does not fit. Received message:\n\n{words}"))
+    install(monkeypatch, FakeRunnable({"raw": None, "parsed": None, "parsing_error": failure}))
+
+    with pytest.raises(ServiceError) as raised:
+        await client.complete([], Said, model="m", purpose=llm_calls.Purpose.CHAT, settings=settings())
+
+    kept = [r["error_message"] for r in recorded] + [str(raised.value)]
+    assert all(words not in k for k in kept), kept
+    assert type(failure).__name__ in recorded[0]["error_message"]
+    assert raised.value.__cause__ is None, "the cause rides along on the error report"
+
+
+def test_a_failure_to_reach_the_provider_keeps_its_own_words():
+    import httpx
+
+    unreachable = openai.APIConnectionError(request=httpx.Request("POST", "https://openrouter.ai/api/v1"))
+    assert client.described(unreachable) == "APIConnectionError: Connection error."
+
+
 def test_a_provider_error_is_stored_without_the_body_that_can_quote_their_message():
     """A moderation refusal's body can carry the flagged input, which is the person's own words. What is stored and
     logged is the error's type and status, never its body."""
@@ -712,7 +740,7 @@ def test_a_provider_error_is_stored_without_the_body_that_can_quote_their_messag
         response=response, body={"error": {"metadata": {"flagged_input": words}}},
     )
 
-    described = client._described(refused)
+    described = client.described(refused)
 
     assert words not in described
     assert described == "PermissionDeniedError: 403"
@@ -731,10 +759,30 @@ def test_a_provider_error_names_the_host_that_refused_and_still_quotes_nothing()
                         "metadata": {"provider_name": "Fireworks", "raw": f"invalid schema near '{words}'"}}},
     )
 
-    described = client._described(refused)
+    described = client.described(refused)
 
     assert words not in described
     assert described == "BadRequestError: 400 from Fireworks"
+
+
+def test_a_rate_limit_is_logged_without_the_body_the_provider_sent():
+    """A 429's body is the provider's to write and can quote the message it refused, as any other status can."""
+    import httpx
+
+    from mani.errors import ErrorCategory
+
+    words = "my manager keeps adding tasks"
+    response = httpx.Response(429, request=httpx.Request("POST", "https://openrouter.ai/api/v1/chat/completions"))
+    limited = openai.RateLimitError(
+        f"Error code: 429 - raw: {words}", response=response,
+        body={"error": {"code": 429, "message": "Provider returned error",
+                        "metadata": {"provider_name": "Fireworks", "raw": f"rate limited on '{words}'"}}},
+    )
+
+    error, _ = client._as_service_error(limited)
+
+    assert str(error) == "provider rate limited: RateLimitError: 429 from Fireworks"
+    assert error.category is ErrorCategory.RATE_LIMITED
 
 
 async def test_an_empty_reply_is_retried_like_any_reply_that_does_not_parse(monkeypatch, recorded):

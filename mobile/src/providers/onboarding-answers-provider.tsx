@@ -3,6 +3,8 @@
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { useSession } from '@/hooks/useSession';
+import { withOwner } from '@/lib/onboarding/answers-owner';
 import { EMPTY_ANSWERS, type OnboardingAnswers } from '@/types/onboarding';
 
 const STORAGE_KEY = 'mani.onboarding.answers';
@@ -20,12 +22,13 @@ const OnboardingAnswersContext = createContext<OnboardingAnswersContextValue | n
 export function OnboardingAnswersProvider({ children }: { children: ReactNode }) {
   const [answers, setAnswers] = useState<OnboardingAnswers>(EMPTY_ANSWERS);
   const [isLoaded, setIsLoaded] = useState(false);
+  const signedInEmail = useSession().session?.user?.email;
 
   useEffect(() => {
     let isCurrent = true;
     AsyncStorage.getItem(STORAGE_KEY)
       .then((stored) => {
-        if (isCurrent && stored) setAnswers({ ...EMPTY_ANSWERS, ...(JSON.parse(stored) as Partial<OnboardingAnswers>) });
+        if (isCurrent && stored) setAnswers({ ...EMPTY_ANSWERS, ...withOwner(JSON.parse(stored) as Partial<OnboardingAnswers>) });
       })
       .catch(() => undefined)
       .finally(() => {
@@ -44,7 +47,8 @@ export function OnboardingAnswersProvider({ children }: { children: ReactNode })
   const value: OnboardingAnswersContextValue = {
     answers,
     isLoaded,
-    update: (change) => persist({ ...answers, ...change }),
+    // An answer given while signed in is that account's; before an account exists, sign-up marks whose they are.
+    update: (change) => persist({ ...answers, ...change, ...(signedInEmail ? { accountEmail: signedInEmail } : {}) }),
     clear: () => {
       setAnswers(EMPTY_ANSWERS);
       AsyncStorage.removeItem(STORAGE_KEY).catch(() => undefined);

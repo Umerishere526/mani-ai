@@ -10,7 +10,7 @@ import logging
 from mani import summarize
 from mani.auth.jwt import Claims
 from mani.chat import turn as chat_turn
-from mani.db import pool, threads
+from mani.db import llm_call_contents, pool, threads, turn_traces
 
 logger = logging.getLogger(__name__)
 
@@ -39,14 +39,22 @@ async def follow_ups(limit: int = LIMIT) -> int:
     return ran
 
 
+async def expired_words() -> int:
+    """Remove the prompts, replies and raw replies kept for a review once past their time; how many went. They carry
+    people's words, and nothing else removes them while no call is being recorded."""
+    async with pool.as_admin() as conn:
+        return await llm_call_contents.expire(conn) + await turn_traces.expire(conn)
+
+
 async def run() -> dict[str, int | None]:
-    """Every catch-up, side by side: summaries fallen behind and follow-ups never asked for.
-    Each count is None for a job stopped at the run's budget."""
-    summaries, ran = await asyncio.gather(
+    """Every catch-up, side by side: summaries fallen behind, follow-ups never asked for, and kept words past
+    their time. Each count is None for a job stopped at the run's budget."""
+    summaries, ran, expired = await asyncio.gather(
         _within_budget("summaries", summarize.reconcile_due(limit=LIMIT)),
         _within_budget("follow-ups", follow_ups()),
+        _within_budget("expired words", expired_words()),
     )
-    return {"summaries": summaries, "follow_ups": ran}
+    return {"summaries": summaries, "follow_ups": ran, "expired": expired}
 
 
 async def _within_budget(job: str, work) -> int | None:

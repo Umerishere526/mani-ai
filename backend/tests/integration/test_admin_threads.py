@@ -100,6 +100,17 @@ async def test_a_missing_thread_is_not_read_and_not_logged(conn):
     ) == 0
 
 
+async def test_the_read_log_outlives_the_admins_account_and_still_says_who_read(conn):
+    """An admin can delete their own account, and one who has left is removed: neither erases what they read."""
+    thread_id = await _thread(conn, ALICE, "Theirs", [("user", "hi")])
+    await admin_threads.read_transcript(conn, thread_id, ADMIN)
+
+    await conn.execute("delete from auth.users where id = $1", ADMIN)
+
+    logged = await conn.fetch("select admin_id, admin_email from admin.thread_reads where thread_id = $1", thread_id)
+    assert [(r["admin_id"], r["admin_email"]) for r in logged] == [(None, "admin-d1@t.test")]
+
+
 async def test_the_read_log_goes_with_the_persons_account(conn):
     thread_id = await _thread(conn, ALICE, "Theirs", [("user", "hi")])
     await admin_threads.read_transcript(conn, thread_id, ADMIN)

@@ -1,4 +1,4 @@
-# ABOUTME: The exercise catalog and its topics, a user's completions, and their 👍/👎 on each exercise.
+# ABOUTME: The exercise catalog and its topics, and a user's 👍/👎 on each exercise.
 # ABOUTME: Audio paths never leave the backend; clients get a short-lived signed link.
 
 import uuid
@@ -12,14 +12,12 @@ from mani.db import exercises as exercises_db
 from mani.db.deps import UserConn
 from mani.errors import ErrorCategory, ServiceError
 from mani.models.api import (
-    CompletionIn,
-    CompletionOut,
     ExerciseOut,
     FeedbackIn,
     FeedbackOut,
     TopicOut,
 )
-from mani.routers.serializers import to_completion, to_exercise
+from mani.routers.serializers import to_exercise
 from mani.storage import signed_audio_urls
 
 router = APIRouter(prefix="/v1/exercises", tags=["exercises"])
@@ -48,21 +46,6 @@ async def daily_practice(user: CurrentUser, conn: UserConn) -> list[ExerciseOut]
 async def list_topics(user: CurrentUser, conn: UserConn) -> list[TopicOut]:
     """The library's topics in the client's order, each with its blurb."""
     return [TopicOut(**t.model_dump()) for t in await exercises_db.list_topics(conn)]
-
-
-@router.get("/completions", response_model=list[CompletionOut])
-async def list_completions(user: CurrentUser, conn: UserConn) -> list[CompletionOut]:
-    return [to_completion(c) for c in await exercises_db.list_completions(conn, user.user_id)]
-
-
-@router.post("/completions", response_model=CompletionOut, status_code=201)
-async def complete(
-    user: CurrentUser, conn: UserConn, body: CompletionIn
-) -> CompletionOut:
-    completion = await exercises_db.record_completion(
-        conn, user.user_id, body.exercise_id, body.helpful
-    )
-    return to_completion(completion)
 
 
 @router.get("/{exercise_id}", response_model=ExerciseOut)

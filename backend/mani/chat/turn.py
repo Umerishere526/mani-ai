@@ -27,7 +27,7 @@ from mani.chat.reply import TurnReply, as_sent, shaped, shows_acknowledgement
 from mani.chat.techniques import OFFERING, STEPS
 from mani.config import get_settings
 from mani.text import copies_last_reply
-from mani.db import llm_calls, messages as messages_db, pauses, profiles, threads
+from mani.db import attempts, llm_calls, messages as messages_db, pauses, pool, profiles, threads
 from mani.errors import TROUBLE_RESPONDING, ErrorCategory, ServiceError
 from mani.llm import client
 from mani.llm.schema import SmartPrompt
@@ -141,7 +141,7 @@ async def _turn(
     config: cache.Config, answer_failure: bool, edited_from: str | None,
 ) -> Turn:
     settings = get_settings()
-    if (duplicate := await _arrival(conn, claims, thread_id, client_message_id)) is not None:
+    if (duplicate := await _arrival(conn, claims, thread_id, content, client_message_id)) is not None:
         return duplicate
     await threads.lock(conn, thread_id)
     ctx = await threads.load_turn_context(conn, thread_id, claims.user_id)
@@ -230,12 +230,9 @@ async def _respond(
         return await _copied_back(conn, ctx, content, client_message_id)
     # What help a message code answers without the model names: a refusal for a limit, or the words for no reply.
     urgency = danger.urgency(in_danger=before is safety.State.DANGER, shown=stood.shown, held=holding)
-    if urgency is safety.Urgency.ORDINARY:
-        await within_limits(conn, claims.user_id, settings, urgency=urgency)
-    elif not holding or stood.track or before is safety.State.DANGER:
-        # The safety track, and a conversation held in danger outside it, keep the
-        # minute's limit, whose refusal names the help that fits, and never the day's (V2, Part Two 12 and 13).
-        await within_limits(conn, claims.user_id, settings, urgency=urgency, daily=False)
+    # A turn on safety keeps the minute's limit, whose refusal names the help that fits, and never the day's (V2,
+    # Part Two 12 and 13).
+    limits = Limits(urgency=urgency, daily=urgency is safety.Urgency.ORDINARY)
 
     wants_title = ctx.thread.message_count >= TITLE_AFTER_MESSAGES and not ctx.thread.title
     held = holding
@@ -285,6 +282,7 @@ async def _respond(
         too_early=now == phase.UNDERSTAND and not record.get(rec.PENDING_REQUEST),
         leaving_system=leaving,
         as_sent=functools.partial(as_sent, style=style_name, their_messages=messages_sent, on_safety=holding),
+        limits=limits,
     )
     if call is None:
         return await _unanswered(conn, ctx, content, crisis.FAILED[urgency], before=before, tapped=tapped, client_message_id=client_message_id,
@@ -317,7 +315,6 @@ async def _restricted(
         await threads.apply(conn, ctx.thread.id, ctx.thread.user_id, threads.ThreadUpdates(conversation_style=style))
         return await _restricted_reply(conn, ctx, content, fixed, active, lead, client_message_id, selected=content)
     urgent = safety.Urgency.EMERGENCY if lead == "911" else safety.Urgency.SUPPORT
-    await within_limits(conn, claims.user_id, settings, urgency=urgent, daily=False)
     record = dict(ctx.thread.understanding or {})
     style_name = resolve_style(
         ctx.thread.conversation_style.value if ctx.thread.conversation_style else None,
@@ -342,6 +339,7 @@ async def _restricted(
         thread_id=ctx.thread.id, prompt_version_id=None,
         owes_question=False, drops_question=lambda _reply: False, too_early=False, during_pause=active.id,
         as_sent=functools.partial(as_sent, style=style_name, their_messages=person_messages(ctx), on_safety=True),
+        limits=Limits(urgency=urgent, daily=False),
     )
     if call is None:
         return await _restricted_reply(conn, ctx, content, fixed, active, lead, client_message_id,
@@ -562,7 +560,7 @@ async def _apply(
     fixed_period = judgment.pausing and danger.timed(
         judgment.pause, danger.until_resolved_rows(settings.crisis_until_resolved))
     lead = _lead(text, response) if judgment.pausing or judgment.surfaces else None
-    paused = await _pause_writes(conn, ctx, judgment, reply, check=check, answering=answering, pair=pair,
+    paused = await _pause_writes(conn, ctx, judgment, check=check, answering=answering, pair=pair,
                                  seconds=settings.crisis_pause_seconds if fixed_period else 0,
                                  emergency=lead == "911")
     if paused is not None:
@@ -728,7 +726,7 @@ async def _record_alert(conn, ctx, stood, judgment, pair, paused, lead: str | No
                               resource_shown=lead, pause_id=paused.id)
 
 
-async def _pause_writes(conn, ctx, judgment, reply: TurnReply, *, check, answering, pair, seconds, emergency: bool):
+async def _pause_writes(conn, ctx, judgment, *, check, answering, pair, seconds, emergency: bool):
     """A reassessment that is done marks its pause checked, so no conversation welcomes them back for it again; a
     pausing turn starts a pause, which keeps the danger it rests on and whether 911 led when it began."""
     if pair.was_duplicate:
@@ -741,7 +739,7 @@ async def _pause_writes(conn, ctx, judgment, reply: TurnReply, *, check, answeri
     return None
 
 
-async def _arrival(conn, claims: Claims, thread_id, client_message_id) -> Turn | None:
+async def _arrival(conn, claims: Claims, thread_id, content: str, client_message_id) -> Turn | None:
     """The lock before anything is read: a retry waits for the first request and gets its stored reply."""
     if client_message_id is not None:
         await conn.execute("select pg_advisory_xact_lock(hashtextextended($1, 0))",
@@ -755,9 +753,10 @@ async def _arrival(conn, claims: Claims, thread_id, client_message_id) -> Turn |
     if str(user_message.thread_id) != str(thread_id):
         raise ServiceError(f"client_message_id {client_message_id} already used in thread {user_message.thread_id}",
                            ErrorCategory.CONFLICT, user_message="That message was already sent in another conversation.")
-    if reply_message is not None and crisis.unread(reply_message.content):
+    if reply_message is not None and crisis.unread(reply_message.content) and content == user_message.content:
         # The model never answered this message, so the retry runs the turn instead of repeating the fixed words, from
         # the state before it. Only the conversation's last turn can be taken back; any other keeps its stored reply.
+        # Other words under the id are not the retry: replacing a message is an edit, which has its own checks.
         try:
             await rewind.undo_last_turn(conn, claims.user_id, thread_id, user_message.id)
             return None
@@ -857,18 +856,29 @@ async def _copied_back(conn, ctx, content: str, client_message_id) -> Turn:
                 title=ctx.thread.title, was_duplicate=pair.was_duplicate, trace={"copied_back": True})
 
 
-async def within_limits(conn: asyncpg.Connection, user_id: str, settings, *, urgency: safety.Urgency,
-                        daily: bool = True) -> None:
-    """Refuse a paid reply past the day's (unless `daily` is False) or the minute's limit, counted from the messages
-    they sent. No model judges the message before the refusal, so the minute's refusal names the help `urgency` calls
-    for; the day's is only ever met in an ordinary conversation and names none."""
-    for limit, window, user_message in (
-        (settings.daily_message_limit if daily else 0, dt.timedelta(hours=24), crisis.DAILY_LIMIT),
-        (settings.minute_message_limit, dt.timedelta(minutes=1), crisis.TOO_FAST[urgency]),
-    ):
-        if limit and await messages_db.count_from_user_since(conn, user_id, window) >= limit:
-            raise ServiceError(f"user {user_id} reached the limit of {limit} per {window}", ErrorCategory.RATE_LIMITED,
-                               retryable=True, user_message=user_message)
+@dataclass(frozen=True)
+class Limits:
+    """The limits one paid reply is held to: the minute's always, the day's unless `daily` is False. No model judges
+    the message before a refusal, so the minute's refusal names the help `urgency` calls for; the day's is only ever
+    met in an ordinary conversation and names none."""
+
+    urgency: safety.Urgency
+    daily: bool = True
+
+
+async def within_limits(claims: Claims, limits: Limits) -> None:
+    """Count this paid reply for the person, or refuse it past the day's or the minute's limit. Called once the turn
+    is known to need the model and before the model is asked (runner.run), in a transaction of its own, so a reply
+    is counted whatever becomes of it: stored, replaced by an edit or a retry, or thrown away at the write."""
+    settings = get_settings()
+    async with pool.as_user(claims) as conn:
+        reached = await attempts.reserve(
+            conn, claims.user_id, attempts.Kind.CHAT, minute_limit=settings.minute_message_limit,
+            daily_limit=settings.daily_message_limit if limits.daily else 0)
+    if reached is not None:
+        user_message = crisis.DAILY_LIMIT if reached is attempts.Reached.DAY else crisis.TOO_FAST[limits.urgency]
+        raise ServiceError(f"user {claims.user_id} reached the {reached.value}'s limit of paid replies",
+                           ErrorCategory.RATE_LIMITED, retryable=True, user_message=user_message)
 
 
 def conversation(history: list[Message]) -> list[dict[str, str]]:

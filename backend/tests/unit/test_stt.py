@@ -1,13 +1,18 @@
 # ABOUTME: Checks the voice translation call is routed and configured like every chat call.
 # ABOUTME: A transcript is what the person said, so it must reach only the providers chat may.
 
+import io
+from contextlib import asynccontextmanager
 from types import SimpleNamespace
 
 import pytest
+from starlette.datastructures import UploadFile
 
 from mani import stt
+from mani.auth.jwt import Claims
 from mani.config import Settings
 from mani.errors import ErrorCategory, ServiceError
+from mani.routers import transcribe as route
 
 
 def settings() -> Settings:
@@ -78,6 +83,51 @@ async def test_the_translation_says_how_hard_to_think(monkeypatch):
     assert "temperature" not in request
 
 
+async def test_a_transcription_the_provider_refuses_is_logged_without_the_body_it_sent(monkeypatch):
+    import httpx
+    import openai
+
+    words = "I told my manager no"
+    response = httpx.Response(400, request=httpx.Request("POST", "https://openrouter.ai/api/v1/audio/transcriptions"))
+    refused = openai.BadRequestError(
+        f"Error code: 400 - raw: {words}", response=response,
+        body={"error": {"code": 400, "message": "Provider returned error", "metadata": {"raw": words}}},
+    )
+
+    async def create(**_):
+        raise refused
+
+    monkeypatch.setattr(stt, "_http", lambda _: SimpleNamespace(
+        audio=SimpleNamespace(transcriptions=SimpleNamespace(create=create))
+    ))
+    with pytest.raises(ServiceError) as raised:
+        await stt.transcribe(b"audio", "a.m4a", settings=settings())
+
+    assert str(raised.value) == "transcription call failed: BadRequestError: 400"
+    # The log and the error report print the cause with the error, body and all.
+    assert raised.value.__cause__ is None and raised.value.__suppress_context__
+
+
+async def test_a_translation_the_provider_refuses_is_logged_without_what_they_said(monkeypatch, caplog):
+    import httpx
+    import openai
+
+    words = "Hola, estoy cansado."
+    response = httpx.Response(400, request=httpx.Request("POST", "https://openrouter.ai/api/v1/chat/completions"))
+
+    async def create(**_):
+        raise openai.BadRequestError(f"Error code: 400 - raw: {words}", response=response, body={"raw": words})
+
+    monkeypatch.setattr(stt, "_http", lambda _: SimpleNamespace(
+        chat=SimpleNamespace(completions=SimpleNamespace(create=create))
+    ))
+    with caplog.at_level("WARNING"):
+        assert await stt._translate_to_english(words, settings()) == words
+
+    assert "BadRequestError: 400" in caplog.text
+    assert words not in caplog.text and "Traceback" not in caplog.text
+
+
 async def test_a_recording_vercel_would_refuse_is_refused_in_our_own_shape_before_the_provider(monkeypatch):
     """Vercel turns away a request body past 4.5 MB with a 413 of its own; the backend's ceiling sits below that, so
     the client gets the one error shape it branches on, and nothing reaches the provider."""
@@ -88,3 +138,27 @@ async def test_a_recording_vercel_would_refuse_is_refused_in_our_own_shape_befor
     with pytest.raises(ServiceError) as refused:
         await stt.transcribe(b"a" * (stt.MAX_AUDIO_BYTES + 1), "clip.m4a", settings=settings())
     assert refused.value.category is ErrorCategory.INVALID_REQUEST and transcriptions.sent == []
+
+
+async def test_an_upload_past_the_ceiling_is_never_read_whole_into_memory(monkeypatch):
+    """The ceiling is checked on the bytes in hand, so the route takes one byte past it and no more: enough for the
+    refusal, however large the upload."""
+    taken: list[int] = []
+
+    async def too_long(audio_bytes: bytes, filename: str) -> str:
+        taken.append(len(audio_bytes))
+        return ""
+
+    @asynccontextmanager
+    async def no_database(_claims):
+        yield None
+
+    async def within_limits(*_, **__):
+        return None
+
+    monkeypatch.setattr(stt, "transcribe", too_long)
+    monkeypatch.setattr(route.pool, "as_user", no_database)
+    monkeypatch.setattr(route.attempts, "reserve", within_limits)
+    upload = UploadFile(io.BytesIO(b"a" * (stt.MAX_AUDIO_BYTES * 2)), filename="clip.m4a")
+    await route.transcribe(user=Claims.acting_as("a0000000-0000-4000-8000-0000000000d1"), file=upload)
+    assert taken == [stt.MAX_AUDIO_BYTES + 1]

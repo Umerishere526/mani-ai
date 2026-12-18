@@ -44,6 +44,7 @@ def render_account(role: str) -> None:
     st.caption(f"backend: {mani.API_BASE_URL}")
     st.caption(f"signed in: {st.session_state.email} ({role})")
     if st.button("Sign out", use_container_width=True):
+        mani.sign_out(st.session_state.client.session)
         session_store.end()
         st.session_state.clear()
         st.rerun()

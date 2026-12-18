@@ -6,9 +6,9 @@ from typing import Annotated
 from fastapi import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from mani.auth.jwt import Claims, verify_token
+from mani.auth.jwt import ADMIN_ROLE, Claims, verify_token
 from mani.chat.pause import paused_error
-from mani.db import pauses, pool
+from mani.db import pauses, pool, sessions
 from mani.errors import ErrorCategory, ServiceError
 
 # auto_error=False so a missing header raises our own error shape rather than FastAPI's.
@@ -27,13 +27,27 @@ def current_user(
     return verify_token(credentials.credentials)
 
 
-def require_admin(user: Annotated[Claims, Depends(current_user)]) -> Claims:
+async def require_admin(user: Annotated[Claims, Depends(current_user)]) -> Claims:
+    """An admin reads every person's conversations, so the token's word is not enough: it stays valid until it
+    expires, after a sign-out, a deleted account or a removed grant. The token is asked first, so anyone it does
+    not call an admin is refused before the database is reached."""
+    forbidden = ServiceError(
+        f"user {user.user_id} is not an admin",
+        ErrorCategory.FORBIDDEN,
+        user_message="You do not have access to this.",
+    )
     if not user.is_admin:
+        raise forbidden
+    async with pool.as_admin() as conn:
+        signed_in, role = await sessions.admin_standing(conn, user.user_id, user.raw.get("session_id"))
+    if not signed_in:
         raise ServiceError(
-            f"user {user.user_id} is not an admin",
-            ErrorCategory.FORBIDDEN,
-            user_message="You do not have access to this.",
+            f"admin {user.user_id} used a token whose session has ended",
+            ErrorCategory.UNAUTHENTICATED,
+            user_message="Your session has expired. Please sign in again.",
         )
+    if role != ADMIN_ROLE:
+        raise forbidden
     return user
 
 

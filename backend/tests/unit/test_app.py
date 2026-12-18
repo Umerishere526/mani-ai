@@ -210,3 +210,41 @@ def test_the_warning_that_quotes_every_chat_reply_is_kept_out_of_the_log():
         warnings.warn(quoting, UserWarning)
         with pytest.raises(UserWarning):
             warnings.warn("any other warning", UserWarning)
+
+
+@pytest.mark.parametrize("declared", [True, False], ids=["content-length", "chunked"])
+def test_a_body_past_the_ceiling_is_refused_before_it_is_all_received(client, declared):
+    """The audit of 2026-12-18: an upload was parsed and spooled to disk whole before anything checked its size, on
+    any host that sets no limit of its own. The ceiling holds whether or not the request says how long it is."""
+    from fastapi import Request
+
+    from mani.body_limit import MAX_BODY_BYTES
+
+    app: FastAPI = client.app
+    received = []
+
+    @app.post("/swallow")
+    async def swallow(request: Request):
+        async for chunk in request.stream():
+            received.append(len(chunk))
+        return {}
+
+    megabyte = b"0" * 1024 * 1024
+    pieces = [megabyte] * (MAX_BODY_BYTES // len(megabyte) + 3)
+    response = client.post("/swallow", content=b"".join(pieces) if declared else iter(pieces))
+
+    assert response.status_code == 422
+    assert response.json()["error"]["category"] == ErrorCategory.INVALID_REQUEST
+    assert sum(received) <= MAX_BODY_BYTES
+
+
+def test_a_body_under_the_ceiling_is_read_whole(client):
+    from fastapi import Request
+
+    app: FastAPI = client.app
+
+    @app.post("/swallow")
+    async def swallow(request: Request):
+        return {"bytes": len(await request.body())}
+
+    assert client.post("/swallow", content=b"0" * 1024).json() == {"bytes": 1024}

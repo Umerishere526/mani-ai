@@ -11,6 +11,7 @@ from streamlit.testing.v1 import AppTest
 
 import client as mani
 from admin_view import gap
+from shown_text import plain, shown
 
 
 def _token(app_metadata: dict) -> str:
@@ -89,7 +90,7 @@ def test_an_admin_gets_the_viewer_with_no_way_to_send_anything():
     assert not app.chat_input
     assert app.title[0].value == "🧠 Beta conversations"
     assert [e.label for e in app.sidebar.expander] == [
-        "Sam · beta@test.dev · 2 conversations", "🚨 other@test.dev · 1 conversation",
+        f"Sam · {plain('beta@test.dev')} · 2 conversations", f"🚨 {plain('other@test.dev')} · 1 conversation",
     ]
     assert [b.label for b in app.sidebar.button] == [
         "Sign out", "Work stress (Directive)", "Sleep", "🚨 Exams (Directive)",
@@ -104,7 +105,7 @@ def test_an_open_transcript_shows_every_message_with_the_time_since_the_one_befo
     captions = [c.value for c in app.caption]
     assert any(c.endswith("+2m") for c in captions)
     assert any(c.endswith("+9s") for c in captions)
-    assert [m.markdown[0].value for m in app.chat_message] == [m["content"] for m in MESSAGES]
+    assert [m.markdown[0].value for m in app.chat_message] == [shown(m) for m in MESSAGES]
 
 
 @pytest.mark.parametrize(

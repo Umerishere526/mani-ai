@@ -145,6 +145,22 @@ def refresh(session: Session) -> Session:
     return _session(response.json())
 
 
+def sign_out(session: Session) -> None:
+    """End the session at Supabase, so no copy of its tokens works afterwards. Supabase refuses an expired access
+    token, so one past its time is renewed first. Best effort: signing out here never waits on Supabase agreeing."""
+    def logout(access_token: str) -> requests.Response:
+        return requests.post(
+            f"{SUPABASE_URL}/auth/v1/logout",
+            headers={"apikey": SUPABASE_ANON_KEY, "Authorization": f"Bearer {access_token}"}, timeout=10,
+        )
+
+    try:
+        if logout(session.access_token).status_code in (401, 403):
+            logout(refresh(session).access_token)
+    except (RuntimeError, requests.RequestException):
+        pass
+
+
 @dataclass
 class ManiClient:
     """Every call here is exactly what a real client's chat screen would make."""
@@ -359,7 +375,7 @@ async def framework_debug_state(thread_id: str) -> dict[str, Any] | None:
     conn = await asyncpg.connect(DATABASE_URL)
     try:
         row = await conn.fetchrow(
-            "select framework_id, outcome, phase, at_message_count, physical_response, conversation_effect "
+            "select framework_id, outcome, phase, at_message_count "
             "from public.thread_technique_state where thread_id = $1",
             uuid.UUID(thread_id),
         )

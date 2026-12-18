@@ -48,7 +48,8 @@ To make an account an admin, sign it up here first, then from `backend/`:
 source .venv/bin/activate && python scripts/grant_admin.py admin@example.com
 ```
 
-It takes effect at the account's next sign-in (or a reload, which refreshes the token). `--revoke` undoes it.
+It takes effect at the account's next sign-in (or a reload, which refreshes the token). `--revoke` undoes it, and
+the backend refuses the account's admin requests from the next one, whatever its token still says.
 Several admins are fine; each is granted the same way.
 
 ## Deploying this
@@ -59,7 +60,15 @@ One thing to set beyond the environment variables above.
 sign-in, so a reload is recognised by that instance. On one container - how this tool is run - that
 is every reload. Behind more than one replica a reload that lands elsewhere falls back to the login
 screen, which is no worse than not having this at all and never an error. `CHAT_TESTER_SESSION_DIR`
-points it at a mounted volume so sessions survive a restart.
+points it at a mounted volume so sessions survive a restart. The directory must belong to the user the
+tester runs as: it is made readable by that user only, and one that belongs to somebody else is not
+used, so a reload there falls back to the login screen.
+
+The browser holds only the key to that file, in a cookie (`mani_tester_session`) the page sets itself. The key
+is never in the URL, so a link, a bookmark or a screenshot of the page signs nobody in. Whoever holds the cookie
+is signed in as that account until sign-out or seven days pass, so serve the page over HTTPS. Over HTTPS the
+cookie is named `__Host-mani_tester_session`, which a browser accepts from this host only: a site beside the
+tester under the same parent domain cannot set one for it.
 
 Leave `CHAT_TESTER_DEV_MODE` unset on anything a client sees, and remember sign-up is open to
 anyone who can reach the page: every new account can spend model credit.

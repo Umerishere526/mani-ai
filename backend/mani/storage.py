@@ -9,16 +9,13 @@ import uuid
 
 import httpx
 
-from mani.config import get_settings
+from mani import supabase_service
 from mani.errors import ErrorCategory, ServiceError
 
 logger = logging.getLogger(__name__)
 
 BUCKET = "exercises"
 SIGNED_URL_TTL_SECONDS = 3600
-
-_client: httpx.AsyncClient | None = None
-
 
 def audio_path_for(filename: str) -> str:
     """Where an uploaded MP3 is stored: its name as a slug plus a random suffix, so an upload never replaces
@@ -34,20 +31,6 @@ def audio_path_for(filename: str) -> str:
     return f"{slug}-{uuid.uuid4().hex[:8]}.mp3"
 
 
-def _http() -> httpx.AsyncClient:
-    global _client
-    if _client is None:
-        _client = httpx.AsyncClient(timeout=10.0)
-    return _client
-
-
-async def close() -> None:
-    global _client
-    if _client is not None:
-        await _client.aclose()
-        _client = None
-
-
 async def signed_audio_urls(paths: list[str]) -> dict[str, str]:
     """Time-limited links to many audio files, signed in one request, keyed by path.
 
@@ -57,16 +40,12 @@ async def signed_audio_urls(paths: list[str]) -> dict[str, str]:
     if not paths:
         return {}
 
-    settings = get_settings()
-    base = settings.supabase_url.rstrip("/")
+    base = supabase_service.base_url()
     try:
-        response = await _http().post(
+        response = await supabase_service.http().post(
             f"{base}/storage/v1/object/sign/{BUCKET}",
             json={"expiresIn": SIGNED_URL_TTL_SECONDS, "paths": [path.lstrip("/") for path in paths]},
-            headers={
-                "Authorization": f"Bearer {settings.supabase_service_role_key}",
-                "apikey": settings.supabase_service_role_key,
-            },
+            headers=supabase_service.headers(),
         )
         response.raise_for_status()
         signed = response.json()
@@ -90,15 +69,11 @@ async def signed_upload_url(path: str) -> str:
     Unlike a playback link this never degrades: an admin who gets no link has nothing uploaded, so a refusal
     is an error they see and can retry.
     """
-    settings = get_settings()
-    base = settings.supabase_url.rstrip("/")
+    base = supabase_service.base_url()
     try:
-        response = await _http().post(
+        response = await supabase_service.http().post(
             f"{base}/storage/v1/object/upload/sign/{BUCKET}/{path}",
-            headers={
-                "Authorization": f"Bearer {settings.supabase_service_role_key}",
-                "apikey": settings.supabase_service_role_key,
-            },
+            headers=supabase_service.headers(),
         )
         response.raise_for_status()
         url = response.json()["url"]
