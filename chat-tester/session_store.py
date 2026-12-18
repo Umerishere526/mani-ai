@@ -104,14 +104,14 @@ def remember(session: mani.Session, email: str, key: str | None = None) -> str |
 
 
 def recall(key: str) -> Stored | None:
-    """What was stored under this key, if it is still there and still fresh."""
+    """What was stored under this key, if it is still there and still fresh. Nothing is read from a directory that
+    is not this user's alone: a session found there could be one somebody else put in."""
     try:
         path = _path(key)
     except ValueError:
         return None
-    if not path.exists():
-        return None
     try:
+        _private_store()
         payload = json.loads(path.read_text())
     except (json.JSONDecodeError, OSError):
         return None

@@ -58,3 +58,14 @@ def test_over_https_the_cookie_is_one_only_this_host_can_set():
     assert session_store.cookie_name("http://localhost:8501/") == session_store.COOKIE
     script = session_store.cookie_script("abc123")
     assert f'(location.protocol === "https:" ? "__Host-" : "") + "{session_store.COOKIE}=abc123' in script
+
+
+def test_nothing_is_read_from_a_directory_somebody_else_made(tmp_path, monkeypatch):
+    """The audit of 2026-12-18: only storing checked whose the directory is, so a session somebody else put there
+    was read back and signed the visitor in as them."""
+    monkeypatch.setattr(session_store, "STORE", tmp_path)
+    key = session_store.remember(session_store.mani.Session("u1", access_token="a", refresh_token="r"), "a@test.dev")
+    assert session_store.recall(key) is not None
+    monkeypatch.setattr(session_store.os, "getuid", lambda: tmp_path.stat().st_uid + 1)
+
+    assert session_store.recall(key) is None
