@@ -56,3 +56,21 @@ async def test_a_token_that_says_admin_stops_working_once_the_grant_or_the_sessi
         await conn.execute("delete from auth.sessions where id = $1", SESSION)
     signed_out = await admin_api.get("/v1/admin/prompts")
     assert signed_out.status_code == 401 and signed_out.json()["error"]["category"] == "unauthenticated"
+
+
+@pytest.mark.parametrize("locked_out", ["banned_until = now() + interval '1 day'", "deleted_at = now()"])
+async def test_an_admin_who_is_banned_or_deleted_reads_nothing_though_the_session_row_remains(admin_api, locked_out):
+    """The audit of 2026-12-18: the check read the grant and the session and not whether the account still stands."""
+    async with pool.as_admin() as conn:
+        await conn.execute(f"update auth.users set {locked_out} where id = $1", ADMIN)
+
+    refused = await admin_api.get("/v1/admin/prompts")
+
+    assert refused.status_code == 403 and refused.json()["error"]["category"] == "forbidden"
+
+
+async def test_an_admin_whose_ban_has_run_out_reads_again(admin_api):
+    async with pool.as_admin() as conn:
+        await conn.execute("update auth.users set banned_until = now() - interval '1 minute' where id = $1", ADMIN)
+
+    assert (await admin_api.get("/v1/admin/prompts")).status_code == 200
