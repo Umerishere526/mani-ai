@@ -42,6 +42,15 @@ export function createSessionManager({
   let loading: Promise<void> | null = null;
   let refreshing: Promise<string | null> | null = null;
   const listeners = new Set<() => void>();
+  // One change to the held session at a time, so a check of who is signed in still holds when its write lands: a
+  // sign-out never runs in the middle of a renewed session being stored.
+  let changing: Promise<unknown> = Promise.resolve();
+
+  function oneAtATime<T>(change: () => Promise<T>): Promise<T> {
+    const changed = changing.then(change);
+    changing = changed.catch(() => undefined);
+    return changed;
+  }
 
   function setState(next: SessionState) {
     state = next;
@@ -85,14 +94,18 @@ export function createSessionManager({
     if (!current) return null;
     try {
       const renewed = await auth.refresh(current.refreshToken);
-      // A sign-out, or another sign-in, while the request was away: the answer is for a session no longer held.
-      if (state.session !== current) return null;
-      await keep(renewed);
-      return renewed.accessToken;
+      return await oneAtATime(async () => {
+        // A sign-out, or another sign-in, while the request was away: the answer is for a session no longer held.
+        if (state.session !== current) return null;
+        await keep(renewed);
+        return renewed.accessToken;
+      });
     } catch (error) {
       // Offline is not a verdict on the session: keep it and let the next call try again.
       if (error instanceof AuthError && error.code === 'network') return null;
-      if (state.session === current) await forget();
+      await oneAtATime(async () => {
+        if (state.session === current) await forget();
+      });
       return null;
     }
   }
@@ -157,18 +170,23 @@ export function createSessionManager({
       return loading;
     },
     async signIn(email: string, password: string) {
-      await keep(await auth.signIn(email, password));
+      const session = await auth.signIn(email, password);
+      await oneAtATime(() => keep(session));
     },
     async signUp(email: string, password: string): Promise<SignUpResult> {
       const session = await auth.signUp(email, password);
       if (!session) return 'confirmEmail';
-      await keep(session);
+      await oneAtATime(() => keep(session));
       return 'signedIn';
     },
     /** `accountDeleted` forgets that the account was ever here, so the next person starts as someone new. */
     async signOut({ accountDeleted = false }: { accountDeleted?: boolean } = {}) {
-      const session = state.session;
-      await forget({ accountDeleted });
+      // The session held once its turn comes: a renewal stored just before is the one the server now knows.
+      const session = await oneAtATime(async () => {
+        const held = state.session;
+        await forget({ accountDeleted });
+        return held;
+      });
       // Revoking the refresh token is best effort and goes on after this device has forgotten the session, so signing
       // out never waits on the network.
       if (session) revoke(session).catch(() => undefined);

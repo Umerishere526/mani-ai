@@ -306,3 +306,26 @@ it('keeps what the device holds for an account through a sign-out, and removes i
   expect(mine.some((key) => storage.items.has(key))).toBe(false);
   expect(storage.items.has(someoneElses)).toBe(true);
 });
+
+it('stays signed out when they sign out while a renewed session is being stored', async () => {
+  const { secrets, storage, auth, manager } = setup(session('old'));
+  auth.signOutResult = async () => undefined;
+  await manager.load();
+  let finishStoring: () => void = () => undefined;
+  const setItem = storage.setItem.bind(storage);
+  storage.setItem = async (key, value) => {
+    await new Promise<void>((resolve) => (finishStoring = resolve));
+    return setItem(key, value);
+  };
+
+  const token = manager.refreshAccessToken();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  const signedOut = manager.signOut();
+  finishStoring();
+  await Promise.all([token, signedOut]);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+
+  expect(manager.getState().status).toBe('signedOut');
+  expect(secrets.items.has(STORAGE_KEY)).toBe(false);
+  expect(auth.revokedTokens).toEqual(['renewed']);
+});
