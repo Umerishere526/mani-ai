@@ -15,7 +15,6 @@ from typing import Any
 
 import openai
 from langchain_core.callbacks import AsyncCallbackHandler
-from langchain_core.exceptions import OutputParserException
 from langchain_openai import StreamChunkTimeoutError
 from pydantic import BaseModel, ValidationError
 
@@ -67,9 +66,10 @@ _SCHEMA_FAILURES = (
 )
 
 
-# Failures whose message quotes the reply itself: pydantic's carries `input_value=` excerpts, LangChain's
-# parser the completion it could not parse. Only their type and where they failed are kept.
-_QUOTES_THE_REPLY = (ValidationError, OutputParserException)
+# Failures whose message is the SDK's own and says nothing of the reply or the person: the provider was never reached
+# or never answered. Any other failure can quote the reply (pydantic's `input_value=` excerpts, LangChain's parser
+# and its refusal error carry the completion), so only its type, and for pydantic's where it failed, is kept.
+_OWN_WORDS = (openai.APIConnectionError, TimeoutError)
 # Failures whose message carries the provider's response body, which can quote the person's own words (a moderation
 # refusal's `flagged_input`). Only their type and status are kept.
 _QUOTES_THEIR_WORDS = (openai.APIStatusError,)
@@ -81,13 +81,13 @@ def described(failure: BaseException | None) -> str:
         return "empty"
     if isinstance(failure, ValidationError):
         return f"ValidationError: {[(e.get('type'), e.get('loc')) for e in failure.errors()]}"
-    if isinstance(failure, _QUOTES_THE_REPLY):
-        return type(failure).__name__
     if isinstance(failure, _QUOTES_THEIR_WORDS):
         host, own = _host_of(failure), _openrouters_own(failure)
         return (f"{type(failure).__name__}: {failure.status_code}" + (f" from {host}" if host else "")
                 + (f" ({own})" if own else ""))
-    return f"{type(failure).__name__}: {failure}"
+    if isinstance(failure, _OWN_WORDS):
+        return f"{type(failure).__name__}: {failure}"
+    return type(failure).__name__ + (": no content" if NO_CONTENT in str(failure) else "")
 
 
 def _openrouters_own(failure: openai.APIStatusError) -> str | None:
@@ -420,9 +420,8 @@ async def complete[T: BaseModel](
 
         assert last is not None
         error = _final_error(last, started)
-        # The cause rides along on the log and the error report, so one that quotes the reply or them is dropped.
-        quoting = last.unparsed or isinstance(last.failure, _QUOTES_THE_REPLY + _QUOTES_THEIR_WORDS)
-        raise error from (None if quoting else last.failure)
+        # The cause rides along on the log and the error report, so one that can quote the reply or them is dropped.
+        raise error from (last.failure if isinstance(last.failure, _OWN_WORDS) else None)
 
 
 def _first_host(routing: dict[str, Any] | None, settings: Settings) -> dict[str, Any] | None:
