@@ -36,7 +36,7 @@ def lines(trace: dict[str, Any]) -> list[str]:
 def call_line(call: dict[str, Any]) -> str:
     """One model call: what it was for, how it ended, its time, cost and tokens."""
     cost = f" · ${call['cost_usd']:.4f}" if call.get("cost_usd") is not None else ""
-    failed = f" · {call['error_message']}" if call.get("error_message") else ""
+    failed = f" · {plain(call['error_message'])}" if call.get("error_message") else ""
     return (f"**{call['purpose']}** · {call['outcome']} · {call.get('latency_ms', 0) / 1000:.1f} s{cost} · "
             f"{call.get('input_tokens', 0)} in, {call.get('output_tokens', 0)} out · {call.get('model', '')}{failed}")
 

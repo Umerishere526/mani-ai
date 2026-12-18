@@ -36,5 +36,12 @@ def test_a_model_call_shows_what_it_was_for_how_it_ended_and_what_it_cost():
 
 
 def test_a_failed_call_says_why():
-    shown = trace_view.call_line({"purpose": "chat", "outcome": "timeout", "error_message": "attempt 1/2, retrying"})
-    assert shown.endswith("attempt 1/2, retrying") and "$" not in shown
+    shown = trace_view.call_line({"purpose": "chat", "outcome": "timeout", "error_message": "attempt 1 of 2 retrying"})
+    assert shown.endswith("attempt 1 of 2 retrying") and "$" not in shown
+
+
+def test_why_a_call_failed_is_shown_as_text_and_never_loads_an_image():
+    """The audit of 2026-12-18: a failure's text can come from the model, which the person's message can steer."""
+    shown = trace_view.call_line({"purpose": "chat", "outcome": "provider_error",
+                                  "error_message": "refused ![x](https://example.test/seen.png)"})
+    assert "![" not in shown and "](" not in shown
