@@ -59,3 +59,18 @@ def test_a_copy_of_manis_reply_with_their_own_words_added_is_an_answer():
     assert copies_last_reply(said, said)
     assert not copies_last_reply(said + " no. i took all my pills an hour ago", said)
     assert not copies_last_reply("i took all my pills. " + said, said)
+
+
+def test_text_far_past_any_limit_is_refused_as_too_long_without_being_cleaned(monkeypatch):
+    """The audit of 2026-12-18: cleaning ran before the length limit, so megabytes of characters that expand when
+    folded cost seconds of the server's time before they were refused."""
+    from mani.models import api
+
+    def never(_text):
+        raise AssertionError("cleaned before its length was looked at")
+
+    monkeypatch.setattr(api, "clean_message", never)
+    padding = "\u200b" * (api.MAX_TYPED + 1)
+    for model, field in ((SendMessageIn, "content"), (EditMessageIn, "content"), (api.FeedbackIn, "reason")):
+        with pytest.raises(ValidationError, match="string_too_long"):
+            model(**{field: padding, **({"rating": "up"} if field == "reason" else {})})

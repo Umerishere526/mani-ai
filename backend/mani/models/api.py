@@ -46,9 +46,14 @@ class MessageListOut(BaseModel):
     next_cursor: str | None = None
 
 
+# Text past this many characters is not cleaned: it goes on as typed and fails its field's length limit, so a body of
+# any size never costs the work of cleaning it. Four times the longest field leaves room for invisible padding.
+MAX_TYPED = 16_000
+
+
 def _visible_text(value: Any) -> Any:
     """What the person typed with invisible characters and stray spaces removed; nothing left is an empty message."""
-    if not isinstance(value, str):
+    if not isinstance(value, str) or len(value) > MAX_TYPED:
         return value
     cleaned = clean_message(value)
     if not cleaned:
@@ -204,7 +209,7 @@ class FeedbackOut(BaseModel):
 
 def _optional_text(value: Any) -> Any:
     """What the person typed, cleaned as a message is; nothing left means they wrote nothing."""
-    if not isinstance(value, str):
+    if not isinstance(value, str) or len(value) > MAX_TYPED:
         return value
     return clean_message(value) or None
 
