@@ -153,6 +153,9 @@ the same change as the work.**
 - **A retry is the same message sent again: a reused `client_message_id` with other words gets the stored reply and
   replaces nothing.** Because replacing a message is an edit, which is refused during a pause and judged with the
   words it replaced (2026-12-18). `test_a_retry_that_carries_other_words_gets_the_stored_reply_and_replaces_nothing`.
+- **No request body past 4.5 MB is read, on any host.** Because Starlette puts no limit on an upload's file part and
+  only Vercel sets one of its own (2026-12-18). `mani/body_limit.py`,
+  `test_a_body_past_the_ceiling_is_refused_before_it_is_all_received`.
 - **The log of an admin's transcript reads outlives the admin's account: deleting the admin clears the link to the
   account and keeps the row with the email that read it; a row still goes with the conversation it is about, and so
   with that person's account.** Because the row went with the reader's account, and an admin can delete their own

@@ -14,6 +14,7 @@ from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 
 from mani import stt, supabase_service
+from mani.body_limit import BodyLimit
 from mani.config import get_settings
 from mani.db import pool
 from mani.errors import ErrorCategory, ServiceError
@@ -119,6 +120,7 @@ def create_app() -> FastAPI:
         generate_unique_id_function=operation_id,
     )
 
+    app.add_middleware(BodyLimit)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
