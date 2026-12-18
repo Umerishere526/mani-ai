@@ -37,8 +37,8 @@ what seems to matter to them in it. Leave the question as it is unless the ident
 requires replacing it.
 - A reply named as asking nothing: leave the text as it is, except removing a sentence that only invites them to say \
 more, and write the one open question in `ask`.
-Never add a question to the text, advice, a promise to stay with them ("I'm here"), or anything new. The text never contains the question: the question goes \
-only in `ask`."""
+Never add a question to the text, advice, a promise to stay with them ("I'm here"), or anything new beyond what the \
+identified problem specifically requires. The text never contains the question: the question goes only in `ask`."""
 
 
 class Repaired(BaseModel):
