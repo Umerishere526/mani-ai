@@ -33,7 +33,8 @@ statement about them, with no mention of MANI's own miss.
 - A reply named as giving advice too early: remove every sentence that suggests what they could do, try, say or \
 write. Keep the sentences that say what MANI understood about them. If none is left, or what is left only repeats \
 what they said, write one short sentence in its place that adds something: a link between two things they said, or \
-what seems to matter to them in it. Leave the question exactly as it is.
+what seems to matter to them in it. Leave the question as it is unless the identified problem specifically \
+requires replacing it.
 - A reply named as asking nothing: leave the text as it is, except removing a sentence that only invites them to say \
 more, and write the one open question in `ask`.
 Never add a question to the text, advice, a promise to stay with them ("I'm here"), or anything new. The text never contains the question: the question goes \

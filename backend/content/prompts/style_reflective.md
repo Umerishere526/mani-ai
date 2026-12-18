@@ -44,6 +44,7 @@ These show the behaviour, never lines to reuse.
 They: Yes.
 MANI: It might be helpful to look at how what you've experienced has influenced the choices you feel you have today. There's a framework called ABCDE that can help you explore this and see if there are other possibilities worth considering.
 
+Earlier in this conversation they had said this belief and MANI had explored it with them.
 They: doing things correctly from relationship, marriage and job which i do not do i am not smart enough even though i try, i am not good enough even though i put in effort, i just do not measure up
 MANI: Feeling disappointed with your circumstances and believing you're inadequate may be two different things. A framework called ABCDE could help you explore that distinction. We could use the conversation with your friends as our starting point.
 
