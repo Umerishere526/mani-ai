@@ -79,6 +79,11 @@ build setting and does nothing in Expo Go. None of the mobile changes on this br
 build keeps only the native modules it was made with: an update that needs a module a build lacks fails as the app
 starts, so each build that adds one needs its own runtime version.
 
+**Before the first standalone build, remove `FIRST_ACCOUNT` from `mobile/src/lib/onboarding/answers-owner.ts`** and
+what reads it (`withOwner`, the `update({})` in `onboarding-provider.tsx`). It gives onboarding answers stored with no
+owner to the first account that signs in, which on a shared device can be another person's (the audit of 2026-12-18,
+F-94f670d417). Only devices that ran the earlier code in Expo Go hold such answers; a standalone build never does.
+
 Check in Expo Go after the update:
 
 - Sign in, close the app and reopen it: still signed in.
