@@ -150,8 +150,31 @@ select pg_temp.want('the backend can set and clear a library rating',
 -- The threads UPDATE grant is column-scoped
 -- ---------------------------------------------------------------------------
 
-select pg_temp.want('a user can rename their own thread',
-  has_column_privilege('authenticated', 'public.threads', 'title', 'UPDATE'), true);
+-- A person's own token reaches the Data API, so it writes no column of a thread: one who could set deleted_at could
+-- hide a conversation from review, and last_message_at orders the work done after a reply. The backend writes the
+-- three it changes; last_message_at is the trigger's.
+do $$
+declare
+  c text;
+begin
+  for c in select attname from pg_attribute
+            where attrelid = 'public.threads'::regclass and attnum > 0 and not attisdropped
+  loop
+    if has_column_privilege('authenticated', 'public.threads', c, 'UPDATE') then
+      raise exception 'FAIL: a user can update threads.% with their own token', c;
+    end if;
+  end loop;
+  raise notice 'PASS: a user updates no column of a thread with their own token';
+end
+$$;
+
+select pg_temp.want('the backend renames, restyles and deletes a thread',
+  has_column_privilege('mani_service', 'public.threads', 'title', 'UPDATE')
+  and has_column_privilege('mani_service', 'public.threads', 'conversation_style', 'UPDATE')
+  and has_column_privilege('mani_service', 'public.threads', 'deleted_at', 'UPDATE'), true);
+
+select pg_temp.want('the backend does not write when a thread last had a message',
+  has_column_privilege('mani_service', 'public.threads', 'last_message_at', 'UPDATE'), false);
 
 select pg_temp.want('a user cannot clear their own crisis flag',
   has_column_privilege('authenticated', 'public.threads', 'crisis_detected', 'UPDATE'), false);
@@ -162,13 +185,8 @@ select pg_temp.want('a user cannot rewrite their own message count',
 select pg_temp.want('a user cannot reassign a thread to someone else',
   has_column_privilege('authenticated', 'public.threads', 'user_id', 'UPDATE'), false);
 
--- The two columns migration 002 added, and the line between them: how Mani speaks is the
--- person's to choose, the pacing counter behind the vague-reply pivot is not. A user who
--- could write it could reset their own counter and never be moved off a vague loop.
-select pg_temp.want('a user can choose their conversation style',
-  has_column_privilege('authenticated', 'public.threads', 'conversation_style', 'UPDATE'),
-  true);
-
+-- The pacing counter behind the vague-reply pivot: a user who could write it could reset
+-- their own counter and never be moved off a vague loop.
 select pg_temp.want('a user cannot reset their own vague streak',
   has_column_privilege('authenticated', 'public.threads', 'vague_streak', 'UPDATE'), false);
 

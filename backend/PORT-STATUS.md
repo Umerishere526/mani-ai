@@ -150,6 +150,10 @@ the same change as the work.**
 
 ## Decisions in force
 
+- **A person's own token updates no column of a thread; the backend alone renames, restyles and deletes one.**
+  Because with their own token a person could set `deleted_at` and hide a conversation, a crisis-flagged one
+  included, from the admin list and transcript (2026-12-18). Migration `20261218172615`; `tests/sql/test_grants.sql`,
+  `tests/sql/test_rls.sql`.
 - **A retry is the same message sent again: a reused `client_message_id` with other words gets the stored reply and
   replaces nothing.** Because replacing a message is an edit, which is refused during a pause and judged with the
   words it replaced (2026-12-18). `test_a_retry_that_carries_other_words_gets_the_stored_reply_and_replaces_nothing`.

@@ -12,7 +12,7 @@ migrations, and the drop migration removes tables and columns the code now on ho
 
 ### 1. Before the backend deploys: the database
 
-Run these four migrations in this order. Each is safe while the code now on hosted is live.
+Run these five migrations in this order. Each is safe while the code now on hosted is live.
 
 | Migration | What it does | Data it changes |
 | --- | --- | --- |
@@ -20,10 +20,11 @@ Run these four migrations in this order. Each is safe while the code now on host
 | `20261217200000_thread_reads_outlive_the_admin.sql` | The log of transcript reads keeps the admin's email and outlives the admin's account | Fills `admin_email` on existing rows |
 | `20261217210000_thread_title_limit.sql` | A thread title is at most 100 characters | Shortens any longer title to its first 100 characters |
 | `20261217220000_profile_age_bracket_known.sql` | A profile's age is one of the seven ages onboarding offers | Clears any other value |
+| `20261218172615_threads_updated_by_the_backend_alone.sql` | A person's own token updates no column of a thread; the backend's role gets the three it writes | None |
 
 - The new backend fails without the first two.
 - **Do not run `supabase db push` at this step.** It applies every migration hosted lacks, and that includes
-  `20261217185300_drop_unused_tables_and_columns.sql`, which must wait for step 4. Run the four files one at a time
+  `20261217185300_drop_unused_tables_and_columns.sql`, which must wait for step 4. Run the five files one at a time
   (the SQL editor or `psql`), then record them in the migration history, for example with
   `supabase migration repair --status applied <timestamp>` for each. Check that command against the CLI's help before
   using it.
@@ -52,7 +53,7 @@ Deploy the backend and the web admin.
 
 ### 4. After the deploy
 
-1. Run `20261217185300_drop_unused_tables_and_columns.sql` (`supabase db push` now applies only this one, if the four
+1. Run `20261217185300_drop_unused_tables_and_columns.sql` (`supabase db push` now applies only this one, if the five
    from step 1 were recorded in the history).
 2. Run `scripts/seed.py` against hosted. The `mani` prompt gained the seek-medical-care line (R553), and prompts live
    in the database.

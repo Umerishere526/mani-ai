@@ -101,11 +101,19 @@ begin
   end;
 
   begin
-    update public.threads set title = repeat('x', 101) where id = '11111111-0000-4000-8000-000000000001';
-    raise exception 'FAIL: a user gave their thread a title longer than 100 characters';
+    update public.threads set deleted_at = now() where id = '11111111-0000-4000-8000-000000000001';
+    raise exception 'FAIL: a user hid their own thread from review with their own token';
   exception
-    when check_violation then
-      raise notice 'PASS: a thread title is held to 100 characters';
+    when insufficient_privilege then
+      raise notice 'PASS: a thread is deleted by the backend, not the user';
+  end;
+
+  begin
+    update public.threads set title = 'renamed' where id = '11111111-0000-4000-8000-000000000001';
+    raise exception 'FAIL: a user renamed their thread with their own token';
+  exception
+    when insufficient_privilege then
+      raise notice 'PASS: a thread is renamed by the backend, not the user';
   end;
 
   begin
@@ -160,6 +168,18 @@ begin
   exception
     when insufficient_privilege then
       raise notice 'PASS: a thread cannot be created in someone else''s name';
+  end;
+
+  update public.threads set title = 'renamed', conversation_style = 'directive', deleted_at = now()
+   where id = '11111111-0000-4000-8000-000000000001';
+  raise notice 'PASS: the backend renames, restyles and deletes a thread of the user it acts as';
+
+  begin
+    update public.threads set title = repeat('x', 101) where id = '11111111-0000-4000-8000-000000000001';
+    raise exception 'FAIL: a thread was given a title longer than 100 characters';
+  exception
+    when check_violation then
+      raise notice 'PASS: a thread title is held to 100 characters';
   end;
 end
 $$;
