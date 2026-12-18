@@ -66,7 +66,9 @@ used, so a reload there falls back to the login screen.
 
 The browser holds only the key to that file, in a cookie (`mani_tester_session`) the page sets itself. The key
 is never in the URL, so a link, a bookmark or a screenshot of the page signs nobody in. Whoever holds the cookie
-is signed in as that account until sign-out or seven days pass, so serve the page over HTTPS.
+is signed in as that account until sign-out or seven days pass, so serve the page over HTTPS. Over HTTPS the
+cookie is named `__Host-mani_tester_session`, which a browser accepts from this host only: a site beside the
+tester under the same parent domain cannot set one for it.
 
 Leave `CHAT_TESTER_DEV_MODE` unset on anything a client sees, and remember sign-up is open to
 anyone who can reach the page: every new account can spend model credit.

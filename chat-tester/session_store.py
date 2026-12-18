@@ -27,6 +27,13 @@ import client as mani
 COOKIE = "mani_tester_session"
 TTL_SECONDS = 7 * 24 * 60 * 60
 
+
+def cookie_name(url: str | None) -> str:
+    """The cookie's name on the page at `url`. Over HTTPS it carries the __Host- prefix, which a browser accepts only
+    from this host with Secure set: a cookie another site sets for the parent domain cannot stand in for it. Plain
+    HTTP, which is a developer's own machine, cannot set a Secure cookie in every browser and keeps the bare name."""
+    return f"__Host-{COOKIE}" if (url or "").startswith("https:") else COOKIE
+
 # Alongside Streamlit's own temp files rather than in the repo, so a stray token is never
 # committed and a machine reboot clears them.
 #
@@ -129,7 +136,7 @@ def restore() -> bool:
     True when somebody is now signed in. The refresh token is exchanged for a fresh access
     token, so an expired one signs them out properly rather than failing on the first call.
     """
-    key = st.context.cookies.get(COOKIE)
+    key = st.context.cookies.get(cookie_name(st.context.url))
     if not key:
         return False
     stored = recall(key)
@@ -170,7 +177,7 @@ def cookie_script(key: str | None) -> str:
         raise ValueError("bad session key")
     value, age = (key, TTL_SECONDS) if key else ("", 0)
     return (
-        "<script>document.cookie = "
+        '<script>document.cookie = (location.protocol === "https:" ? "__Host-" : "") + '
         f'"{COOKIE}={value}; path=/; max-age={age}; samesite=strict"'
         ' + (location.protocol === "https:" ? "; secure" : "");</script>'
     )
@@ -181,6 +188,6 @@ def sync_cookie() -> None:
     on takes away a key the browser sent that opens nothing. On every run because sign-in ends in a rerun, and a
     script sent just before one never runs."""
     key = st.session_state.get("session_key")
-    if key is None and not st.context.cookies.get(COOKIE):
+    if key is None and not st.context.cookies.get(cookie_name(st.context.url)):
         return
     st.html(cookie_script(key), unsafe_allow_javascript=True)

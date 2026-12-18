@@ -49,3 +49,12 @@ def test_nothing_is_stored_in_a_directory_somebody_else_made(tmp_path, monkeypat
 
     assert session_store.remember(session_store.mani.Session("u1", access_token="a", refresh_token="r"), "a@test.dev") is None
     assert list(tmp_path.iterdir()) == []
+
+
+def test_over_https_the_cookie_is_one_only_this_host_can_set():
+    """The audit of 2026-12-18: a site beside the tester under the same parent domain could set the cookie for that
+    domain and sign a visitor in to its own account. A browser takes a __Host- cookie from the host itself only."""
+    assert session_store.cookie_name("https://tester.example.test/") == f"__Host-{session_store.COOKIE}"
+    assert session_store.cookie_name("http://localhost:8501/") == session_store.COOKIE
+    script = session_store.cookie_script("abc123")
+    assert f'(location.protocol === "https:" ? "__Host-" : "") + "{session_store.COOKIE}=abc123' in script
