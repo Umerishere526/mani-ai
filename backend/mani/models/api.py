@@ -102,10 +102,10 @@ class TurnOut(BaseModel):
     safety_screen: Literal["restricted", "support"] | None = None
     safety_lead: Literal["911", "988"] | None = None
     was_duplicate: bool = False
-    # Null unless AI_DEBUG_MODE is on: the conversation's record after this turn (Mani's notes, the frameworks declined
+    # Null unless the account is under test review: the conversation's record after this turn (Mani's notes, the frameworks declined
     # or finished, the safety keys the pause rules read).
     understanding: dict[str, Any] | None = None
-    # Null unless AI_DEBUG_MODE is on: what code decided this turn and why (admin.turn_traces), never their words.
+    # Null unless the account is under test review: what code decided this turn and why (admin.turn_traces), never their words.
     trace: dict[str, Any] | None = None
     # True when the turn left the summary for after its reply: once the reply is shown, the app posts to
     # /v1/threads/{thread_id}/messages/{id}/follow-up, so the work runs to the end.

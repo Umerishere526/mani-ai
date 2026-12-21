@@ -33,7 +33,8 @@ async def follow_ups(limit: int = LIMIT) -> int:
         waiting = await threads.waiting_follow_ups(conn, now - QUIET_AFTER, now - GIVE_UP_AFTER, limit)
     ran = 0
     for row in waiting:
-        done = await chat_turn.follow_up(Claims.acting_as(row["user_id"]), row["thread_id"], row["message_id"])
+        done = await chat_turn.follow_up(Claims.acting_as(row["user_id"], test_review=row["test_review"]),
+                                         row["thread_id"], row["message_id"])
         if done is not None and not done.pending:
             ran += 1
     return ran

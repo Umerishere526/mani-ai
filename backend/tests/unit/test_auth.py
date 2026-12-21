@@ -167,3 +167,13 @@ def test_identity_ignores_anything_the_caller_asserts():
 def test_claims_do_not_leak_the_token_in_a_repr():
     claims = Claims(sub=USER, raw={"sub": USER, "secret": "value"})
     assert "secret" not in repr(claims)
+
+
+def test_test_review_comes_from_app_metadata_only():
+    """Manasa, 2026-12-21: only accounts marked as internal testing accounts have the extra copy kept, so a person
+    must not be able to mark their own."""
+    plain = verify_token(token(user_metadata={"test_review": True}), settings())
+    assert plain.under_test_review is False, "user_metadata is user-editable and must not mark an account"
+
+    assert verify_token(token(app_metadata={"test_review": "true"}), settings()).under_test_review is False
+    assert verify_token(token(app_metadata={"test_review": True}), settings()).under_test_review is True

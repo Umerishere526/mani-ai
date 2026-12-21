@@ -18,7 +18,7 @@ from mani.db import pool  # noqa: E402
 
 
 async def account_to_change(conn: asyncpg.Connection, email: str, *, granting: bool) -> tuple[uuid.UUID | None, str]:
-    """The account with this email, or None and why not. Admin is granted only to an account whose email is confirmed:
+    """The account with this email, or None and why not. A grant goes only to an account whose email is confirmed:
     anyone can sign up with an address that is not theirs, and until it is confirmed the account may be someone
     else's. Removing admin needs no confirmation."""
     row = await conn.fetchrow(

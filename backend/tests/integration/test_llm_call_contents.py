@@ -49,7 +49,7 @@ async def test_a_prompt_past_its_time_is_cleared_by_the_next_call_and_its_cost_r
 
 
 async def test_words_past_their_time_are_never_read_and_the_schedule_removes_them_with_no_call_to_wait_for(alice):
-    """With debug off no call is recorded, so nothing else would ever remove them."""
+    """While no account under test review is chatting no call is recorded, so nothing else would ever remove them."""
     thread = await start(alice, style=None)
     call_id = await _recorded(thread.id)
     past = dt.datetime.now(dt.timezone.utc) - dt.timedelta(minutes=1)

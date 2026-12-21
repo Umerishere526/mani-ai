@@ -1,4 +1,4 @@
-# ABOUTME: What each model call was sent and what it answered, kept in debug for a while beside the call's cost row.
+# ABOUTME: What each model call was sent and what it answered, kept under test review for a while beside the call's cost row.
 # ABOUTME: Written with the cost row on an admin connection; read by the admin transcript and scripts/trace.py.
 
 from __future__ import annotations
@@ -33,7 +33,7 @@ async def record(
 
 async def expire(conn: asyncpg.Connection) -> int:
     """Remove what calls were sent and answered once past its time; how many went. The scheduled catch-up runs it
-    too, so nothing waits on the next call being recorded: with debug off, none is."""
+    too, so nothing waits on the next call being recorded: while no account under test review chats, none is."""
     return int((await conn.execute("delete from admin.llm_call_contents where expires_at < now()")).split()[-1])
 
 

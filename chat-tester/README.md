@@ -142,7 +142,8 @@ service, not even the backend.
 The three developer panels below only appear with `CHAT_TESTER_DEV_MODE=1` in `chat-tester/.env`
 **and** the sidebar's "Show developer details" toggle switched on. "What Mani knows" shows without them: Mani's notes, the
 people and events they spoke of, the replies ledger (each reply's move and gist, the question it asked and their
-answer) and the frameworks declined or finished, all sent only while `AI_DEBUG_MODE=true` in `backend/.env`. An offer
+answer) and the frameworks declined or finished, all sent only to an account under test review
+(`python scripts/grant_test_review.py <email>` in `backend/`). An offer
 shows the client's steps as the backend sends them: her offer buttons (Try it / Tell me more / Keep chatting),
 her explanation with Start and Keep chatting, and after the last stage how they feel.
 
@@ -152,8 +153,8 @@ her explanation with Start and Keep chatting, and after the last stage how they 
   Start or say yes after the five steps. The current framework and stage also show under the title.
 - **The "Recent calls" panel** - one row per model call, in order, with token counts and
   the cached fraction. Every turn is one call; a completing framework no longer makes a second one.
-- **"Last turn, raw"** - the exact `TurnOut` JSON, including `reasoning` if
-  `AI_DEBUG_MODE=true` in `backend/.env`.
+- **"Last turn, raw"** - the exact `TurnOut` JSON, including `understanding` and `trace` when the
+  account is under test review.
 
 None of these three panels are things a real client shows - they exist here because seeing
 them is the entire point of this tool.

@@ -191,11 +191,17 @@ def test_signup_through_deletion_is_one_working_system(gotrue, model):
             assert refused.status_code == 401
 
             # Real GoTrue deletes as supabase_auth_admin, which RLS applies to - the one path
-            # test_rls.sql cannot assume on real Supabase, so a pause and a counted request are checked here.
+            # test_rls.sql cannot assume on real Supabase, so a pause, its alert and a counted request are checked here.
+            # The pause and the alert keep a link to the conversation that is cleared when it goes first.
             _plant(
                 database_url,
                 "insert into public.chat_pauses (user_id, thread_id, ends_at, paused_for) "
                 "values ($1, $2, now() + interval '15 minutes', 'plan')",
+                uuid.UUID(user_id), uuid.UUID(thread_id),
+            )
+            _plant(
+                database_url,
+                "insert into admin.crisis_events (user_id, thread_id, reason) values ($1, $2, 'danger: plan')",
                 uuid.UUID(user_id), uuid.UUID(thread_id),
             )
             _plant(database_url, "insert into public.paid_attempts (user_id, kind) values ($1, 'chat')", uuid.UUID(user_id))
@@ -205,7 +211,7 @@ def test_signup_through_deletion_is_one_working_system(gotrue, model):
 
         for table in (
             "public.profiles", "public.threads", "public.messages", "public.chat_pauses",
-            "public.paid_attempts",
+            "public.paid_attempts", "admin.crisis_events",
         ):
             remaining = _row_count(database_url, table, uuid.UUID(user_id))
             assert remaining == 0, f"{table} still has rows after account deletion"

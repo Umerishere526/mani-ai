@@ -6,7 +6,7 @@ import { adminFetch } from "./admin-fetch";
 
 interface CrisisEventRecord {
   id: string;
-  thread_id: string;
+  thread_id: string | null;
   user_id: string;
   reason: string;
   detected_at: string;

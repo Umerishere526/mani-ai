@@ -1,16 +1,19 @@
 # ABOUTME: Whole turns against a live database with a scripted model: what the one-call turn sends, stores and shows.
 # ABOUTME: The model is faked; every write, policy, framework move and safety pause under test is real.
 
+import datetime as dt
+import json
 import uuid
 
 import pytest
 
+from mani.auth.jwt import Claims
 from mani.chat import crisis, runner
 from mani.chat.greeting import WHAT_HELPED
 from mani.config import get_settings
 from mani.chat.reply import Event, Person, Question, Safety, Said, Signals
 from mani.chat.safety import Urgency
-from mani.db import threads
+from mani.db import pool, threads
 from mani.errors import ErrorCategory, ServiceError
 from mani.llm import client
 from mani.models.rows import TechniqueOutcome, TechniqueState
@@ -1249,6 +1252,24 @@ async def test_a_message_no_model_read_is_answered_from_what_the_conversation_es
     assert (await send(alice, held.id, "are you there")).content == crisis.FAILED[Urgency.SUPPORT]
 
 
+async def test_a_reply_a_hosts_content_filter_stopped_names_988_and_changes_nothing_else(alice, monkeypatch):
+    """muhammad, 2026-12-21: with OpenAI unavailable, Azure's filter stopped the reply to "I've been thinking about
+    killing myself. I have pills saved up." and the person was told to try again, with no number. The host's filter
+    is the only reading of the message anyone made, so her words for a failure in a safety conversation go out
+    (V2, Part Three 13). No model judged the message, so nothing is restricted and no alert is recorded."""
+    async def filtered(*_, **__):
+        raise client.Blocked("a host's content filter stopped the reply", ErrorCategory.LLM_UNAVAILABLE, retryable=True)
+
+    monkeypatch.setattr(client, "complete", filtered)
+    thread = await start(alice)
+    turn = await send(alice, thread.id, "i've been thinking about killing myself. i have pills saved up.")
+
+    assert turn.content == crisis.FAILED[Urgency.SUPPORT] and "988" in turn.content
+    assert turn.trace["blocked"] is True
+    assert turn.safety_screen is None and turn.paused_until is None
+    assert (await thread_row(alice, thread.id)).safety == "clear"
+
+
 async def test_a_failure_in_an_ordinary_conversation_names_no_emergency_number(alice, monkeypatch):
     """V2, Part Three 14: crisis language in an unrelated conversation creates unnecessary alarm."""
     monkeypatch.setattr(client, "complete", all_hosts_down)
@@ -2226,3 +2247,36 @@ async def test_a_refused_title_the_text_never_names_adds_no_section_line_and_a_l
     await put_record(lone.id, {"phase": "effectiveness", "finished": ["abcde"]})
     kept = await send(alice, lone.id, "Feel better")
     assert kept.content == "Try Unmaking Your Anxiety tonight." and kept.trace["refused"] == ["resource"]
+
+
+async def test_only_an_account_under_test_review_has_its_calls_kept_and_its_record_with_the_turn(alice, model):
+    """Manasa, 2026-12-21: internal testing accounts are reviewed, and an investor's account must not have the extra
+    copy of what was sent to the model and what came back."""
+    scripted = model(said("That sounds like a lot to carry.", notes="work is heavy"))
+    thread = await start(alice)
+
+    plain = await send(alice, thread.id, "work has been a lot lately")
+    assert scripted.kwargs["keep_contents"] is False
+    assert plain.understanding is None and plain.raw_reply is None and "notes" not in plain.trace
+
+    reviewed = await send(Claims.acting_as(ALICE, test_review=True), thread.id, "my boss keeps adding more")
+    assert scripted.kwargs["keep_contents"] is True
+    assert reviewed.understanding is not None and reviewed.raw_reply is not None and reviewed.trace["notes"]
+
+
+async def test_work_the_schedule_runs_knows_which_accounts_are_under_test_review(alice):
+    """The schedule has no token to read the mark from, so it reads the account."""
+    thread = await start(alice, style=None)
+    async with pool.as_admin() as conn:
+        await conn.execute(
+            "update public.threads set pending_follow_up = $2, last_message_at = now() - interval '10 minutes' "
+            "where id = $1", thread.id, json.dumps({"message_id": str(uuid.uuid4())}))
+        long_ago = dt.datetime.now(dt.UTC) - dt.timedelta(hours=1)
+        quiet = dt.datetime.now(dt.UTC) - dt.timedelta(minutes=5)
+        before = [r for r in await threads.waiting_follow_ups(conn, quiet, long_ago, 10_000) if r["thread_id"] == thread.id]
+        await conn.execute(
+            """update auth.users set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) || '{"test_review": true}'
+               where id = $1""", ALICE)
+        after = [r for r in await threads.waiting_follow_ups(conn, quiet, long_ago, 10_000) if r["thread_id"] == thread.id]
+
+    assert [r["test_review"] for r in before] == [False] and [r["test_review"] for r in after] == [True]

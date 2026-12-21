@@ -545,6 +545,16 @@ select pg_temp.want('account deletion keeps an admin''s read log, clearing only 
   and (select confdeltype = 'n' from pg_constraint
         where conrelid = 'admin.thread_reads'::regclass and conname = 'thread_reads_admin_id_fkey'), true);
 
+-- A restriction and its alert stay when the conversation they began in is deleted, so Auth must be able to clear the
+-- link when a person's conversations go before these rows do.
+select pg_temp.want('deleting a conversation keeps its restriction and its alert, clearing only the link',
+  has_column_privilege('supabase_auth_admin', 'public.chat_pauses', 'thread_id', 'UPDATE')
+  and has_column_privilege('supabase_auth_admin', 'admin.crisis_events', 'thread_id', 'UPDATE')
+  and exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'chat_pauses'
+                 and policyname = 'auth_admin_cascade_update')
+  and (select bool_and(confdeltype = 'n') from pg_constraint
+        where conname in ('chat_pauses_thread_id_fkey', 'crisis_events_thread_id_fkey')), true);
+
 -- The count of paid requests is the backend's: a person who could remove their own rows could clear their own limit.
 select pg_temp.want('a user cannot read or write their own count of paid requests',
   has_table_privilege('authenticated', 'public.paid_attempts', 'SELECT')

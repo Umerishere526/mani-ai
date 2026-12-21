@@ -128,11 +128,13 @@ async def waiting_follow_ups(
     conn: asyncpg.Connection, quiet_since: dt.datetime, given_up_before: dt.datetime, limit: int
 ) -> list[asyncpg.Record]:
     """Threads whose follow-up still waits on a reply that has been quiet since `quiet_since`, oldest first, and not
-    so long that it was given up on, nor claimed by a request still running it: thread_id, user_id and the reply's
-    message_id. Cross-user, so admin-only."""
+    so long that it was given up on, nor claimed by a request still running it: thread_id, user_id, the reply's
+    message_id, and whether the account is under test review. Cross-user, so admin-only."""
     return await conn.fetch(
         """
-        select id as thread_id, user_id, pending_follow_up ->> 'message_id' as message_id
+        select id as thread_id, user_id, pending_follow_up ->> 'message_id' as message_id,
+               (select coalesce(u.raw_app_meta_data ->> 'test_review', '') = 'true' from auth.users u
+                 where u.id = threads.user_id) as test_review
           from public.threads
          where pending_follow_up is not null and deleted_at is null
            and last_message_at < $1 and last_message_at >= $2

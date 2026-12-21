@@ -10,7 +10,7 @@
 
 Decisions hold no words. --text prints the conversation itself, --raw the model's reply and --prompts each call's
 whole prompt, which carry their words: use them for review on your own machine. Turns from before migration 027
-have no trace, and a call made with AI_DEBUG_MODE off has no prompt.
+have no trace, and a call made for an account not under test review has no prompt.
 """
 
 from __future__ import annotations

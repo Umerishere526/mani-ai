@@ -106,7 +106,8 @@ class Pause(Row):
 
     id: uuid.UUID
     user_id: uuid.UUID
-    thread_id: uuid.UUID
+    # The conversation it began in; null once that conversation is deleted, which never ends the pause.
+    thread_id: uuid.UUID | None = None
     started_at: dt.datetime
     ends_at: dt.datetime
     # The danger the pause rested on, a chat/danger.Row value; null when the pause holds none.

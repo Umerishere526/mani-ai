@@ -4,6 +4,8 @@ failed:
   - "Tried the chat turn on openai/gpt-6.1-terra with routing {only: [openai], zdr: true}; failed with 404 on the first message because OpenAI's own endpoints are not zero-retention for any GPT-6 model, only Azure's are"
 ---
 
+> Superseded 2026-12-21 — see [[azure-fallback-blocks-suicide-messages-2026-12-21]] (OpenAI's own endpoints are on the zero-retention list now; the public list is still the check to run first)
+
 2026-12-02
 
 muhammad asked to switch the chat model from DeepSeek V4.1 Flash to `openai/gpt-6.1-terra`. I changed the `mani`

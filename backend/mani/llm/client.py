@@ -75,6 +75,11 @@ _OWN_WORDS = (openai.APIConnectionError, TimeoutError)
 _QUOTES_THEIR_WORDS = (openai.APIStatusError,)
 
 
+class Blocked(ServiceError):
+    """No request answered, and a host's content filter stopped at least one of them. The host judged the message or
+    the reply to it harmful, and that is the only reading of the message anyone made (chat/turn.py names help for it)."""
+
+
 def described(failure: BaseException | None) -> str:
     """A failure as it may be stored and logged: what went wrong and where, never what the reply or they said."""
     if failure is None:
@@ -304,6 +309,7 @@ async def complete[T: BaseModel](
     user_id: uuid.UUID | str | None = None,
     thread_id: uuid.UUID | str | None = None,
     prompt_version_id: uuid.UUID | str | None = None,
+    keep_contents: bool = False,
     settings: Settings | None = None,
 ) -> Call[T]:
     """Ask the model for one structured reply.
@@ -350,11 +356,11 @@ async def complete[T: BaseModel](
     # their prompts never share a cached prefix anyway (each starts from its own reply schema).
     runnable = build(_first_host(routing, settings), f"{thread_id}:{purpose.value}" if thread_id else None)
     messages = _apply_model_quirks(messages, model)
-    # What the call is sent carries their words: kept only for a review in debug, and only on a thread, so it goes
-    # when the conversation does.
+    # What the call is sent carries their words: kept only for an account under test review (`keep_contents`), and
+    # only on a thread, so it goes when the conversation does.
     request = ({"messages": messages, "reasoning_effort": reasoning_effort, "routing": routing,
                 "temperature": temperature, "max_tokens": max_tokens}
-               if settings.ai_debug_mode and thread_id else None)
+               if keep_contents and thread_id else None)
     row = functools.partial(
         _record, purpose=purpose, model=model, user_id=user_id, thread_id=thread_id,
         prompt_version_id=prompt_version_id, request=request, reply=None,
@@ -380,6 +386,7 @@ async def complete[T: BaseModel](
         started = 1
         hedge_at = began + settings.chat_hedge_seconds if second_routing is not None else None
         last: _Attempt | None = None
+        filtered = False
         try:
             while running:
                 wait = max(0.0, hedge_at - time.perf_counter()) if hedge_at is not None and started == 1 else None
@@ -409,6 +416,7 @@ async def complete[T: BaseModel](
                     retrying = started == 1 and attempt.worth_retrying()
                     await _record_failed(row, attempt, retrying=retrying)
                     last = attempt
+                    filtered = filtered or isinstance(attempt.failure, openai.ContentFilterFinishReasonError)
                     if retrying:
                         if attempt.pause_before_retry():
                             await asyncio.sleep(TRANSIENT_RETRY_DELAY_SECONDS)
@@ -420,6 +428,8 @@ async def complete[T: BaseModel](
 
         assert last is not None
         error = _final_error(last, started)
+        if filtered:
+            error = Blocked(str(error), error.category, retryable=error.retryable, user_message=error.user_message)
         # The cause rides along on the log and the error report, so one that can quote the reply or them is dropped.
         raise error from (last.failure if isinstance(last.failure, _OWN_WORDS) else None)
 

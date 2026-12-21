@@ -53,7 +53,8 @@ class CrisisEventOut(BaseModel):
     V2 safety protocol, Decision 8). An event recorded without the alert fields has them empty."""
 
     id: uuid.UUID
-    thread_id: uuid.UUID
+    # Null once the conversation is deleted: the alert stays for review without it.
+    thread_id: uuid.UUID | None = None
     user_id: uuid.UUID
     reason: str
     detected_at: dt.datetime

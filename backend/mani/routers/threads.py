@@ -68,7 +68,7 @@ async def start(user: Participant, body: ThreadStartIn) -> ThreadStartedOut:
     """The person's first message creates the conversation: Mani's greeting, the style they chose, then their message
     as a turn. Mani's opening line is written here rather than generated, so it costs nothing."""
     thread, turn = await runner.start(user, body.content, body.client_message_id, body.style)
-    return ThreadStartedOut(thread=to_thread(thread), turn=await respond(thread.id, turn))
+    return ThreadStartedOut(thread=to_thread(thread), turn=await respond(thread.id, turn, under_review=user.under_test_review))
 
 
 @router.get("/current", response_model=CurrentOut)

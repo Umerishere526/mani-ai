@@ -1,5 +1,5 @@
-# ABOUTME: The sidebar's "What Mani knows": the thread record the backend sends with each turn while AI_DEBUG_MODE is
-# ABOUTME: on - Mani's notes, the people and events, the replies ledger and the frameworks declined or finished.
+# ABOUTME: The sidebar's "What Mani knows": the thread record the backend sends with each turn to an account under
+# ABOUTME: test review - Mani's notes, the people and events, the replies ledger and the frameworks declined or finished.
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ import streamlit as st
 from shown_text import plain
 
 TITLE = "🧾 What Mani knows"
-NOTHING = "Nothing yet, or AI_DEBUG_MODE is off in the backend."
+NOTHING = "Nothing yet, or this account is not under test review (backend/scripts/grant_test_review.py)."
 
 
 def _person(person: dict[str, Any]) -> str:

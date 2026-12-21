@@ -8,7 +8,6 @@ import uuid
 from typing import TYPE_CHECKING
 
 from mani.chat import pause as pause_mod
-from mani.config import get_settings
 from mani.llm.schema import SmartPrompt
 from mani.models.api import (
     ExerciseOut,
@@ -83,8 +82,8 @@ def to_messages(
     return [to_message(m, prompts_live=m.id == live_prompt_id) for m in messages]
 
 
-def to_turn(turn: Turn) -> TurnOut:
-    debug = get_settings().ai_debug_mode
+def to_turn(turn: Turn, *, under_review: bool) -> TurnOut:
+    """`under_review`: the account is under test review, the only one a turn's record and trace are sent back to."""
     return TurnOut(
         id=turn.message_id,
         content=turn.content,
@@ -97,8 +96,8 @@ def to_turn(turn: Turn) -> TurnOut:
         safety_screen=turn.safety_screen,
         safety_lead=turn.safety_lead,
         was_duplicate=turn.was_duplicate,
-        understanding=turn.understanding if debug else None,
-        trace=turn.trace if debug else None,
+        understanding=turn.understanding if under_review else None,
+        trace=turn.trace if under_review else None,
         follow_up_pending=turn.needs_summary and not turn.was_duplicate,
     )
 

@@ -1,11 +1,11 @@
 # ABOUTME: Calls Supabase's Auth Admin API - the only place this backend manages auth.users.
-# ABOUTME: What GoTrue will not do for a user's own session: delete their account, or make them an admin.
+# ABOUTME: What GoTrue will not do for a user's own session: delete the account, make it an admin, mark it for test review.
 
 from __future__ import annotations
 
 import httpx
 
-from mani.auth.jwt import ADMIN_ROLE
+from mani.auth.jwt import ADMIN_ROLE, TEST_REVIEW
 from mani import supabase_service
 from mani.errors import ErrorCategory, ServiceError
 
@@ -17,16 +17,26 @@ async def set_admin(user_id: str, granted: bool) -> None:
     """Grants or removes the admin claim. It lives in app_metadata, which only the service role
     can write, and reaches the person's token when they next sign in or refresh. The admin routes read the account
     itself on every request (deps.require_admin), so a removal holds from the next one."""
+    await _set_app_metadata(user_id, {"admin_role": ADMIN_ROLE if granted else None})
+
+
+async def set_test_review(user_id: str, granted: bool) -> None:
+    """Marks an account as an internal testing account, or removes the mark (Claims.under_test_review). It reaches
+    the person's token when they next sign in or refresh; work the schedule runs for them reads the account itself."""
+    await _set_app_metadata(user_id, {TEST_REVIEW: True if granted else None})
+
+
+async def _set_app_metadata(user_id: str, changes: dict) -> None:
+    """Sets the named app_metadata keys, which only the service role can write; a null removes its key and the
+    others stay as they were."""
     try:
         response = await supabase_service.http().put(
-            _user_url(user_id),
-            json={"app_metadata": {"admin_role": ADMIN_ROLE if granted else None}},
-            headers=supabase_service.headers(),
+            _user_url(user_id), json={"app_metadata": changes}, headers=supabase_service.headers(),
         )
         response.raise_for_status()
     except httpx.HTTPError as exc:
         raise ServiceError(
-            f"failed to set admin={granted} on auth user {user_id}: {exc}",
+            f"failed to set {changes} on auth user {user_id}: {exc}",
             ErrorCategory.AUTH_PROVIDER_ERROR,
             retryable=True,
         ) from exc

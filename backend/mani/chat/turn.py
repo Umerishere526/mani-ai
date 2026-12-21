@@ -47,7 +47,8 @@ GREETING_MESSAGES = 1
 
 @dataclass(frozen=True)
 class Turn:
-    """What the endpoint sends back. The debug-only fields are None unless AI_DEBUG_MODE is on."""
+    """What the endpoint sends back. `understanding` and `raw_reply` are None unless the account is under test
+    review."""
 
     message_id: uuid.UUID | None
     content: str
@@ -276,7 +277,7 @@ async def _respond(
         temperature=parameters.get("temperature", client.DEFAULT_TEMPERATURE),
         max_tokens=parameters.get("maxTokens", client.DEFAULT_MAX_TOKENS),
         reasoning_effort=parameters.get("reasoning_effort"), routing=routing, user_id=claims.user_id,
-        thread_id=ctx.thread.id, prompt_version_id=None,
+        thread_id=ctx.thread.id, prompt_version_id=None, keep_contents=claims.under_test_review,
         owes_question=phase.turning_back(record, now),
         drops_question=functools.partial(_drops_question, record, now, holding=holding),
         too_early=now == phase.UNDERSTAND and not record.get(rec.PENDING_REQUEST),
@@ -285,15 +286,20 @@ async def _respond(
         limits=limits,
     )
     if call is None:
-        return await _unanswered(conn, ctx, content, crisis.FAILED[urgency], before=before, tapped=tapped, client_message_id=client_message_id,
-                                 needs_summary=_summary_due(ctx, window))
+        # A host's content filter stopped the reply, and no model read the message: her words for a failure in a
+        # safety conversation go out, which name 988, though nothing had been identified (muhammad, 2026-12-21).
+        blocked = bool(getattr(ask, "blocked", False))
+        named = safety.Urgency.SUPPORT if blocked and urgency is safety.Urgency.ORDINARY else urgency
+        return await _unanswered(conn, ctx, content, crisis.FAILED[named], before=before, tapped=tapped, client_message_id=client_message_id,
+                                 needs_summary=_summary_due(ctx, window), blocked=blocked)
     return await _apply(conn, ctx, call, content=content, tapped=tapped, tap=tap, record=record, running=running,
                         open_offer=open_offer, check=check, answering=answering or checking or clarifying,
                         stood=stood,
                         holding=holding,
                         wants_title=wants_title, window=window, config=config,
                         client_message_id=client_message_id, settings=settings, answer_failure=answer_failure,
-                        person_messages=messages_sent, retired=stale or lapsed)
+                        person_messages=messages_sent, retired=stale or lapsed,
+                        under_review=claims.under_test_review)
 
 
 async def _restricted(
@@ -336,7 +342,7 @@ async def _restricted(
         temperature=parameters.get("temperature", client.DEFAULT_TEMPERATURE),
         max_tokens=parameters.get("maxTokens", client.DEFAULT_MAX_TOKENS),
         reasoning_effort=parameters.get("reasoning_effort"), routing=routing, user_id=claims.user_id,
-        thread_id=ctx.thread.id, prompt_version_id=None,
+        thread_id=ctx.thread.id, prompt_version_id=None, keep_contents=claims.under_test_review,
         owes_question=False, drops_question=lambda _reply: False, too_early=False, during_pause=active.id,
         as_sent=functools.partial(as_sent, style=style_name, their_messages=person_messages(ctx), on_safety=True),
         limits=Limits(urgency=urgent, daily=False),
@@ -426,11 +432,12 @@ async def _restricted_pair(conn, ctx, content: str, text: str, active, lead: str
 async def _apply(
     conn, ctx: threads.TurnContext, call: client.Call, *, content, tapped, tap, record, running, open_offer, check,
     answering, stood, holding, wants_title, window, config, client_message_id, settings,
-    answer_failure, person_messages, retired,
+    answer_failure, person_messages, retired, under_review,
 ) -> Turn:
     """What the reply decides, written in this transaction. `answering`: the pause whose re-entry question Mani's last
     reply asked. `retired`: the thread's framework row is of a framework no longer active, or an offer no longer open,
-    and is retired unless this reply starts or offers one in its place."""
+    and is retired unless this reply starts or offers one in its place. `under_review`: the account is under test
+    review, so Mani's notes, its question fields, the record and the raw reply are kept with the turn."""
     reply: TurnReply = call.value
     judgment = worry.step(stood, reply.safety, answered=reply.question.latest.strip().lower() == "answer")
     response = danger.RESPONSES[judgment.row]
@@ -583,8 +590,8 @@ async def _apply(
         "buttons": [p.label for p in prompts], "latency_ms": call.latency_ms, "first_token_ms": call.first_token_ms,
         "refused": decision.refused, "offer_kept": decision.kept_open or None,
         "question_cut": cut, "enforced": enforced,
-        "reply_checked": list(call.checked) or None, "question": reply.question.model_dump() if open_chat and settings.ai_debug_mode else None,
-        "notes": reply.notes if settings.ai_debug_mode else None,
+        "reply_checked": list(call.checked) or None, "question": reply.question.model_dump() if open_chat and under_review else None,
+        "notes": reply.notes if under_review else None,
     }.items() if value not in (None, "", [], {})}
     return Turn(
         message_id=pair.mani_message_id, content=text, created_at=pair.created_at, prompts=prompts,
@@ -596,8 +603,8 @@ async def _apply(
         safety_screen=("restricted" if fixed_period else "support" if judgment.pausing or judgment.surfaces else None),
         safety_lead=lead,
         was_duplicate=pair.was_duplicate, needs_summary=_summary_due(ctx, window) and not judgment.pausing,
-        llm_call_id=call.call_id, understanding=after if settings.ai_debug_mode else None, trace=trace,
-        raw_reply=call.value.model_dump(mode="json") if settings.ai_debug_mode else None,
+        llm_call_id=call.call_id, understanding=after if under_review else None, trace=trace,
+        raw_reply=call.value.model_dump(mode="json") if under_review else None,
     )
 
 
@@ -837,15 +844,16 @@ def _summary_due(ctx, window) -> bool:
 
 
 async def _unanswered(conn, ctx, content: str, text: str, *, before: safety.State, tapped,
-                      client_message_id, needs_summary: bool) -> Turn:
+                      client_message_id, needs_summary: bool, blocked: bool = False) -> Turn:
     """No host answered: the fixed words go out as Mani's reply and nothing else changes, so the safety state, the
-    notes and the framework stay where they were."""
+    notes and the framework stay where they were. `blocked`: a host's content filter stopped the reply, which the
+    trace says."""
     pair = await messages_db.create_pair(conn, ctx.thread.id, content, text,
                                          selected_prompt=tapped.label if tapped else None,
                                          client_message_id=client_message_id)
     return Turn(message_id=pair.mani_message_id, content=text, created_at=pair.created_at, title=ctx.thread.title,
                 crisis_detected=before is safety.State.DANGER, was_duplicate=pair.was_duplicate, needs_summary=needs_summary,
-                trace={"unanswered": True})
+                trace={"unanswered": True, **({"blocked": True} if blocked else {})})
 
 
 async def _copied_back(conn, ctx, content: str, client_message_id) -> Turn:

@@ -1,4 +1,4 @@
-// ABOUTME: The Terms and Conditions page the menu opens.
+// ABOUTME: The Terms & Conditions page the menu opens.
 // ABOUTME: Until the terms' text is in, it says they are on their way.
 
 import { MenuPage } from "@/components/menu";

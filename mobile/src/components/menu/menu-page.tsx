@@ -1,4 +1,4 @@
-// ABOUTME: A page the menu opens (Settings, FAQ, Privacy Policy, Terms and Conditions, Feedback): solid mani green, the
+// ABOUTME: A page the menu opens (Settings, FAQ, Privacy Policy, Terms & Conditions, Feedback): solid mani green, the
 // ABOUTME: menu button, the page's title in the heading serif, then its text and anything else it shows.
 
 import type { ReactNode } from 'react';
