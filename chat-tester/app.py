@@ -19,6 +19,7 @@ import trace_view
 import understanding_view
 from copy_button import copy_button
 from login import render_account, render_login, render_nickname
+from shown_text import plain, shown
 
 # Off wherever this flag is unset - a deployed, client-facing instance - so there is no
 # control on screen that could show a framework id, a stage name, or a database read.
@@ -150,8 +151,11 @@ if "email" not in st.session_state:
     # have already been through - losing a conversation to a stray refresh is the worst
     # moment for it, because the reason people refresh is that a reply is taking too long.
     if not session_store.restore():
+        session_store.sync_cookie()
         render_login()
         st.stop()
+
+session_store.sync_cookie()
 
 # A browser tab keeps its session across edits to client.py, so it can hold an instance of the
 # class as it was before the edit, without the methods added since. Same sign-in, current class.
@@ -369,7 +373,7 @@ for index, message in enumerate(messages):
             if editing_here:
                 render_editor(message["content"])
             else:
-                st.write(message["content"])
+                st.write(shown(message))
                 if index >= opening:
                     # Copy and edit side by side on one row, as under a message in ChatGPT.
                     with st.container(horizontal=True, gap="small", vertical_alignment="center", key=f"actions_{index}"):
@@ -381,7 +385,7 @@ for index, message in enumerate(messages):
                             st.session_state.focus_editor = True
                             st.rerun()
         if developer and message.get("trace"):
-            # What code decided on this turn, sent only with AI_DEBUG_MODE (admin.turn_traces).
+            # What code decided on this turn, sent only to an account under test review (admin.turn_traces).
             trace_view.render(message["trace"])
 
 last_turn = st.session_state.get("last_turn")
@@ -406,7 +410,7 @@ if last_turn:
 pending = st.session_state.get("pending")
 if pending:
     with st.chat_message("user", avatar="🧑"):
-        st.write(pending)
+        st.write(plain(pending))
     with st.chat_message("assistant", avatar="🧠"):
         st.markdown(THINKING_PILL, unsafe_allow_html=True)
 
@@ -556,7 +560,7 @@ elif submitted and submitted.text:
 
 with st.sidebar:
     st.divider()
-    # The thread record as the backend stored it after the last reply, sent only while AI_DEBUG_MODE is on.
+    # The thread record as the backend stored it after the last reply, sent only to an account under test review.
     understanding_view.render((last_turn or {}).get("understanding"))
 
     st.divider()

@@ -30,7 +30,7 @@ SNAPSHOT_PROMPT = """
     on conflict (prompt_id, version) do nothing
 """
 FRAMEWORK_COLUMNS = (
-    "id, name, summary, body, activation_conditions, phases, display_order, "
+    "id, name, summary, body, phases, display_order, "
     "activation, stages"
 )
 

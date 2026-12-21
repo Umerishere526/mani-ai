@@ -15,6 +15,7 @@
     },
     "android": {
       "package": "com.mani.app",
+      "allowBackup": false,
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -73,7 +74,8 @@
       "@react-native-vector-icons/feather",
       "@react-native-vector-icons/ionicons",
       "expo-audio",
-      "expo-asset"
+      "expo-asset",
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true,

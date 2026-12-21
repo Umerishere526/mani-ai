@@ -51,6 +51,8 @@ class _Request:
     leaving_system: str | None = None
     # Puts the reply's acknowledgement in front of its text when the person is to see it (reply.as_sent).
     as_sent: Callable[[TurnReply], TurnReply] | None = None
+    # The limits this paid reply is held to, reserved before the model is asked; None for a call no limit counts.
+    limits: chat_turn.Limits | None = None
 
 
 class _ModelNeeded(Exception):
@@ -71,6 +73,8 @@ class Model:
     thread_id: uuid.UUID | str
     request: _Request | None = None
     call: client.Call | None = None
+    # No host answered and a host's content filter stopped a request (client.Blocked).
+    blocked: bool = False
     _answered: bool = field(default=False, init=False)
 
     async def __call__(self, messages, schema, **kwargs) -> client.Call | None:
@@ -81,9 +85,10 @@ class Model:
         during_pause = kwargs.pop("during_pause", None)
         leaving_system = kwargs.pop("leaving_system", None)
         as_sent = kwargs.pop("as_sent", None)
+        limits = kwargs.pop("limits", None)
         if self.request is None:
             raise _ModelNeeded(_Request(messages, schema, kwargs, version, owes_question, drops_question, too_early,
-                                        during_pause, leaving_system, as_sent))
+                                        during_pause, leaving_system, as_sent, limits))
         if self._answered:
             raise RuntimeError("a turn asked the model twice")
         self._answered = True
@@ -153,8 +158,8 @@ async def run(
     """Run a turn's steps with no connection held while the model thinks.
 
     Read: the steps run in a transaction up to the model call, which records what they ask and rolls back.
-    A turn that never asks (a style button, a lead-in button or the example, a duplicate) commits right there. Think: the model is
-    called holding nothing. Write: the steps run again in a fresh transaction under the thread's lock, and
+    A turn that never asks (a style button, a lead-in button or the example, a duplicate) commits right there. Think: the
+    paid reply is counted against the person's limits, in a transaction of its own, and the model is called holding nothing. Write: the steps run again in a fresh transaction under the thread's lock, and
     are answered with that reply when the thread is unchanged; otherwise the turn is refused as a conflict.
     `answer_failure`: when no host answers, the write still runs and the turn sends its fixed words; otherwise the
     failure is raised and nothing is written.
@@ -170,13 +175,16 @@ async def run(
         took = _ms_since(began)
         return _timed(turn, read_ms=took, total_ms=took)
     read_ms = _ms_since(began)
+    if request.limits is not None:
+        await chat_turn.within_limits(claims, request.limits)
+    blocked = False
     try:
         call = await client.complete(request.messages, request.schema, **request.kwargs)
-    except ServiceError:
+    except ServiceError as failure:
         if not answer_failure:
             raise
         logger.exception("model failed for thread %s; the turn sends its fixed words", thread_id)
-        call = None
+        call, blocked = None, isinstance(failure, client.Blocked)
     if call is not None and isinstance(call.value, TurnReply):
         call = await _with_practical_rules(request, call)
         if request.as_sent is not None:
@@ -192,7 +200,7 @@ async def run(
         call = replace(call, checked=tuple(changed))
     writing = time.perf_counter()
     async with pool.as_user(claims) as conn:
-        turn = await steps(conn, Model(conn, thread_id, request=request, call=call))
+        turn = await steps(conn, Model(conn, thread_id, request=request, call=call, blocked=blocked))
     return _timed(turn, read_ms=read_ms, write_ms=_ms_since(writing), total_ms=_ms_since(began))
 
 

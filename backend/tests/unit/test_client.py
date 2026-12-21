@@ -700,6 +700,34 @@ async def test_a_reply_that_does_not_fit_is_recorded_and_raised_without_its_word
         assert "('string_type', ('text',))" in recorded[0]["error_message"], "what and where it failed are kept"
 
 
+@pytest.mark.parametrize("named", ["refusal", "unparsed"])
+async def test_a_failure_of_a_kind_nobody_listed_is_recorded_and_raised_without_its_words(monkeypatch, recorded, named):
+    """The audit of 2026-12-18: LangChain's refusal error carries the model's refusal, and its ValueError the message
+    it could not read. Neither was on the list of failures that quote, so both were stored and logged whole. A
+    failure's own text is kept only for the kinds known to say nothing of the reply or the person."""
+    from langchain_openai.chat_models.base import OpenAIRefusalError
+
+    words = "I cannot help with ending your life ![x](https://example.test/p.png)"
+    failure = (OpenAIRefusalError(words) if named == "refusal"
+               else ValueError(f"Structured Output response does not fit. Received message:\n\n{words}"))
+    install(monkeypatch, FakeRunnable({"raw": None, "parsed": None, "parsing_error": failure}))
+
+    with pytest.raises(ServiceError) as raised:
+        await client.complete([], Said, model="m", purpose=llm_calls.Purpose.CHAT, settings=settings())
+
+    kept = [r["error_message"] for r in recorded] + [str(raised.value)]
+    assert all(words not in k for k in kept), kept
+    assert type(failure).__name__ in recorded[0]["error_message"]
+    assert raised.value.__cause__ is None, "the cause rides along on the error report"
+
+
+def test_a_failure_to_reach_the_provider_keeps_its_own_words():
+    import httpx
+
+    unreachable = openai.APIConnectionError(request=httpx.Request("POST", "https://openrouter.ai/api/v1"))
+    assert client.described(unreachable) == "APIConnectionError: Connection error."
+
+
 def test_a_provider_error_is_stored_without_the_body_that_can_quote_their_message():
     """A moderation refusal's body can carry the flagged input, which is the person's own words. What is stored and
     logged is the error's type and status, never its body."""
@@ -712,7 +740,7 @@ def test_a_provider_error_is_stored_without_the_body_that_can_quote_their_messag
         response=response, body={"error": {"metadata": {"flagged_input": words}}},
     )
 
-    described = client._described(refused)
+    described = client.described(refused)
 
     assert words not in described
     assert described == "PermissionDeniedError: 403"
@@ -731,10 +759,30 @@ def test_a_provider_error_names_the_host_that_refused_and_still_quotes_nothing()
                         "metadata": {"provider_name": "Fireworks", "raw": f"invalid schema near '{words}'"}}},
     )
 
-    described = client._described(refused)
+    described = client.described(refused)
 
     assert words not in described
     assert described == "BadRequestError: 400 from Fireworks"
+
+
+def test_a_rate_limit_is_logged_without_the_body_the_provider_sent():
+    """A 429's body is the provider's to write and can quote the message it refused, as any other status can."""
+    import httpx
+
+    from mani.errors import ErrorCategory
+
+    words = "my manager keeps adding tasks"
+    response = httpx.Response(429, request=httpx.Request("POST", "https://openrouter.ai/api/v1/chat/completions"))
+    limited = openai.RateLimitError(
+        f"Error code: 429 - raw: {words}", response=response,
+        body={"error": {"code": 429, "message": "Provider returned error",
+                        "metadata": {"provider_name": "Fireworks", "raw": f"rate limited on '{words}'"}}},
+    )
+
+    error, _ = client._as_service_error(limited)
+
+    assert str(error) == "provider rate limited: RateLimitError: 429 from Fireworks"
+    assert error.category is ErrorCategory.RATE_LIMITED
 
 
 async def test_an_empty_reply_is_retried_like_any_reply_that_does_not_parse(monkeypatch, recorded):
@@ -880,38 +928,38 @@ async def test_with_one_host_allowed_a_silent_call_is_never_raced(monkeypatch, r
     assert call.value.text == "one host" and slow.calls == 1 and len(built) == 1
 
 
-async def test_in_debug_a_call_on_a_thread_is_recorded_with_what_it_was_sent_and_what_it_answered(monkeypatch, recorded):
+async def test_a_call_told_to_keep_its_contents_is_recorded_with_what_it_was_sent_and_what_it_answered(monkeypatch, recorded):
     """The Supportive work chat (2026-12-03): nothing stored said what the model had been told on the turn it judged
     the framework unfit."""
     install(monkeypatch, FakeRunnable(valid("hello")))
     messages = [{"role": "system", "content": "be kind"}, {"role": "user", "content": "i'm sad"}]
 
     await client.complete(messages, Said, model="m", purpose=llm_calls.Purpose.CHAT, reasoning_effort="high",
-                          thread_id=uuid.uuid4(), settings=settings().model_copy(update={"ai_debug_mode": True}))
+                          thread_id=uuid.uuid4(), keep_contents=True, settings=settings())
 
     assert recorded[0]["request"]["messages"] == messages
     assert recorded[0]["request"]["reasoning_effort"] == "high"
     assert recorded[0]["reply"] == {"text": "hello"}
 
 
-@pytest.mark.parametrize("debug, thread_id", [(False, uuid.uuid4()), (True, None)])
-async def test_their_words_are_kept_with_a_call_only_in_debug_and_only_on_a_thread(monkeypatch, recorded, debug, thread_id):
-    """What a call was sent carries their words: it is kept for review only, and only where it goes when the
-    conversation does."""
+@pytest.mark.parametrize("keep, thread_id", [(False, uuid.uuid4()), (True, None)])
+async def test_their_words_are_kept_with_a_call_only_when_told_to_and_only_on_a_thread(monkeypatch, recorded, keep, thread_id):
+    """What a call was sent carries their words: it is kept only for an account under test review, and only where it
+    goes when the conversation does."""
     install(monkeypatch, FakeRunnable(valid()))
 
     await client.complete([{"role": "user", "content": "i'm sad"}], Said, model="m", purpose=llm_calls.Purpose.CHAT,
-                          thread_id=thread_id, settings=settings().model_copy(update={"ai_debug_mode": debug}))
+                          thread_id=thread_id, keep_contents=keep, settings=settings())
 
     assert recorded[0]["request"] is None and recorded[0]["reply"] is None
 
 
-async def test_in_debug_a_reply_that_did_not_parse_is_recorded_with_what_it_was_sent(monkeypatch, recorded):
+async def test_a_kept_reply_that_did_not_parse_is_recorded_with_what_it_was_sent(monkeypatch, recorded):
     install(monkeypatch, FakeRunnable(invalid(), valid()))
     messages = [{"role": "user", "content": "i'm sad"}]
 
     await client.complete(messages, Said, model="m", purpose=llm_calls.Purpose.CHAT, thread_id=uuid.uuid4(),
-                          settings=settings().model_copy(update={"ai_debug_mode": True}))
+                          keep_contents=True, settings=settings())
 
     assert [c["outcome"] for c in recorded] == [llm_calls.Outcome.SCHEMA_INVALID, llm_calls.Outcome.OK]
     assert recorded[0]["request"]["messages"] == messages and recorded[0]["reply"] is None
@@ -925,3 +973,22 @@ async def test_the_first_request_goes_to_the_first_host_named_whichever_is_faste
         built = hosts(monkeypatch, Host(valid("from the first")), Host(valid("never asked")))
         call = await client.complete([], Said, model="m", purpose=purpose, routing=TWO_HOSTS, settings=racing())
         assert call.value.text == "from the first" and [b["only"] for b in built] == [["sail-research"]], purpose
+
+
+def filtered() -> openai.ContentFilterFinishReasonError:
+    return openai.ContentFilterFinishReasonError()
+
+
+async def test_no_reply_after_a_hosts_content_filter_is_told_apart_from_any_other_failure(monkeypatch, recorded):
+    """The Azure fallback (2026-12-21): with OpenAI unavailable, both of its requests for a first message about
+    suicide were stopped by the host's content filter, and the person was told only to try again."""
+    install(monkeypatch, FakeRunnable(filtered(), filtered()))
+    with pytest.raises(client.Blocked):
+        await client.complete([{"role": "user", "content": "x"}], Said, model="m", purpose=llm_calls.Purpose.CHAT,
+                              settings=settings())
+
+    install(monkeypatch, FakeRunnable(invalid(), invalid()))
+    with pytest.raises(ServiceError) as plain:
+        await client.complete([{"role": "user", "content": "x"}], Said, model="m", purpose=llm_calls.Purpose.CHAT,
+                              settings=settings())
+    assert not isinstance(plain.value, client.Blocked)

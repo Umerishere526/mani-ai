@@ -4,7 +4,7 @@
 import pytest
 
 from mani.chat.reply import Safety
-from mani.db import pool
+from mani.db import pauses, pool
 from mani.errors import ErrorCategory, ServiceError
 from mani.routers import admin
 from tests.integration.fixtures import ALICE, said, send, start
@@ -98,3 +98,21 @@ async def test_an_admin_resolves_an_alert_once_with_a_note(alice, model):
             await admin.resolve_crisis_event(conn, event.id, admin.CrisisResolveIn(resolution="again"))
     assert again.value.category is ErrorCategory.CONFLICT
     assert await events_of(thread.id) == [] and len(await events_of(thread.id, unresolved=False)) == 1
+
+
+async def test_deleting_a_conversation_leaves_its_restriction_running_and_its_alert_without_the_conversation(
+        alice, model):
+    """Manasa, 2026-12-21: a person may have one conversation deleted on request, and that must not end an active
+    restriction. The alert stays for review with no link to the conversation, which is gone."""
+    model(said("Please call 911.", safety=Safety(level="danger", own_life="acted")))
+    thread = await start(alice)
+    await send(alice, thread.id, "i took a bunch of pills")
+
+    async with pool.as_admin() as conn:
+        await conn.execute("delete from public.threads where id = $1", thread.id)
+        restriction = await pauses.active(conn, ALICE)
+        alerts = [e for e in await admin.list_crisis_events(conn) if str(e.user_id) == str(ALICE)]
+
+    assert restriction is not None and restriction.thread_id is None
+    (alert,) = alerts
+    assert alert.thread_id is None and alert.restriction_active and alert.danger_kind is not None

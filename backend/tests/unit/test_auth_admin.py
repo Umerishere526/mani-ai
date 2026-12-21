@@ -6,7 +6,7 @@ from __future__ import annotations
 import httpx
 import pytest
 
-from mani import auth_admin
+from mani import auth_admin, supabase_service
 from mani.config import Settings
 from mani.errors import ErrorCategory, ServiceError
 
@@ -52,8 +52,8 @@ class FakeClient:
 
 
 def install(monkeypatch, fake: FakeClient) -> None:
-    monkeypatch.setattr(auth_admin, "_http", lambda: fake)
-    monkeypatch.setattr(auth_admin, "get_settings", settings)
+    monkeypatch.setattr(supabase_service, "http", lambda: fake)
+    monkeypatch.setattr(supabase_service, "get_settings", settings)
 
 
 async def test_delete_user_sends_the_service_role_key_as_both_headers(monkeypatch):
@@ -104,3 +104,16 @@ async def test_set_admin_writes_the_claim_where_only_the_service_can(monkeypatch
         {"app_metadata": {"admin_role": None}},
     ]
     assert fake.calls[0]["headers"]["apikey"] == "service-role-key"
+
+
+async def test_marking_an_account_for_test_review_leaves_its_admin_claim_alone(monkeypatch):
+    fake = FakeClient(FakeResponse(200))
+    install(monkeypatch, fake)
+
+    await auth_admin.set_test_review("a0000000-0000-4000-8000-00000000000a", granted=True)
+    await auth_admin.set_test_review("a0000000-0000-4000-8000-00000000000a", granted=False)
+
+    assert [c["json"] for c in fake.calls] == [
+        {"app_metadata": {"test_review": True}},
+        {"app_metadata": {"test_review": None}},
+    ]

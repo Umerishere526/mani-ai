@@ -1,7 +1,7 @@
 // ABOUTME: An exercise opened again picks up where it was left, starts over when they had barely begun or nearly
 // ABOUTME: finished, and forgets the place once finished; a damaged record on the device is read as none.
 
-import { parsePositions, startingPoint, withPosition } from './exercise-position';
+import { parsePositions, positionOf, startingPoint, withPosition } from './exercise-position';
 
 describe('startingPoint', () => {
   it('picks up where it was left', () => {
@@ -26,5 +26,13 @@ describe('the positions kept on the device', () => {
     expect(parsePositions('not json')).toEqual({});
     expect(parsePositions('[1, 2]')).toEqual({});
     expect(parsePositions(JSON.stringify({ calm: 130, bad: 'x' }))).toEqual({ calm: 130 });
+  });
+});
+
+describe('positionOf', () => {
+  it('finds a kept position and nothing for a name every object answers to', () => {
+    expect(positionOf({ e1: 42 }, 'e1')).toBe(42);
+    expect(positionOf({ e1: 42 }, 'e2')).toBeNull();
+    expect(positionOf({ e1: 42 }, 'constructor')).toBeNull();
   });
 });

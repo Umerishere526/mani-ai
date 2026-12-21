@@ -20,6 +20,8 @@ SYMMETRIC_ALGORITHMS = ["HS256"]
 ASYMMETRIC_ALGORITHMS = ["RS256", "ES256"]
 
 ADMIN_ROLE = "admin"
+# The app_metadata key that marks an internal testing account.
+TEST_REVIEW = "test_review"
 
 
 class Claims(BaseModel):
@@ -33,10 +35,12 @@ class Claims(BaseModel):
     raw: dict[str, Any] = Field(default_factory=dict, repr=False)
 
     @classmethod
-    def acting_as(cls, user_id) -> "Claims":
+    def acting_as(cls, user_id, *, test_review: bool = False) -> "Claims":
         """A person's identity for work a scheduler runs on their behalf, so RLS scopes every write exactly as it
-        does their own requests. Only for jobs the server starts; a request's identity comes from its verified token."""
-        return cls(sub=str(user_id), raw={"sub": str(user_id), "role": AUDIENCE})
+        does their own requests. Only for jobs the server starts; a request's identity comes from its verified token.
+        `test_review`: the account is marked for test review, read from the account since no token says so here."""
+        return cls(sub=str(user_id), app_metadata={TEST_REVIEW: True} if test_review else {},
+                   raw={"sub": str(user_id), "role": AUDIENCE})
 
     @property
     def user_id(self) -> str:
@@ -47,6 +51,13 @@ class Claims(BaseModel):
         # Matches the previous system: admin is a claim on the token, granted out of
         # band, not a flag any user-facing code can set.
         return self.app_metadata.get("admin_role") == ADMIN_ROLE
+
+    @property
+    def under_test_review(self) -> bool:
+        # An internal testing account (Manasa, 2026-12-21): what each of its model calls was sent and answered is kept
+        # for 14 days, and a turn's record and trace go back with its reply. No other account has either. A claim
+        # only the service role can write, as admin is.
+        return self.app_metadata.get(TEST_REVIEW) is True
 
     def as_pg_setting(self) -> str:
         """The value for `set local request.jwt.claims`, which makes auth.uid() resolve."""
@@ -63,10 +74,11 @@ def _unauthorized(message: str) -> ServiceError:
 
 @lru_cache
 def _jwks_client(url: str, timeout: float) -> PyJWKClient:
-    # Caches fetched keys, so verification costs no network call per request. A cache miss fetches
+    # Keeps the fetched key set for five minutes, so verification costs no network call per request and a key
+    # revoked at Supabase stops verifying when the set is next read. A cache miss fetches
     # with a blocking HTTP call, which stays off the event loop because verify_token is only called
     # from auth/deps.current_user, a plain `def` dependency that FastAPI runs in its threadpool.
-    return PyJWKClient(url, cache_keys=True, timeout=timeout)
+    return PyJWKClient(url, timeout=timeout)
 
 
 def verify_token(token: str, settings: Settings | None = None) -> Claims:

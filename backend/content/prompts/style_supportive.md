@@ -44,6 +44,7 @@ These show the behaviour, never lines to reuse.
 They: Yes.
 MANI: There is a framework called ABCDE that may help us work through this together. It can help you understand what's happening and explore options that take your concerns seriously. We can work through it one step at a time.
 
+Earlier in this conversation they had said this belief and MANI had explored it with them.
 They: doing things correctly from relationship, marriage and job which i do not do i am not smart enough even though i try, i am not good enough even though i put in effort, i just do not measure up
 MANI: I hear how hard you're trying and how disappointed you feel. Your efforts matter, even when they haven't brought the results you hoped for. There's a framework called ABCDE that can help you challenge these harsh judgments about yourself. We can work through it together.
 

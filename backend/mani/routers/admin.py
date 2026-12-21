@@ -53,7 +53,8 @@ class CrisisEventOut(BaseModel):
     V2 safety protocol, Decision 8). An event recorded without the alert fields has them empty."""
 
     id: uuid.UUID
-    thread_id: uuid.UUID
+    # Null once the conversation is deleted: the alert stays for review without it.
+    thread_id: uuid.UUID | None = None
     user_id: uuid.UUID
     reason: str
     detected_at: dt.datetime
@@ -89,12 +90,6 @@ _CRISIS_EVENT_COLUMNS = """
        coalesce(p.ends_at > now() or (p.ends_at <= p.started_at and p.checked_at is null), false)
                                                           as restriction_active
 """
-
-
-@router.post("/prompts/cache/invalidate", status_code=204)
-def invalidate_cache(_: AdminUser) -> None:
-    """Make an edit take effect now instead of when the TTL expires."""
-    cache.invalidate()
 
 
 @router.get("/prompts", response_model=list[PromptOut])

@@ -15,7 +15,6 @@ from typing import Any
 
 import openai
 from langchain_core.callbacks import AsyncCallbackHandler
-from langchain_core.exceptions import OutputParserException
 from langchain_openai import StreamChunkTimeoutError
 from pydantic import BaseModel, ValidationError
 
@@ -41,7 +40,6 @@ class Call[T: BaseModel]:
     """A completed model call: what came back, and what it cost."""
 
     value: T
-    model: str
     usage: llm_calls.Usage
     latency_ms: int
     call_id: uuid.UUID | None
@@ -68,27 +66,33 @@ _SCHEMA_FAILURES = (
 )
 
 
-# Failures whose message quotes the reply itself: pydantic's carries `input_value=` excerpts, LangChain's
-# parser the completion it could not parse. Only their type and where they failed are kept.
-_QUOTES_THE_REPLY = (ValidationError, OutputParserException)
+# Failures whose message is the SDK's own and says nothing of the reply or the person: the provider was never reached
+# or never answered. Any other failure can quote the reply (pydantic's `input_value=` excerpts, LangChain's parser
+# and its refusal error carry the completion), so only its type, and for pydantic's where it failed, is kept.
+_OWN_WORDS = (openai.APIConnectionError, TimeoutError)
 # Failures whose message carries the provider's response body, which can quote the person's own words (a moderation
 # refusal's `flagged_input`). Only their type and status are kept.
 _QUOTES_THEIR_WORDS = (openai.APIStatusError,)
 
 
-def _described(failure: BaseException | None) -> str:
+class Blocked(ServiceError):
+    """No request answered, and a host's content filter stopped at least one of them. The host judged the message or
+    the reply to it harmful, and that is the only reading of the message anyone made (chat/turn.py names help for it)."""
+
+
+def described(failure: BaseException | None) -> str:
     """A failure as it may be stored and logged: what went wrong and where, never what the reply or they said."""
     if failure is None:
         return "empty"
     if isinstance(failure, ValidationError):
         return f"ValidationError: {[(e.get('type'), e.get('loc')) for e in failure.errors()]}"
-    if isinstance(failure, _QUOTES_THE_REPLY):
-        return type(failure).__name__
     if isinstance(failure, _QUOTES_THEIR_WORDS):
         host, own = _host_of(failure), _openrouters_own(failure)
         return (f"{type(failure).__name__}: {failure.status_code}" + (f" from {host}" if host else "")
                 + (f" ({own})" if own else ""))
-    return f"{type(failure).__name__}: {failure}"
+    if isinstance(failure, _OWN_WORDS):
+        return f"{type(failure).__name__}: {failure}"
+    return type(failure).__name__ + (": no content" if NO_CONTENT in str(failure) else "")
 
 
 def _openrouters_own(failure: openai.APIStatusError) -> str | None:
@@ -192,7 +196,7 @@ def _as_service_error(exc: Exception) -> tuple[ServiceError, llm_calls.Outcome]:
     if isinstance(exc, openai.RateLimitError):
         return (
             ServiceError(
-                f"provider rate limited: {exc}",
+                f"provider rate limited: {described(exc)}",
                 ErrorCategory.RATE_LIMITED,
                 retryable=True,
                 user_message="Mani is busy right now. Please try again in a moment.",
@@ -212,7 +216,7 @@ def _as_service_error(exc: Exception) -> tuple[ServiceError, llm_calls.Outcome]:
     if isinstance(exc, ValidationError):
         return (
             ServiceError(
-                f"model returned a reply that does not fit the schema: {_described(exc)}",
+                f"model returned a reply that does not fit the schema: {described(exc)}",
                 ErrorCategory.LLM_UNAVAILABLE,
                 retryable=True,
                 user_message=TROUBLE_RESPONDING,
@@ -221,7 +225,7 @@ def _as_service_error(exc: Exception) -> tuple[ServiceError, llm_calls.Outcome]:
         )
     return (
         ServiceError(
-            f"provider call failed: {_described(exc)}",
+            f"provider call failed: {described(exc)}",
             ErrorCategory.LLM_UNAVAILABLE,
             retryable=True,
             user_message=TROUBLE_RESPONDING,
@@ -305,6 +309,7 @@ async def complete[T: BaseModel](
     user_id: uuid.UUID | str | None = None,
     thread_id: uuid.UUID | str | None = None,
     prompt_version_id: uuid.UUID | str | None = None,
+    keep_contents: bool = False,
     settings: Settings | None = None,
 ) -> Call[T]:
     """Ask the model for one structured reply.
@@ -351,11 +356,11 @@ async def complete[T: BaseModel](
     # their prompts never share a cached prefix anyway (each starts from its own reply schema).
     runnable = build(_first_host(routing, settings), f"{thread_id}:{purpose.value}" if thread_id else None)
     messages = _apply_model_quirks(messages, model)
-    # What the call is sent carries their words: kept only for a review in debug, and only on a thread, so it goes
-    # when the conversation does.
+    # What the call is sent carries their words: kept only for an account under test review (`keep_contents`), and
+    # only on a thread, so it goes when the conversation does.
     request = ({"messages": messages, "reasoning_effort": reasoning_effort, "routing": routing,
                 "temperature": temperature, "max_tokens": max_tokens}
-               if settings.ai_debug_mode and thread_id else None)
+               if keep_contents and thread_id else None)
     row = functools.partial(
         _record, purpose=purpose, model=model, user_id=user_id, thread_id=thread_id,
         prompt_version_id=prompt_version_id, request=request, reply=None,
@@ -381,6 +386,7 @@ async def complete[T: BaseModel](
         started = 1
         hedge_at = began + settings.chat_hedge_seconds if second_routing is not None else None
         last: _Attempt | None = None
+        filtered = False
         try:
             while running:
                 wait = max(0.0, hedge_at - time.perf_counter()) if hedge_at is not None and started == 1 else None
@@ -404,12 +410,13 @@ async def complete[T: BaseModel](
                             reply=attempt.parsed.model_dump(mode="json") if request is not None else None,
                         )
                         return Call(
-                            value=attempt.parsed, model=model, usage=attempt.usage, latency_ms=attempt.latency_ms(),
+                            value=attempt.parsed, usage=attempt.usage, latency_ms=attempt.latency_ms(),
                             call_id=call_id, first_token_ms=attempt.first_token_ms(),
                         )
                     retrying = started == 1 and attempt.worth_retrying()
                     await _record_failed(row, attempt, retrying=retrying)
                     last = attempt
+                    filtered = filtered or isinstance(attempt.failure, openai.ContentFilterFinishReasonError)
                     if retrying:
                         if attempt.pause_before_retry():
                             await asyncio.sleep(TRANSIENT_RETRY_DELAY_SECONDS)
@@ -421,9 +428,10 @@ async def complete[T: BaseModel](
 
         assert last is not None
         error = _final_error(last, started)
-        # The cause rides along on the log and the error report, so one that quotes the reply or them is dropped.
-        quoting = last.unparsed or isinstance(last.failure, _QUOTES_THE_REPLY + _QUOTES_THEIR_WORDS)
-        raise error from (None if quoting else last.failure)
+        if filtered:
+            error = Blocked(str(error), error.category, retryable=error.retryable, user_message=error.user_message)
+        # The cause rides along on the log and the error report, so one that can quote the reply or them is dropped.
+        raise error from (last.failure if isinstance(last.failure, _OWN_WORDS) else None)
 
 
 def _first_host(routing: dict[str, Any] | None, settings: Settings) -> dict[str, Any] | None:
@@ -518,7 +526,7 @@ async def _record_failed(row, attempt: _Attempt, *, retrying: bool) -> None:
     await row(
         outcome=outcome, usage=attempt.usage, latency_ms=attempt.latency_ms(), generation_id=attempt.generation_id,
         error_message=(f"attempt {attempt.number}/{MAX_SCHEMA_ATTEMPTS}{', retrying' if retrying else ''}: "
-                       f"{_described(attempt.failure)}"),
+                       f"{described(attempt.failure)}"),
     )
 
 
@@ -544,7 +552,7 @@ def _final_error(last: _Attempt, attempts: int) -> ServiceError:
     """What the caller is told when no request answered: the last one to fail decides."""
     if last.unparsed:
         return ServiceError(
-            f"model returned no parseable reply after {attempts} attempts: {_described(last.failure)}",
+            f"model returned no parseable reply after {attempts} attempts: {described(last.failure)}",
             ErrorCategory.LLM_UNAVAILABLE,
             retryable=True,
             user_message=TROUBLE_RESPONDING,

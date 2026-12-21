@@ -71,9 +71,6 @@ def parse_framework(path: pathlib.Path) -> dict:
         "name": meta["name"],
         "summary": meta.get("summary", ""),
         "body": body.strip(),
-        # No longer read for routing - admin.frameworks.activation carries that now - but
-        # kept human-readable rather than blank, for anyone looking at the table directly.
-        "activation_conditions": activation.get("central_indication", ""),
         "phases": meta["phases"],
         "display_order": meta.get("display_order", 0),
         "activation": activation,
@@ -147,15 +144,14 @@ async def seed() -> None:
                 await conn.execute(
                     """
                     insert into admin.frameworks
-                        (id, name, summary, body, activation_conditions, phases,
+                        (id, name, summary, body, phases,
                          display_order, activation, stages, is_active)
-                    values ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9::jsonb, true)
+                    values ($1, $2, $3, $4, $5, $6, $7::jsonb, $8::jsonb, true)
                     on conflict (id) do update set
                         is_active = true,
                         name = excluded.name,
                         summary = excluded.summary,
                         body = excluded.body,
-                        activation_conditions = excluded.activation_conditions,
                         phases = excluded.phases,
                         display_order = excluded.display_order,
                         activation = excluded.activation,
@@ -165,7 +161,6 @@ async def seed() -> None:
                     framework["name"],
                     framework["summary"],
                     framework["body"],
-                    framework["activation_conditions"],
                     framework["phases"],
                     framework["display_order"],
                     json.dumps(framework["activation"]),

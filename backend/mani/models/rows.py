@@ -106,7 +106,8 @@ class Pause(Row):
 
     id: uuid.UUID
     user_id: uuid.UUID
-    thread_id: uuid.UUID
+    # The conversation it began in; null once that conversation is deleted, which never ends the pause.
+    thread_id: uuid.UUID | None = None
     started_at: dt.datetime
     ends_at: dt.datetime
     # The danger the pause rested on, a chat/danger.Row value; null when the pause holds none.
@@ -142,12 +143,10 @@ class Framework(Row):
     name: str
     summary: str
     body: str
-    activation_conditions: str = ""
     phases: list[str]
     display_order: int = 0
     # The activation data (central indication, contraindications) and the per-stage content (intro line, purpose,
-    # when it is answered, and the five steps her explanation gives). activation_conditions is not read for routing;
-    # a flat string cannot hold either shape.
+    # when it is answered, and the five steps her explanation gives).
     activation: dict[str, Any] = Field(default_factory=dict)
     stages: dict[str, Any] = Field(default_factory=dict)
 

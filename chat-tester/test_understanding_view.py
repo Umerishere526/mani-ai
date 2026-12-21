@@ -1,9 +1,10 @@
-# ABOUTME: Checks "What Mani knows" shows every part of the thread record the backend sends in debug: notes, people,
+# ABOUTME: Checks "What Mani knows" shows every part of the thread record the backend sends under test review: notes, people,
 # ABOUTME: events, the replies ledger with each question and its answer, and the frameworks declined or finished.
 
 from __future__ import annotations
 
 import understanding_view
+from shown_text import plain
 
 # A record as backend/mani/chat/record.py keeps it.
 RECORD = {
@@ -25,12 +26,12 @@ RECORD = {
 def test_every_part_of_the_record_gets_its_own_lines():
     assert understanding_view.lines(RECORD) == [
         "**Notes:** pushover at work",
-        "**People:**", "- Sam (manager): keeps adding tasks", "- Mum",
-        "**Events:**", "- upcoming: review on Friday",
+        "**People:**", f"- {plain('Sam (manager): keeps adding tasks')}", "- Mum",
+        "**Events:**", f"- {plain('upcoming: review on Friday')}",
         "**Replies, oldest first:**",
-        "- reflect - named the load · asked (event, open chat): What did Sam say? → stay late again",
-        "- help - offered ABCDE",
-        "**Declined:** thought_reframe",
+        f"- {plain('reflect - named the load · asked (event, open chat): What did Sam say? → stay late again')}",
+        f"- {plain('help - offered ABCDE')}",
+        f"**Declined:** {plain('thought_reframe')}",
         "**Finished:** abcde",
     ]
 

@@ -33,8 +33,8 @@ declare
   p text;
 begin
   foreach t in array array['threads', 'messages', 'thread_summaries',
-                           'thread_technique_state', 'thread_techniques_offered',
-                           'thread_response_styles', 'exercise_completions', 'exercise_feedback', 'chat_pauses']
+                           'thread_technique_state', 'exercise_feedback', 'chat_pauses',
+                           'paid_attempts']
   loop
     foreach p in array array['SELECT', 'INSERT', 'UPDATE', 'DELETE']
     loop
@@ -117,23 +117,11 @@ select pg_temp.want('nothing created in public is granted to the API roles by de
            where n.nspname = 'public' and pg_get_userbyid(d.defaclrole) = 'postgres'
              and d.defaclacl::text ~ '(anon|authenticated|service_role)='), false);
 
-select pg_temp.want('a user cannot record an offered framework',
-  has_table_privilege('authenticated', 'public.thread_techniques_offered', 'INSERT'), false);
-
-select pg_temp.want('a user cannot write a response style',
-  has_table_privilege('authenticated', 'public.thread_response_styles', 'INSERT'), false);
-
 select pg_temp.want('the backend starts threads',
   has_table_privilege('mani_service', 'public.threads', 'INSERT'), true);
 
 select pg_temp.want('the backend never deletes a thread outright',
   has_table_privilege('mani_service', 'public.threads', 'DELETE'), false);
-
-select pg_temp.want('the backend records an offered framework',
-  has_table_privilege('mani_service', 'public.thread_techniques_offered', 'INSERT'), true);
-
-select pg_temp.want('the backend writes no response styles',
-  has_table_privilege('mani_service', 'public.thread_response_styles', 'INSERT'), false);
 
 select pg_temp.want('a signed-in user can read their messages',
   has_table_privilege('authenticated', 'public.messages', 'SELECT'), true);
@@ -162,8 +150,31 @@ select pg_temp.want('the backend can set and clear a library rating',
 -- The threads UPDATE grant is column-scoped
 -- ---------------------------------------------------------------------------
 
-select pg_temp.want('a user can rename their own thread',
-  has_column_privilege('authenticated', 'public.threads', 'title', 'UPDATE'), true);
+-- A person's own token reaches the Data API, so it writes no column of a thread: one who could set deleted_at could
+-- hide a conversation from review, and last_message_at orders the work done after a reply. The backend writes the
+-- three it changes; last_message_at is the trigger's.
+do $$
+declare
+  c text;
+begin
+  for c in select attname from pg_attribute
+            where attrelid = 'public.threads'::regclass and attnum > 0 and not attisdropped
+  loop
+    if has_column_privilege('authenticated', 'public.threads', c, 'UPDATE') then
+      raise exception 'FAIL: a user can update threads.% with their own token', c;
+    end if;
+  end loop;
+  raise notice 'PASS: a user updates no column of a thread with their own token';
+end
+$$;
+
+select pg_temp.want('the backend renames, restyles and deletes a thread',
+  has_column_privilege('mani_service', 'public.threads', 'title', 'UPDATE')
+  and has_column_privilege('mani_service', 'public.threads', 'conversation_style', 'UPDATE')
+  and has_column_privilege('mani_service', 'public.threads', 'deleted_at', 'UPDATE'), true);
+
+select pg_temp.want('the backend does not write when a thread last had a message',
+  has_column_privilege('mani_service', 'public.threads', 'last_message_at', 'UPDATE'), false);
 
 select pg_temp.want('a user cannot clear their own crisis flag',
   has_column_privilege('authenticated', 'public.threads', 'crisis_detected', 'UPDATE'), false);
@@ -174,13 +185,8 @@ select pg_temp.want('a user cannot rewrite their own message count',
 select pg_temp.want('a user cannot reassign a thread to someone else',
   has_column_privilege('authenticated', 'public.threads', 'user_id', 'UPDATE'), false);
 
--- The two columns migration 002 added, and the line between them: how Mani speaks is the
--- person's to choose, the pacing counter behind the vague-reply pivot is not. A user who
--- could write it could reset their own counter and never be moved off a vague loop.
-select pg_temp.want('a user can choose their conversation style',
-  has_column_privilege('authenticated', 'public.threads', 'conversation_style', 'UPDATE'),
-  true);
-
+-- The pacing counter behind the vague-reply pivot: a user who could write it could reset
+-- their own counter and never be moved off a vague loop.
 select pg_temp.want('a user cannot reset their own vague streak',
   has_column_privilege('authenticated', 'public.threads', 'vague_streak', 'UPDATE'), false);
 
@@ -532,6 +538,39 @@ select pg_temp.want('a user reads the kind of danger their pause rested on',
 select pg_temp.want('the backend starts and ends pauses',
   has_table_privilege('mani_service', 'public.chat_pauses', 'INSERT')
   and has_table_privilege('mani_service', 'public.chat_pauses', 'UPDATE'), true);
+
+-- The log of transcript reads stays when its admin's account goes, so Auth must be able to clear the reader's id.
+select pg_temp.want('account deletion keeps an admin''s read log, clearing only who it points to',
+  has_column_privilege('supabase_auth_admin', 'admin.thread_reads', 'admin_id', 'UPDATE')
+  and (select confdeltype = 'n' from pg_constraint
+        where conrelid = 'admin.thread_reads'::regclass and conname = 'thread_reads_admin_id_fkey'), true);
+
+-- A restriction and its alert stay when the conversation they began in is deleted, so Auth must be able to clear the
+-- link when a person's conversations go before these rows do.
+select pg_temp.want('deleting a conversation keeps its restriction and its alert, clearing only the link',
+  has_column_privilege('supabase_auth_admin', 'public.chat_pauses', 'thread_id', 'UPDATE')
+  and has_column_privilege('supabase_auth_admin', 'admin.crisis_events', 'thread_id', 'UPDATE')
+  and exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'chat_pauses'
+                 and policyname = 'auth_admin_cascade_update')
+  and (select bool_and(confdeltype = 'n') from pg_constraint
+        where conname in ('chat_pauses_thread_id_fkey', 'crisis_events_thread_id_fkey')), true);
+
+-- The count of paid requests is the backend's: a person who could remove their own rows could clear their own limit.
+select pg_temp.want('a user cannot read or write their own count of paid requests',
+  has_table_privilege('authenticated', 'public.paid_attempts', 'SELECT')
+  or has_table_privilege('authenticated', 'public.paid_attempts', 'INSERT')
+  or has_table_privilege('authenticated', 'public.paid_attempts', 'UPDATE')
+  or has_table_privilege('authenticated', 'public.paid_attempts', 'DELETE'), false);
+
+select pg_temp.want('the backend records and counts paid requests',
+  has_table_privilege('mani_service', 'public.paid_attempts', 'SELECT')
+  and has_table_privilege('mani_service', 'public.paid_attempts', 'INSERT')
+  and has_table_privilege('mani_service', 'public.paid_attempts', 'DELETE'), true);
+
+select pg_temp.want('account deletion can clear a person''s count of paid requests',
+  has_table_privilege('supabase_auth_admin', 'public.paid_attempts', 'DELETE')
+  and exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'paid_attempts'
+                 and policyname = 'auth_admin_cascade_delete'), true);
 
 -- When a crisis happened is the backend's record: only the backend's role reads it.
 select pg_temp.want('a user cannot read when their thread''s crisis happened',

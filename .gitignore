@@ -31,6 +31,6 @@ __pycache__/
 # reads local copies from here.
 backend/content/exercises/*.mp3
 
-# Saved live runs of scripts/scenario_check.py: transcripts of test conversations, compared locally and never committed.
-backend/.scenario-runs/
+# The Supabase CLI's link state for whichever project it was pointed at.
+**/supabase/.temp/
 

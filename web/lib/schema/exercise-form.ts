@@ -14,5 +14,3 @@ export const exerciseFormSchema = z.object({
   dailyPracticePosition: z.number().int().min(1).nullable(),
   isActive: z.boolean(),
 });
-
-export type ExerciseFormValues = z.infer<typeof exerciseFormSchema>;

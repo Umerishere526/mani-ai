@@ -92,15 +92,6 @@ export const colors = {
   },
 } as const;
 
-export const radii = {
-  none: 0,
-  sm: 6,
-  md: 10,
-  lg: 16,
-  xl: 24,
-  full: 9999,
-} as const;
-
 export const fonts = {
   serif: 'LibreBaskerville-Regular',
   serifBold: 'LibreBaskerville-Bold',
@@ -108,5 +99,4 @@ export const fonts = {
 } as const;
 
 export type Colors = typeof colors;
-export type Radii = typeof radii;
 export type Fonts = typeof fonts;

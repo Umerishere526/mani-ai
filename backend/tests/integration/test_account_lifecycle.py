@@ -5,17 +5,23 @@
 from __future__ import annotations
 
 import asyncio
+import os
 import uuid
+from pathlib import Path
 
 import asyncpg
 import httpx
+import jwt
 import pytest
+from dotenv import dotenv_values
 from fastapi.testclient import TestClient
 
 from main import create_app
 from mani.config import get_settings
 from mani.llm import client
 from tests.integration.fixtures import said
+
+ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
 
 # Deliberately a sync test, not async. TestClient runs the ASGI app on its own internal
 # event loop via a background portal - an async test calling into the same shared
@@ -36,12 +42,12 @@ def _gotrue_reachable() -> bool:
 
 @pytest.fixture
 def gotrue() -> str:
-    """supabase_anon_key isn't used by this backend at runtime - only this test, to call
-    GoTrue's public signup/signin endpoints the way a real client would. `supabase status`
-    prints it; it's not a secret for local dev."""
+    """The project's anon key, which the backend itself never holds: only this test needs it, to call GoTrue's
+    public signup/signin endpoints the way a real client would. Read from the environment or backend/.env;
+    `supabase status` prints it, and it's not a secret for local dev."""
     if not _gotrue_reachable():
         pytest.skip("no local Supabase Auth reachable; run `supabase start`")
-    anon_key = get_settings().supabase_anon_key
+    anon_key = os.environ.get("SUPABASE_ANON_KEY") or dotenv_values(ENV_FILE).get("SUPABASE_ANON_KEY")
     if not anon_key:
         pytest.skip("SUPABASE_ANON_KEY not set; run `supabase status` and add it to .env")
     return anon_key
@@ -64,7 +70,6 @@ def model(monkeypatch):
         return client_module.Call(
             # In the shape the turn asked for, as the real call parses it.
             value=schema.model_validate(said("How can I support you with that today?").model_dump()),
-            model="test/model",
             usage=llm_calls.Usage(input_tokens=100, output_tokens=20),
             latency_ms=1,
             call_id=uuid.uuid4(),
@@ -147,6 +152,11 @@ def test_signup_through_deletion_is_one_working_system(gotrue, model):
             signin.raise_for_status()
             token = signin.json()["access_token"]
 
+        # The admin routes look a token's session up by this claim (deps.require_admin): a real token carries it,
+        # and Supabase Auth keeps the row it names where the backend can read it.
+        assert jwt.decode(token, options={"verify_signature": False}).get("session_id")
+        assert _row_count(database_url, "auth.sessions", uuid.UUID(user_id)) == 1
+
         # The signup trigger, proven against a real signup rather than a SQL fixture.
         assert _row_count(database_url, "public.profiles", uuid.UUID(user_id)) == 1, (
             "the signup trigger did not create a profile row"
@@ -181,19 +191,27 @@ def test_signup_through_deletion_is_one_working_system(gotrue, model):
             assert refused.status_code == 401
 
             # Real GoTrue deletes as supabase_auth_admin, which RLS applies to - the one path
-            # test_rls.sql cannot assume on real Supabase, so a pause is checked here.
+            # test_rls.sql cannot assume on real Supabase, so a pause, its alert and a counted request are checked here.
+            # The pause and the alert keep a link to the conversation that is cleared when it goes first.
             _plant(
                 database_url,
                 "insert into public.chat_pauses (user_id, thread_id, ends_at, paused_for) "
                 "values ($1, $2, now() + interval '15 minutes', 'plan')",
                 uuid.UUID(user_id), uuid.UUID(thread_id),
             )
+            _plant(
+                database_url,
+                "insert into admin.crisis_events (user_id, thread_id, reason) values ($1, $2, 'danger: plan')",
+                uuid.UUID(user_id), uuid.UUID(thread_id),
+            )
+            _plant(database_url, "insert into public.paid_attempts (user_id, kind) values ($1, 'chat')", uuid.UUID(user_id))
 
             deletion = client.delete("/v1/account", headers=headers)
             assert deletion.status_code == 204
 
         for table in (
             "public.profiles", "public.threads", "public.messages", "public.chat_pauses",
+            "public.paid_attempts", "admin.crisis_events",
         ):
             remaining = _row_count(database_url, table, uuid.UUID(user_id))
             assert remaining == 0, f"{table} still has rows after account deletion"

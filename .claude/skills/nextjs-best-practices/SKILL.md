@@ -5,7 +5,7 @@ description: Project rules and Next.js 16 App Router standards for the web/ app 
 
 # Next.js — project rules & standards
 
-Scope: the `web/` app — Next.js 16.3.4, React 19.2.8, App Router, Tailwind v4, TypeScript.
+Scope: the `web/` app — Next.js 16.4.5, React 19.2.8, App Router, Tailwind v4, TypeScript.
 
 **These are enforced rules, not suggestions.** Code that violates them gets rejected.
 

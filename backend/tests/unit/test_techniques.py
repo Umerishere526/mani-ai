@@ -21,20 +21,12 @@ STOP = Framework(
 )
 
 
-# What every seeded framework looks like: content stages, a closing, then the body route.
-WITH_BODY_ROUTE = Framework(
-    id="with_body_route", name="With body route", summary="s", body="b",
-    phases=["offering", "one", "two", "three", "closing", "somatic_body", "somatic_practice"],
-)
-
-
 @pytest.fixture
 def registry() -> Registry:
-    return Registry([REFRAMING, ABCDE, STOP, WITH_BODY_ROUTE])
+    return Registry([REFRAMING, ABCDE, STOP])
 
 
 def test_registry_membership_is_the_closed_set(registry):
     assert "abcde" in registry
     assert "made_up" not in registry
-    assert sorted(registry.ids) == ["abcde", "dbt_stop", "thought_reframing", "with_body_route"]
-    assert len(registry) == 4
+    assert sorted(registry.ids) == ["abcde", "dbt_stop", "thought_reframing"]

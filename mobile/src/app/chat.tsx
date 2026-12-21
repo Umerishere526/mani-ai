@@ -8,7 +8,7 @@ import { AppHeader, BottomNav } from "@/components/shared";
 import { ChatConversation, ChatInputBar, ChatOpening, LoadFailed, type ChatInputBarRef } from "@/components/chat";
 import { useChat } from "@/hooks/useChat";
 import { useChatSafety } from "@/providers";
-import { promptAction } from "@/lib/chat";
+import { promptAction, themeOpener } from "@/lib/chat";
 import type { SmartPrompt } from "@/types/chat";
 import en from "@/dictionaries/en.json";
 
@@ -17,7 +17,8 @@ export default function ChatScreen() {
   const safety = useChatSafety();
   const chatInputRef = useRef<ChatInputBarRef>(null);
   const [inputValue, setInputValue] = useState("");
-  // A first message handed over by Home's chips, sent once the new thread has its style.
+  // A first message handed over by Home's chips, sent once the new thread has its style. A link into the app can set
+  // the route's params too, so only one of Home's themes is taken.
   const pendingOpener = useRef<string | null>(null);
   // The pause is account-wide: a new chat or another thread starts paused too.
   const paused = safety.pause !== null;
@@ -28,7 +29,7 @@ export default function ChatScreen() {
   useLayoutEffect(() => {
     if (params.requestNewThread === "true") {
       chat.startNewThread();
-      pendingOpener.current = params.opener ?? null;
+      pendingOpener.current = themeOpener(params.opener);
       router.setParams({ requestNewThread: undefined, opener: undefined });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

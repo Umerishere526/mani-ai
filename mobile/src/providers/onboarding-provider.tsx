@@ -3,6 +3,7 @@
 
 import { createContext, useContext, useEffect, useEffectEvent, useState, type ReactNode } from 'react';
 import { getProfile, updateProfile } from '@/lib/api/profile';
+import { answersAreFor, FIRST_ACCOUNT } from '@/lib/onboarding/answers-owner';
 import { profileFromAnswers } from '@/lib/onboarding/profile-from-answers';
 import { useSession } from '@/hooks/useSession';
 import { useOnboardingAnswers } from './onboarding-answers-provider';
@@ -35,7 +36,7 @@ const OnboardingContext = createContext<OnboardingContextValue | null>(null);
 
 export function OnboardingProvider({ children }: { children: ReactNode }) {
   const { session } = useSession();
-  const { answers, isLoaded, clear } = useOnboardingAnswers();
+  const { answers, isLoaded, clear, update } = useOnboardingAnswers();
   const userId = session?.user?.id ?? null;
   const [checked, setChecked] = useState<Checked | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -52,12 +53,17 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
 
   // Answers given before the account existed go to the profile as soon as it is known to lack a style, so the
   // check waits until they have been read from the device. Only this check sends them unasked: someone walking
-  // the screens while signed in finishes at Create an Account.
+  // the screens while signed in finishes at Create an Account. Answers given for another account, or for none, are
+  // removed: they are not this person's to send, or to find filled in on the screens.
   const check = useEffectEvent(async (forUser: string): Promise<Checked> => {
+    const mine = answersAreFor(answers, session?.user?.email);
+    if (!mine) clear();
+    // Answers marked for the first account are this account's from here on, so no later account receives them.
+    else if (answers?.accountEmail === FIRST_ACCOUNT) update({});
     try {
       const profile = await getProfile();
       if (profile?.support_style) return { userId: forUser, status: 'done', nickname: profile?.nickname ?? null, hasChatted: profile?.has_chatted ?? false, justOnboarded: false };
-      if (answers?.style) return sendAnswers(forUser);
+      if (mine && answers?.style) return sendAnswers(forUser);
       return { userId: forUser, status: 'needed', nickname: profile?.nickname ?? null, hasChatted: profile?.has_chatted ?? false, justOnboarded: false };
     } catch {
       return { userId: forUser, status: 'error', nickname: null, hasChatted: false, justOnboarded: false };

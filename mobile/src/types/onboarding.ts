@@ -30,6 +30,8 @@ export interface OnboardingAnswers {
   access: MembershipAccess | null;
   plan: MembershipPlan | null;
   accessCode: string;
+  /** The email of the account these answers were given for: set at sign-up, or as a signed-in person answers. */
+  accountEmail: string;
 }
 
 export const EMPTY_ANSWERS: OnboardingAnswers = {
@@ -43,4 +45,5 @@ export const EMPTY_ANSWERS: OnboardingAnswers = {
   access: null,
   plan: null,
   accessCode: '',
+  accountEmail: '',
 };

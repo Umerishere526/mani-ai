@@ -1,4 +1,4 @@
-# ABOUTME: What each model call was sent and what it answered, kept in debug for a while beside the call's cost row.
+# ABOUTME: What each model call was sent and what it answered, kept under test review for a while beside the call's cost row.
 # ABOUTME: Written with the cost row on an admin connection; read by the admin transcript and scripts/trace.py.
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ async def record(
 ) -> None:
     """Store what one call was sent and what it answered, expiring as the turn's raw reply does. Both carry their
     words, so every write first removes the ones already past their time."""
-    await conn.execute("delete from admin.llm_call_contents where expires_at < now()")
+    await expire(conn)
     expires = dt.datetime.now(dt.timezone.utc) + dt.timedelta(days=RAW_REPLY_DAYS)
     await conn.execute(
         "insert into admin.llm_call_contents (llm_call_id, thread_id, request, reply, expires_at) "
@@ -31,16 +31,22 @@ async def record(
     )
 
 
+async def expire(conn: asyncpg.Connection) -> int:
+    """Remove what calls were sent and answered once past its time; how many went. The scheduled catch-up runs it
+    too, so nothing waits on the next call being recorded: while no account under test review chats, none is."""
+    return int((await conn.execute("delete from admin.llm_call_contents where expires_at < now()")).split()[-1])
+
+
 async def calls_for_thread(conn: asyncpg.Connection, thread_id: uuid.UUID | str) -> list[dict]:
     """Every model call a conversation made, oldest first: what it was for, how it ended, what it cost, and what it
-    was sent and answered while that is kept."""
+    was sent and answered while that is kept: one past its time is never read, removed yet or not."""
     rows = await conn.fetch(
         """
         select c.id, c.message_id, c.purpose::text as purpose, c.model, c.outcome::text as outcome, c.error_message,
                c.input_tokens, c.output_tokens, c.cached_input_tokens, c.reasoning_tokens, c.cost_usd, c.latency_ms,
                c.generation_id, c.created_at, k.request, k.reply
         from admin.llm_calls c
-        left join admin.llm_call_contents k on k.llm_call_id = c.id
+        left join admin.llm_call_contents k on k.llm_call_id = c.id and k.expires_at > now()
         where c.thread_id = $1
         order by c.created_at
         """,

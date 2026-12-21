@@ -8,6 +8,8 @@ from typing import Any
 
 import streamlit as st
 
+from shown_text import plain
+
 # Each decision the turn writes, in the order a review asks them.
 _ORDER = (
     ("phase", "Phase"), ("phased", "Code moved to"), ("signals", "Signals"), ("action", "Action"), ("framework", "Framework"), ("stage", "Stage"), ("acknowledgement", "Acknowledgement"), ("safety", "Safety"),
@@ -22,7 +24,7 @@ def _line(label: str, value: Any) -> str:
         value = ", ".join(f"{k} {v}" for k, v in value.items())
     elif isinstance(value, list):
         value = " | ".join(json.dumps(v) if isinstance(v, dict) else str(v) for v in value)
-    return f"**{label}:** {value}"
+    return f"**{label}:** {plain(str(value))}"
 
 
 def lines(trace: dict[str, Any]) -> list[str]:
@@ -34,7 +36,7 @@ def lines(trace: dict[str, Any]) -> list[str]:
 def call_line(call: dict[str, Any]) -> str:
     """One model call: what it was for, how it ended, its time, cost and tokens."""
     cost = f" · ${call['cost_usd']:.4f}" if call.get("cost_usd") is not None else ""
-    failed = f" · {call['error_message']}" if call.get("error_message") else ""
+    failed = f" · {plain(call['error_message'])}" if call.get("error_message") else ""
     return (f"**{call['purpose']}** · {call['outcome']} · {call.get('latency_ms', 0) / 1000:.1f} s{cost} · "
             f"{call.get('input_tokens', 0)} in, {call.get('output_tokens', 0)} out · {call.get('model', '')}{failed}")
 

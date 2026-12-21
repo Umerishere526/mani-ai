@@ -1,5 +1,5 @@
 # ABOUTME: One scheduled catch-up run ends inside a function's time limit whatever its jobs do.
-# ABOUTME: The two jobs are faked; what is under test is the run's own budget and what it reports.
+# ABOUTME: The jobs are faked; what is under test is the run's own budget and what it reports.
 
 import asyncio
 import time
@@ -20,9 +20,10 @@ def test_a_job_that_runs_past_the_budget_is_stopped_and_the_others_still_report(
     monkeypatch.setattr(catch_up, "RUN_SECONDS", 0.05)
     monkeypatch.setattr(summarize, "reconcile_due", stuck)
     monkeypatch.setattr(catch_up, "follow_ups", quick)
+    monkeypatch.setattr(catch_up, "expired_words", quick)
 
     started = time.monotonic()
     done = asyncio.run(catch_up.run())
 
     assert time.monotonic() - started < 1
-    assert done == {"summaries": None, "follow_ups": 2}
+    assert done == {"summaries": None, "follow_ups": 2, "expired": 2}

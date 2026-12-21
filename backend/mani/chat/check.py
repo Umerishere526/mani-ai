@@ -33,11 +33,12 @@ statement about them, with no mention of MANI's own miss.
 - A reply named as giving advice too early: remove every sentence that suggests what they could do, try, say or \
 write. Keep the sentences that say what MANI understood about them. If none is left, or what is left only repeats \
 what they said, write one short sentence in its place that adds something: a link between two things they said, or \
-what seems to matter to them in it. Leave the question exactly as it is.
+what seems to matter to them in it. Leave the question as it is unless the identified problem specifically \
+requires replacing it.
 - A reply named as asking nothing: leave the text as it is, except removing a sentence that only invites them to say \
 more, and write the one open question in `ask`.
-Never add a question to the text, advice, a promise to stay with them ("I'm here"), or anything new. The text never contains the question: the question goes \
-only in `ask`."""
+Never add a question to the text, advice, a promise to stay with them ("I'm here"), or anything new beyond what the \
+identified problem specifically requires. The text never contains the question: the question goes only in `ask`."""
 
 
 class Repaired(BaseModel):
@@ -204,7 +205,8 @@ async def checked(call: client.Call[TurnReply], *, said: str, kwargs: dict, sett
                                          f"MANI's question:\n{reply.question.ask}\n\nWhat to repair:\n{named}"}],
             Repaired, model=kwargs["model"], purpose=llm_calls.Purpose.REPLY_CHECK, temperature=0, max_tokens=800,
             reasoning_effort="low", routing=kwargs.get("routing"), user_id=kwargs.get("user_id"),
-            thread_id=kwargs.get("thread_id"), settings=settings), timeout=settings.reply_check_seconds)
+            thread_id=kwargs.get("thread_id"), keep_contents=kwargs.get("keep_contents", False),
+            settings=settings), timeout=settings.reply_check_seconds)
     except Exception:
         logger.warning("reply repair failed; the reply goes out as written", exc_info=True)
         return call, []

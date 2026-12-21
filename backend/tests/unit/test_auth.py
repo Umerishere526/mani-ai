@@ -109,6 +109,26 @@ def test_a_token_verified_against_the_key_set_is_held_to_the_issuer_too(monkeypa
         verify_token(signed(iss="https://another-project.supabase.co/auth/v1"), keyed)
 
 
+def test_a_signing_key_taken_out_of_the_key_set_stops_verifying_once_the_set_is_read_again(monkeypatch):
+    """The audit of 2026-12-18: keys were also kept one by one with no expiry, so a key revoked at Supabase went on
+    verifying tokens for as long as the process ran."""
+    import json
+
+    from jwt.algorithms import ECAlgorithm
+
+    private = ec.generate_private_key(ec.SECP256R1())
+    published = {"keys": [json.loads(ECAlgorithm.to_jwk(private.public_key())) | {"kid": "k1", "use": "sig"}]}
+    client = auth_jwt._jwks_client.__wrapped__("https://project.supabase.co/auth/v1/.well-known/jwks.json", 1.0)
+    monkeypatch.setattr(client, "fetch_data", lambda: published)
+    assert client.get_signing_key("k1").key_id == "k1"
+
+    other = ec.generate_private_key(ec.SECP256R1())
+    published = {"keys": [json.loads(ECAlgorithm.to_jwk(other.public_key())) | {"kid": "k2", "use": "sig"}]}
+    client.get_jwk_set(refresh=True)
+    with pytest.raises(jwt.PyJWKClientError):
+        client.get_signing_key("k1")
+
+
 @pytest.mark.parametrize("bad", ["", "not-a-token", "a.b.c"])
 def test_rubbish_is_refused(bad):
     with pytest.raises(ServiceError):
@@ -147,3 +167,13 @@ def test_identity_ignores_anything_the_caller_asserts():
 def test_claims_do_not_leak_the_token_in_a_repr():
     claims = Claims(sub=USER, raw={"sub": USER, "secret": "value"})
     assert "secret" not in repr(claims)
+
+
+def test_test_review_comes_from_app_metadata_only():
+    """Manasa, 2026-12-21: only accounts marked as internal testing accounts have the extra copy kept, so a person
+    must not be able to mark their own."""
+    plain = verify_token(token(user_metadata={"test_review": True}), settings())
+    assert plain.under_test_review is False, "user_metadata is user-editable and must not mark an account"
+
+    assert verify_token(token(app_metadata={"test_review": "true"}), settings()).under_test_review is False
+    assert verify_token(token(app_metadata={"test_review": True}), settings()).under_test_review is True

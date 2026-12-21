@@ -48,7 +48,8 @@ To make an account an admin, sign it up here first, then from `backend/`:
 source .venv/bin/activate && python scripts/grant_admin.py admin@example.com
 ```
 
-It takes effect at the account's next sign-in (or a reload, which refreshes the token). `--revoke` undoes it.
+It takes effect at the account's next sign-in (or a reload, which refreshes the token). `--revoke` undoes it, and
+the backend refuses the account's admin requests from the next one, whatever its token still says.
 Several admins are fine; each is granted the same way.
 
 ## Deploying this
@@ -59,7 +60,15 @@ One thing to set beyond the environment variables above.
 sign-in, so a reload is recognised by that instance. On one container - how this tool is run - that
 is every reload. Behind more than one replica a reload that lands elsewhere falls back to the login
 screen, which is no worse than not having this at all and never an error. `CHAT_TESTER_SESSION_DIR`
-points it at a mounted volume so sessions survive a restart.
+points it at a mounted volume so sessions survive a restart. The directory must belong to the user the
+tester runs as: it is made readable by that user only, and one that belongs to somebody else is not
+used, so a reload there falls back to the login screen.
+
+The browser holds only the key to that file, in a cookie (`mani_tester_session`) the page sets itself. The key
+is never in the URL, so a link, a bookmark or a screenshot of the page signs nobody in. Whoever holds the cookie
+is signed in as that account until sign-out or seven days pass, so serve the page over HTTPS. Over HTTPS the
+cookie is named `__Host-mani_tester_session`, which a browser accepts from this host only: a site beside the
+tester under the same parent domain cannot set one for it.
 
 Leave `CHAT_TESTER_DEV_MODE` unset on anything a client sees, and remember sign-up is open to
 anyone who can reach the page: every new account can spend model credit.
@@ -133,7 +142,8 @@ service, not even the backend.
 The three developer panels below only appear with `CHAT_TESTER_DEV_MODE=1` in `chat-tester/.env`
 **and** the sidebar's "Show developer details" toggle switched on. "What Mani knows" shows without them: Mani's notes, the
 people and events they spoke of, the replies ledger (each reply's move and gist, the question it asked and their
-answer) and the frameworks declined or finished, all sent only while `AI_DEBUG_MODE=true` in `backend/.env`. An offer
+answer) and the frameworks declined or finished, all sent only to an account under test review
+(`python scripts/grant_test_review.py <email>` in `backend/`). An offer
 shows the client's steps as the backend sends them: her offer buttons (Try it / Tell me more / Keep chatting),
 her explanation with Start and Keep chatting, and after the last stage how they feel.
 
@@ -143,8 +153,8 @@ her explanation with Start and Keep chatting, and after the last stage how they 
   Start or say yes after the five steps. The current framework and stage also show under the title.
 - **The "Recent calls" panel** - one row per model call, in order, with token counts and
   the cached fraction. Every turn is one call; a completing framework no longer makes a second one.
-- **"Last turn, raw"** - the exact `TurnOut` JSON, including `reasoning` if
-  `AI_DEBUG_MODE=true` in `backend/.env`.
+- **"Last turn, raw"** - the exact `TurnOut` JSON, including `understanding` and `trace` when the
+  account is under test review.
 
 None of these three panels are things a real client shows - they exist here because seeing
 them is the entire point of this tool.

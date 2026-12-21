@@ -3,9 +3,9 @@
 
 "use server";
 
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { signInWithPassword, signOut } from "@/lib/auth/gotrue";
+import { signInWithPassword, signOut, visitorIp } from "@/lib/auth/gotrue";
 import { ACCESS_COOKIE, clearSession, writeSession } from "@/lib/auth/session-cookies";
 import dictionary from "@/dictionaries/en.json";
 
@@ -22,7 +22,7 @@ export async function signIn(_previous: SignInState, formData: FormData): Promis
 
   let session;
   try {
-    session = await signInWithPassword(email, password);
+    session = await signInWithPassword(email, password, visitorIp(await headers()));
   } catch {
     return { error: STRINGS.unavailable };
   }

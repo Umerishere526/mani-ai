@@ -1,10 +1,9 @@
-// ABOUTME: The exercises the person has marked favourite, kept on the device (there is no backend field): read the
+// ABOUTME: The exercises the signed-in account has marked favourite, kept on the device (there is no backend field): read the
 // ABOUTME: list, ask about one exercise, and add, remove or toggle it.
 
+import { FAVORITE_EXERCISES } from '@/lib/auth/account-keys';
 import { toggled } from '@/lib/library-lists';
 import { useStoredIds } from './useStoredIds';
-
-const STORAGE_KEY = '@mani/favorite_exercises';
 
 export interface Favorites {
   ids: string[];
@@ -16,7 +15,7 @@ export interface Favorites {
 }
 
 export function useFavorites(): Favorites {
-  const { ids, loaded, save } = useStoredIds(STORAGE_KEY);
+  const { ids, loaded, save } = useStoredIds(FAVORITE_EXERCISES);
   return {
     ids,
     loaded,

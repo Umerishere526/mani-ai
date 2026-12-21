@@ -8,7 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from main import create_app
-from mani import storage
+from mani import storage, supabase_service
 from mani.auth.deps import require_admin
 from mani.auth.jwt import Claims
 from mani.config import Settings
@@ -29,11 +29,11 @@ def storage_api(monkeypatch):
         path = request.url.path.removeprefix("/storage/v1")
         return httpx.Response(200, json={"url": f"{path}?token=t", "token": "t"})
 
-    monkeypatch.setattr(storage, "get_settings", lambda: Settings(
+    monkeypatch.setattr(supabase_service, "get_settings", lambda: Settings(
         _env_file=None, database_url="postgresql://postgres:postgres@127.0.0.1:5432/postgres",
         supabase_url="http://storage.test", supabase_service_role_key="sb_secret_example",
     ))
-    monkeypatch.setattr(storage, "_client", httpx.AsyncClient(transport=httpx.MockTransport(handle)))
+    monkeypatch.setattr(supabase_service, "_client", httpx.AsyncClient(transport=httpx.MockTransport(handle)))
     return requests, answer
 
 

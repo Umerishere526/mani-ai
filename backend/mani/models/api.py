@@ -31,14 +31,6 @@ class ThreadListOut(BaseModel):
     next_cursor: str | None = None
 
 
-class ThreadUpdateIn(BaseModel):
-    """What a client may change about a conversation. Identity is never in here."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    conversation_style: SupportStyle | None = None
-
-
 class MessageOut(BaseModel):
     id: uuid.UUID
     thread_id: uuid.UUID
@@ -54,9 +46,14 @@ class MessageListOut(BaseModel):
     next_cursor: str | None = None
 
 
+# Text past this many characters is not cleaned: it goes on as typed and fails its field's length limit, so a body of
+# any size never costs the work of cleaning it. Four times the longest field leaves room for invisible padding.
+MAX_TYPED = 16_000
+
+
 def _visible_text(value: Any) -> Any:
     """What the person typed with invisible characters and stray spaces removed; nothing left is an empty message."""
-    if not isinstance(value, str):
+    if not isinstance(value, str) or len(value) > MAX_TYPED:
         return value
     cleaned = clean_message(value)
     if not cleaned:
@@ -105,10 +102,10 @@ class TurnOut(BaseModel):
     safety_screen: Literal["restricted", "support"] | None = None
     safety_lead: Literal["911", "988"] | None = None
     was_duplicate: bool = False
-    # Null unless AI_DEBUG_MODE is on: the conversation's record after this turn (Mani's notes, the frameworks declined
+    # Null unless the account is under test review: the conversation's record after this turn (Mani's notes, the frameworks declined
     # or finished, the safety keys the pause rules read).
     understanding: dict[str, Any] | None = None
-    # Null unless AI_DEBUG_MODE is on: what code decided this turn and why (admin.turn_traces), never their words.
+    # Null unless the account is under test review: what code decided this turn and why (admin.turn_traces), never their words.
     trace: dict[str, Any] | None = None
     # True when the turn left the summary for after its reply: once the reply is shown, the app posts to
     # /v1/threads/{thread_id}/messages/{id}/follow-up, so the work runs to the end.
@@ -164,6 +161,8 @@ class CurrentOut(BaseModel):
 # comes to MANI. The database holds the same lists (profiles_feeling_known, profiles_membership_access_known).
 Feeling = Literal["calm", "hopeful", "stressed", "worried", "overwhelmed", "frustrated", "drained", "unsure"]
 MembershipAccess = Literal["individual", "employer"]
+# The ages onboarding offers; profiles_age_bracket_known holds the database to the same set.
+AgeBracket = Literal["under18", "18-24", "25-34", "35-44", "45-54", "55-64", "65+"]
 
 
 class ProfileIn(BaseModel):
@@ -176,7 +175,7 @@ class ProfileIn(BaseModel):
         default=None, max_length=10
     )
     support_style: SupportStyle | None = None
-    age_bracket: str | None = None
+    age_bracket: AgeBracket | None = None
     feeling: Feeling | None = None
     membership_access: MembershipAccess | None = None
 
@@ -210,7 +209,7 @@ class FeedbackOut(BaseModel):
 
 def _optional_text(value: Any) -> Any:
     """What the person typed, cleaned as a message is; nothing left means they wrote nothing."""
-    if not isinstance(value, str):
+    if not isinstance(value, str) or len(value) > MAX_TYPED:
         return value
     return clean_message(value) or None
 
@@ -274,20 +273,6 @@ class UploadUrlOut(BaseModel):
     upload_url: str
 
 
-class CompletionIn(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    exercise_id: uuid.UUID
-    helpful: bool | None = None
-
-
-class CompletionOut(BaseModel):
-    id: uuid.UUID
-    exercise_id: uuid.UUID
-    helpful: bool | None = None
-    completed_at: dt.datetime
-
-
 class PromptOut(BaseModel):
     id: uuid.UUID
     name: str
@@ -322,6 +307,7 @@ class CatchUpOut(BaseModel):
 
     summaries: int | None
     follow_ups: int | None
+    expired: int | None
 
 
 class PromptVersionOut(BaseModel):

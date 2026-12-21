@@ -44,11 +44,6 @@ class Settings(BaseSettings):
     supabase_jwt_secret: str = Field(default="", repr=False)
     supabase_jwks_url: str = ""
 
-    # Not used by this backend at runtime - it only ever acts as service-role or verifies
-    # a token someone else holds. Read only by the account-lifecycle integration test,
-    # which calls GoTrue's public signup/signin endpoints the way a real client would.
-    supabase_anon_key: str = ""
-
     # OpenRouter is the only model provider. Its key lives here and never in the
     # database, so it is not decrypted per request and cannot reach a client.
     # The OpenAI SDK is the client because OpenRouter speaks that protocol.
@@ -184,9 +179,6 @@ class Settings(BaseSettings):
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
 
     sentry_dsn: str = Field(default="", repr=False)
-
-    # Includes the model's technique reasoning in responses, for conversation testing.
-    ai_debug_mode: bool = False
 
     # Compared against the Authorization header Vercel Cron sends automatically when this
     # is set as the CRON_SECRET env var on the project. Empty means the endpoint refuses

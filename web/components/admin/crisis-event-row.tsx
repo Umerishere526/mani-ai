@@ -37,8 +37,12 @@ export function CrisisEventRow({ event }: CrisisEventRowProps) {
       <TableCell className="text-sm text-mani-text-muted">
         {event.reassessed ? STRINGS.reassessedYes : STRINGS.reassessedNo}
       </TableCell>
-      <TableCell>
-        <ActionLink href={`/admin/chats/${event.threadId}`}>{STRINGS.viewConversation}</ActionLink>
+      <TableCell className="text-sm text-mani-text-muted">
+        {event.threadId ? (
+          <ActionLink href={`/admin/chats/${event.threadId}`}>{STRINGS.viewConversation}</ActionLink>
+        ) : (
+          STRINGS.conversationDeleted
+        )}
       </TableCell>
       <TableCell className="text-right">
         <ResolveCrisisForm eventId={event.id} />

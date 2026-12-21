@@ -73,7 +73,7 @@
       "knowTitleLead": "What to Know About",
       "knowBody": "mani offers conversations and practical tools for emotional wellbeing. It is not a substitute for therapy, medical advice, or emergency care.",
       "agreePrefix": "By continuing, you agree to our ",
-      "termsOfService": "Terms of Service",
+      "termsAndConditions": "Terms & Conditions",
       "agreeMiddle": " and acknowledge our ",
       "privacyPolicy": "Privacy Policy",
       "agreeSuffix": ".",
@@ -351,7 +351,7 @@
     "safety": "Safety",
     "faq": "FAQ",
     "privacyPolicy": "Privacy Policy",
-    "terms": "Terms and Conditions",
+    "terms": "Terms & Conditions",
     "feedback": "Feedback",
     "contactMani": "Contact mani™",
     "follow": "Follow",
@@ -379,8 +379,8 @@
       "body": "Our privacy policy is coming soon."
     },
     "terms": {
-      "title": "Terms and Conditions",
-      "body": "Our terms and conditions are coming soon."
+      "title": "Terms & Conditions",
+      "body": "Our Terms & Conditions are coming soon."
     },
     "feedback": {
       "title": "Feedback",
@@ -416,12 +416,6 @@
     "cancel": "Keep My Account"
   },
   "exercises": {
-    "failedToLoad": "Failed to load exercises",
-    "loadingExerciseLabel": "Loading exercise",
-    "failedToLoadAudio": "Failed to load audio. Please try again.",
-    "playbackFailed": "Playback failed. Please try again.",
-    "loadingAudio": "Loading...",
-    "loadingAudioLabel": "Loading audio",
     "pauseLabel": "Pause exercise",
     "playLabel": "Play exercise",
     "comingSoonItem": "Coming soon",
@@ -445,9 +439,6 @@
       "other": "{count} exercises"
     },
     "topicHint": "Opens this topic's exercises",
-    "lengthSeconds": "{count} seconds",
-    "lengthMinute": "{count} minute",
-    "lengthMinutes": "{count} minutes",
     "lengthShortSeconds": "{count} sec",
     "lengthShortMinutes": "{count} min",
     "spiritLabel": "mani's spirit",
@@ -510,7 +501,6 @@
     "retrySendLabel": "Try sending your message again"
   },
   "crisis": {
-    "buttonLabel": "I need support",
     "closeDrawerLabel": "Close crisis support drawer",
     "closeLabel": "Close",
     "title": "Safety Support",

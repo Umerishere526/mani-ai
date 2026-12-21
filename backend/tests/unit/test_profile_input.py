@@ -29,7 +29,8 @@ def test_the_onboarding_answers_are_kept_as_given():
     assert (body.feeling, body.membership_access) == ("overwhelmed", "employer")
 
 
-@pytest.mark.parametrize("field, value", [("feeling", "fine"), ("feeling", ""), ("membership_access", "company")])
+@pytest.mark.parametrize("field, value", [("feeling", "fine"), ("feeling", ""), ("membership_access", "company"), ("age_bracket", "x" * 5000),
+     ("age_bracket", "30")])
 def test_an_answer_outside_the_onboarding_choices_is_refused(field, value):
     with pytest.raises(ValidationError):
         ProfileIn(**{field: value})
