@@ -70,6 +70,11 @@ def _routes(client: TestClient) -> list[tuple[str, str]]:
     return found
 
 
+# The one versioned route with no token: the legal documents' versions and addresses, read before an account exists.
+# It returns settings, never anything of a person's.
+OPEN_TO_ANYONE = {("GET", "/v1/documents")}
+
+
 def test_the_spec_actually_lists_the_routes_we_think_it_does(client):
     """Guards the two tests below: if the spec came back empty they would pass having
     asserted nothing at all."""
@@ -93,10 +98,20 @@ def test_no_versioned_endpoint_answers_without_a_token(client):
     out on the second."""
     failures = []
     for method, path in _routes(client):
+        if (method, path) in OPEN_TO_ANYONE:
+            continue
         response = client.request(method, path)
         if response.status_code != 401:
             failures.append(f"{method} {path} -> {response.status_code}")
     assert not failures, "answered without a token:\n" + "\n".join(failures)
+
+
+def test_the_documents_in_force_are_open_to_anyone_and_carry_only_their_version_and_address(client, monkeypatch):
+    monkeypatch.setattr(get_settings(), "terms_version", "2026-12-22")
+    monkeypatch.setattr(get_settings(), "terms_url", "https://example.test/terms")
+    response = client.get("/v1/documents")
+    assert response.status_code == 200
+    assert response.json() == [{"document": "terms", "version": "2026-12-22", "url": "https://example.test/terms"}]
 
 
 def test_every_admin_endpoint_refuses_an_ordinary_signed_in_user(client, secret):

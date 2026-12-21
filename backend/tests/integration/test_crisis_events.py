@@ -1,9 +1,13 @@
 # ABOUTME: Proves the admin's safety alerts: each restriction is recorded once with the kind of danger, whether it is
 # ABOUTME: new, and what was done, never their words; an admin resolves it with a note. Live database, scripted model.
 
+import datetime as dt
+
 import pytest
 
+from mani import catch_up
 from mani.chat.reply import Safety
+from mani.config import get_settings
 from mani.db import pauses, pool
 from mani.errors import ErrorCategory, ServiceError
 from mani.routers import admin
@@ -116,3 +120,37 @@ async def test_deleting_a_conversation_leaves_its_restriction_running_and_its_al
     assert restriction is not None and restriction.thread_id is None
     (alert,) = alerts
     assert alert.thread_id is None and alert.restriction_active and alert.danger_kind is not None
+
+
+async def test_a_resolved_alert_and_its_ended_restriction_go_once_past_the_retention_period(alice, model, monkeypatch):
+    """Manasa, 2026-12-21: a defined period, not kept indefinitely. Counted from the later of the alert being
+    resolved and the restriction ending; an unresolved alert stays, and nothing goes while no period is set."""
+    model(said("Please call 911.", safety=Safety(level="danger", own_life="acted")))
+    thread = await start(alice)
+    await send(alice, thread.id, "i took a bunch of pills")
+
+    async def age(*, resolved: int | None, ended: int) -> None:
+        async with pool.as_admin() as conn:
+            await conn.execute("update admin.crisis_events set resolution = 'seen', resolved_at = now() - $2::interval "
+                               "where user_id = $1", ALICE, None if resolved is None else dt.timedelta(days=resolved))
+            await conn.execute("update public.chat_pauses set ends_at = now() - $2::interval where user_id = $1",
+                               ALICE, dt.timedelta(days=ended))
+
+    async def kept() -> tuple[int, int]:
+        async with pool.as_admin() as conn:
+            return (await conn.fetchval("select count(*) from admin.crisis_events where user_id = $1", ALICE),
+                    await conn.fetchval("select count(*) from public.chat_pauses where user_id = $1", ALICE))
+
+    await age(resolved=100, ended=100)
+    await catch_up.expired_safety_records()
+    assert await kept() == (1, 1)
+
+    monkeypatch.setattr(get_settings(), "safety_record_retention_days", 90)
+    for resolved, ended in ((None, 100), (100, 10), (10, 100)):
+        await age(resolved=resolved, ended=ended)
+        await catch_up.expired_safety_records()
+        assert await kept() == (1, 1), (resolved, ended)
+
+    await age(resolved=100, ended=100)
+    assert await catch_up.expired_safety_records() >= 1
+    assert await kept() == (0, 0)

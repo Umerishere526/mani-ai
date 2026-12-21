@@ -567,6 +567,19 @@ select pg_temp.want('the backend records and counts paid requests',
   and has_table_privilege('mani_service', 'public.paid_attempts', 'INSERT')
   and has_table_privilege('mani_service', 'public.paid_attempts', 'DELETE'), true);
 
+-- An acceptance is the backend's to write: a person's own token could otherwise record agreement to a version
+-- never shown. Nothing changes or removes one but the deletion of the account.
+select pg_temp.want('only the backend records an acceptance of a document, and never changes or removes one',
+  not has_table_privilege('authenticated', 'public.document_acceptances', 'SELECT')
+  and not has_table_privilege('authenticated', 'public.document_acceptances', 'INSERT')
+  and has_table_privilege('mani_service', 'public.document_acceptances', 'SELECT')
+  and has_table_privilege('mani_service', 'public.document_acceptances', 'INSERT')
+  and not has_table_privilege('mani_service', 'public.document_acceptances', 'UPDATE')
+  and not has_table_privilege('mani_service', 'public.document_acceptances', 'DELETE')
+  and has_table_privilege('supabase_auth_admin', 'public.document_acceptances', 'DELETE')
+  and exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'document_acceptances'
+                 and policyname = 'auth_admin_cascade_delete'), true);
+
 select pg_temp.want('account deletion can clear a person''s count of paid requests',
   has_table_privilege('supabase_auth_admin', 'public.paid_attempts', 'DELETE')
   and exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'paid_attempts'

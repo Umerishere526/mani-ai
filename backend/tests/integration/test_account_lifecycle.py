@@ -205,13 +205,15 @@ def test_signup_through_deletion_is_one_working_system(gotrue, model):
                 uuid.UUID(user_id), uuid.UUID(thread_id),
             )
             _plant(database_url, "insert into public.paid_attempts (user_id, kind) values ($1, 'chat')", uuid.UUID(user_id))
+            _plant(database_url, "insert into public.document_acceptances (user_id, document, version) "
+                                 "values ($1, 'terms', '1')", uuid.UUID(user_id))
 
             deletion = client.delete("/v1/account", headers=headers)
             assert deletion.status_code == 204
 
         for table in (
             "public.profiles", "public.threads", "public.messages", "public.chat_pauses",
-            "public.paid_attempts", "admin.crisis_events",
+            "public.paid_attempts", "public.document_acceptances", "admin.crisis_events",
         ):
             remaining = _row_count(database_url, table, uuid.UUID(user_id))
             assert remaining == 0, f"{table} still has rows after account deletion"

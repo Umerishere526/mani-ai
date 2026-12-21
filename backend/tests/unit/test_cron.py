@@ -31,11 +31,11 @@ def test_the_wrong_secret_is_refused(client, monkeypatch):
 def test_the_right_secret_runs_the_catch_up(client, monkeypatch):
     monkeypatch.setattr(get_settings(), "cron_secret", "the-real-one")
     monkeypatch.setattr(
-        "mani.routers.cron.catch_up.run", lambda: _immediate({"summaries": 1, "follow_ups": None, "expired": 3})
+        "mani.routers.cron.catch_up.run", lambda: _immediate({"summaries": 1, "follow_ups": None, "expired": 3, "safety_records": 0})
     )
     response = client.get(PATH, headers={"Authorization": "Bearer the-real-one"})
     assert response.status_code == 200
-    assert response.json() == {"summaries": 1, "follow_ups": None, "expired": 3}
+    assert response.json() == {"summaries": 1, "follow_ups": None, "expired": 3, "safety_records": 0}
 
 
 async def _immediate(value):

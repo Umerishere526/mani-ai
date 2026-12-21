@@ -1,6 +1,7 @@
 // ABOUTME: What onboarding asks before an account exists (Phase 2 lookbook, Part One), kept on the device until
 // ABOUTME: sign-up and then sent to /v1/profile where the profile has a field for it.
 
+import type { DocumentAcceptance } from './api';
 import type { ConversationStyle } from './chat';
 
 export type AgeBracket = 'under18' | '18-24' | '25-34' | '35-44' | '45-54' | '55-64' | '65+';
@@ -22,6 +23,8 @@ export type MembershipPlan = 'monthly' | 'annual' | 'trial';
 export interface OnboardingAnswers {
   ageBracket: AgeBracket | null;
   acceptedTerms: boolean;
+  /** The versions in force when I Accept was pressed, recorded on the account once it exists. */
+  acceptedDocuments: DocumentAcceptance[];
   nickname: string;
   feeling: Feeling | null;
   focusAreas: FocusArea[];
@@ -37,6 +40,7 @@ export interface OnboardingAnswers {
 export const EMPTY_ANSWERS: OnboardingAnswers = {
   ageBracket: null,
   acceptedTerms: false,
+  acceptedDocuments: [],
   nickname: '',
   feeling: null,
   focusAreas: [],

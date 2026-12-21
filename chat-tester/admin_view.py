@@ -66,12 +66,14 @@ def _render_thread_button(thread: dict[str, Any], is_open: bool) -> None:
     if st.button(
         ("▶ " if is_open else "") + crisis + _title(thread),
         key=f"admin_thread_{thread['id']}",
-        disabled=is_open,
+        # The backend opens a conversation only for an account under test review or one with a safety alert.
+        disabled=is_open or not thread.get("open_for"),
         use_container_width=True,
         help=f"{thread['message_count']} messages  ·  started {_stamp(thread['created_at'])}  ·  "
              f"last active {_stamp(thread['last_message_at'])}",
     ):
         st.session_state.admin_thread = thread["id"]
+        st.session_state.admin_purpose = thread["open_for"][0]
         st.rerun()
 
 
@@ -103,7 +105,7 @@ def _render_list(client: mani.ManiClient) -> None:
 
 def _render_transcript(client: mani.ManiClient, thread_id: str) -> None:
     try:
-        found = client.admin_transcript(thread_id)
+        found = client.admin_transcript(thread_id, st.session_state.get("admin_purpose", "test_review"))
     except mani.ApiError as exc:
         st.error(str(exc))
         return

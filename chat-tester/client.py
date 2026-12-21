@@ -294,12 +294,13 @@ class ManiClient:
         params = {"limit": limit, **({"search": search.strip()} if search.strip() else {})}
         return self._call("GET", "/v1/admin/threads", params=params)
 
-    def admin_transcript(self, thread_id: str) -> dict[str, Any]:
+    def admin_transcript(self, thread_id: str, purpose: str) -> dict[str, Any]:
         """GET /v1/admin/threads/{id} - one conversation in full, oldest first. Admin only.
 
-        The backend logs each call as a read of that conversation.
+        The backend opens it only for a purpose in the thread's `open_for`, and logs each call as a read of
+        that conversation for that purpose.
         """
-        return self._call("GET", f"/v1/admin/threads/{thread_id}")
+        return self._call("GET", f"/v1/admin/threads/{thread_id}", params={"purpose": purpose})
 
     def list_topics(self) -> list[dict[str, Any]]:
         """GET /v1/exercises/topics - the library's topics in the client's order, each with its title and blurb."""

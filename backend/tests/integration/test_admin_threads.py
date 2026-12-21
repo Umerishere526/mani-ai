@@ -1,4 +1,4 @@
-# ABOUTME: Proves an admin can list and read every person's conversations, and that each full read is logged.
+# ABOUTME: Proves an admin lists every conversation, opens one only for a purpose that holds, and that each read is logged.
 # ABOUTME: Runs against a live database with fabricated users, removed afterwards.
 
 import uuid
@@ -13,6 +13,9 @@ from tests.integration.cleanup import remove_test_users
 ADMIN = uuid.UUID("a0000000-0000-4000-8000-0000000000d1")
 ALICE = uuid.UUID("a0000000-0000-4000-8000-0000000000d2")
 BOB = uuid.UUID("a0000000-0000-4000-8000-0000000000d3")
+SUPPORT = admin_threads.ReadPurpose.SUPPORT_REQUEST
+REVIEW = admin_threads.ReadPurpose.TEST_REVIEW
+ALERT = admin_threads.ReadPurpose.SAFETY_ALERT
 
 
 async def reachable() -> bool:
@@ -83,18 +86,45 @@ async def test_reading_a_transcript_returns_every_message_in_order_and_logs_the_
     lines = [("mani", "Hello"), ("user", "I can't sleep"), ("mani", "What keeps you up?"), ("user", "Work")]
     thread_id = await _thread(conn, ALICE, "Sleep", lines)
 
-    thread, messages = await admin_threads.read_transcript(conn, thread_id, ADMIN)
+    thread, messages = await admin_threads.read_transcript(conn, thread_id, ADMIN, SUPPORT, "asked by email")
 
     assert thread.user_id == ALICE
     assert [(m.role.value, m.content) for m in messages] == lines
     logged = await conn.fetch(
-        "select admin_id from admin.thread_reads where thread_id = $1", thread_id
+        "select admin_id, purpose, note from admin.thread_reads where thread_id = $1", thread_id
     )
-    assert [r["admin_id"] for r in logged] == [ADMIN]
+    assert [tuple(r) for r in logged] == [(ADMIN, "support_request", "asked by email")]
+
+
+async def test_a_conversation_opens_only_for_a_purpose_that_holds_for_it(conn):
+    """Manasa, 2026-12-21: no routine reading. An account under test review, a conversation with a safety alert,
+    or a support request with the admin's note; anything else is refused and leaves no read behind."""
+    plain = await _thread(conn, ALICE, "Private", [("user", "hi")])
+    alerted = await _thread(conn, ALICE, "Alerted", [("user", "hi")])
+    reviewed = await _thread(conn, BOB, "Tester's", [("user", "hi")])
+    await conn.execute("insert into admin.crisis_events (thread_id, user_id, reason) values ($1, $2, 'danger: self')",
+                       alerted, ALICE)
+    await conn.execute("update auth.users set raw_app_meta_data = '{\"test_review\": true}'::jsonb where id = $1", BOB)
+
+    for purpose, note in ((REVIEW, None), (ALERT, None), (SUPPORT, None), (SUPPORT, "   ")):
+        with pytest.raises(admin_threads.NotOpen):
+            await admin_threads.read_transcript(conn, plain, ADMIN, purpose, note)
+    with pytest.raises(admin_threads.NotOpen):
+        await admin_threads.read_transcript(conn, alerted, ADMIN, REVIEW)
+    assert await conn.fetchval("select count(*) from admin.thread_reads where admin_id = $1", ADMIN) == 0
+
+    assert (await admin_threads.read_transcript(conn, alerted, ADMIN, ALERT))[0].title == "Alerted"
+    assert (await admin_threads.read_transcript(conn, reviewed, ADMIN, REVIEW))[0].title == "Tester's"
+    assert (await admin_threads.read_transcript(conn, plain, ADMIN, SUPPORT, "asked by email"))[0].title == "Private"
+
+    listed = {t.id: t for t in (await admin_threads.list_all(conn, limit=admin_threads.MAX_PAGE)).threads}
+    assert (listed[plain].open_for, listed[plain].title) == ([], None)
+    assert (listed[alerted].open_for, listed[alerted].title) == ([ALERT], "Alerted")
+    assert (listed[reviewed].open_for, listed[reviewed].title) == ([REVIEW], "Tester's")
 
 
 async def test_a_missing_thread_is_not_read_and_not_logged(conn):
-    assert await admin_threads.read_transcript(conn, uuid.uuid4(), ADMIN) is None
+    assert await admin_threads.read_transcript(conn, uuid.uuid4(), ADMIN, SUPPORT, "asked by email") is None
     assert await conn.fetchval(
         "select count(*) from admin.thread_reads where admin_id = $1", ADMIN
     ) == 0
@@ -103,7 +133,7 @@ async def test_a_missing_thread_is_not_read_and_not_logged(conn):
 async def test_the_read_log_outlives_the_admins_account_and_still_says_who_read(conn):
     """An admin can delete their own account, and one who has left is removed: neither erases what they read."""
     thread_id = await _thread(conn, ALICE, "Theirs", [("user", "hi")])
-    await admin_threads.read_transcript(conn, thread_id, ADMIN)
+    await admin_threads.read_transcript(conn, thread_id, ADMIN, SUPPORT, "asked by email")
 
     await conn.execute("delete from auth.users where id = $1", ADMIN)
 
@@ -113,7 +143,7 @@ async def test_the_read_log_outlives_the_admins_account_and_still_says_who_read(
 
 async def test_the_read_log_goes_with_the_persons_account(conn):
     thread_id = await _thread(conn, ALICE, "Theirs", [("user", "hi")])
-    await admin_threads.read_transcript(conn, thread_id, ADMIN)
+    await admin_threads.read_transcript(conn, thread_id, ADMIN, SUPPORT, "asked by email")
 
     await conn.execute("delete from auth.users where id = $1", ALICE)
 

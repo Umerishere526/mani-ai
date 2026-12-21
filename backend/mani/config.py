@@ -135,6 +135,11 @@ class Settings(BaseSettings):
     # Background calls always use the default tier. `default` turns it off with no change to code.
     openrouter_chat_service_tier: Literal["priority", "default"] = "priority"
 
+    def documents(self) -> dict[str, tuple[str, str]]:
+        """Each published document's version and address, by its name."""
+        named = {"terms": (self.terms_version, self.terms_url), "privacy": (self.privacy_version, self.privacy_url)}
+        return {name: found for name, found in named.items() if found[0]}
+
     def data_policy(self) -> dict:
         """What OpenRouter is told about keeping and using what a call sends, on every call."""
         return {"data_collection": self.openrouter_data_collection, "zdr": self.openrouter_zdr}
@@ -211,6 +216,20 @@ class Settings(BaseSettings):
         if unknown:
             raise ValueError(f"crisis_until_resolved names no known danger: {', '.join(unknown)}")
         return value
+
+    # The Terms & Conditions and the Privacy Policy in force: the version a person is asked to accept and the public
+    # address it is read at. A version left empty means that document is not published, and nothing asks for or
+    # records its acceptance. Changing a version asks everyone to accept again, so change it only for a material
+    # change (Manasa, 2026-12-21).
+    terms_version: str = Field(default="", max_length=40)
+    terms_url: str = ""
+    privacy_version: str = Field(default="", max_length=40)
+    privacy_url: str = ""
+
+    # Days a safety alert and its restriction are kept once the alert is resolved and the restriction has ended;
+    # past them the schedule removes both (catch_up.expired_safety_records). 0 keeps them: the period is the
+    # client's to set (Manasa asked for a defined one, 2026-12-21).
+    safety_record_retention_days: int = Field(default=0, ge=0)
 
     # Paid replies one person may get in 24 hours (muhammad's number). 0 turns it off. Only turns that call the
     # model count, and it never applies while a safety worry is open or a return check is owed.

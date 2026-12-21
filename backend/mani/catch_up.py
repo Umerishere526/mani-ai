@@ -10,7 +10,8 @@ import logging
 from mani import summarize
 from mani.auth.jwt import Claims
 from mani.chat import turn as chat_turn
-from mani.db import llm_call_contents, pool, threads, turn_traces
+from mani.config import get_settings
+from mani.db import llm_call_contents, pauses, pool, threads, turn_traces
 
 logger = logging.getLogger(__name__)
 
@@ -47,15 +48,26 @@ async def expired_words() -> int:
         return await llm_call_contents.expire(conn) + await turn_traces.expire(conn)
 
 
+async def expired_safety_records() -> int:
+    """Remove the resolved safety alerts and ended restrictions kept past the retention period; how many alerts
+    went. Nothing goes while no period is set."""
+    days = get_settings().safety_record_retention_days
+    if not days:
+        return 0
+    async with pool.as_admin() as conn:
+        return await pauses.remove_past_retention(conn, days)
+
+
 async def run() -> dict[str, int | None]:
-    """Every catch-up, side by side: summaries fallen behind, follow-ups never asked for, and kept words past
-    their time. Each count is None for a job stopped at the run's budget."""
-    summaries, ran, expired = await asyncio.gather(
+    """Every catch-up, side by side: summaries fallen behind, follow-ups never asked for, kept words past their
+    time, and safety records past theirs. Each count is None for a job stopped at the run's budget."""
+    summaries, ran, expired, safety_records = await asyncio.gather(
         _within_budget("summaries", summarize.reconcile_due(limit=LIMIT)),
         _within_budget("follow-ups", follow_ups()),
         _within_budget("expired words", expired_words()),
+        _within_budget("safety records", expired_safety_records()),
     )
-    return {"summaries": summaries, "follow_ups": ran, "expired": expired}
+    return {"summaries": summaries, "follow_ups": ran, "expired": expired, "safety_records": safety_records}
 
 
 async def _within_budget(job: str, work) -> int | None:

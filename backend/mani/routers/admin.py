@@ -272,22 +272,31 @@ async def list_all_threads(
     limit: int = Query(default=admin_threads.DEFAULT_PAGE, ge=1, le=admin_threads.MAX_PAGE),
     cursor: dt.datetime | None = None,
 ) -> AdminThreadListOut:
-    """Every person's conversations, most recently active first, without their content."""
+    """Every person's conversations, most recently active first, without their content: each says which
+    purposes it can be opened for, and carries its title only when there is one."""
     page = await admin_threads.list_all(conn, search, limit, cursor)
     return AdminThreadListOut(threads=page.threads, next_cursor=page.next_cursor)
 
 
 @router.get("/threads/{thread_id}", response_model=AdminTranscriptOut)
 async def read_thread(
-    user: AdminUser, conn: AdminConn, thread_id: uuid.UUID
+    user: AdminUser, conn: AdminConn, thread_id: uuid.UUID, purpose: admin_threads.ReadPurpose,
+    note: str | None = Query(default=None, max_length=admin_threads.MAX_NOTE),
 ) -> AdminTranscriptOut:
-    """One conversation in full, oldest first, for reading only.
+    """One conversation in full, oldest first, for reading only, and only for a purpose that holds for it
+    (admin_threads.ReadPurpose): refused here, whatever the admin pages show.
 
     Each call is recorded in admin.thread_reads. That is the one write a GET makes here: it
     changes nothing in the conversation, and a transcript must not be readable without it.
     Buttons are never shown live - an admin can read the conversation, not take part in it.
     """
-    found = await admin_threads.read_transcript(conn, thread_id, user.user_id)
+    try:
+        found = await admin_threads.read_transcript(conn, thread_id, user.user_id, purpose, note)
+    except admin_threads.NotOpen as refused:
+        raise ServiceError(
+            str(refused), ErrorCategory.FORBIDDEN,
+            user_message="That conversation cannot be opened for this purpose.",
+        ) from refused
     if found is None:
         raise ServiceError(
             f"thread {thread_id} not found",
