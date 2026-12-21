@@ -260,6 +260,7 @@
         "colConversation": "Conversation",
         "colResolve": "Resolve",
         "viewConversation": "Read conversation",
+        "conversationDeleted": "Deleted",
         "resolutionLabel": "What was done",
         "resolutionPlaceholder": "What was done",
         "resolutionRequired": "Describe what was done before resolving.",

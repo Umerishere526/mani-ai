@@ -102,7 +102,7 @@ the same change as the work.**
      state, a crisis flag and a pause are written in one transaction. A summary that is due is left for after the
      reply (`turn.follow_up_due`).
   When no host answers, a fixed reply goes out instead (`crisis.FAILED`, chosen by what the conversation had
-  already established) and nothing else changes.
+  already established, and naming 988 when a host's content filter stopped the reply) and nothing else changes.
 - **Frameworks** (`content/frameworks/*.md`, seeded to `admin.frameworks`): ABCDE and Thought Reframe are seeded and
   offered (the client's ABCDE document of 2026-10-09; Thought Reframe moved out of `paused/` on 2026-12-12, see
   "ABCDE and Thought Reframe are offered").
@@ -120,6 +120,8 @@ the same change as the work.**
 - **Admin**: prompt CRUD with versioning, exercise CRUD, crisis event review, and every
   person's conversations read-only (each full read logged in `admin.thread_reads`). An admin cannot send a chat
   message (`Participant` in `mani/auth/deps.py`). `scripts/grant_admin.py <email>` grants or `--revoke`s it.
+  `scripts/grant_test_review.py <email>` marks an internal testing account, the only kind whose model calls are kept
+  with what they were sent and answered.
 - **Account deletion**: `DELETE /v1/account` removes the user and everything they own.
 
 ## The API
@@ -150,6 +152,11 @@ the same change as the work.**
 
 ## Decisions in force
 
+- **A restriction and its safety alert outlive the conversation they began in; deleting a conversation clears only
+  the link.** Because a person may have one conversation deleted on request, and that must not end a restriction or
+  leave it with no record of why (2026-12-21, Manasa, R560). Both still go with the account. Migration
+  `20261221180000`; `test_deleting_a_conversation_leaves_its_restriction_running_and_its_alert_without_the_conversation`,
+  `tests/sql/test_grants.sql`, `test_account_lifecycle.py`. Open with her: whether the alert goes once resolved.
 - **A person's own token updates no column of a thread; the backend alone renames, restyles and deletes one.**
   Because with their own token a person could set `deleted_at` and hide a conversation, a crisis-flagged one
   included, from the admin list and transcript (2026-12-18). Migration `20261218172615`; `tests/sql/test_grants.sql`,
@@ -618,7 +625,11 @@ the same change as the work.**
   reply, and a first message about danger during an outage must still reach the numbers (2026-11-17); and a failed
   model call on an edit stored the outage reply in place of the original exchange (2026-11-18). The reply is the client's wording for the case
   (`crisis.FAILED`): no number in an ordinary conversation, 988 in a safety conversation, 911 once an emergency is
-  identified. Their message is kept and the reply stored; the safety
+  identified. When a host's content filter stopped the reply (`client.Blocked`), the words for a safety conversation
+  go out in an ordinary one too, because with OpenAI unavailable Azure's filter stopped the replies to two first
+  messages about suicide and the person was told only to try again (muhammad, 2026-12-21; her protocol names no number
+  there, and she has not been told); nothing is restricted and no alert is recorded, since no model read the message
+  (`test_a_reply_a_hosts_content_filter_stopped_names_988_and_changes_nothing_else`). Their message is kept and the reply stored; the safety
   state, the notes and the framework do not move (`turn._unanswered`). A first message no host answers returns 201
   with that reply and keeps its conversation. `runner.run(answer_failure=...)`: true for send and start, false for
   edit. A reply that does not parse is tried once more (`client.MAX_SCHEMA_ATTEMPTS`).
@@ -1758,7 +1769,7 @@ the same change as the work.**
   and a thread left at the body check-in retired and counted finished. A set declined before a later offer replaced
   that row is not recoverable, so such a thread could be offered it once more (accepted 2026-11-17). Written only by
   `mani_service` and hidden from `authenticated` (migration 034); never logged; sent only in its own thread; deleted
-  with the thread. With `AI_DEBUG_MODE` on, a turn returns it as `understanding`, and the chat tester shows the notes,
+  with the thread. For an account under test review, a turn returns it as `understanding`, and the chat tester shows the notes,
   declined and finished under "What Mani knows". `tests/unit/test_record.py`,
   `tests/integration/test_record_migration.py`, `tests/sql/test_grants.sql`.
 - **Retired 2026-11-25 (see "The Risk Classification's HIGH phrases are danger"): no phrase lists judge the
@@ -1808,9 +1819,13 @@ the same change as the work.**
   2026-11-05, see "Mani's text is not streamed to the person").
   In process routing no longer describes the code (`router.py` is gone and the model chooses the framework):
   muhammad to reword or drop it.
-- **Every model call's prompt and reply are kept for review in our own database, only with AI_DEBUG_MODE on, for 14
-  days, and go with the conversation; nothing is sent to a hosted tracing tool.** Because prompts carry the person's
-  words, which are health data (2026-12-03). `admin.llm_call_contents`, `llm.client._record`,
+- **What a model call was sent and answered is kept, for 14 days, only for an account marked for test review; no
+  setting turns it on for everyone.** Because Manasa wants internal testing reviewed without an extra copy of
+  investors' conversations (2026-12-21, R558; kept in our own database and never sent to a hosted tracing tool since
+  2026-12-03, because prompts carry the person's words, which are health data). The mark is `app_metadata.test_review`
+  (`Claims.under_test_review`, `scripts/grant_test_review.py`); it also decides whether a turn's notes, record and
+  raw reply are kept and sent back. `test_only_an_account_under_test_review_has_its_calls_kept_and_its_record_with_the_turn`,
+  `test_test_review_comes_from_app_metadata_only`. `admin.llm_call_contents`, `llm.client._record`,
   `scripts/trace.py --prompts`; `tests/integration/test_llm_call_contents.py`.
 
 ## Before it takes real traffic

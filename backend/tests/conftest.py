@@ -6,10 +6,6 @@ import pathlib
 
 ENV_FILE = pathlib.Path(__file__).resolve().parent.parent / ".env"
 
-# Debug mode adds a layer to the prompt and fields to a turn. A developer turns it on in .env to
-# watch a conversation, which must not change what the tests expect, and the environment wins over
-# .env, so it is pinned off here.
-os.environ["AI_DEBUG_MODE"] = "false"
 # A scripted turn takes milliseconds, so a test walking a long conversation sends more in a minute than
 # anyone can. The tests about the limit turn it on themselves.
 os.environ["MINUTE_MESSAGE_LIMIT"] = "0"

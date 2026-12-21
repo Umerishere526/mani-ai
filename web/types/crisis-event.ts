@@ -3,7 +3,8 @@
 
 export interface CrisisEvent {
   id: string;
-  threadId: string;
+  /** Null once the conversation is deleted; the alert stays for review without it. */
+  threadId: string | null;
   userId: string;
   reason: string;
   detectedAt: string;

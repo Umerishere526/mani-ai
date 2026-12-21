@@ -1,4 +1,4 @@
-# ABOUTME: Each chat turn's trace, what code decided and why, and in debug the model's raw reply for a while.
+# ABOUTME: Each chat turn's trace, what code decided and why, and under test review the model's raw reply for a while.
 # ABOUTME: Written after the turn on an admin connection; read by the admin transcript and scripts/trace.py.
 
 from __future__ import annotations

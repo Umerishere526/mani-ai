@@ -83,7 +83,9 @@ async def due_for_summary(
     """
     rows = await conn.fetch(
         """
-        select t.id as thread_id, t.user_id
+        select t.id as thread_id, t.user_id,
+               (select coalesce(u.raw_app_meta_data ->> 'test_review', '') = 'true' from auth.users u
+                 where u.id = t.user_id) as test_review
           from public.threads t
           left join public.thread_summaries s on s.thread_id = t.id
          where t.message_count - coalesce(s.summarized_message_count, 0) >= $2

@@ -385,7 +385,7 @@ for index, message in enumerate(messages):
                             st.session_state.focus_editor = True
                             st.rerun()
         if developer and message.get("trace"):
-            # What code decided on this turn, sent only with AI_DEBUG_MODE (admin.turn_traces).
+            # What code decided on this turn, sent only to an account under test review (admin.turn_traces).
             trace_view.render(message["trace"])
 
 last_turn = st.session_state.get("last_turn")
@@ -560,7 +560,7 @@ elif submitted and submitted.text:
 
 with st.sidebar:
     st.divider()
-    # The thread record as the backend stored it after the last reply, sent only while AI_DEBUG_MODE is on.
+    # The thread record as the backend stored it after the last reply, sent only to an account under test review.
     understanding_view.render((last_turn or {}).get("understanding"))
 
     st.divider()

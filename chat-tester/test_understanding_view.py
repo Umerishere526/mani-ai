@@ -1,4 +1,4 @@
-# ABOUTME: Checks "What Mani knows" shows every part of the thread record the backend sends in debug: notes, people,
+# ABOUTME: Checks "What Mani knows" shows every part of the thread record the backend sends under test review: notes, people,
 # ABOUTME: events, the replies ledger with each question and its answer, and the frameworks declined or finished.
 
 from __future__ import annotations

@@ -205,7 +205,8 @@ async def checked(call: client.Call[TurnReply], *, said: str, kwargs: dict, sett
                                          f"MANI's question:\n{reply.question.ask}\n\nWhat to repair:\n{named}"}],
             Repaired, model=kwargs["model"], purpose=llm_calls.Purpose.REPLY_CHECK, temperature=0, max_tokens=800,
             reasoning_effort="low", routing=kwargs.get("routing"), user_id=kwargs.get("user_id"),
-            thread_id=kwargs.get("thread_id"), settings=settings), timeout=settings.reply_check_seconds)
+            thread_id=kwargs.get("thread_id"), keep_contents=kwargs.get("keep_contents", False),
+            settings=settings), timeout=settings.reply_check_seconds)
     except Exception:
         logger.warning("reply repair failed; the reply goes out as written", exc_info=True)
         return call, []

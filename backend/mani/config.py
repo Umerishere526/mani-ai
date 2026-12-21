@@ -180,9 +180,6 @@ class Settings(BaseSettings):
 
     sentry_dsn: str = Field(default="", repr=False)
 
-    # Includes the model's technique reasoning in responses, for conversation testing.
-    ai_debug_mode: bool = False
-
     # Compared against the Authorization header Vercel Cron sends automatically when this
     # is set as the CRON_SECRET env var on the project. Empty means the endpoint refuses
     # every request - there is no host where an unset secret should mean "open".

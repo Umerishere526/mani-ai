@@ -123,6 +123,7 @@ async def update(claims, thread_id: uuid.UUID | str) -> ThreadSummary | None:
             routing=prompt.routing,
             user_id=user_id,
             thread_id=thread.id,
+            keep_contents=claims.under_test_review,
         )
 
         merged = summaries.merge_techniques(
@@ -191,6 +192,6 @@ async def reconcile_due(*, limit: int = 200) -> int:
 
     done = 0
     for row in due:
-        await update_quietly(Claims.acting_as(row["user_id"]), row["thread_id"])
+        await update_quietly(Claims.acting_as(row["user_id"], test_review=row["test_review"]), row["thread_id"])
         done += 1
     return done

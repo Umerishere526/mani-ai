@@ -42,7 +42,7 @@ async def send(
     asked for by the app after the reply (`follow_up` below).
     """
     turn = await runner.send(user, thread_id, body.content, body.client_message_id)
-    return await respond(thread_id, turn)
+    return await respond(thread_id, turn, under_review=user.under_test_review)
 
 
 @router.post("/{message_id}/edit", response_model=TurnOut, status_code=201)
@@ -56,7 +56,7 @@ async def edit(
     was before that turn, and the new text runs as a fresh turn. The write takes it back and runs the new text in
     one transaction, so a failed turn leaves the original exchange in place."""
     turn = await runner.edit(user, thread_id, message_id, body.content)
-    return await respond(thread_id, turn)
+    return await respond(thread_id, turn, under_review=user.under_test_review)
 
 
 @router.post("/{message_id}/follow-up", response_model=FollowUpOut)
