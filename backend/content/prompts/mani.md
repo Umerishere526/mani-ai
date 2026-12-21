@@ -14,9 +14,6 @@ routing:
   # replies to ordinary conversations (mani/config.py), so it never goes first. Never an `order`: an order turns
   # off sticky routing, and the warm prompt cache with it (muhammad, 2026-11-22).
   only: [openai, azure]
-  # Local testing only (muhammad, 2026-12-02): OpenAI's endpoints for this model are not zero-data-retention, and
-  # Azure's is the only one that is. Not to be deployed with real conversations while this is false.
-  zdr: false
 ---
 
 # You are MANI

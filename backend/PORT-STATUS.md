@@ -43,12 +43,10 @@ the same change as the work.**
   retired, is for muhammad to confirm. 037 to 040 were first run on this machine's databases; 048 has run only here
   (2026-11-25).
 - Models: the chat turn runs on `openai/gpt-6.1-terra` at reasoning effort `high`, routed to `openai` first and
-  `azure` for a chat call's second request, with `zdr: false` for local testing only (muhammad, 2026-12-02 and
-  2026-12-03; confirmed 2026-12-08), as the `mani` prompt row names them (`content/prompts/mani.md` frontmatter, seeded into
+  `azure` for a chat call's second request (muhammad, 2026-12-02 and 2026-12-03; confirmed 2026-12-08), as the `mani` prompt row names them (`content/prompts/mani.md` frontmatter, seeded into
   `admin.prompts`; see Decisions in force). Summaries run on `openai/gpt-6-luna` at `high`, routed
   only to OpenAI (`mani/config.py` and their prompt rows), and so does the voice transcription in `mani/stt.py`. Every
-  call keeps `data_collection: deny`, so training use stays refused; summaries and voice keep `zdr: true`, and the
-  chat call does not until its zero retention is settled (Decisions in force). Effort is billed: measured against Azure,
+  call keeps `data_collection: deny`, so training use stays refused, and `zdr: true`, the chat call included (2026-12-21). Effort is billed: measured against Azure,
   `high` spent 26 reasoning tokens where `low` spent 0, about three times the cost of the same call.
 - Every call to OpenRouter carries its providers, data policy and reasoning effort from `chain.request_body`; a prompt
   row's own `routing` replaces the settings' default provider list (`Settings.routing`). The voice translation in
@@ -308,16 +306,16 @@ the same change as the work.**
   `test_a_held_turn_never_invites_a_move_a_start_or_an_offer_that_code_would_refuse` in `tests/unit/test_facts.py`,
   `test_a_guarded_turn_changes_no_framework_state` in `tests/unit/test_decide.py`.
 - **The chat turn runs on GPT-6.1 Terra (`openai/gpt-6.1-terra`) at reasoning effort `high`, on OpenAI first and on
-  Azure only for a chat call's second request. Zero data retention is off for the chat call, for local testing only:
-  it is not to be deployed with real conversations while that is so. Training use stays refused, and summaries and
-  voice keep zero retention** (muhammad, 2026-12-02; Azure second, 2026-12-03; confirmed 2026-12-08). Because the
+  Azure only for a chat call's second request. The chat call asks for zero data retention as every other call does,
+  and training use stays refused** (muhammad, 2026-12-02; Azure second, 2026-12-03; zero retention, 2026-12-21).
+  Because OpenRouter's zero-retention list holds OpenAI's own endpoints for this model as well as Azure's
+  (2026-12-21: 10 chat calls with `zdr: true` were all served by OpenAI's priority endpoint), and Manasa requires zero
+  retention across the whole chain (R557). Because the
   judgment faults DeepSeek V4.1 Flash kept making (readings stated as fact, disputing before D, recapping the plan)
-  were already forbidden in the prompt, so the gap was the model's; OpenAI's own endpoints for this model have no
-  zero-retention option, Azure's does, and Azure's content filter has stopped replies to ordinary conversations, so it
-  never goes first (2026-12-03). Measured on the first chat: about $0.021 a turn and a 13.8 s median, against the
-  earlier budget of $0.002 a turn. Open before release: zero retention for real conversations, and Azure has never
-  served a real call. The model, effort and hosts live in the `mani` row, from `content/prompts/mani.md`'s frontmatter
-  (`model_id`, `model_parameters.reasoning_effort`, `routing: {only: [openai, azure], zdr: false}`) through
+  were already forbidden in the prompt, so the gap was the model's; Azure's content filter has stopped replies to
+  ordinary conversations, so it never goes first (2026-12-03). Measured on the first chat: about $0.021 a turn and a 13.8 s median, against the
+  earlier budget of $0.002 a turn. Azure's filter blocks statements of suicidal thought (2026-12-21). The model, effort and hosts live in the `mani` row, from `content/prompts/mani.md`'s frontmatter
+  (`model_id`, `model_parameters.reasoning_effort`, `routing: {only: [openai, azure]}`) through
   `scripts/seed.py`; an empty reply gets the one retry any reply that does not parse gets (`client.NO_CONTENT`).
   Before it, DeepSeek V4.1 Flash (1017) on Sail Research and DeepInfra (muhammad, 2026-11-22; back on that model
   2026-11-24 for `fixing-directive-in-chat`; effort high, 2026-11-18): the acceptance run of 2026-11-22 passed none of its 36
