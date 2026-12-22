@@ -1,5 +1,5 @@
 // ABOUTME: One conversation in the admin Chats table — who, title, size, last activity, crisis status.
-// ABOUTME: Links to the read-only transcript.
+// ABOUTME: Links to the read-only transcript, with the purpose it can be opened for when there is one.
 
 import Link from "next/link";
 import { Badge, TableCell } from "@/components/shared";
@@ -22,7 +22,7 @@ export function ThreadRow({ thread }: ThreadRowProps) {
           {thread.userEmail ?? `${thread.userId.slice(0, 8)}...`}
         </p>
       </TableCell>
-      <TableCell className="text-sm text-mani-text">{thread.title ?? STRINGS.untitledShort}</TableCell>
+      <TableCell className="text-sm text-mani-text">{thread.title ?? (thread.openFor.length ? STRINGS.untitledShort : STRINGS.titleHidden)}</TableCell>
       <TableCell className="text-sm text-mani-text-muted">{thread.messageCount}</TableCell>
       <TableCell className="text-sm whitespace-nowrap text-mani-text-muted">
         {formatRelativeTime(thread.lastMessageAt, {
@@ -41,7 +41,7 @@ export function ThreadRow({ thread }: ThreadRowProps) {
       </TableCell>
       <TableCell className="text-right">
         <Link
-          href={`/admin/chats/${thread.id}`}
+          href={`/admin/chats/${thread.id}${thread.openFor[0] ? `?purpose=${thread.openFor[0]}` : ""}`}
           className="text-sm font-medium text-mani-accent transition-colors duration-150 hover:text-mani-accent-hover"
         >
           {STRINGS.viewLink}

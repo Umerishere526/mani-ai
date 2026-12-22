@@ -1,24 +1,34 @@
 // ABOUTME: Admin page showing one chat thread's header info and full transcript.
-// ABOUTME: Reads the transcript from the backend, which logs every read.
+// ABOUTME: Reads the transcript from the backend for the purpose in the address; without one that holds, asks for a support note.
 
 import { notFound } from "next/navigation";
 import { BackLink, Badge } from "@/components/shared";
 import { ChatTranscript } from "@/components/admin/chat-transcript";
+import { SupportAccessForm } from "@/components/admin/support-access-form";
 import { getTranscript } from "@/lib/api/threads";
+import type { ReadPurpose } from "@/types";
 import dictionary from "@/dictionaries/en.json";
 
 const STRINGS = dictionary.admin.pages.chats;
 
-interface ChatDetailPageProps {
-  params: Promise<{ id: string }>;
-}
+const PURPOSES: readonly ReadPurpose[] = ["test_review", "safety_alert", "support_request"];
 
-export default async function ChatDetailPage({ params }: ChatDetailPageProps) {
+export default async function ChatDetailPage({ params, searchParams }: PageProps<"/admin/chats/[id]">) {
   const { id } = await params;
-  const transcript = await getTranscript(id);
+  const { purpose, note } = await searchParams;
+  const asked = PURPOSES.find((known) => known === purpose);
+  const transcript = asked ? await getTranscript(id, asked, typeof note === "string" ? note : undefined) : "refused";
 
   if (!transcript) {
     notFound();
+  }
+  if (transcript === "refused") {
+    return (
+      <div>
+        <BackLink href="/admin/chats">{STRINGS.backToChats}</BackLink>
+        <SupportAccessForm threadId={id} refused={asked !== undefined} />
+      </div>
+    );
   }
   const { thread, messages } = transcript;
 

@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { BodyText, CapsuleButton, Heading, HeadingLine, LogoHeading, OnboardingShell } from '@/components/onboarding';
 import { TermsAgreement } from '@/components/onboarding/terms';
 import en from '@/dictionaries/en.json';
+import { useDocuments } from '@/hooks/useDocuments';
 import { pushNextRoute } from '@/lib/onboarding/navigation';
 import { useOnboardingAnswers } from '@/providers';
 
@@ -12,9 +13,13 @@ const ROUTE = '/(onboarding)/terms';
 
 export default function TermsScreen() {
   const { update } = useOnboardingAnswers();
+  const documents = useDocuments();
 
   const accept = () => {
-    update({ acceptedTerms: true });
+    update({
+      acceptedTerms: true,
+      acceptedDocuments: documents.map(({ document, version }) => ({ document, version })),
+    });
     pushNextRoute(ROUTE);
   };
 

@@ -39,7 +39,7 @@ export function CrisisEventRow({ event }: CrisisEventRowProps) {
       </TableCell>
       <TableCell className="text-sm text-mani-text-muted">
         {event.threadId ? (
-          <ActionLink href={`/admin/chats/${event.threadId}`}>{STRINGS.viewConversation}</ActionLink>
+          <ActionLink href={`/admin/chats/${event.threadId}?purpose=safety_alert`}>{STRINGS.viewConversation}</ActionLink>
         ) : (
           STRINGS.conversationDeleted
         )}

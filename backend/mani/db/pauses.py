@@ -83,3 +83,30 @@ async def mark_checked(conn: asyncpg.Connection, pause_id: uuid.UUID | str) -> N
     await conn.execute(
         "update public.chat_pauses set checked_at = now() where id = $1", pause_id
     )
+
+
+async def remove_past_retention(conn: asyncpg.Connection, days: int) -> int:
+    """Remove the safety alerts resolved more than `days` ago whose restriction also ended that long ago, and the
+    ended restrictions no alert then refers to; how many alerts went. A restriction still owed its reassessment
+    (REASSESS_WITHIN_DAYS) stays whatever `days` says. An unresolved alert is never removed."""
+    removed = await conn.fetchval(
+        """
+        with gone as (
+          delete from admin.crisis_events e
+           where e.resolved_at < now() - make_interval(days => $1::int)
+             and not exists (select 1 from public.chat_pauses p
+                              where p.id = e.pause_id and p.ends_at > now() - make_interval(days => $1::int))
+          returning e.id)
+        select count(*) from gone
+        """,
+        days,
+    )
+    await conn.execute(
+        """
+        delete from public.chat_pauses p
+         where p.ends_at < now() - make_interval(days => greatest($1::int, $2::int))
+           and not exists (select 1 from admin.crisis_events e where e.pause_id = p.id)
+        """,
+        days, REASSESS_WITHIN_DAYS,
+    )
+    return int(removed)

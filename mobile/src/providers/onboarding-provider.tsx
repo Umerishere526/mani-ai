@@ -2,6 +2,7 @@
 // ABOUTME: their nickname and whether they have chatted, read from GET /v1/profile; sends the answers collected before sign-up to the profile.
 
 import { createContext, useContext, useEffect, useEffectEvent, useState, type ReactNode } from 'react';
+import { acceptDocuments } from '@/lib/api/documents';
 import { getProfile, updateProfile } from '@/lib/api/profile';
 import { answersAreFor, FIRST_ACCOUNT } from '@/lib/onboarding/answers-owner';
 import { profileFromAnswers } from '@/lib/onboarding/profile-from-answers';
@@ -44,6 +45,9 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
   const sendAnswers = async (forUser: string): Promise<Checked> => {
     try {
       const saved = await updateProfile(profileFromAnswers(answers));
+      // The versions accepted before the account existed. A failure here does not undo onboarding: the backend
+      // still knows the acceptance is missing (GET /v1/account/acceptances).
+      if (answers?.acceptedDocuments?.length) await acceptDocuments(answers.acceptedDocuments).catch(() => undefined);
       clear();
       return { userId: forUser, status: 'done', nickname: saved?.nickname ?? null, hasChatted: saved?.has_chatted ?? false, justOnboarded: true };
     } catch {

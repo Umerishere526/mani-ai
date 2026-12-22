@@ -27,6 +27,7 @@ TESTER = mani.Session("tester-id", _token({}), "refresh")
 THREAD = {
     "id": "t1", "user_id": "u1", "user_email": "beta@test.dev", "user_nickname": "Sam",
     "title": "Work stress", "message_count": 3, "crisis_detected": False, "conversation_style": "directive",
+    "open_for": ["test_review"],
     "created_at": "2026-10-26T10:00:00Z", "last_message_at": "2026-10-26T10:05:10Z",
 }
 OLDER = THREAD | {"id": "t0", "title": "Sleep", "conversation_style": None,
@@ -57,7 +58,7 @@ class FakeBackend(mani.ManiClient):
     def admin_threads(self, search="", limit=200):
         return {"threads": [THREAD, OTHER, OLDER], "next_cursor": None}
 
-    def admin_transcript(self, thread_id):
+    def admin_transcript(self, thread_id, purpose):
         return {"thread": THREAD, "messages": MESSAGES}
 
     def admin_exercise_feedback(self, search=""):

@@ -16,6 +16,16 @@ export interface ProfileOut {
   has_chatted: boolean;
 }
 
+/** A legal document in force: the version a person accepts and the public address it is read at. */
+export interface LegalDocument {
+  document: 'terms' | 'privacy';
+  version: string;
+  url: string;
+}
+
+/** The version of a document a person accepted. */
+export type DocumentAcceptance = Pick<LegalDocument, 'document' | 'version'>;
+
 // Partial by design: a field left out keeps its stored value.
 export interface ProfileIn {
   nickname?: string;
