@@ -76,6 +76,8 @@ export function RootStack() {
         <Stack.Screen name="chat" />
         <Stack.Screen name="settings" />
         <Stack.Screen name="exercises" />
+        <Stack.Screen name="exercises/[category]" />
+        <Stack.Screen name="exercises/player/[id]" />
         <Stack.Screen name="get-help" />
         <Stack.Screen name="faq" />
         <Stack.Screen name="privacy" />
