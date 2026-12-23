@@ -28,7 +28,7 @@ the same change as the work.**
   724 tests, all passing.
 
 - The TypeScript to Python port is complete. FastAPI is the only thing that touches the database.
-- Tests: `pytest` runs 899 tests, all passing against the local database (2026-12-23); the tests that mint a
+- Tests: `pytest` runs 901 tests, all passing against the local database (2026-12-23); the tests that mint a
   symmetric token skip on a JWKS-configured project. `scripts/test_db.sh` runs the schema, RLS and privilege suites.
 - Database: 59 migration files, 20 tables
   (9 `public`, 11 `admin`), 2 active frameworks and 6 active prompts seeded (`mani`, `phases`, `style_directive`,
@@ -157,8 +157,8 @@ the same change as the work.**
   goes on understanding.** Because Mani's own judgment of the conversation decides the offer, and live chats whose
   first message asked for it by name were walked through the steps in Mani's own words (muhammad, 2026-12-23). After a
   decline or the conclusion a request is still needed before the framework comes back (R91, "unless the user requests
-  it"); the line the facts send there (`facts.ON_ASK`, "say yes in one sentence") still reads a request as enough, and
-  is open with muhammad. `content/prompts/mani.md` ("Framework and progression"),
+  it"); the line the facts send there (`facts.ON_ASK`) says their asking alone is not enough
+  (`test_asking_again_after_a_decline_is_needed_for_an_offer_and_is_not_enough`). `content/prompts/mani.md` ("Framework and progression"),
   `test_asking_for_the_framework_is_not_a_reason_to_give_it`;
   `mani-vault/Journal/framework-asked-for-in-first-message-runs-informally-2026-12-23.md`.
 - **The reply's closed sets (`latest`, `intent`, `move`, `library`, `stage`) are listed in the schema the model fills;

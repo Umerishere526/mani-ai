@@ -687,6 +687,14 @@ def test_an_offer_they_ask_for_says_yes_and_asks_nothing():
     assert "ask nothing, because her buttons follow" in ON_ASK
 
 
+def test_asking_again_after_a_decline_is_needed_for_an_offer_and_is_not_enough():
+    """muhammad, 2026-12-23: the framework is offered only when it fits the conversation, never just because they
+    asked. After a decline a request is needed before it comes back (R91); the line said to say yes whenever they
+    asked."""
+    assert "only if they ask for it and it fits what you understand of them now" in ON_ASK
+    assert "their asking alone is not enough" in ON_ASK
+
+
 def test_after_a_no_or_a_set_that_was_not_helping_the_facts_say_it_comes_back_only_if_they_ask():
     """Spec 5.2 and 9 ("unless they ask"): the final review found the facts said never to offer it again."""
     for record in ({"declined": ["abcde"], "set_aside": True, "phase": "understand"},
