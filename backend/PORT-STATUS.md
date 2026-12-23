@@ -151,6 +151,16 @@ the same change as the work.**
 
 ## Decisions in force
 
+- **A request for the framework is never by itself a reason to offer it: Mani offers only when the framework fits
+  what it understands of the conversation. Asked for it or about it before an offer, Mani says in one sentence that it
+  can go through it together once it understands more, lists or explains no step, gives no version of its own, and
+  goes on understanding.** Because Mani's own judgment of the conversation decides the offer, and live chats whose
+  first message asked for it by name were walked through the steps in Mani's own words (muhammad, 2026-12-23). After a
+  decline or the conclusion a request is still needed before the framework comes back (R91, "unless the user requests
+  it"); the line the facts send there (`facts.ON_ASK`, "say yes in one sentence") still reads a request as enough, and
+  is open with muhammad. `content/prompts/mani.md` ("Framework and progression"),
+  `test_asking_for_the_framework_is_not_a_reason_to_give_it`;
+  `mani-vault/Journal/framework-asked-for-in-first-message-runs-informally-2026-12-23.md`.
 - **The reply's closed sets (`latest`, `intent`, `move`, `library`, `stage`) are listed in the schema the model fills;
   validation still reads any value.** Because a reply named the stage "C" and two of 1,714 saved replies gave no move,
   and a value refused at validation would lose the person's message (2026-12-23). `reply._one_of`, `reply.shaped`,
