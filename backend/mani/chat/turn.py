@@ -253,8 +253,10 @@ async def _respond(
         starting=tap.starting is not None and not held,
     )
     # The schema offers only what the facts allow, so a reply code already knows it would refuse is never written.
+    # Their first message is the exception: it is sent the schema and guide their second will be, so the second reply
+    # reads the prompt cache the first wrote. The facts still say no offer can be made yet, and code refuses one.
     offers = facts.offerable(config, record=record, running=told_running, open_offer=open_offer, holding=held,
-                             person_messages=messages_sent, state=before)
+                             person_messages=max(messages_sent, decide_mod.OFFER_FROM_MESSAGE), state=before)
     shape = shaped(offers, config.registry.stages)
     model, parameters, routing = composer.model_settings(config, "mani")
     in_stage = now == phase.FRAMEWORK and told_running is not None

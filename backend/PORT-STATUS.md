@@ -693,11 +693,14 @@ the same change as the work.**
   her Directive replies run four and five sentences in the Safety and Personal conversations. To build: plan Task 2;
   list D22 and E3.
 - **The reply's schema is chosen per turn: with no offer code would make, `offer` is not shown and `framework` lists
-  only offerable sets; validation still reads any value** (muhammad, 2026-11-24). Because a refused offer still went
-  out as a lead-in with no buttons. An offer still refused after the call is treated as open chat. Each switch of
-  schema may cost one turn of prompt cache (unchecked: read `cached_input_tokens`). `facts.offerable`,
-  `reply.shaped`,
-  `test_an_offer_on_the_persons_first_message_is_refused_and_the_second_may_offer`.
+  only offerable sets; validation still reads any value. Their first message is the exception: it is sent the schema
+  and framework guide their second will be, while the facts say no offer can be made yet and code refuses one**
+  (muhammad, 2026-11-24; the exception 2026-12-23). Because a refused offer still went out as a lead-in with no
+  buttons; and because a switch of schema, or any change to the system prompt, costs that turn the whole prompt cache
+  (measured 2026-12-23, about $0.025 a turn), and the switch after the first message came in nearly every
+  conversation. An offer still refused after the call is treated as open chat. `facts.offerable`, `reply.shaped`,
+  `test_an_offer_on_the_persons_first_message_is_refused_and_the_second_may_offer`;
+  `mani-vault/Journal/prompt-cache-is-all-or-nothing-on-the-system-prompt-2026-12-23.md`.
 - **Retired 2026-11-17: what is explored stays explored, and a message's length decides nothing** (muhammad,
   2026-11-10). Because the code that kept the explored areas and pressed toward the framework is gone; the model
   reads the whole conversation and keeps its own notes (2026-11-17).

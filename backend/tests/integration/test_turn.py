@@ -1787,21 +1787,24 @@ def offers_in(schema: type) -> list[str] | None:
 
 
 async def test_an_offer_on_the_persons_first_message_is_refused_and_the_second_may_offer(alice, model):
-    """The style tap is not one of their messages; their 1st message is not shown `offer` at all, their 2nd may offer
-    (Lolly, 2026-10-12; Manasa, 2026-12-14: no other count). A 1st reply that offers anyway is open chat: no buttons,
-    one question, and the question kept for the next turn."""
+    """The style tap is not one of their messages; their 1st message is told no offer can be made yet, their 2nd may
+    offer (Lolly, 2026-10-12; Manasa, 2026-12-14: no other count). A 1st reply that offers anyway is open chat: no
+    buttons, one question, and the question kept for the next turn. Both replies are sent one schema and one system
+    prompt: a change to either costs the second reply the whole prompt cache (measured 2026-12-23)."""
     scripted = model(
         said("Nobody asks. Why do you think that is? How could you test that thought?", action="offer",
              framework="abcde", question=Question(latest="adds_more", intent="belief")),
         LEAD_IN)
     thread = await start(alice)
     first = await send(alice, thread.id, "nobody checks in on me")
-    assert offers_in(scripted.schemas[-1]) is None and "No offer can be made yet." in facts_of(scripted)
+    assert "No offer can be made yet." in facts_of(scripted)
+    first_schema, first_system = scripted.schemas[-1], scripted.last_messages[0]["content"]
     assert first.prompts == [] and first.trace["refused"] == ["offer"]
     assert first.content == "Nobody asks. How could you test that thought?"
     assert await technique_of(alice, thread.id) is None
     second = await send(alice, thread.id, "i don't think they'd help")
     assert offers_in(scripted.schemas[-1]) == ["abcde", "thought_reframe"]
+    assert scripted.schemas[-1] is first_schema and scripted.last_messages[0]["content"] == first_system
     assert '[belief] "How could you test that thought?"' in facts_of(scripted)
     assert [p.label for p in second.prompts] == OFFER
     assert (await thread_row(alice, thread.id)).understanding["offer_made"] is True
