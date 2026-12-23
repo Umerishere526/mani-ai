@@ -323,7 +323,8 @@ LONGEST_SUMMARY = ("The user is dealing with a manager who hands out work at the
 # 31,700 holds the line on seeking medical care for an illness that may not be over (muhammad, 2026-12-17), and the
 # exceptions that keep the name rule, the takeaway and the gathered plan from contradicting the lines beside them
 # (muhammad, 2026-12-18).
-PROMPT_BUDGET = 31_700
+# 31,850 holds what Mani says when they ask for the framework before it is offered (muhammad, 2026-12-23).
+PROMPT_BUDGET = 31_850
 # The reply that ends the framework and begins the options is written with the framework's rules and the practical
 # phase's together: one reply in a conversation (muhammad agreed the ceiling, 2026-12-04). It rises with
 # PROMPT_BUDGET, since it carries the same framework rules.

@@ -347,6 +347,18 @@ def test_a_worry_about_an_employer_s_future_does_not_bar_the_framework():
     assert "to the person themselves" in barred and "business's future is not this" in barred
 
 
+def test_asking_for_the_framework_is_not_a_reason_to_give_it():
+    """muhammad, 2026-12-23: the framework is offered only when it fits the conversation, never just because they
+    asked. Chats whose first message asked for it by name were walked through it in Mani's own words: the five steps
+    listed, or an exercise of its own written out. Asked before the offer, Mani says in a sentence that it can come
+    once it understands more, and lists nothing; her explanation of the steps is the offer's Tell me more."""
+    core = (PROMPTS_DIR / "mani.md").read_text()
+    asked = next(line for line in core.splitlines() if line.startswith("- When they ask outright for something"))
+    assert "framework" not in asked
+    assert "their asking is not the reason to offer it" in core
+    assert "never list or explain its steps or give a version of your own, and go on understanding them." in core
+
+
 def test_a_worry_about_their_response_is_met_with_what_to_do_and_no_further_script():
     """Her three workplace threshold chats give the words once, with the approaches; when the person then says "I
     still think he will tell me to just get it done", MANI describes what to do ("give him a concrete update on what
