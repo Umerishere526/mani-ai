@@ -99,7 +99,7 @@ Things a reviewer will check for, and where they are.
 - **401 and 403 are distinct.** No usable token is `unauthenticated` → 401, so a client
   refreshes. Authenticated but not permitted is `forbidden` → 403.
 - **4xx does not log a stack trace.** Expired tokens are routine; a traceback each would
-  bury real faults and spend the Sentry quota. 5xx logs with `exc_info`.
+  bury real faults and spend the Sentry quota. 5xx logs with `exc_info`, except a busy refusal (503), which is a warning with none.
 - **A validation error never echoes the input.** FastAPI's default includes the offending
   value, which here could be part of somebody's message.
 - **`operationId` is the handler name** (`send`, `list_threads`), not FastAPI's

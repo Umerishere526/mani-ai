@@ -4,7 +4,7 @@ What the backend does today and what is still open. Stack notes: `.claude/BACKEN
 `.claude/SUPABASE.md`. **Update this file in
 the same change as the work.**
 
-## Status, 2026-11-25
+## Status, 2026-12-23
 
 - 2026-12-08: the profile keeps two answers from the client's Phase 2 lookbook onboarding, the screens "How are you
   feeling now?" (`feeling`: calm, hopeful, stressed, worried, overwhelmed, frustrated, drained, unsure) and "Membership /
@@ -28,10 +28,10 @@ the same change as the work.**
   724 tests, all passing.
 
 - The TypeScript to Python port is complete. FastAPI is the only thing that touches the database.
-- Tests: `pytest` runs 599 tests, all passing against the local database (2026-11-25, after the fix wave); the tests that mint a
+- Tests: `pytest` runs 900 tests, all passing against the local database (2026-12-23); the tests that mint a
   symmetric token skip on a JWKS-configured project. `scripts/test_db.sh` runs the schema, RLS and privilege suites.
-- Database: 42 migrations (000 to 010, 018 to 042, 044 to 049; 043 is held by a stashed branch), 20 tables
-  (10 `public`, 10 `admin`), 3 active frameworks and 2 active prompts seeded (`mani`, `summarization`).
+- Database: 59 migration files, 20 tables
+  (10 `public`, 10 `admin`), 2 active frameworks and 2 active prompts seeded (`mani`, `summarization`).
   `admin.exercises` holds the client's 67 library items from `content/exercises/` (31 recorded; "mani-app" held the
   30 earlier rows on 2026-11-13, and 045 to 047 have run only on this machine), with the recorded ones' audio in the
   private `exercises` bucket (`scripts/seed_exercises.py`). Hosting, two stories that have not been reconciled:
@@ -1870,8 +1870,8 @@ existing categories).
    the pop-up also links Find A Helpline (findahelpline.com), listed for every country. The specifications refer to an
    approved protocol and helpline list and contain neither. Needs the client's list, by country; until then the pause
    text gives US numbers to everyone, wherever they are.
-5. **The OpenRouter balance and the chat's hosts.** The chat runs only on two zero-data-retention hosts (Sail
-   Research, then DeepInfra; `content/prompts/mani.md`); when neither answers, every turn gets the fixed reply. A low balance limits parallel calls and returns 402: keep the account
+5. **The OpenRouter balance and the chat's hosts.** The chat runs on OpenAI first, and on Azure only for a chat call's second
+   request (`content/prompts/mani.md`); when neither answers, every turn gets the fixed reply. A low balance limits parallel calls and returns 402: keep the account
    topped up and watch for 402 errors (the design's risks, 2026-11-17).
 6. **Migrations are not run by anything.** `supabase db push` is manual. Migration 044 (`llm_calls.cost_usd`) must be pushed before or with the
    deploy that records it: the code writes the column on every model call (2026-11-24).
@@ -1901,25 +1901,16 @@ I recommend:
 - `threads.understanding` is reshaped in place rather than replaced by new columns. Recommended: confirm.
 - The follow-up endpoint stays for the summary only, with `read` always false. Recommended: confirm until the backend
   moves to a stateful host.
-- The evaluation's pass mark: no drop of more than 0.15 overall against a side-by-side run, and every rule passes.
-  Recommended: confirm.
-- Summaries and transcription stay on `openai/gpt-6-luna` through OpenAI: should zero data retention
-  cover them too? Recommended: yes, as a change of its own.
-- The stage letter lines are checked by the evaluation, not by code at runtime. Recommended: confirm.
 - Conversations in progress keep their declined and finished lists, rebuilt by migration 039; a set declined before a
   later offer replaced the row can be offered once more. Recommended: accept.
 - A message past the day's or the minute's limit is refused unread. In an ordinary conversation the refusal names
   no number (V2, Part Three 15), so a first disclosure past a limit gets none (`crisis.TOO_FAST`, `crisis.DAILY_LIMIT`).
   Recommended: confirm.
-- The framework files' stage fields no turn reads (`explore`, `reach`, `listen_for`, `question_bank`, `if_unclear`,
-  `picture`, `new_view`, `first_gap`, `title`, `carries_case`, `confirm`, `missing`). Recommended: delete them from the
-  files; the client's documents in `docs/client/` stay the source.
 - In 1 of 3 suite runs MiniMax offered ABCDE to an anxious person who had asked three times for "one simple thing to
   try" and was pointed to the library each time ("library only" for exercises). Recommended: keep library only, and
   check this conversation by hand after any change.
-- The chat model, GPT-6.1 Terra, runs on OpenAI's own endpoints, which keep no zero-data-retention option for it; the
-  client has not been told, and about $0.021 a turn is ten times the earlier budget. Recommended: settle zero
-  retention and tell her the cost before real traffic.
+- The chat costs about $0.021 a turn, ten times the earlier budget, and the client has not been told. Recommended:
+  tell her before real traffic.
 
 Earlier:
 
@@ -1962,9 +1953,6 @@ Earlier:
 
 ## Open engineering
 
-- **Re-gate the evaluation after the 2026-11-18 changes:** the guide's contraindications (a longer prompt), MiniMax's
-  effort now sent, and `run_eval` building production's request. The last gate (3.62, all 21 rules, 2026-11-17)
-  measured a different request, so a shift may come from the request, not the code.
 - **Production is Vercel Hobby functions in iad1, with the database in ca-central-1** (as of 2026-11-05, **unverified
   since**; the Status section's hosting note has the other story, Vercel Pro on "mani-app" in us-east-1). Work started after a response
   was lost there: it suspends or ends the function (Vercel's `waitUntil` is Node and Edge only). Nothing runs after a
@@ -1989,24 +1977,21 @@ Earlier:
   this turn declined or finished instead of the full lists; the end check as its own pending safety question instead
   of setting `threads.safety` to unsure; the safety rules taking the reply's `Safety` directly instead of translating
   danger to now; buttons recognised by a structured kind instead of lowercased labels; one settings override instead
-  of setting `MINUTE_MESSAGE_LIMIT` before import (the pytest conftest, `check_suite.py`); one threads UPDATE per
+  of setting `MINUTE_MESSAGE_LIMIT` before import (the pytest conftest); one threads UPDATE per
   turn; the successful `llm_calls` row written off the critical path; the context window cut in SQL; the thread's
   version read from the loaded context; the limits checked only in the read pass; the summary refreshed one block
   early; one helper to dump and load prompts.
-- **LangChain's `include_raw` prints a Pydantic serializer warning on every structured call.**
-- **Generated TypeScript types** for `web/` and `mobile/` from the OpenAPI schema, with a CI gate. No CI exists.
-- **Admin audio upload.** The 30 seeded exercises come from `content/exercises/` through
-  `scripts/seed_exercises.py`; there is no upload route, and the admin exercise CRUD takes an existing
-  `audio_path`.
+- **LangChain's `include_raw` raises a Pydantic serializer warning on every structured call.** Silenced in `main.py`
+  and `pytest.ini`; the cause is upstream in `langchain-openai` (1.6.2 still raises it).
+- **Generated TypeScript types** for `web/` and `mobile/` from the OpenAPI schema, with a CI gate. One workflow runs the
+  backend's unit tests; nothing checks the frontends against the schema.
 - **A worker process** for summaries, for when there is more than one instance.
 - **Model-call capacity at 500 people.** One instance's 100 slots run out (Latest measurements, measured when each
   turn also held a slot for a reading after it, which is gone). Either more instances (Vercel adds them on its own;
   each has its own 100), or a higher `MODEL_CALLS_IN_FLIGHT` once OpenRouter's rate limit for the key is known.
   Unmeasured on Vercel and on the one-call turn.
-- **A `busy` 503 or a slot 429 logs at ERROR or WARNING per request**, and 5xx goes to Sentry with a traceback. Under
-  load that is one report per refused request; consider logging them without `exc_info`.
 - **`GET /v1/admin/models`**, which the prompt editor's model dropdown needs.
-- **`appropriate_when` and `not_when`** in the framework files are read by nothing (each file says so).
+- **`appropriate_when` and `not_when`** are only in the paused framework files, which the seed does not read.
 
 ## Latest measurements
 
