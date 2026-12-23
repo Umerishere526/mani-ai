@@ -16,7 +16,6 @@ activation:
     - "The painful statement is an established fact, such as a relationship ending or someone saying they want to end the friendship. The fact is never reframed, only a related thought about themselves or their future"
 stages:
   offering:
-    purpose: "Introduce an appropriate framework, explain its relevance, and allow the user to decide whether to participate."
     # Tell me more: the opening and closing lines are hers, from the ABCDE explanation of her threshold chat, which name
     # no framework; the steps follow that explanation's pattern with her step names (Thought_Reframe_Framework.md).
     # The goal line between the steps and the closing line is added from what the person said they want (greeting.explanation).

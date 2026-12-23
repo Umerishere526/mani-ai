@@ -263,12 +263,6 @@ def test_no_stage_forbids_a_yes_or_no_check():
     assert "yes or no" not in (FRAMEWORKS_DIR / "abcde.md").read_text()
 
 
-def test_the_offer_is_her_phase_two(abcde):
-    """Her Phase 2 (appendix, "Standard conversational architecture"), word for word: no checklist decides the offer."""
-    assert abcde["stages"]["offering"]["purpose"] == (
-        "Introduce an appropriate framework, explain its relevance, and allow the user to decide whether to participate.")
-
-
 def test_c_asks_only_the_side_not_yet_told_and_then_links_the_belief_to_what_they_felt_and_did(abcde):
     """Two Reflective test chats (2026-12-06): C listed what she felt and did and asked "besides anger, what else do
     you feel?" both times, because the stage told it to ask what else the belief affects. Her threshold chats ask

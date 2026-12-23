@@ -28,7 +28,7 @@ the same change as the work.**
   724 tests, all passing.
 
 - The TypeScript to Python port is complete. FastAPI is the only thing that touches the database.
-- Tests: `pytest` runs 900 tests, all passing against the local database (2026-12-23); the tests that mint a
+- Tests: `pytest` runs 899 tests, all passing against the local database (2026-12-23); the tests that mint a
   symmetric token skip on a JWKS-configured project. `scripts/test_db.sh` runs the schema, RLS and privilege suites.
 - Database: 59 migration files, 20 tables
   (10 `public`, 10 `admin`), 2 active frameworks and 2 active prompts seeded (`mani`, `summarization`).
