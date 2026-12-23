@@ -31,7 +31,8 @@ the same change as the work.**
 - Tests: `pytest` runs 899 tests, all passing against the local database (2026-12-23); the tests that mint a
   symmetric token skip on a JWKS-configured project. `scripts/test_db.sh` runs the schema, RLS and privilege suites.
 - Database: 59 migration files, 20 tables
-  (10 `public`, 10 `admin`), 2 active frameworks and 2 active prompts seeded (`mani`, `summarization`).
+  (9 `public`, 11 `admin`), 2 active frameworks and 6 active prompts seeded (`mani`, `phases`, `style_directive`,
+  `style_reflective`, `style_supportive`, `summarization`).
   `admin.exercises` holds the client's 67 library items from `content/exercises/` (31 recorded; "mani-app" held the
   30 earlier rows on 2026-11-13, and 045 to 047 have run only on this machine), with the recorded ones' audio in the
   private `exercises` bucket (`scripts/seed_exercises.py`). Hosting, two stories that have not been reconciled:
