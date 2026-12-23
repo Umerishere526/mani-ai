@@ -45,5 +45,10 @@ class Registry:
     def ids(self) -> list[str]:
         return list(self._by_id)
 
+    @property
+    def stages(self) -> tuple[str, ...]:
+        """Every stage of the active frameworks, once each."""
+        return tuple(dict.fromkeys(stage for f in self._by_id.values() for stage in stages_of(f)))
+
     def get(self, framework_id: str | None) -> Framework | None:
         return self._by_id.get(framework_id) if framework_id else None

@@ -150,6 +150,10 @@ the same change as the work.**
 
 ## Decisions in force
 
+- **The reply's closed sets (`latest`, `intent`, `move`, `library`, `stage`) are listed in the schema the model fills;
+  validation still reads any value.** Because a reply named the stage "C" and two of 1,714 saved replies gave no move,
+  and a value refused at validation would lose the person's message (2026-12-23). `reply._one_of`, `reply.shaped`,
+  `test_the_closed_sets_are_listed_in_the_schema_and_an_odd_value_still_reads`.
 - **A restriction and its safety alert outlive the conversation they began in; deleting a conversation clears only
   the link.** Because a person may have one conversation deleted on request, and that must not end a restriction or
   leave it with no record of why (2026-12-21, Manasa, R560). Both still go with the account. Migration

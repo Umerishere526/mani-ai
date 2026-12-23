@@ -3,7 +3,9 @@
 
 from openai.lib._pydantic import to_strict_json_schema
 
-from mani.chat.reply import Question, Safety, Signals, TurnReply, Understood, as_sent, shaped
+from mani.chat.questions import WANTS_TO_STOP
+from mani.chat.reply import CORRECTS_MANI, Question, Safety, Signals, TurnReply, Understood, as_sent, shaped
+from mani.llm.schema import LibrarySection
 
 
 def test_the_reply_schema_is_accepted_as_a_strict_json_schema():
@@ -32,6 +34,29 @@ def test_an_offer_the_schema_did_not_show_still_reads_so_code_can_refuse_it():
     reply = shaped(()).model_validate({"text": "Lead-in.", "action": "offer", "framework": "abcde",
                                        "safety": {"level": "none"}, "notes": ""})
     assert (reply.action, reply.framework) == ("offer", "abcde")
+
+
+def test_the_closed_sets_are_listed_in_the_schema_and_an_odd_value_still_reads():
+    """2026-12-09: a reply named the stage "C" where the set's stage is "consequence", and two of 1,714 saved replies
+    gave no move. The schema the model fills lists the values; a value outside them still reads, so code sets it
+    aside and the person's message is never lost to it."""
+    schema = to_strict_json_schema(shaped((), ("activate", "belief")))
+    question = schema["$defs"]["Question"]["properties"]
+    assert question["latest"]["enum"] == ["answer", "adds_more", "asks_mani", "corrects_you", "frustrated",
+                                          "wants_to_stop", "other"]
+    assert {WANTS_TO_STOP, CORRECTS_MANI} <= set(question["latest"]["enum"]), "the values code acts on"
+    assert question["intent"]["enum"] == ["situation", "feeling", "belief", "wants", "step", "none"]
+    assert "help" in schema["$defs"]["Said"]["properties"]["move"]["enum"]
+    assert schema["properties"]["stage"]["anyOf"] == [{"type": "string", "enum": ["activate", "belief"]},
+                                                      {"type": "null"}]
+    assert schema["properties"]["library"]["anyOf"][0]["enum"] == list(LibrarySection)
+    for name in ("latest", "intent"):
+        assert question[name]["description"], "the description still goes with the values"
+
+    odd = shaped((), ("activate", "belief")).model_validate({
+        "text": "x", "safety": {"level": "none"}, "notes": "", "stage": "C", "library": "Money",
+        "question": {"latest": "venting", "intent": "curiosity"}, "said": {"move": "nudge"}})
+    assert (odd.stage, odd.library, odd.question.latest, odd.said.move) == ("C", "Money", "venting", "nudge")
 
 
 def test_each_distinct_set_of_offers_is_one_schema_from_turn_to_turn():
