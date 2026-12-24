@@ -7,25 +7,25 @@ import type { TurnOut } from '@/types/chat-api';
 export interface ChatPause {
   from: string;
   until: string;
-  /** What the pause is for, when the backend says: an overdose or whose danger it is. */
-  reason: string | null;
+  /** The number the crisis screen leads with, when the backend says. */
+  lead: TurnOut['safety_lead'];
 }
 
 interface PauseStamps {
   paused_from?: string | null;
   paused_until?: string | null;
-  paused_for?: string | null;
+  safety_lead?: TurnOut['safety_lead'];
   chat_paused_from?: string | null;
   chat_paused_until?: string | null;
-  chat_paused_for?: string | null;
+  chat_paused_lead?: TurnOut['safety_lead'];
 }
 
 /** The pause a turn or a refusal's details (`paused_*`), or a profile or opening (`chat_paused_*`) carries. */
 export function pauseIn(source: PauseStamps | null | undefined): ChatPause | null {
   const from = source?.paused_from ?? source?.chat_paused_from;
   const until = source?.paused_until ?? source?.chat_paused_until;
-  const reason = source?.paused_for ?? source?.chat_paused_for ?? null;
-  return from && until ? { from, until, reason } : null;
+  const lead = source?.safety_lead ?? source?.chat_paused_lead ?? null;
+  return from && until ? { from, until, lead } : null;
 }
 
 /** The pause behind a refused send: the backend answers 423 `chat_paused` with its times in `details`. */
@@ -34,16 +34,12 @@ export function pauseFromError(error: unknown): ChatPause | null {
   return pauseIn(error.details as PauseStamps | null);
 }
 
-/** Which help line leads the crisis screen: "Call 911 now." after an overdose, where 988 is no substitute (R90);
- * emergency services for danger to someone else, from someone or in the body, whose help is 911; otherwise 988.
+/** Which help line leads the crisis screen: emergency services when the backend's pause leads with 911, otherwise 988.
  * PROVISIONAL: clinician sign-off required before deploy. */
-export type HelpLead = 'callNow' | 'emergency' | 'support';
-
-const EMERGENCY_KINDS = ['someone_else', 'from_someone', 'body'];
+export type HelpLead = 'emergency' | 'support';
 
 export function helpLead(pause: ChatPause | null): HelpLead {
-  if (pause?.reason === 'overdose') return 'callNow';
-  return EMERGENCY_KINDS.includes(pause?.reason ?? '') ? 'emergency' : 'support';
+  return pause?.lead === '911' ? 'emergency' : 'support';
 }
 
 export function isPauseActive(pause: ChatPause | null, now: Date): pause is ChatPause {

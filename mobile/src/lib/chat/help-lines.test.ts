@@ -7,10 +7,10 @@ import { helpLines } from './help-lines';
 describe('helpLines', () => {
   it('takes the first line of each kind that has the number or link it needs', () => {
     const resources: CrisisResource[] = [
-      { country: 'US', kind: 'support', name: 'Crisis Text Line', sms: '741741' },
-      { country: 'US', kind: 'support', name: '988 Suicide & Crisis Lifeline', phone: '988', sms: '988' },
-      { country: 'US', kind: 'emergency', name: 'Emergency services', phone: '911' },
-      { country: 'US', kind: 'directory', name: 'Find a helpline', url: 'https://findahelpline.com' },
+      { country: 'US', kind: 'support', name: 'Crisis Text Line', description: '', sms: '741741' },
+      { country: 'US', kind: 'support', name: '988 Suicide & Crisis Lifeline', description: '', phone: '988', sms: '988' },
+      { country: 'US', kind: 'emergency', name: 'Emergency services', description: '', phone: '911' },
+      { country: 'US', kind: 'directory', name: 'Find a helpline', description: '', url: 'https://findahelpline.com' },
     ];
     const lines = helpLines(resources);
     expect(lines.support?.phone).toBe('988');

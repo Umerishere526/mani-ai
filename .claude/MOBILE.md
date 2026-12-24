@@ -17,6 +17,7 @@ npm run ios              # or: npm run android, npm run web
 npm run lint             # expo lint
 npm test                 # jest
 npx tsc --noEmit         # type check
+npm run types:api        # regenerate src/types/backend.d.ts from the backend schema (backend venv active)
 ```
 
 ## Backend and auth
