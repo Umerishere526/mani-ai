@@ -35,5 +35,12 @@ named, so the row stayed active wherever the seed ran on those two days. It is n
 **The fix (muhammad, 2026-12-24).** Mobile reads `safety_lead` / `chat_paused_lead`. When it is "911" the emergency
 block comes first under "Call 911 now."; otherwise 988 leads and the 911 block keeps "If you are in immediate danger,
 call 911." Mobile no longer tells an overdose from another emergency, because the backend sends only the number.
-Still open: mobile ignores `safety_screen`, and a reply that brings help without a pause leads with 988 whatever
-`safety_lead` says, because the lead is read from the pause only.
+
+**The screen follows `safety_screen` (2026-12-24).** Mobile opened the screen by its own rule (a pause, or the first
+reply of a thread with `crisis_detected`) and took the lead from the pause only. A danger from outside the person
+(`crisis_until_resolved`: medical, from_someone, to_someone, physical) restricts with no fixed period, so its reply has
+`safety_screen: "support"`, `safety_lead: "911"` and no pause stamps, and mobile led it with 988. Mobile now opens when
+`safety_screen` is set or a pause is carried, and leads with the `safety_lead` of the reply or pause that opened it.
+Checked in the app's web build with Playwright, the reply stubbed to each of four shapes; not on an iOS or Android
+simulator (no native project in the repo, and no tool installed to drive one). The web build needs the backend started
+with `CORS_ORIGINS` naming its port.

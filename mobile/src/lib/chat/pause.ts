@@ -34,12 +34,12 @@ export function pauseFromError(error: unknown): ChatPause | null {
   return pauseIn(error.details as PauseStamps | null);
 }
 
-/** Which help line leads the crisis screen: emergency services when the backend's pause leads with 911, otherwise 988.
+/** Which help line leads the crisis screen: emergency services when the backend leads with 911, otherwise 988.
  * PROVISIONAL: clinician sign-off required before deploy. */
 export type HelpLead = 'emergency' | 'support';
 
-export function helpLead(pause: ChatPause | null): HelpLead {
-  return pause?.lead === '911' ? 'emergency' : 'support';
+export function helpLead(lead: ChatPause['lead']): HelpLead {
+  return lead === '911' ? 'emergency' : 'support';
 }
 
 export function isPauseActive(pause: ChatPause | null, now: Date): pause is ChatPause {
@@ -62,8 +62,8 @@ export function isTestingPause(pause: ChatPause): boolean {
   return pauseLength(pause).unit === 'second';
 }
 
-/** A reply opens the crisis screen when it starts a pause, or when it is the first to find a crisis; later replies
- * in the same crisis leave it closed, so it does not cover every message. */
-export function opensCrisisScreen(turn: TurnOut, crisisBefore: boolean): boolean {
-  return pauseIn(turn) !== null || (Boolean(turn.crisis_detected) && !crisisBefore);
+/** A reply opens the crisis screen when the backend says it brings one (`safety_screen`: chat is restricted, or help
+ * is shown and the chat goes on), or when it carries a pause. */
+export function opensCrisisScreen(turn: TurnOut): boolean {
+  return Boolean(turn.safety_screen) || pauseIn(turn) !== null;
 }

@@ -32,12 +32,10 @@ describe('the pause', () => {
   });
 
   it('leads with emergency services only when the backend leads with 911', () => {
-    const leading = (lead: '911' | '988' | null) => helpLead({ from: FROM, until: UNTIL, lead });
-    expect(leading('911')).toBe('emergency');
-    expect(leading('988')).toBe('support');
-    expect(leading(null)).toBe('support');
-    expect(helpLead(pauseIn({ chat_paused_from: FROM, chat_paused_until: UNTIL }))).toBe('support');
+    expect(helpLead('911')).toBe('emergency');
+    expect(helpLead('988')).toBe('support');
     expect(helpLead(null)).toBe('support');
+    expect(helpLead(pauseIn({ chat_paused_from: FROM, chat_paused_until: UNTIL })?.lead)).toBe('support');
   });
 
   it('is active only until its end', () => {
@@ -62,13 +60,14 @@ describe('the pause', () => {
 });
 
 describe('opensCrisisScreen', () => {
-  it('opens on the reply that starts a pause, even mid-crisis', () => {
-    expect(opensCrisisScreen(turn({ crisis_detected: true, paused_from: FROM, paused_until: UNTIL }), true)).toBe(true);
+  it('opens on a reply that restricts chat or carries a pause', () => {
+    expect(opensCrisisScreen(turn({ safety_screen: 'restricted', paused_from: FROM, paused_until: UNTIL }))).toBe(true);
+    expect(opensCrisisScreen(turn({ paused_from: FROM, paused_until: UNTIL }))).toBe(true);
   });
 
-  it('opens on the first reply that finds a crisis, and not on the ones after it', () => {
-    expect(opensCrisisScreen(turn({ crisis_detected: true }), false)).toBe(true);
-    expect(opensCrisisScreen(turn({ crisis_detected: true }), true)).toBe(false);
-    expect(opensCrisisScreen(turn({ crisis_detected: false }), false)).toBe(false);
+  it('opens on a reply that shows help while the chat goes on, and on no other', () => {
+    expect(opensCrisisScreen(turn({ safety_screen: 'support', safety_lead: '911' }))).toBe(true);
+    expect(opensCrisisScreen(turn({ crisis_detected: true }))).toBe(false);
+    expect(opensCrisisScreen(turn({}))).toBe(false);
   });
 });

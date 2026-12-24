@@ -1,7 +1,7 @@
 // ABOUTME: The account-wide chat pause and the crisis screen. The pause is read from the profile on launch and from
 // ABOUTME: every reply or refusal, so a new chat or another screen cannot get around it.
 
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { useLoad } from '@/hooks/useLoad';
 import { useSession } from '@/hooks/useSession';
 import { getProfile } from '@/lib/api/profile';
@@ -12,9 +12,9 @@ interface ChatSafetyValue {
   /** The pause running now, or null when chat is open. */
   pause: ChatPause | null;
   isScreenVisible: boolean;
-  /** Which help line leads the screen, by what the pause is for. */
+  /** Which help line leads the screen, as the reply or pause that opened it said. */
   lead: HelpLead;
-  noteTurn: (turn: TurnOut, threadId: string) => void;
+  noteTurn: (turn: TurnOut) => void;
   noteSendError: (error: unknown) => void;
   openScreen: () => void;
   closeScreen: () => void;
@@ -26,12 +26,12 @@ export function ChatSafetyProvider({ children }: { children: ReactNode }) {
   const { session } = useSession();
   const [pause, setPause] = useState<ChatPause | null>(null);
   const [isScreenVisible, setScreenVisible] = useState(false);
-  // Threads whose last reply found a crisis: only the first such reply opens the screen.
-  const crisisThreads = useRef(new Set<string>());
+  const [lead, setLead] = useState<ChatPause['lead']>(null);
 
   const startPause = (next: ChatPause | null) => {
     if (!isPauseActive(next, new Date())) return;
     setPause(next);
+    setLead(next.lead);
     setScreenVisible(true);
   };
 
@@ -50,17 +50,18 @@ export function ChatSafetyProvider({ children }: { children: ReactNode }) {
     return () => clearTimeout(timer);
   }, [pause]);
 
-  const noteTurn = (turn: TurnOut, threadId: string) => {
-    if (opensCrisisScreen(turn, crisisThreads.current.has(threadId))) setScreenVisible(true);
-    if (turn.crisis_detected) crisisThreads.current.add(threadId);
-    else crisisThreads.current.delete(threadId);
+  const noteTurn = (turn: TurnOut) => {
+    if (opensCrisisScreen(turn)) {
+      setLead(turn.safety_lead ?? null);
+      setScreenVisible(true);
+    }
     startPause(pauseIn(turn));
   };
 
   const value: ChatSafetyValue = {
     pause,
     isScreenVisible,
-    lead: helpLead(pause),
+    lead: helpLead(lead),
     noteTurn,
     noteSendError: (error) => startPause(pauseFromError(error)),
     openScreen: () => setScreenVisible(true),
