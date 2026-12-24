@@ -44,3 +44,12 @@ reply of a thread with `crisis_detected`) and took the lead from the pause only.
 Checked in the app's web build with Playwright, the reply stubbed to each of four shapes; not on an iOS or Android
 simulator (no native project in the repo, and no tool installed to drive one). The web build needs the backend started
 with `CORS_ORIGINS` naming its port.
+
+**On the iPhone simulator (2026-12-24).** Ran in Expo Go on an iPhone 17 Pro simulator, driven with Maestro, against
+the local backend and the real model. A medical emergency opened the screen under "Call 911 now." with no pause; a
+suicide plan sent afterwards in another conversation paused chat and also led with 911, because the backend sent her
+words for someone returning in danger. "Text 988" opened Messages; "Call 911" does nothing on a simulator, which cannot
+call. A reply that leads with 988 was seen only in the web build with a stubbed reply. Driving notes: turn off the
+simulator's hardware keyboard or Maestro's typing drops characters; Expo Go's floating gear sits on top of the
+"New conversation" icon, so start a chat from the side menu; the style buttons have no accessible name and are tapped
+by position.
