@@ -1,5 +1,5 @@
 # ABOUTME: Prints the API's OpenAPI schema as JSON, the contract the mobile app's types are generated from.
-# ABOUTME: Usage: python scripts/openapi_schema.py (needs no database and no settings).
+# ABOUTME: Usage: python scripts/openapi_schema.py (connects to nothing; the app's settings must be readable).
 
 import json
 import pathlib

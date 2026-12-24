@@ -5,12 +5,13 @@ tags: [journal, mobile, api-contract, ci, safety, lessons]
 summary: "Mobile's wire types are generated from the backend's OpenAPI schema and gated in CI; the first run showed mobile still reading `paused_for`, which the backend replaced with `safety_lead` on 2026-12-04."
 failed:
   - "Tried installing openapi-typescript 7.13.0 as a mobile dev dependency; npm refused (ERESOLVE) because it peers on typescript ^5 and mobile is on ~6.0.3. It runs through a pinned `npx` instead, with its own TypeScript."
+  - "Tried proving the schema script needs no settings by running it with an empty environment from another folder; it passed because Settings reads backend/.env by path, and the first CI run failed on three missing settings. The workflow gives placeholders. To test 'no settings', move .env aside."
   - "Tried passing the schema to openapi-typescript as `/dev/stdin`; it failed to read the path. Pipe into it with no input argument and `-o`."
 ---
 
 2026-12-24
 
-**What was built.** `backend/scripts/openapi_schema.py` prints the schema (it needs no settings and no database).
+**What was built.** `backend/scripts/openapi_schema.py` prints the schema (it connects to nothing, but the app's settings must load).
 `npm run types:api` in `mobile/` pipes it into `openapi-typescript@7.13.0` and writes `mobile/src/types/backend.d.ts`.
 `mobile/src/types/api.ts` and `chat-api.ts` keep their exported names and are now aliases of the generated schemas, so
 no import changed. `.github/workflows/mobile-api-types.yml` regenerates, fails on a diff, then runs `tsc --noEmit`.

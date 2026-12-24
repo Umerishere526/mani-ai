@@ -29,5 +29,11 @@ jobs:
       - run: pip install -r ../backend/requirements.txt
       - run: npm ci
       - run: npm run types:api
+        # The app reads its settings to start; the schema depends on none of them.
+        env:
+          ENVIRONMENT: test
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+          SUPABASE_URL: http://127.0.0.1:54321
+          SUPABASE_SERVICE_ROLE_KEY: placeholder
       - run: git diff --exit-code -- src/types/backend.d.ts
       - run: npm run typecheck
