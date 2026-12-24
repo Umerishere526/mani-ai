@@ -11,9 +11,9 @@ export interface HelpLines {
 
 // The backend's reference lines (RESOURCES in backend/mani/chat/crisis.py), so the screen never shows no number.
 export const FALLBACK_RESOURCES: CrisisResource[] = [
-  { country: 'US', kind: 'emergency', name: 'Emergency services', phone: '911' },
-  { country: 'US', kind: 'support', name: '988 Suicide & Crisis Lifeline', phone: '988', sms: '988' },
-  { country: 'US', kind: 'directory', name: 'Find a helpline in your country', url: 'https://findahelpline.com' },
+  { country: 'US', kind: 'emergency', name: 'Emergency services', description: '', phone: '911' },
+  { country: 'US', kind: 'support', name: '988 Suicide & Crisis Lifeline', description: '', phone: '988', sms: '988' },
+  { country: 'US', kind: 'directory', name: 'Find a helpline in your country', description: '', url: 'https://findahelpline.com' },
 ];
 
 function first(resources: CrisisResource[], kind: CrisisResource['kind'], field: 'phone' | 'url') {

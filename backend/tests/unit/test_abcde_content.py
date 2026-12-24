@@ -263,12 +263,6 @@ def test_no_stage_forbids_a_yes_or_no_check():
     assert "yes or no" not in (FRAMEWORKS_DIR / "abcde.md").read_text()
 
 
-def test_the_offer_is_her_phase_two(abcde):
-    """Her Phase 2 (appendix, "Standard conversational architecture"), word for word: no checklist decides the offer."""
-    assert abcde["stages"]["offering"]["purpose"] == (
-        "Introduce an appropriate framework, explain its relevance, and allow the user to decide whether to participate.")
-
-
 def test_c_asks_only_the_side_not_yet_told_and_then_links_the_belief_to_what_they_felt_and_did(abcde):
     """Two Reflective test chats (2026-12-06): C listed what she felt and did and asked "besides anger, what else do
     you feel?" both times, because the stage told it to ask what else the belief affects. Her threshold chats ask
@@ -351,6 +345,18 @@ def test_a_worry_about_an_employer_s_future_does_not_bar_the_framework():
     assert "A worry about what may happen to an employer or a business is not this danger" in guide
     barred = Signals.model_fields["framework_barred"].description
     assert "to the person themselves" in barred and "business's future is not this" in barred
+
+
+def test_asking_for_the_framework_is_not_a_reason_to_give_it():
+    """muhammad, 2026-12-23: the framework is offered only when it fits the conversation, never just because they
+    asked. Chats whose first message asked for it by name were walked through it in Mani's own words: the five steps
+    listed, or an exercise of its own written out. Asked before the offer, Mani says in a sentence that it can come
+    once it understands more, and lists nothing; her explanation of the steps is the offer's Tell me more."""
+    core = (PROMPTS_DIR / "mani.md").read_text()
+    asked = next(line for line in core.splitlines() if line.startswith("- When they ask outright for something"))
+    assert "framework" not in asked
+    assert "their asking is not the reason to offer it" in core
+    assert "never list or explain its steps or give a version of your own, and go on understanding them." in core
 
 
 def test_a_worry_about_their_response_is_met_with_what_to_do_and_no_further_script():

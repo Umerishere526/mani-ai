@@ -11,13 +11,13 @@ export function toExercise(out: ExerciseOut): Exercise {
     id: out.id,
     title: out.title,
     description: out.description,
-    subtitle: out.subtitle,
-    type: out.type,
+    subtitle: out.subtitle ?? null,
+    type: out.type ?? null,
     category: out.category,
-    subcategory: out.subcategory,
-    durationMinutes: out.duration_minutes,
+    subcategory: out.subcategory ?? null,
+    durationMinutes: out.duration_minutes ?? null,
     recorded: out.recorded,
-    audioUrl: out.audio_url,
+    audioUrl: out.audio_url ?? null,
   };
 }
 

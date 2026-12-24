@@ -61,6 +61,8 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "test": "jest",
+    "typecheck": "tsc --noEmit",
+    "types:api": "python ../backend/scripts/openapi_schema.py | npx --yes openapi-typescript@7.13.0 -o src/types/backend.d.ts",
     "postinstall": "setup-skia-web public"
   },
   "private": true,

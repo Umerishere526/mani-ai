@@ -133,12 +133,13 @@ def create_app() -> FastAPI:
     @app.exception_handler(ServiceError)
     async def service_error_handler(_: Request, exc: ServiceError) -> JSONResponse:
         # The internal message goes to the log; only user_message reaches the client.
-        if exc.status_code >= 500:
+        if exc.status_code >= 500 and exc.category is not ErrorCategory.BUSY:
             logger.error("%s: %s", exc.category, exc, exc_info=exc)
         else:
             # An expired token or a missing thread is the client's problem, not an
             # incident. Logging a stack trace for each would bury real faults under
-            # routine noise and spend the Sentry quota on it.
+            # routine noise and spend the Sentry quota on it. A request refused as busy
+            # is the service shedding load on purpose: under load that is one per refusal.
             logger.warning("%s: %s", exc.category, exc)
         return error_response(exc)
 

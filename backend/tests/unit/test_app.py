@@ -72,6 +72,28 @@ def test_service_error_becomes_its_category_status(client):
     }
 
 
+def test_a_busy_refusal_is_a_warning_with_no_traceback_and_a_real_fault_is_an_error(client, caplog):
+    """Under load every refused request raised an ERROR with a traceback, which Sentry takes as one report each
+   . A refusal is the service shedding load on purpose; a failed store is a fault."""
+    app: FastAPI = client.app
+
+    @app.get("/busy")
+    def busy():
+        raise ServiceError("no database connection free", ErrorCategory.BUSY, retryable=True)
+
+    @app.get("/broken")
+    def broken():
+        raise ServiceError("the write failed", ErrorCategory.STORAGE_ERROR)
+
+    with caplog.at_level(logging.WARNING):
+        assert client.get("/busy").status_code == 503
+        assert client.get("/broken").status_code == 500
+
+    refused, fault = [r for r in caplog.records if r.name == "main"]
+    assert (refused.levelno, refused.exc_info) == (logging.WARNING, None)
+    assert fault.levelno == logging.ERROR and fault.exc_info[0] is ServiceError
+
+
 def test_a_request_without_a_token_is_401_not_403(client):
     """A client refreshes its session on 401 and gives up on 403. Collapsing the two
     makes an expired token look like a permission failure and signs the person out."""

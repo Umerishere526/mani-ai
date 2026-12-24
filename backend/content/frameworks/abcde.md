@@ -14,7 +14,6 @@ activation:
     - "The only thing left to examine would be whether abuse, threats, coercion, harassment, discrimination, exploitation, or medical, financial, or legal danger was real or as serious as it felt. What they came to believe about themselves afterwards may still be examined. The event itself is never questioned or reinterpreted as harmless. The danger meant here is to the person themselves: their own money, home, health or safety. A worry about what may happen to an employer or a business is not this danger: what they conclude from it about their own choices may be examined, and the risk they see is never dismissed"
 stages:
   offering:
-    purpose: "Introduce an appropriate framework, explain its relevance, and allow the user to decide whether to participate."
     # Her Tell me more texts, word for word (mani-personal-threshold-chat): her opening line, the steps, her closing line.
     # The goal line between the steps and the closing line is added from what the person said they want (greeting.explanation).
     explain:

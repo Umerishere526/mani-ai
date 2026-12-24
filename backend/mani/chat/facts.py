@@ -119,8 +119,9 @@ BELIEF_AFTER_KEEP_CHATTING = ("They chose to go on without the framework. When t
                               + _TAKEN_UP.format(stages="its stages"))
 # After an offer was set aside or declined, or a set ended as not helping, code refuses another unless they ask. An
 # offer made outside understand is written without that phase's rules for it, so the line carries them.
-ON_ASK = ("Offer a set only if they ask for it, and then set asks_for_framework: say yes in one sentence, name the "
-          "belief it would start from, and ask nothing, because her buttons follow.")
+ON_ASK = ("Offer a set only if they ask for it and it fits what you understand of them now; their asking alone is not "
+          "enough. When you offer, set asks_for_framework: say yes in one sentence, name the belief it would start "
+          "from, and ask nothing, because her buttons follow.")
 
 
 def framework_guide(registry: Registry, *, fits: bool = True, stages: bool = True, only: str | None = None) -> str:

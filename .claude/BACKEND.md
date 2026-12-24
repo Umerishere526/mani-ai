@@ -78,7 +78,7 @@ This backend is the only thing that touches the database, which makes it the onl
 
 There is no shared contract between this backend and the frontends — no tRPC, no compile-time link. `web/` and `mobile/` can drift from the API silently, and mobile is especially unforgiving because it ships as a compiled binary through store review: a mismatch that reaches users waits out a review cycle to fix.
 
-**Status: not in place.** There is no generated type output, and the one CI workflow (`.github/workflows/backend-unit.yml`) only runs the backend's unit tests on changes under `backend/`; nothing checks the frontends against the schema. `web/` and `mobile/` both call this API with hand-written types. Until that changes, treat the OpenAPI schema (`/openapi.json`) as the contract and check it by hand.
+**Status: in place for `mobile/`, not for `web/`.** `npm run types:api` in `mobile/` writes `src/types/backend.d.ts` from this app's schema (`scripts/openapi_schema.py`), and `.github/workflows/mobile-api-types.yml` fails when the committed file differs from the schema or mobile no longer type-checks against it. `web/` still calls this API with hand-written types; treat the OpenAPI schema (`/openapi.json`) as its contract and check it by hand.
 
 So generate it, and gate it:
 
@@ -99,7 +99,7 @@ Things a reviewer will check for, and where they are.
 - **401 and 403 are distinct.** No usable token is `unauthenticated` → 401, so a client
   refreshes. Authenticated but not permitted is `forbidden` → 403.
 - **4xx does not log a stack trace.** Expired tokens are routine; a traceback each would
-  bury real faults and spend the Sentry quota. 5xx logs with `exc_info`.
+  bury real faults and spend the Sentry quota. 5xx logs with `exc_info`, except a busy refusal (503), which is a warning with none.
 - **A validation error never echoes the input.** FastAPI's default includes the offending
   value, which here could be part of somebody's message.
 - **`operationId` is the handler name** (`send`, `list_threads`), not FastAPI's

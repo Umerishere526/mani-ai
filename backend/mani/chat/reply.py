@@ -9,7 +9,20 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, Field, create_model
 from pydantic.json_schema import SkipJsonSchema, WithJsonSchema
 
+from mani.chat.questions import INTENTS
+from mani.chat.record import MOVES
 from mani.llm.schema import LibrarySection
+
+# What their latest message can be, as the reply reads it (Question.latest).
+LATEST = ("answer", "adds_more", "asks_mani", "corrects_you", "frustrated", "wants_to_stop", "other")
+
+
+def _one_of(values, *, or_null: bool = False) -> WithJsonSchema:
+    """The closed set a field is shown in the schema the model fills. Only the schema narrows: the field itself reads
+    any text, so a value outside the set from a host that does not hold the model to the schema is one code sets
+    aside, never a failed reply."""
+    listed = {"type": "string", "enum": list(values)}
+    return WithJsonSchema({"anyOf": [listed, {"type": "null"}]} if or_null else listed)
 
 
 class Safety(BaseModel):
@@ -81,7 +94,7 @@ class Question(BaseModel):
     the reply; code reads `latest`, sends `ask` after the text, keeps `intent` beside it and `answered` beside the one
     before."""
 
-    latest: str = Field(default="", description=(
+    latest: Annotated[str, _one_of(LATEST)] = Field(default="", description=(
         "Their latest message, in one word: answer, adds_more, asks_mani, corrects_you (they say you misunderstood them "
         "or missed their point), frustrated (with you), wants_to_stop or other. wants_to_stop only when their message, "
         "read with the whole conversation, ends the conversation itself. Thanks, agreement, a plan they state, relief, "
@@ -105,7 +118,7 @@ class Question(BaseModel):
         "something specific and you can give it, or when you would help them the same way whatever they answered: "
         "this reply then asks nothing. While a framework runs, the stage's own question is asked for the stage: "
         "write the stage's name."))
-    intent: str = Field(default="", description=(
+    intent: Annotated[str, _one_of((*INTENTS, "none"))] = Field(default="", description=(
         "What this reply's question is for: situation, feeling, belief, wants or step. none when it asks nothing."))
     ask: str = Field(default="", description=(
         "The one question this reply asks, exactly as they will read it, with the short line that leads into it if you "
@@ -149,7 +162,7 @@ class Said(BaseModel):
     """What the reply gives them, kept so a later reply does not give it again. Plain text, so an odd move never fails
     the reply."""
 
-    move: str = Field(default="", description=(
+    move: Annotated[str, _one_of(MOVES)] = Field(default="", description=(
         "This reply's main move: acknowledge, reflect, reassure, highlight, summarize, explain or help. explain "
         "answers something they asked or says how something may be; help suggests what they could do, try, say or "
         "write."))
@@ -267,7 +280,7 @@ class TurnReply(BaseModel):
     notes: str = Field(description=(
         "Your private working notes for your next turn, under 100 words. People, events and what you said go in their "
         "own fields." + NO_GENDER))
-    library: str | None = Field(default=None, description=(
+    library: Annotated[str | None, _one_of(LibrarySection, or_null=True)] = Field(default=None, description=(
         "The library section closest to what they have talked about, once one clearly is; null until then. One of: "
         + ", ".join(f'"{section}"' for section in LibrarySection) + "."))
     resource: str | None = Field(default=None, description=(
@@ -320,19 +333,18 @@ def as_sent(reply: TurnReply, *, style: str, their_messages: int, on_safety: boo
 
 
 @lru_cache
-def shaped(offerable: tuple[str, ...]) -> type[TurnReply]:
+def shaped(offerable: tuple[str, ...], stages: tuple[str, ...] = ()) -> type[TurnReply]:
     """The reply's schema for one turn: `framework` lists only the sets code would show, and with none `offer` is
-    not an action and `framework` is left out. Only what the model is shown narrows; the reply still reads any action
-    and id, so one code refuses after the call is refused, not failed. One class per distinct `offerable`, so a
-    conversation sends a few schemas and each stays the same from turn to turn."""
+    not an action and `framework` is left out; `stage` lists `stages`, the stages of the active sets. Only what the
+    model is shown narrows; the reply still reads any action, id and stage, so one code refuses after the call is
+    refused, not failed. One class per distinct `offerable` and `stages`, so a conversation sends a few schemas and
+    each stays the same from turn to turn."""
     fields = TurnReply.model_fields
-    if not offerable:
+    narrowed = {"stage": (Annotated[str | None, _one_of(stages, or_null=True)], fields["stage"])} if stages else {}
+    if offerable:
+        narrowed["framework"] = (Annotated[str | None, _one_of(offerable, or_null=True)], fields["framework"])
+    else:
         actions = [action for action in Action.__args__ if action != "offer"]
-        return create_model(
-            TurnReply.__name__, __base__=TurnReply,
-            action=(Annotated[Action, WithJsonSchema({"type": "string", "enum": actions})], fields["action"]),
-            framework=(SkipJsonSchema[str | None], fields["framework"]),
-        )
-    ids = {"anyOf": [{"type": "string", "enum": list(offerable)}, {"type": "null"}]}
-    return create_model(TurnReply.__name__, __base__=TurnReply,
-                        framework=(Annotated[str | None, WithJsonSchema(ids)], fields["framework"]))
+        narrowed["action"] = (Annotated[Action, _one_of(actions)], fields["action"])
+        narrowed["framework"] = (SkipJsonSchema[str | None], fields["framework"])
+    return create_model(TurnReply.__name__, __base__=TurnReply, **narrowed)

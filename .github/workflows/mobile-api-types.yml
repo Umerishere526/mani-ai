@@ -1,0 +1,39 @@
+# ABOUTME: Fails when mobile's committed API types differ from the backend's OpenAPI schema, or when the mobile app
+# ABOUTME: no longer type-checks against them. No database, no model calls, no secrets.
+name: mobile api types
+
+on:
+  push:
+    paths: ["backend/**", "mobile/**", ".github/workflows/mobile-api-types.yml"]
+  pull_request:
+    paths: ["backend/**", "mobile/**", ".github/workflows/mobile-api-types.yml"]
+
+jobs:
+  types:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: pip install -r ../backend/requirements.txt
+      - run: npm ci
+      - run: npm run types:api
+        # The app reads its settings to start; the schema depends on none of them.
+        env:
+          ENVIRONMENT: test
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+          SUPABASE_URL: http://127.0.0.1:54321
+          SUPABASE_SERVICE_ROLE_KEY: placeholder
+      - run: git diff --exit-code -- src/types/backend.d.ts
+      - run: npm run typecheck

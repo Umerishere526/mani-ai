@@ -253,9 +253,11 @@ async def _respond(
         starting=tap.starting is not None and not held,
     )
     # The schema offers only what the facts allow, so a reply code already knows it would refuse is never written.
+    # Their first message is the exception: it is sent the schema and guide their second will be, so the second reply
+    # reads the prompt cache the first wrote. The facts still say no offer can be made yet, and code refuses one.
     offers = facts.offerable(config, record=record, running=told_running, open_offer=open_offer, holding=held,
-                             person_messages=messages_sent, state=before)
-    shape = shaped(offers)
+                             person_messages=max(messages_sent, decide_mod.OFFER_FROM_MESSAGE), state=before)
+    shape = shaped(offers, config.registry.stages)
     model, parameters, routing = composer.model_settings(config, "mani")
     in_stage = now == phase.FRAMEWORK and told_running is not None
     opens = (phase.PRACTICAL if not held and now != phase.PRACTICAL
@@ -338,7 +340,7 @@ async def _restricted(
         [{"role": "system", "content": system}]
         + conversation(history)
         + [{"role": "user", "content": content}, {"role": "system", "content": told}],
-        shaped(()), model=model, purpose=llm_calls.Purpose.CHAT,
+        shaped((), config.registry.stages), model=model, purpose=llm_calls.Purpose.CHAT,
         temperature=parameters.get("temperature", client.DEFAULT_TEMPERATURE),
         max_tokens=parameters.get("maxTokens", client.DEFAULT_MAX_TOKENS),
         reasoning_effort=parameters.get("reasoning_effort"), routing=routing, user_id=claims.user_id,

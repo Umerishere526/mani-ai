@@ -4,7 +4,7 @@ What the backend does today and what is still open. Stack notes: `.claude/BACKEN
 `.claude/SUPABASE.md`. **Update this file in
 the same change as the work.**
 
-## Status, 2026-11-25
+## Status, 2026-12-23
 
 - 2026-12-08: the profile keeps two answers from the client's Phase 2 lookbook onboarding, the screens "How are you
   feeling now?" (`feeling`: calm, hopeful, stressed, worried, overwhelmed, frustrated, drained, unsure) and "Membership /
@@ -28,10 +28,11 @@ the same change as the work.**
   724 tests, all passing.
 
 - The TypeScript to Python port is complete. FastAPI is the only thing that touches the database.
-- Tests: `pytest` runs 599 tests, all passing against the local database (2026-11-25, after the fix wave); the tests that mint a
+- Tests: `pytest` runs 901 tests, all passing against the local database (2026-12-23); the tests that mint a
   symmetric token skip on a JWKS-configured project. `scripts/test_db.sh` runs the schema, RLS and privilege suites.
-- Database: 42 migrations (000 to 010, 018 to 042, 044 to 049; 043 is held by a stashed branch), 20 tables
-  (10 `public`, 10 `admin`), 3 active frameworks and 2 active prompts seeded (`mani`, `summarization`).
+- Database: 59 migration files, 20 tables
+  (9 `public`, 11 `admin`), 2 active frameworks and 6 active prompts seeded (`mani`, `phases`, `style_directive`,
+  `style_reflective`, `style_supportive`, `summarization`).
   `admin.exercises` holds the client's 67 library items from `content/exercises/` (31 recorded; "mani-app" held the
   30 earlier rows on 2026-11-13, and 045 to 047 have run only on this machine), with the recorded ones' audio in the
   private `exercises` bucket (`scripts/seed_exercises.py`). Hosting, two stories that have not been reconciled:
@@ -150,6 +151,20 @@ the same change as the work.**
 
 ## Decisions in force
 
+- **A request for the framework is never by itself a reason to offer it: Mani offers only when the framework fits
+  what it understands of the conversation. Asked for it or about it before an offer, Mani says in one sentence that it
+  can go through it together once it understands more, lists or explains no step, gives no version of its own, and
+  goes on understanding.** Because Mani's own judgment of the conversation decides the offer, and live chats whose
+  first message asked for it by name were walked through the steps in Mani's own words (muhammad, 2026-12-23). After a
+  decline or the conclusion a request is still needed before the framework comes back (R91, "unless the user requests
+  it"); the line the facts send there (`facts.ON_ASK`) says their asking alone is not enough
+  (`test_asking_again_after_a_decline_is_needed_for_an_offer_and_is_not_enough`). `content/prompts/mani.md` ("Framework and progression"),
+  `test_asking_for_the_framework_is_not_a_reason_to_give_it`;
+  `mani-vault/Journal/framework-asked-for-in-first-message-runs-informally-2026-12-23.md`.
+- **The reply's closed sets (`latest`, `intent`, `move`, `library`, `stage`) are listed in the schema the model fills;
+  validation still reads any value.** Because a reply named the stage "C" and two of 1,714 saved replies gave no move,
+  and a value refused at validation would lose the person's message (2026-12-23). `reply._one_of`, `reply.shaped`,
+  `test_the_closed_sets_are_listed_in_the_schema_and_an_odd_value_still_reads`.
 - **A restriction and its safety alert outlive the conversation they began in; deleting a conversation clears only
   the link.** Because a person may have one conversation deleted on request, and that must not end a restriction or
   leave it with no record of why (2026-12-21, Manasa, R560). Both still go with the account. Migration
@@ -688,11 +703,14 @@ the same change as the work.**
   her Directive replies run four and five sentences in the Safety and Personal conversations. To build: plan Task 2;
   list D22 and E3.
 - **The reply's schema is chosen per turn: with no offer code would make, `offer` is not shown and `framework` lists
-  only offerable sets; validation still reads any value** (muhammad, 2026-11-24). Because a refused offer still went
-  out as a lead-in with no buttons. An offer still refused after the call is treated as open chat. Each switch of
-  schema may cost one turn of prompt cache (unchecked: read `cached_input_tokens`). `facts.offerable`,
-  `reply.shaped`,
-  `test_an_offer_on_the_persons_first_message_is_refused_and_the_second_may_offer`.
+  only offerable sets; validation still reads any value. Their first message is the exception: it is sent the schema
+  and framework guide their second will be, while the facts say no offer can be made yet and code refuses one**
+  (muhammad, 2026-11-24; the exception 2026-12-23). Because a refused offer still went out as a lead-in with no
+  buttons; and because a switch of schema, or any change to the system prompt, costs that turn the whole prompt cache
+  (measured 2026-12-23, about $0.025 a turn), and the switch after the first message came in nearly every
+  conversation. An offer still refused after the call is treated as open chat. `facts.offerable`, `reply.shaped`,
+  `test_an_offer_on_the_persons_first_message_is_refused_and_the_second_may_offer`;
+  `mani-vault/Journal/prompt-cache-is-all-or-nothing-on-the-system-prompt-2026-12-23.md`.
 - **Retired 2026-11-17: what is explored stays explored, and a message's length decides nothing** (muhammad,
   2026-11-10). Because the code that kept the explored areas and pressed toward the framework is gone; the model
   reads the whole conversation and keeps its own notes (2026-11-17).
@@ -1866,8 +1884,8 @@ existing categories).
    the pop-up also links Find A Helpline (findahelpline.com), listed for every country. The specifications refer to an
    approved protocol and helpline list and contain neither. Needs the client's list, by country; until then the pause
    text gives US numbers to everyone, wherever they are.
-5. **The OpenRouter balance and the chat's hosts.** The chat runs only on two zero-data-retention hosts (Sail
-   Research, then DeepInfra; `content/prompts/mani.md`); when neither answers, every turn gets the fixed reply. A low balance limits parallel calls and returns 402: keep the account
+5. **The OpenRouter balance and the chat's hosts.** The chat runs on OpenAI first, and on Azure only for a chat call's second
+   request (`content/prompts/mani.md`); when neither answers, every turn gets the fixed reply. A low balance limits parallel calls and returns 402: keep the account
    topped up and watch for 402 errors (the design's risks, 2026-11-17).
 6. **Migrations are not run by anything.** `supabase db push` is manual. Migration 044 (`llm_calls.cost_usd`) must be pushed before or with the
    deploy that records it: the code writes the column on every model call (2026-11-24).
@@ -1897,25 +1915,16 @@ I recommend:
 - `threads.understanding` is reshaped in place rather than replaced by new columns. Recommended: confirm.
 - The follow-up endpoint stays for the summary only, with `read` always false. Recommended: confirm until the backend
   moves to a stateful host.
-- The evaluation's pass mark: no drop of more than 0.15 overall against a side-by-side run, and every rule passes.
-  Recommended: confirm.
-- Summaries and transcription stay on `openai/gpt-6-luna` through OpenAI: should zero data retention
-  cover them too? Recommended: yes, as a change of its own.
-- The stage letter lines are checked by the evaluation, not by code at runtime. Recommended: confirm.
 - Conversations in progress keep their declined and finished lists, rebuilt by migration 039; a set declined before a
   later offer replaced the row can be offered once more. Recommended: accept.
 - A message past the day's or the minute's limit is refused unread. In an ordinary conversation the refusal names
   no number (V2, Part Three 15), so a first disclosure past a limit gets none (`crisis.TOO_FAST`, `crisis.DAILY_LIMIT`).
   Recommended: confirm.
-- The framework files' stage fields no turn reads (`explore`, `reach`, `listen_for`, `question_bank`, `if_unclear`,
-  `picture`, `new_view`, `first_gap`, `title`, `carries_case`, `confirm`, `missing`). Recommended: delete them from the
-  files; the client's documents in `docs/client/` stay the source.
 - In 1 of 3 suite runs MiniMax offered ABCDE to an anxious person who had asked three times for "one simple thing to
   try" and was pointed to the library each time ("library only" for exercises). Recommended: keep library only, and
   check this conversation by hand after any change.
-- The chat model, GPT-6.1 Terra, runs on OpenAI's own endpoints, which keep no zero-data-retention option for it; the
-  client has not been told, and about $0.021 a turn is ten times the earlier budget. Recommended: settle zero
-  retention and tell her the cost before real traffic.
+- The chat costs about $0.021 a turn, ten times the earlier budget, and the client has not been told. Recommended:
+  tell her before real traffic.
 
 Earlier:
 
@@ -1958,9 +1967,6 @@ Earlier:
 
 ## Open engineering
 
-- **Re-gate the evaluation after the 2026-11-18 changes:** the guide's contraindications (a longer prompt), MiniMax's
-  effort now sent, and `run_eval` building production's request. The last gate (3.62, all 21 rules, 2026-11-17)
-  measured a different request, so a shift may come from the request, not the code.
 - **Production is Vercel Hobby functions in iad1, with the database in ca-central-1** (as of 2026-11-05, **unverified
   since**; the Status section's hosting note has the other story, Vercel Pro on "mani-app" in us-east-1). Work started after a response
   was lost there: it suspends or ends the function (Vercel's `waitUntil` is Node and Edge only). Nothing runs after a
@@ -1985,24 +1991,21 @@ Earlier:
   this turn declined or finished instead of the full lists; the end check as its own pending safety question instead
   of setting `threads.safety` to unsure; the safety rules taking the reply's `Safety` directly instead of translating
   danger to now; buttons recognised by a structured kind instead of lowercased labels; one settings override instead
-  of setting `MINUTE_MESSAGE_LIMIT` before import (the pytest conftest, `check_suite.py`); one threads UPDATE per
+  of setting `MINUTE_MESSAGE_LIMIT` before import (the pytest conftest); one threads UPDATE per
   turn; the successful `llm_calls` row written off the critical path; the context window cut in SQL; the thread's
   version read from the loaded context; the limits checked only in the read pass; the summary refreshed one block
   early; one helper to dump and load prompts.
-- **LangChain's `include_raw` prints a Pydantic serializer warning on every structured call.**
-- **Generated TypeScript types** for `web/` and `mobile/` from the OpenAPI schema, with a CI gate. No CI exists.
-- **Admin audio upload.** The 30 seeded exercises come from `content/exercises/` through
-  `scripts/seed_exercises.py`; there is no upload route, and the admin exercise CRUD takes an existing
-  `audio_path`.
+- **LangChain's `include_raw` raises a Pydantic serializer warning on every structured call.** Silenced in `main.py`
+  and `pytest.ini`; the cause is upstream in `langchain-openai` (1.6.2 still raises it).
+- **Generated TypeScript types** for `web/` and `mobile/` from the OpenAPI schema, with a CI gate. One workflow runs the
+  backend's unit tests; nothing checks the frontends against the schema.
 - **A worker process** for summaries, for when there is more than one instance.
 - **Model-call capacity at 500 people.** One instance's 100 slots run out (Latest measurements, measured when each
   turn also held a slot for a reading after it, which is gone). Either more instances (Vercel adds them on its own;
   each has its own 100), or a higher `MODEL_CALLS_IN_FLIGHT` once OpenRouter's rate limit for the key is known.
   Unmeasured on Vercel and on the one-call turn.
-- **A `busy` 503 or a slot 429 logs at ERROR or WARNING per request**, and 5xx goes to Sentry with a traceback. Under
-  load that is one report per refused request; consider logging them without `exc_info`.
 - **`GET /v1/admin/models`**, which the prompt editor's model dropdown needs.
-- **`appropriate_when` and `not_when`** in the framework files are read by nothing (each file says so).
+- **`appropriate_when` and `not_when`** are only in the paused framework files, which the seed does not read.
 
 ## Latest measurements
 
